@@ -130,7 +130,10 @@ private struct InteractionModifier: ViewModifier {
                 .onTapGesture { onRotate(item.id) }
                 .onLongPressGesture(minimumDuration: 0.4) { onDetails(item.id) }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 8)
+                    // Global coordinates: the Item follows the finger through `.offset`, so in
+                    // its own (local) coordinates the finger barely moves and the translation
+                    // collapses, which lost drags released while the finger was still moving.
+                    DragGesture(minimumDistance: 8, coordinateSpace: .global)
                         .onChanged { value in dragging = (item.id, value.translation) }
                         .onEnded { value in
                             dragging = nil
