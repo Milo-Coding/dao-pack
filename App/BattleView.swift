@@ -48,17 +48,32 @@ struct BattleView: View {
         while !finished {
             try? await Task.sleep(nanoseconds: UInt64(frame * 1_000_000_000))
             let before = snapshot?.cultivatorHealth ?? 0
+            let from = tick
             tick = min(Double(report.ticks), tick + speed * frame / BattleSimulator.tickSeconds)
             if let s = snapshot, before - s.cultivatorHealth >= 12 { Haptics.heavy() }
+            playSounds(from: from, to: tick)
         }
         Haptics.success()
+        Sound.shared.play(report.outcome == .victory ? .victory : .defeat)
+    }
+
+    /// Hit and hurt sounds for the events just played. A Skip jumps too far to bother.
+    private func playSounds(from: Double, to: Double) {
+        guard to - from < 30 else { return }
+        for event in report.events where Double(event.tick) > from && Double(event.tick) <= to {
+            switch event.kind {
+            case .itemFired: Sound.shared.play(.hit, minimumGap: 0.07)
+            case .enemyActed(_, .attack, _), .pressure, .reflect: Sound.shared.play(.hurt, minimumGap: 0.1)
+            default: break
+            }
+        }
     }
 
     // MARK: Views
 
     private var arena: some View {
         let s = snapshot
-        return VStack(spacing: 14) {
+        return VStack(spacing: 10) {
             HStack {
                 Text(String(format: "%.1fs", tick * BattleSimulator.tickSeconds)).font(.caption.monospacedDigit())
                 Spacer()
@@ -66,36 +81,95 @@ struct BattleView: View {
                     Text("Tribulation Pressure!").font(.caption.bold()).foregroundStyle(.purple)
                 }
             }
-            ForEach(report.enemies.indices, id: \.self) { i in
-                let hp = s?.enemyHealth[safe: i] ?? report.enemies[i].maxHealth
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Image(systemName: hp > 0 ? "flame.circle.fill" : "xmark.circle")
-                            .foregroundStyle(hp > 0 ? .red : .secondary)
-                        Text(report.enemies[i].name).font(.headline).strikethrough(hp <= 0)
-                        Spacer()
-                        Text("\(hp)").font(.caption.monospacedDigit())
-                    }
-                    HealthBar(value: hp, max: report.enemies[i].maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange)
+            HStack(alignment: .center, spacing: 12) {
+                cultivator(s)
+                Text("VS").font(.caption.bold()).foregroundStyle(.secondary)
+                VStack(spacing: 8) {
+                    ForEach(report.enemies.indices, id: \.self) { i in enemy(i, s) }
                 }
-            }
-            Image(systemName: "figure.martial.arts")
-                .font(.system(size: 44))
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Cultivator").font(.headline)
-                    Spacer()
-                    if let shield = s?.cultivatorShield, shield > 0 {
-                        Label("\(shield)", systemImage: "shield.fill").font(.caption).foregroundStyle(.cyan)
-                    }
-                    Text("\(s?.cultivatorHealth ?? report.startHealth)/\(report.maxHealth)").font(.caption.monospacedDigit())
-                }
-                HealthBar(value: s?.cultivatorHealth ?? report.startHealth, max: report.maxHealth,
-                          shield: s?.cultivatorShield ?? 0, color: .red)
             }
             Text(logLine).font(.caption).foregroundStyle(.secondary).frame(height: 16)
         }
+    }
+
+    /// Events in the last few ticks, for hit and attack animations.
+    private var recent: [BattleEvent] {
+        report.events.filter { Double($0.tick) <= tick && Double($0.tick) > tick - 2 }
+    }
+
+    private var cultivatorHit: Bool {
+        recent.contains {
+            if case .enemyActed(_, .attack, _) = $0.kind { return true }
+            if case .pressure = $0.kind { return true }
+            if case .reflect = $0.kind { return true }
+            return false
+        }
+    }
+
+    private var cultivatorStruck: Bool {
+        recent.contains { if case .itemFired = $0.kind { return true } else { return false } }
+    }
+
+    private func cultivator(_ s: BattleEvent?) -> some View {
+        let hp = s?.cultivatorHealth ?? report.startHealth
+        let spriteID = SpriteSheet.cultivatorID(path: run.state.pathID)
+        return VStack(spacing: 4) {
+            Group {
+                if PixelArt.has(spriteID) {
+                    PixelSprite(id: spriteID)
+                } else {
+                    Image(systemName: "figure.martial.arts").resizable().scaledToFit().foregroundStyle(.orange)
+                }
+            }
+            .frame(width: 84, height: 84)
+            .colorMultiply(cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
+            .offset(x: cultivatorStruck ? 6 : 0, y: hp <= 0 ? 10 : 0)
+            .rotationEffect(.degrees(hp <= 0 ? -80 : 0))
+            .animation(.easeOut(duration: 0.08), value: cultivatorStruck)
+            .animation(.easeOut(duration: 0.08), value: cultivatorHit)
+            HStack {
+                Text("Cultivator").font(.caption.bold())
+                Spacer()
+                if let shield = s?.cultivatorShield, shield > 0 {
+                    Label("\(shield)", systemImage: "shield.fill").font(.caption2).foregroundStyle(.cyan)
+                }
+            }
+            HealthBar(value: hp, max: report.maxHealth, shield: s?.cultivatorShield ?? 0, color: .red)
+            Text("\(hp)/\(report.maxHealth)").font(.caption2.monospacedDigit())
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func enemy(_ i: Int, _ s: BattleEvent?) -> some View {
+        let info = report.enemies[i]
+        let hp = s?.enemyHealth[safe: i] ?? info.maxHealth
+        let alive = hp > 0
+        let front = report.enemies.indices.first { (s?.enemyHealth[safe: $0] ?? 1) > 0 } == i
+        let hit = front && cultivatorStruck
+        let acting = recent.contains { if case .enemyActed(i, _, _) = $0.kind { return true } else { return false } }
+        let size: CGFloat = report.enemies.count > 1 ? 52 : 84
+        return HStack(spacing: 6) {
+            Group {
+                if PixelArt.has(info.enemyID) {
+                    PixelSprite(id: info.enemyID, flipped: true)
+                } else {
+                    Image(systemName: "flame.circle.fill").resizable().scaledToFit().foregroundStyle(.red)
+                }
+            }
+            .frame(width: size, height: size)
+            .colorMultiply(hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
+            .offset(x: hit ? 4 : (acting ? -6 : 0))
+            .opacity(alive ? 1 : 0.25)
+            .rotationEffect(.degrees(alive ? 0 : 80))
+            .animation(.easeOut(duration: 0.08), value: hit)
+            .animation(.easeOut(duration: 0.08), value: acting)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive)
+                HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
+                Text("\(hp)").font(.caption2.monospacedDigit())
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var logLine: String {
@@ -195,8 +269,9 @@ struct BreakthroughView: View {
         VStack(spacing: 16) {
             Spacer()
             Image(systemName: "sparkles").font(.system(size: 50)).foregroundStyle(.yellow)
-            Text("Breakthrough!").font(.largeTitle.bold())
-            Text("Your Backpack grows and you are fully healed. Choose one Boon.")
+            Text(run.isEndless ? "Boss Defeated!" : "Breakthrough!").font(.largeTitle.bold())
+            Text(run.isEndless ? "You are fully healed. Choose one Boon."
+                               : "Your Backpack grows and you are fully healed. Choose one Boon.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
             ForEach(offers.compactMap(run.content.boon)) { boon in
                 Button {
@@ -216,6 +291,36 @@ struct BreakthroughView: View {
                 }
                 .buttonStyle(.plain)
             }
+            if run.canCashOut {
+                Button("Cash Out instead") { model.cashOut() }.font(.subheadline)
+            }
+            Spacer()
+        }
+        .padding()
+    }
+}
+
+/// After Boss 3: Cash Out with every reward, or risk part of Endless's Insight for more (GDD section 2).
+struct VictoryView: View {
+    @EnvironmentObject var model: AppModel
+    let run: Run
+
+    var body: some View {
+        let keeps = run.content.balance.endless.defeatKeepsPercent
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "crown.fill").font(.system(size: 50)).foregroundStyle(.yellow)
+            Text("Ascended!").font(.largeTitle.bold()).foregroundStyle(.yellow)
+            Text("You beat all \(run.content.balance.rounds) Rounds.").foregroundStyle(.secondary)
+            BackpackView(backpack: run.state.backpack, content: run.content).padding(.horizontal, 30)
+            Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
+                .buttonStyle(PrimaryButtonStyle())
+            Button { model.continueEndless() } label: { Label("Enter Endless", systemImage: "infinity") }
+                .buttonStyle(PrimaryButtonStyle(color: .purple))
+            Text("Endless never stops getting harder, with a Boss every \(run.content.balance.endless.bossEvery) Rounds. "
+                 + "Your victory is safe, and you may Cash Out after any Round. "
+                 + "Fall, and you keep only \(keeps)% of the Insight earned in Endless.")
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
         }
         .padding()
@@ -227,10 +332,10 @@ struct SummaryView: View {
     let run: Run
 
     var body: some View {
-        let won = run.state.phase == .victory
+        let won = run.hasWon
         VStack(spacing: 14) {
             Text(won ? "Ascended!" : "Run Over").font(.largeTitle.bold()).foregroundStyle(won ? .yellow : .red)
-            Text(won ? "You beat all \(run.content.balance.rounds) Rounds." : "You fell in Round \(run.state.round).")
+            Text(subtitle)
             if let note = run.state.lastBattle?.endNote { Text(note).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             BackpackView(backpack: run.state.backpack, content: run.content).padding(.horizontal, 30)
             if !run.boons.isEmpty {
@@ -239,9 +344,14 @@ struct SummaryView: View {
             if let rewards = model.lastRewards {
                 VStack(spacing: 4) {
                     Label("+\(rewards.total) Insight", systemImage: "sparkles").font(.title3.bold()).foregroundStyle(Theme.insight)
-                    Text("\(rewards.roundsCleared) Rounds cleared (+\(rewards.fromRounds)) · \(rewards.bossesDefeated) Bosses (+\(rewards.fromBosses))"
+                    Text("\(rewards.roundsCleared - rewards.endlessRounds) Rounds cleared (+\(rewards.fromRounds)) · \(rewards.bossesDefeated - rewards.endlessBosses) Bosses (+\(rewards.fromBosses))"
                          + (rewards.fromVictory > 0 ? " · victory (+\(rewards.fromVictory))" : ""))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    if rewards.endlessRounds > 0 {
+                        Text("Endless: \(rewards.endlessRounds) Rounds, \(rewards.endlessBosses) Bosses (+\(rewards.fromEndless))"
+                             + (rewards.endlessLost > 0 ? " · \(rewards.endlessLost) lost in the fall" : ""))
+                            .font(.caption).foregroundStyle(.purple).multilineTextAlignment(.center)
+                    }
                 }
             }
             Text("Run seed \(String(run.state.seed))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -249,6 +359,16 @@ struct SummaryView: View {
             Button("Home") { model.leaveRun() }.buttonStyle(PrimaryButtonStyle())
         }
         .padding()
+    }
+
+    private var subtitle: String {
+        let rounds = run.content.balance.rounds
+        switch (run.state.phase, run.isEndless) {
+        case (.cashedOut, false): return "You beat all \(rounds) Rounds and Cashed Out."
+        case (.cashedOut, true): return "You Cashed Out after Endless Round \(run.roundsCleared)."
+        case (_, true): return "You fell in Endless Round \(run.state.round)."
+        default: return "You fell in Round \(run.state.round)."
+        }
     }
 }
 

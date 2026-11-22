@@ -163,5 +163,12 @@
     10,
     12
   ],
-  "checkInFallbackInsight": 20
+  "checkInFallbackInsight": 20,
+  "endless": {
+    "encounterRounds": [9, 10, 11],
+    "bossEvery": 4,
+    "bosses": ["boss_endless_tribulation", "boss_endless_serpent", "boss_endless_mirror"],
+    "scalingMultiplier": 2.0,
+    "defeatKeepsPercent": 50
+  }
 }

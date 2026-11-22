@@ -12,6 +12,8 @@ struct HomeView: View {
                 Spacer()
                 Button { model.screen = .themes } label: { Image(systemName: "paintpalette.fill") }
                     .accessibilityLabel("Themes")
+                Button { model.screen = .settings } label: { Image(systemName: "gearshape.fill") }
+                    .accessibilityLabel("Settings")
             }
             Spacer()
             Image(systemName: "backpack.fill")
@@ -121,6 +123,7 @@ struct PathSelectView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
+                            PixelSprite(id: SpriteSheet.cultivatorID(path: path.id)).frame(width: 36, height: 36)
                             Text(path.name).font(.headline)
                             Spacer()
                             if !unlocked {

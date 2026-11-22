@@ -4,15 +4,17 @@ import GameCore
 // Headless balance tool (GDD section 13). Plays many Runs with AutoPlayer and reports
 // win rate, the Round where Runs end, and per-Item contribution.
 //
-//   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items]
+//   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items] [--endless]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
+// --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
 
 var runs = 200
 var firstSeed: UInt64 = 1
 var contentPath = "Content"
 var startingItemsOnly = false
 var pathID = "sword"
+var endless = false
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
@@ -21,6 +23,7 @@ while let arg = args.next() {
     case "--path": pathID = args.next() ?? pathID
     case "--content": contentPath = args.next() ?? contentPath
     case "--starting-items": startingItemsOnly = true
+    case "--endless": endless = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -35,7 +38,7 @@ do {
 
 guard let path = content.path(pathID) else { print("Unknown Path \(pathID)"); exit(2) }
 print("\(GameCore.title) Simulator: \(runs) \(path.name) Path Runs from seed \(firstSeed)"
-      + (startingItemsOnly ? ", starting Items only" : ", all Items"))
+      + (startingItemsOnly ? ", starting Items only" : ", all Items") + (endless ? ", into Endless" : ""))
 
 var wins = 0
 var endRound: [Int: Int] = [:]
@@ -72,10 +75,12 @@ for i in 0..<runs {
             }
         case .breakthrough(let offers):
             try? run.chooseBoon(offers.max { AutoPlayer.boonValue(run, $0) < AutoPlayer.boonValue(run, $1) }!)
-        default: break
+        case .victory:
+            if endless { try? run.continueEndless() } else { try? run.cashOut() }
+        case .defeat, .cashedOut: break
         }
     }
-    if run.state.phase == .victory { wins += 1 }
+    if run.hasWon { wins += 1 }
     endRound[run.state.round, default: 0] += 1
     battleSeconds += run.state.battleSeconds
     for item in run.state.backpack.items { finalOwned[item.itemID, default: 0] += 1 }
@@ -86,8 +91,8 @@ print(String(format: "Win rate: %.1f%% (%d of %d)  [target 40-60%%]", 100 * Doub
 print(String(format: "Average battle time per Run: %.0fs at 1x", battleSeconds / Double(runs)))
 print(String(format: "Simulated in %.1fs", elapsed))
 
-print("\nRuns ending at each Round (12 includes wins):")
-for round in 1...content.balance.rounds {
+print(endless ? "\nRuns ending at each Round:" : "\nRuns ending at each Round (12 includes wins):")
+for round in 1...max(content.balance.rounds, endRound.keys.max() ?? 0) {
     let n = endRound[round] ?? 0
     let healths = healthAfterRound[round] ?? []
     let avg = healths.isEmpty ? 0 : healths.reduce(0, +) / healths.count

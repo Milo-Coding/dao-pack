@@ -15,8 +15,12 @@ One cycle of shop, arrange, then auto-battle within a Run.
 _Avoid_: Turn, wave, level
 
 **Boss**:
-The enemy at the end of Rounds 4, 8 and 12.
+The enemy at the end of Rounds 4, 8 and 12, and every few Rounds in Endless.
 _Avoid_: Elite, miniboss
+
+**Endless Boss**:
+A Boss fought in Endless that combines two Boss mechanics and grows stronger each time it returns.
+_Avoid_: Super boss, raid boss
 
 **Endless**:
 The optional continuation after Round 12 with uncapped enemy scaling, where the player may cash out after any Round.

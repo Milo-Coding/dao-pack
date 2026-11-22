@@ -61,10 +61,12 @@ enum Theme {
 }
 
 enum Haptics {
-    static func light() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-    static func heavy() { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    /// Follows the Settings toggle.
+    static var enabled = true
+    static func light() { if enabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
+    static func heavy() { if enabled { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() } }
+    static func success() { if enabled { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
+    static func warning() { if enabled { UINotificationFeedbackGenerator().notificationOccurred(.warning) } }
 }
 
 struct HealthBar: View {

@@ -274,8 +274,8 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 ## 12. Art, audio and haptics
 
-- **Art:** pixel-art style. The first playable uses **placeholder art** (colored tiles, text labels, SF Symbols). The real build swaps in a consistent CC0 pixel-art pack. Art is data-driven so swapping does not require code changes.
-- **Audio:** silent in the first playable. Later, free CC0 sound effects and one music loop, with a mute toggle from the start.
+- **Art:** pixel-art style. The first playable uses **placeholder art** (colored tiles, text labels, SF Symbols). M7 replaced it with original pixel sprites stored as data (see 14h). Art is data-driven so swapping does not require code changes.
+- **Audio:** silent in the first playable. M7 added synthesized sound effects and one music loop, with sound and music toggles (see 14h).
 - **Haptics:** included from the first playable (placement, Refinement, big hits).
 - **Language:** English only.
 
@@ -351,7 +351,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M4 | SwiftUI shell: Round screen, battle view, Run Summary, save and resume. **First playable.** |
 | M5 | Meta: Insight, unlocks, Collection Log, Daily Check-In |
 | M6 | Recipes, then Alchemy, Mage and Formation Paths |
-| M7 | Endless, real art, audio, polish |
+| M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
 
 ---
 
@@ -509,6 +509,44 @@ Decided with the developer on 2026-11-22. Patterns are in `Content/patterns.json
 - **Tuning:** the six Insight-unlock Formation Items (which only appear once unlocked) are **1.5x** stronger, auras and synergies included, and the six Formation Items that come with the Path are **0.9x**. Pattern bonuses are unchanged.
 - The AutoPlayer forms Patterns by moving one Item at a time; it found a Diagonal in 57% of battles, a Ring in 21% and a Mirror in 24% (all Items). A person may form them more often, so Formation may play stronger than simulated.
 - The AutoPlayer now also values start-of-battle shield (Mirror, and the Golden Bell Boon); that moved Alchemy and Mage by under 1 point.
+
+## 14g. M7 decisions: Endless
+
+Decided with the developer on 2026-11-22. Numbers live in `Content/balance.json` (`endless`) and `Content/enemies.json` and are **(tune)**.
+
+- **The choice:** beating Boss 3 no longer ends the Run. The player picks **Cash Out** or **Enter Endless**. Once in Endless, Cash Out is offered in every shop and after every Endless Boss.
+- **Rewards:** Cash Out keeps everything. Falling in Endless (or abandoning) keeps the victory bonus and all Insight from Rounds 1 to 12, but only **50%** (rounded down) of the Insight earned in Endless. Endless pays the usual 2 per Round cleared and 5 per Boss. The Run Summary shows what was lost.
+- **Ordinary Endless Rounds** draw a group from the Round 9 to 11 encounters.
+- **Scaling:** past Round 12, enemy health and damage scaling grows **2x** faster per Round (each Endless Round counts as 2 Rounds of scaling). Bosses still ignore scaling up to Round 12; after it they grow at the same relative rate as other enemies.
+- **Endless Bosses** every 4 Rounds (16, 20, 24...) cycle through three Bosses, each one an original Boss with the next one's mechanic added: **Greater Heavenly Tribulation** (Rising Thunder + Shedding Skin), **Jade Serpent Empress** (Shedding Skin + Mirror Skin), **Mirror Sovereign Ascendant** (Mirror Skin + Rising Thunder). The cycle repeats, stronger each time.
+- **After an Endless Boss:** a full heal and a choice of 1 of 3 Boons, with no new cells. Once no Boons are left, only the full heal.
+- **Saves:** Endless adds optional fields to `run.json`, so older saves still load (schema version unchanged).
+- **Simulator:** `--endless` carries winning Runs on into Endless until they fall.
+
+**Balance (Simulator, 300 Runs on the same seeds, all Items, `--endless`):** win rates are unchanged from 14f. Where the winning Runs fall:
+
+| Path | Winners | Fall at 13 | 14 to 15 | 16 to 19 | 20 | 21+ | Deepest |
+|---|---|---|---|---|---|---|---|
+| Sword | 146 | 54 | 49 | 12 | 30 | 1 | 23 |
+| Alchemy | 124 | 28 | 56 | 35 | 0 | 5 | 26 |
+| Mage | 123 | 23 | 41 | 32 | 3 | 24 | 39 |
+| Formation | 122 | 35 | 53 | 30 | 1 | 3 | 22 |
+
+- About **two thirds** of winning Runs fall by Round 15, in their first 3 Endless Rounds (about half for Mage). Round 13 is the steepest step, since it adds two Rounds of scaling at once.
+- The first Endless Boss (Round 16) almost never ends a Run, so it is weaker than the ordinary Rounds around it. Worth tuning up.
+- **Jade Serpent Empress** (Round 20) ends almost every Sword Run that reaches it, through Mirror Skin, as Boss 3 does. The other Paths spread damage and pass it.
+- Mage goes deepest (some Runs reach Round 30 or more).
+
+## 14h. M7 decisions: art, audio and polish
+
+Decided with the developer on 2026-11-22.
+
+- **Art is original pixel art, stored as data.** Instead of a downloaded CC0 pack, every Item, enemy and Path Cultivator has a 16x16 sprite in `Content/sprites.json`: rows of characters keyed into one shared 23-color palette (`.` is transparent), so the set stays consistent. The app draws them with hard pixel edges. `tools/make_sprites.py` draws the sprites from simple shapes with an automatic dark outline and writes the JSON plus a preview sheet. Content tests require a sprite for every Item, enemy and Path; a missing one falls back to the old symbols in the app.
+- **Where sprites appear:** Backpack tiles (a rectangular Item gets one sprite across its whole footprint; other shapes get it in the cell nearest the center), shop cards, Item details, the Collection Log, Path Select and the battle arena. Tiles keep a small Element symbol so they stay color-blind safe; the Item's name moves to its details.
+- **Battle arena:** the Cultivator faces the enemies, which are mirrored to face back. Sprites shake and tint when hit, lunge when they act, and fall over when beaten.
+- **Audio is synthesized at runtime** from `Content/sounds.json`: 15 short effects (buy, sell, reroll, place, rotate, Refinement, Recipe, refused, fight, hit, hurt, victory, defeat, Boon, Cash Out) described as tones (wave, pitch slide, length, delay, volume), and one 8-bar music loop in D minor pentatonic with a melody and a bass voice. The app uses the ambient audio session, so it mixes with other audio and respects the silent switch. Battle hits are rate-limited so fast builds do not turn into noise.
+- **Settings** (Home, gear icon): haptics, sound effects and music toggles, replay the tutorial tips, and reset all progress (with a confirmation). Saved as versioned `settings.json`; missing keys take defaults.
+- **Tutorial:** four tips in a banner above the Backpack, in order: buy and drag, rotate, fight, Refinement (from Round 2). Each goes away when the player does what it says or taps "Got it". Players who had already finished a Run before M7 start with the tips done.
 
 ## 15. Success criteria
 

@@ -13,7 +13,9 @@ public struct CollectionEntry: Codable, Hashable, Sendable {
 
 /// How a Run ended, for rewards.
 public enum RunEnding: String, Codable, Sendable {
-    case victory, defeat, abandoned
+    /// Cashed Out after beating Boss 3, at Round 12 or in Endless: keeps every reward.
+    case cashOut
+    case defeat, abandoned
 }
 
 /// Insight paid for one Run, with the parts shown on the Run Summary.
@@ -23,7 +25,14 @@ public struct RunRewards: Codable, Hashable, Sendable {
     public var fromRounds: Int
     public var fromBosses: Int
     public var fromVictory: Int
-    public var total: Int { fromRounds + fromBosses + fromVictory }
+    /// Endless Rounds and Endless Bosses beaten.
+    public var endlessRounds: Int = 0
+    public var endlessBosses: Int = 0
+    /// Insight kept from Endless, after any cut for a defeat.
+    public var fromEndless: Int = 0
+    /// Insight from Endless lost to a defeat or abandon.
+    public var endlessLost: Int = 0
+    public var total: Int { fromRounds + fromBosses + fromVictory + fromEndless }
 }
 
 public enum CheckInReward: Hashable, Sendable {
@@ -166,18 +175,25 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     @discardableResult
     public mutating func recordRun(_ state: RunState, ending: RunEnding, content: ContentLibrary) -> RunRewards {
         let b = content.balance
-        let cleared = ending == .victory ? b.rounds : max(0, state.round - 1)
+        let cleared = Run(content: content, state: state).roundsCleared
+        let endlessRounds = max(0, cleared - b.rounds)
+        let endlessBosses = (1...max(1, cleared)).filter { content.endlessBoss(round: $0) != nil }.count
         let bosses = state.bossesDefeated ?? 0
+        let won = cleared >= b.rounds
+        let endlessInsight = endlessRounds * b.insightPerRoundCleared + endlessBosses * b.insightPerBoss
+        let kept = ending == .cashOut ? endlessInsight : endlessInsight * b.endless.defeatKeepsPercent / 100
         let rewards = RunRewards(
             roundsCleared: cleared, bossesDefeated: bosses,
-            fromRounds: cleared * b.insightPerRoundCleared,
-            fromBosses: bosses * b.insightPerBoss,
-            fromVictory: ending == .victory ? b.insightForVictory : 0)
+            fromRounds: (cleared - endlessRounds) * b.insightPerRoundCleared,
+            fromBosses: max(0, bosses - endlessBosses) * b.insightPerBoss,
+            fromVictory: won ? b.insightForVictory : 0,
+            endlessRounds: endlessRounds, endlessBosses: endlessBosses,
+            fromEndless: kept, endlessLost: endlessInsight - kept)
         earn(rewards.total)
         bossesDefeated += bosses
-        bestRound = max(bestRound, ending == .victory ? b.rounds : state.round)
+        bestRound = max(bestRound, ending == .cashOut ? cleared : state.round)
         if ending != .abandoned { runsFinished += 1 }
-        if ending == .victory { victories += 1 }
+        if won { victories += 1 }
         return rewards
     }
 
