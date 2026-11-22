@@ -1,0 +1,185 @@
+import XCTest
+@testable import GameCore
+
+final class MetaTests: XCTestCase {
+    let content = TestContent.library
+
+    // MARK: Unlocks
+
+    func testStartingItemsAreTheOnesWithoutACost() {
+        let meta = MetaProgress()
+        let available = meta.availableItemIDs(content)
+        XCTAssertEqual(available, Set(content.items.filter { $0.unlockCost == nil }.map(\.id)))
+        XCTAssertEqual(available.count, 13)
+    }
+
+    func testUnlockSpendsInsight() throws {
+        var meta = MetaProgress()
+        meta.insight = 30
+        try meta.unlock("ghost_needle", content: content)
+        XCTAssertEqual(meta.insight, 15)
+        XCTAssertTrue(meta.availableItemIDs(content).contains("ghost_needle"))
+        XCTAssertThrowsError(try meta.unlock("ghost_needle", content: content)) { XCTAssertEqual($0 as? MetaError, .alreadyUnlocked) }
+        XCTAssertThrowsError(try meta.unlock("sword_intent_scroll", content: content)) { XCTAssertEqual($0 as? MetaError, .notEnoughInsight) }
+        XCTAssertThrowsError(try meta.unlock("rusty_jian", content: content), "starting Items are never bought")
+    }
+
+    func testShopOnlyOffersUnlockedItems() {
+        let meta = MetaProgress()
+        var run = Run(content: content, seed: 4, unlockedItemIDs: meta.availableItemIDs(content))
+        for _ in 0..<30 {
+            XCTAssertTrue(run.state.shop.allSatisfy { meta.availableItemIDs(content).contains($0!.itemID) })
+            run = Run(content: content, state: { var s = run.state; s.spiritStones = 100; return s }())
+            try? run.reroll()
+        }
+    }
+
+    func testRunWithoutAPoolOffersEveryItem() {
+        XCTAssertNil(Run(content: content, seed: 4).state.itemPool)
+    }
+
+    func testPathsUnlockByTotalBossesDefeated() {
+        var meta = MetaProgress()
+        let alchemy = content.path("alchemy")!
+        XCTAssertTrue(meta.isUnlocked(content.path("sword")!))
+        XCTAssertFalse(meta.isUnlocked(alchemy))
+        meta.bossesDefeated = alchemy.unlockAfterBosses
+        XCTAssertTrue(meta.isUnlocked(alchemy))
+    }
+
+    // MARK: Collection Log
+
+    func testFirstPurchaseDiscoversAndPaysOnce() {
+        var meta = MetaProgress()
+        XCTAssertEqual(meta.recordPurchase("rusty_jian", tier: 1, content: content), content.balance.insightPerDiscovery)
+        XCTAssertEqual(meta.recordPurchase("rusty_jian", tier: 2, content: content), 0)
+        XCTAssertEqual(meta.collection["rusty_jian"], CollectionEntry(timesBought: 2, bestTier: 2))
+        meta.recordTier("rusty_jian", tier: 3)
+        XCTAssertEqual(meta.collection["rusty_jian"]?.bestTier, 3)
+        XCTAssertFalse(meta.isDiscovered("flying_dagger"))
+    }
+
+    // MARK: Run rewards
+
+    func testDefeatPaysForRoundsClearedAndBosses() {
+        var state = Run(content: content, seed: 1).state
+        state.round = 6
+        state.bossesDefeated = 1
+        var meta = MetaProgress()
+        let r = meta.recordRun(state, ending: .defeat, content: content)
+        let b = content.balance
+        XCTAssertEqual(r.total, 5 * b.insightPerRoundCleared + b.insightPerBoss)
+        XCTAssertEqual(meta.insight, r.total)
+        XCTAssertEqual(meta.bossesDefeated, 1)
+        XCTAssertEqual(meta.runsFinished, 1)
+        XCTAssertEqual(meta.bestRound, 6)
+    }
+
+    func testVictoryPaysTheBonus() {
+        var state = Run(content: content, seed: 1).state
+        state.round = 12
+        state.bossesDefeated = 3
+        var meta = MetaProgress()
+        let r = meta.recordRun(state, ending: .victory, content: content)
+        let b = content.balance
+        XCTAssertEqual(r.total, 12 * b.insightPerRoundCleared + 3 * b.insightPerBoss + b.insightForVictory)
+        XCTAssertEqual(meta.victories, 1)
+    }
+
+    func testAbandonPaysPartialButIsNotAFinishedRun() {
+        var state = Run(content: content, seed: 1).state
+        state.round = 3
+        var meta = MetaProgress()
+        let r = meta.recordRun(state, ending: .abandoned, content: content)
+        XCTAssertEqual(r.total, 2 * content.balance.insightPerRoundCleared)
+        XCTAssertEqual(meta.runsFinished, 0)
+    }
+
+    func testRunCountsBossesItBeats() throws {
+        var state = Run(content: content, seed: 9).state
+        state.round = 4
+        state.upcomingEnemies = ["fang_wolf"]
+        var run = Run(content: content, state: state)
+        try run.fight()
+        XCTAssertEqual(run.state.bossesDefeated, 0, "fang_wolf is not a Boss")
+
+        state.upcomingEnemies = ["boss_tribulation"]
+        state.spiritStones = 200
+        run = Run(content: content, state: state)
+        for _ in 0..<4 { for slot in 0..<5 { try? run.buy(slot: slot) }; try? run.reroll() }
+        let report = try run.fight()
+        XCTAssertEqual(run.state.bossesDefeated, report.outcome == .victory ? 1 : 0)
+    }
+
+    // MARK: Daily Check-In
+
+    func testCheckInOncePerDay() {
+        var meta = MetaProgress()
+        XCTAssertNotNil(meta.checkIn(today: 100, content: content))
+        XCTAssertNil(meta.checkIn(today: 100, content: content))
+        XCTAssertFalse(meta.canCheckIn(today: 100))
+        XCTAssertTrue(meta.canCheckIn(today: 101))
+    }
+
+    func testSevenDayCycleGivesInsightThenACosmetic() {
+        var meta = MetaProgress()
+        let insight = content.balance.checkInInsight
+        for day in 1...6 {
+            let result = meta.checkIn(today: day, content: content)!
+            XCTAssertEqual(result.day, day)
+            XCTAssertEqual(result.reward, .insight(insight[day - 1]))
+        }
+        let seventh = meta.checkIn(today: 7, content: content)!
+        XCTAssertEqual(seventh.day, 7)
+        guard case .cosmetic(let id) = seventh.reward else { return XCTFail("day 7 gives a cosmetic") }
+        XCTAssertTrue(meta.ownedCosmetics.contains(id))
+        XCTAssertEqual(meta.checkIn(today: 8, content: content)?.day, 1, "cycle restarts")
+    }
+
+    func testMissingDaysDoesNotResetTheCycle() {
+        var meta = MetaProgress()
+        _ = meta.checkIn(today: 1, content: content)
+        _ = meta.checkIn(today: 2, content: content)
+        XCTAssertEqual(meta.checkIn(today: 30, content: content)?.day, 3)
+    }
+
+    func testDaySevenFallsBackToInsightWhenAllCosmeticsOwned() {
+        var meta = MetaProgress()
+        meta.ownedCosmetics = Set(content.cosmetics.map(\.id))
+        meta.checkInStreakDay = 6
+        XCTAssertEqual(meta.checkIn(today: 1, content: content)?.reward, .insight(content.balance.checkInFallbackInsight))
+    }
+
+    // MARK: Cosmetics
+
+    func testCosmeticsMustBeOwnedToSelect() throws {
+        var meta = MetaProgress()
+        let locked = content.cosmetics.first { !$0.starting }!
+        XCTAssertThrowsError(try meta.select(cosmetic: locked.id, content: content))
+        XCTAssertTrue(meta.activeCosmetic(content)!.starting)
+        meta.ownedCosmetics.insert(locked.id)
+        try meta.select(cosmetic: locked.id, content: content)
+        XCTAssertEqual(meta.activeCosmetic(content)?.id, locked.id)
+    }
+
+    // MARK: Saving
+
+    func testMetaSaveRoundTrips() throws {
+        var meta = MetaProgress()
+        meta.insight = 42
+        meta.recordPurchase("whetstone", tier: 1, content: content)
+        _ = meta.checkIn(today: 5, content: content)
+        XCTAssertEqual(try MetaSave.decode(try MetaSave.encode(meta)), meta)
+    }
+
+    func testRunSaveFromBeforeM5StillLoads() throws {
+        let data = try RunSave.encode(Run(content: content, seed: 1).state)
+        var json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var state = json["state"] as! [String: Any]
+        state.removeValue(forKey: "itemPool")
+        state.removeValue(forKey: "bossesDefeated")
+        json["state"] = state
+        let old = try RunSave.decode(try JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(old.itemPool)
+    }
+}

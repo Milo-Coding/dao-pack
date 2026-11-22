@@ -19,6 +19,12 @@ final class ContentTests: XCTestCase {
         }
     }
 
+    func testCosmeticsLoadWithOneStartingTheme() {
+        let cosmetics = TestContent.library.cosmetics
+        XCTAssertGreaterThanOrEqual(cosmetics.count, 2)
+        XCTAssertEqual(cosmetics.filter(\.starting).count, 1)
+    }
+
     func testSwordIsTheOnlyPlayablePath() {
         XCTAssertEqual(TestContent.library.paths.filter(\.playable).map(\.id), ["sword"])
     }

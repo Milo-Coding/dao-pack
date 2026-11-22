@@ -144,5 +144,18 @@
   "pressureDamagePerSecond": 2,
   "maxBattleSeconds": 120,
   "enemyHealthPerRound": 0.45,
-  "enemyDamagePerRound": 0.2
+  "enemyDamagePerRound": 0.2,
+  "insightPerRoundCleared": 2,
+  "insightPerBoss": 5,
+  "insightForVictory": 15,
+  "insightPerDiscovery": 2,
+  "checkInInsight": [
+    5,
+    5,
+    8,
+    8,
+    10,
+    12
+  ],
+  "checkInFallbackInsight": 20
 }

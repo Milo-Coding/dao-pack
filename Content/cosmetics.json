@@ -1,0 +1,47 @@
+[
+  {
+    "id": "night_sect",
+    "name": "Night Sect",
+    "background": "171421",
+    "panel": "29243A",
+    "cell": "2E2A3D",
+    "accent": "FF9F2E",
+    "starting": true
+  },
+  {
+    "id": "jade_dawn",
+    "name": "Jade Dawn",
+    "background": "0F1F1A",
+    "panel": "1D3A30",
+    "cell": "244A3D",
+    "accent": "5FE3A1",
+    "starting": false
+  },
+  {
+    "id": "crimson_peak",
+    "name": "Crimson Peak",
+    "background": "1F0E12",
+    "panel": "3A1A22",
+    "cell": "4A222C",
+    "accent": "FF5C6C",
+    "starting": false
+  },
+  {
+    "id": "azure_cloud",
+    "name": "Azure Cloud",
+    "background": "0D1626",
+    "panel": "1B2A45",
+    "cell": "233756",
+    "accent": "5CB8FF",
+    "starting": false
+  },
+  {
+    "id": "golden_pavilion",
+    "name": "Golden Pavilion",
+    "background": "1E1808",
+    "panel": "3A3012",
+    "cell": "4A3D18",
+    "accent": "FFD34D",
+    "starting": false
+  }
+]

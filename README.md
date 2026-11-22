@@ -15,7 +15,7 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 ## Build and test
 
 - Rules and tests (no Xcode needed): `swift test`
-- Balance: `swift run -c release Simulator --runs 200` (about 2s per Run)
+- Balance: `swift run -c release Simulator --runs 200` (about 2s per Run); add `--starting-items` to simulate a new player
 - iPhone app: `brew install xcodegen && xcodegen generate`, open `DaoPack.xcodeproj` in Xcode, pick your iPhone, and run. With a free Apple ID the install expires after 7 days.
 
 ## Layout
@@ -28,4 +28,4 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 ## Status
 
-**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. Next is **M5, meta-progression**.
+**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). Next is **M6, Recipes and the other Paths**.

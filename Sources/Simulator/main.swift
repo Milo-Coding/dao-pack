@@ -4,17 +4,21 @@ import GameCore
 // Headless balance tool (GDD section 13). Plays many Runs with AutoPlayer and reports
 // win rate, the Round where Runs end, and per-Item contribution.
 //
-//   swift run -c release Simulator [--runs N] [--seed S] [--content PATH]
+//   swift run -c release Simulator [--runs N] [--seed S] [--content PATH] [--starting-items]
+//
+// --starting-items limits the shop to Items available before any unlocks (a new player).
 
 var runs = 200
 var firstSeed: UInt64 = 1
 var contentPath = "Content"
+var startingItemsOnly = false
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
     case "--runs": runs = Int(args.next() ?? "") ?? runs
     case "--seed": firstSeed = UInt64(args.next() ?? "") ?? firstSeed
     case "--content": contentPath = args.next() ?? contentPath
+    case "--starting-items": startingItemsOnly = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -27,7 +31,8 @@ do {
     exit(1)
 }
 
-print("\(GameCore.title) Simulator: \(runs) Sword Path Runs from seed \(firstSeed)")
+print("\(GameCore.title) Simulator: \(runs) Sword Path Runs from seed \(firstSeed)"
+      + (startingItemsOnly ? ", starting Items only" : ", all Items"))
 
 var wins = 0
 var endRound: [Int: Int] = [:]
@@ -43,7 +48,7 @@ let start = Date()
 
 for i in 0..<runs {
     let seed = firstSeed + UInt64(i)
-    var run = Run(content: content, seed: seed)
+    var run = Run(content: content, seed: seed, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
     while !run.isOver {
         switch run.state.phase {
         case .shop:

@@ -23,9 +23,14 @@ struct RootView: View {
             case .home: HomeView()
             case .pathSelect: PathSelectView()
             case .run: RunView()
+            case .collection: CollectionLogView()
+            case .themes: ThemesView()
             }
         }
         .overlay(alignment: .top) { ToastView() }
+        .tint(Theme.accent)
+        // Theme colors are read from Theme.palette, so redraw everything when it changes.
+        .id(model.themeID)
     }
 }
 

@@ -1,0 +1,222 @@
+import Foundation
+
+/// What one Item looks like in the Collection Log.
+public struct CollectionEntry: Codable, Hashable, Sendable {
+    public var timesBought: Int = 0
+    public var bestTier: Int = 0
+
+    public init(timesBought: Int = 0, bestTier: Int = 0) {
+        self.timesBought = timesBought
+        self.bestTier = bestTier
+    }
+}
+
+/// How a Run ended, for rewards.
+public enum RunEnding: String, Codable, Sendable {
+    case victory, defeat, abandoned
+}
+
+/// Insight paid for one Run, with the parts shown on the Run Summary.
+public struct RunRewards: Codable, Hashable, Sendable {
+    public var roundsCleared: Int
+    public var bossesDefeated: Int
+    public var fromRounds: Int
+    public var fromBosses: Int
+    public var fromVictory: Int
+    public var total: Int { fromRounds + fromBosses + fromVictory }
+}
+
+public enum CheckInReward: Hashable, Sendable {
+    case insight(Int)
+    case cosmetic(String)
+}
+
+/// The result of a Daily Check-In.
+public struct CheckInResult: Hashable, Sendable {
+    /// 1 to 7.
+    public var day: Int
+    public var reward: CheckInReward
+}
+
+public enum MetaError: Error, Equatable {
+    case notEnoughInsight
+    case unknownItem
+    case alreadyUnlocked
+    case notOwned
+}
+
+/// Everything that persists across Runs (GDD section 10): Insight, unlocks, the Collection
+/// Log and the Daily Check-In. Unlocks only; nothing here adds power to a Run.
+/// Saved as `meta.json`. Dates come in as day numbers from the app: GameCore never reads the clock.
+public struct MetaProgress: Codable, Hashable, Sendable {
+    public var insight: Int = 0
+    /// Items bought with Insight. Starting Items are not listed.
+    public var unlockedItemIDs: Set<String> = []
+    public var runsFinished: Int = 0
+    public var victories: Int = 0
+    public var bossesDefeated: Int = 0
+    public var bestRound: Int = 0
+    public var totalInsightEarned: Int = 0
+    /// Keyed by Item id. An Item is discovered once it is in here.
+    public var collection: [String: CollectionEntry] = [:]
+    /// Recipe ids crafted at least once. Empty until Recipes arrive (M6).
+    public var discoveredRecipes: Set<String> = []
+
+    /// Day number of the last Check-In, or nil if never.
+    public var lastCheckInDay: Int?
+    /// Days claimed in the current 7-day cycle, 0 to 6. Missing a day never resets it.
+    public var checkInStreakDay: Int = 0
+    public var ownedCosmetics: Set<String> = []
+    public var selectedCosmetic: String?
+
+    public init() {}
+
+    // MARK: Unlocks
+
+    /// Every Item the shop may offer: starting Items plus unlocked ones.
+    public func availableItemIDs(_ content: ContentLibrary) -> Set<String> {
+        content.startingItemIDs.union(unlockedItemIDs)
+    }
+
+    public func isUnlocked(_ item: ItemDefinition) -> Bool {
+        item.unlockCost == nil || unlockedItemIDs.contains(item.id)
+    }
+
+    public mutating func unlock(_ itemID: String, content: ContentLibrary) throws {
+        guard let item = content.item(itemID), let cost = item.unlockCost else {
+            throw content.item(itemID) == nil ? MetaError.unknownItem : MetaError.alreadyUnlocked
+        }
+        guard !unlockedItemIDs.contains(itemID) else { throw MetaError.alreadyUnlocked }
+        guard insight >= cost else { throw MetaError.notEnoughInsight }
+        insight -= cost
+        unlockedItemIDs.insert(itemID)
+    }
+
+    /// Paths unlock by total Bosses defeated across all Runs.
+    public func isUnlocked(_ path: PathDefinition) -> Bool {
+        bossesDefeated >= path.unlockAfterBosses
+    }
+
+    // MARK: Collection Log
+
+    public func isDiscovered(_ itemID: String) -> Bool { collection[itemID] != nil }
+
+    /// Records a bought Item. Returns the Insight earned, which is non-zero only the
+    /// first time the Item is discovered.
+    @discardableResult
+    public mutating func recordPurchase(_ itemID: String, tier: Int, content: ContentLibrary) -> Int {
+        let isNew = collection[itemID] == nil
+        var entry = collection[itemID] ?? CollectionEntry()
+        entry.timesBought += 1
+        entry.bestTier = max(entry.bestTier, tier)
+        collection[itemID] = entry
+        guard isNew else { return 0 }
+        let reward = content.balance.insightPerDiscovery
+        earn(reward)
+        return reward
+    }
+
+    /// Records the Tier an Item reached through Refinement.
+    public mutating func recordTier(_ itemID: String, tier: Int) {
+        guard var entry = collection[itemID] else { return }
+        entry.bestTier = max(entry.bestTier, tier)
+        collection[itemID] = entry
+    }
+
+    // MARK: Run rewards
+
+    /// Pays Insight for a Run that has ended and updates the totals. Call once per Run.
+    /// Rounds cleared and Bosses beaten pay even on a defeat or abandon (partial rewards).
+    @discardableResult
+    public mutating func recordRun(_ state: RunState, ending: RunEnding, content: ContentLibrary) -> RunRewards {
+        let b = content.balance
+        let cleared = ending == .victory ? b.rounds : max(0, state.round - 1)
+        let bosses = state.bossesDefeated ?? 0
+        let rewards = RunRewards(
+            roundsCleared: cleared, bossesDefeated: bosses,
+            fromRounds: cleared * b.insightPerRoundCleared,
+            fromBosses: bosses * b.insightPerBoss,
+            fromVictory: ending == .victory ? b.insightForVictory : 0)
+        earn(rewards.total)
+        bossesDefeated += bosses
+        bestRound = max(bestRound, ending == .victory ? b.rounds : state.round)
+        if ending != .abandoned { runsFinished += 1 }
+        if ending == .victory { victories += 1 }
+        return rewards
+    }
+
+    // MARK: Daily Check-In
+
+    public func canCheckIn(today: Int) -> Bool {
+        guard let last = lastCheckInDay else { return true }
+        return today != last
+    }
+
+    /// The day (1 to 7) the next Check-In will claim.
+    public var nextCheckInDay: Int { checkInStreakDay % 7 + 1 }
+
+    /// Claims today's reward. Days 1 to 6 give Insight, day 7 gives the next cosmetic not
+    /// yet owned (or Insight once all are owned), then the cycle restarts. Returns nil if
+    /// already claimed today. A different day number counts as a new day even if the device
+    /// clock went backwards (GDD accepts clock cheating).
+    public mutating func checkIn(today: Int, content: ContentLibrary) -> CheckInResult? {
+        guard canCheckIn(today: today) else { return nil }
+        let day = nextCheckInDay
+        lastCheckInDay = today
+        checkInStreakDay = day % 7
+        let b = content.balance
+        if day < 7 {
+            let amount = b.checkInInsight[day - 1]
+            earn(amount)
+            return CheckInResult(day: day, reward: .insight(amount))
+        }
+        if let cosmetic = content.cosmetics.first(where: { !$0.starting && !ownedCosmetics.contains($0.id) }) {
+            ownedCosmetics.insert(cosmetic.id)
+            return CheckInResult(day: day, reward: .cosmetic(cosmetic.id))
+        }
+        earn(b.checkInFallbackInsight)
+        return CheckInResult(day: day, reward: .insight(b.checkInFallbackInsight))
+    }
+
+    // MARK: Cosmetics
+
+    public func owns(_ cosmetic: CosmeticDefinition) -> Bool {
+        cosmetic.starting || ownedCosmetics.contains(cosmetic.id)
+    }
+
+    public mutating func select(cosmetic id: String, content: ContentLibrary) throws {
+        guard let cosmetic = content.cosmetic(id), owns(cosmetic) else { throw MetaError.notOwned }
+        selectedCosmetic = id
+    }
+
+    /// The theme to draw with: the selected one if still valid, else the first starting one.
+    public func activeCosmetic(_ content: ContentLibrary) -> CosmeticDefinition? {
+        if let id = selectedCosmetic, let c = content.cosmetic(id), owns(c) { return c }
+        return content.cosmetics.first(where: \.starting)
+    }
+
+    private mutating func earn(_ amount: Int) {
+        insight += amount
+        totalInsightEarned += amount
+    }
+}
+
+/// `meta.json`: versioned like `run.json` (GDD section 13).
+public struct MetaSave: Codable {
+    public var schemaVersion: Int
+    public var meta: MetaProgress
+
+    public static func encode(_ meta: MetaProgress) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(MetaSave(schemaVersion: GameCore.saveSchemaVersion, meta: meta))
+    }
+
+    public static func decode(_ data: Data) throws -> MetaProgress {
+        let save = try JSONDecoder().decode(MetaSave.self, from: data)
+        guard save.schemaVersion == GameCore.saveSchemaVersion else {
+            throw RunSave.SaveError.unsupportedVersion(save.schemaVersion)
+        }
+        return save.meta
+    }
+}

@@ -144,9 +144,9 @@ At the start of each Run the player chooses a **Path**. A Path does two things: 
 | Path | Boosted Type | Grid rule | Unlock |
 |---|---|---|---|
 | **Sword** | Weapon | **Lines:** Items in the same row or column that share a Type or Element chain bonuses along the line | Start |
-| **Alchemy** | Pill | **Clusters:** connected groups of Items sharing a tag grow stronger, and chain reactions trigger when a Pill fires | 5 completed Runs |
-| **Mage** | Scroll | **Range and order:** Scroll effects can target a distant Item, and the cooldown trigger order runs from the top-left corner, so placement controls timing | 15 completed Runs |
-| **Formation** | Flag | **Patterns:** specific Flag arrangements (symmetry, rings, diagonals-of-Flags) grant fixed bonuses | 30 completed Runs |
+| **Alchemy** | Pill | **Clusters:** connected groups of Items sharing a tag grow stronger, and chain reactions trigger when a Pill fires | 5 Bosses defeated |
+| **Mage** | Scroll | **Range and order:** Scroll effects can target a distant Item, and the cooldown trigger order runs from the top-left corner, so placement controls timing | 15 Bosses defeated |
+| **Formation** | Flag | **Patterns:** specific Flag arrangements (symmetry, rings, diagonals-of-Flags) grant fixed bonuses | 30 Bosses defeated |
 
 Design rules for Paths:
 
@@ -229,7 +229,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 **Unlocks only. No permanent power.** This preserves fairness and keeps the loop skill-based.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
-- **Unlockables:** Items (gradually, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 completed Runs), and cosmetics.
+- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), and cosmetics.
 - **Collection Log:** a persistent record of every Item and Recipe discovered, with flavor text and stats.
 - **Partial rewards:** a Run that ends in defeat still pays Insight scaled by the deepest Round reached.
 
@@ -377,6 +377,18 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 - **Rivals** are not in the first build; Rival Disciples appear as ordinary enemies.
 
 **Balance (Simulator, 100+ Runs with the AutoPlayer heuristic):** **38%** win rate over 200 Runs (target 40 to 60%). Most Runs that fail die to Boss 3 or the Round 11 groups. Battle time is about 60s per Run at 1x, so Run length is dominated by shopping time; it has not been timed by a person yet.
+
+## 14b. M5 decisions (meta-progression)
+
+Decided with the developer on 2026-11-21. Numbers live in `Content/balance.json`, `Content/items.json` and `Content/cosmetics.json` and are **(tune)**.
+
+- **Item unlocks are bought with Insight.** 13 Items are available from the start; the other 12 cost 10 to 35 Insight each and are unlocked from the Collection Log. An unlocked Item can appear in the shop from the next Run (each Run fixes its shop pool when it starts).
+- **Path unlocks count Bosses defeated** in total across all Runs (5, 15, 30), not completed Runs. Alchemy, Mage and Formation show "Unlocked, coming in a later update" until M6 builds them.
+- **Insight per Run:** 2 per Round cleared, 5 per Boss defeated, 15 for victory. Defeats and abandoned Runs still pay for Rounds cleared and Bosses beaten (partial rewards). **Discovery:** 2 Insight the first time each Item is bought. Starting a new Run while one is saved abandons the saved one.
+- **Daily Check-In:** days 1 to 6 give 5, 5, 8, 8, 10 and 12 Insight; day 7 gives the next Backpack theme not yet owned (20 Insight once all are owned). One claim per calendar day on the device clock.
+- **Cosmetics are Backpack color themes** until real art (M7): background, panel, cell and accent colors, chosen on the Themes screen. 1 starting theme, 4 to earn.
+- **Collection Log** shows every Item: undiscovered locked ones as "???" with their cost, discovered ones with times bought and best Tier. Recipes get a placeholder until M6.
+- **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. Worth revisiting against the "no permanent power" pillar.
 
 ## 15. Success criteria
 
