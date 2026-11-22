@@ -1,0 +1,134 @@
+/// A simple build heuristic that plays whole Runs headlessly, for the Simulator and tests
+/// (GDD section 13). Deterministic: it uses no randomness of its own.
+public enum AutoPlayer {
+    /// A rough value for a Backpack: damage, burn, shield and healing per second, plus health.
+    public static func score(_ run: Run) -> Double {
+        let analysis = run.analysis
+        let byID = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.placed.id, $0) })
+        // A decent player reads the Boss mechanic: big hits against a reflecting enemy hurt.
+        let reflect = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
+        var total = 0.0
+        for item in analysis.items {
+            var value = effectValue(item, byID: byID, backpack: run.state.backpack)
+            if let reflect, item.effects.contains(where: { ($0.kind == .damage || $0.kind == .damageAll) && $0.amount >= reflect.threshold }) {
+                value *= max(0, 1 - 2 * reflect.percent / 100)
+            }
+            switch item.trigger {
+            case .cooldown: total += value / max(0.1, item.effectiveCooldownSeconds ?? 1)
+            case .battleStart: total += value / 15
+            case .passive: break
+            }
+        }
+        return total + Double(analysis.maxHealth) * 0.04 + Double(analysis.incomeBonus) * 0.6
+    }
+
+    static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], backpack: Backpack) -> Double {
+        item.effects.reduce(0) { sum, e in
+            switch e.kind {
+            case .damage: return sum + Double(e.amount)
+            case .damageAll: return sum + Double(e.amount) * 1.4
+            case .burn: return sum + Double(e.amount * (e.amount + 1)) / 2
+            case .shield, .heal: return sum + Double(e.amount) * 0.6
+            case .triggerAdjacent:
+                let fired = backpack.neighbors(of: item.placed).compactMap { byID[$0.id] }
+                    .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
+                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, backpack: backpack) * 0.8 }
+                return sum + (e.oncePerBattle ? value / 4 : value)
+            }
+        }
+    }
+
+    /// Plays one Run to the end.
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword") -> Run {
+        var run = Run(content: content, seed: seed, pathID: pathID)
+        while !run.isOver {
+            switch run.state.phase {
+            case .shop:
+                shopAndArrange(&run)
+                _ = try? run.fight()
+            case .breakthrough(let offers):
+                let best = offers.max { a, b in boonValue(run, a) < boonValue(run, b) } ?? offers[0]
+                try? run.chooseBoon(best)
+            case .victory, .defeat:
+                break
+            }
+        }
+        return run
+    }
+
+    public static func boonValue(_ run: Run, _ id: String) -> Double {
+        var copy = run
+        try? copy.chooseBoon(id)
+        return score(copy) + (id == "spirit_vein" ? 1 : 0)
+    }
+
+    public static func shopAndArrange(_ run: inout Run) {
+        var rerolls = 0
+        while true {
+            while buyBest(&run) {}
+            guard rerolls < 3, run.state.spiritStones >= run.rerollCost + content(run).balance.basePrice else { break }
+            try? run.reroll()
+            rerolls += 1
+        }
+        arrange(&run)
+    }
+
+    static func content(_ run: Run) -> ContentLibrary { run.content }
+
+    /// Buys the offer that raises the score most per Spirit Stone, selling a weak Item to
+    /// make room if that helps. Returns false when nothing is worth buying.
+    static func buyBest(_ run: inout Run) -> Bool {
+        let base = score(run)
+        var best: (run: Run, gain: Double)?
+        for slot in run.state.shop.indices {
+            guard let offer = run.state.shop[slot], offer.price <= run.state.spiritStones else { continue }
+            var candidates: [Run] = []
+            var direct = run
+            if (try? direct.buy(slot: slot)) != nil { candidates.append(direct) }
+            else {
+                // Try selling each Tier 1 Item that is not part of a pair to make room.
+                for item in run.state.backpack.items where item.tier == 1 {
+                    var copy = run
+                    try? copy.sell(item.id)
+                    if (try? copy.buy(slot: slot)) != nil { candidates.append(copy) }
+                }
+            }
+            for candidate in candidates {
+                let gain = (score(candidate) - base) / Double(max(1, offer.price))
+                if gain > 0.05, gain > (best?.gain ?? 0) { best = (candidate, gain) }
+            }
+        }
+        guard let best else { return false }
+        run = best.run
+        return true
+    }
+
+    static func distinctRotations(_ footprint: [Cell]) -> [Int] {
+        var seen: Set<[Cell]> = []
+        return (0..<4).filter { seen.insert(Footprint.rotate(footprint, quarterTurns: $0)).inserted }
+    }
+
+    /// Moves each Item to its best spot, one at a time.
+    static func arrange(_ run: inout Run, passes: Int = 2) {
+        let backpack = run.state.backpack
+        for _ in 0..<passes {
+            var improved = false
+            for item in run.state.backpack.readingOrder {
+                var bestScore = score(run)
+                var bestRun: Run?
+                for row in 0..<backpack.rows {
+                    for column in 0..<backpack.columns {
+                        for rotation in distinctRotations(item.footprint) {
+                            var copy = run
+                            guard (try? copy.move(item.id, to: Cell(column, row), rotation: rotation)) != nil else { continue }
+                            let s = score(copy)
+                            if s > bestScore + 0.001 { bestScore = s; bestRun = copy }
+                        }
+                    }
+                }
+                if let bestRun { run = bestRun; improved = true }
+            }
+            if !improved { break }
+        }
+    }
+}

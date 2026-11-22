@@ -12,6 +12,20 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 - [`CLAUDE.md`](CLAUDE.md): working rules for Claude Code in this repo
 - [`Content/`](Content/): game content as JSON (Items, Recipes, enemies, Boons). Empty for now
 
+## Build and test
+
+- Rules and tests (no Xcode needed): `swift test`
+- Balance: `swift run -c release Simulator --runs 200` (about 2s per Run)
+- iPhone app: `brew install xcodegen && xcodegen generate`, open `DaoPack.xcodeproj` in Xcode, pick your iPhone, and run. With a free Apple ID the install expires after 7 days.
+
+## Layout
+
+- `Sources/GameCore`: pure game rules (no UI imports)
+- `Sources/Simulator`: headless balance tool, depends only on `GameCore`
+- `Tests/GameCoreTests`: unit tests
+- `App/`: thin SwiftUI layer; `project.yml` generates the Xcode project
+- `Content/`: game content as JSON
+
 ## Status
 
-Design complete (GDD v0.1). Next step is **M0, the project scaffold**: a Swift package `GameCore`, a SwiftUI app target and a `Simulator` command-line target.
+**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. Next is **M5, meta-progression**.

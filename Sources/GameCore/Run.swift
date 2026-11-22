@@ -1,0 +1,304 @@
+import Foundation
+
+/// One Item offered in the shop.
+public struct ShopOffer: Codable, Hashable, Sendable {
+    public var itemID: String
+    public var tier: Int
+    public var price: Int
+}
+
+public enum RunPhase: Codable, Hashable, Sendable {
+    /// Shop and arrange.
+    case shop
+    /// Pick one of the offered Boon ids.
+    case breakthrough(offers: [String])
+    case victory
+    case defeat
+}
+
+public enum RunError: Error, Equatable {
+    case wrongPhase
+    case notEnoughSpiritStones
+    case noRoom
+    case soldOut
+    case unknownItem
+    case blocked
+    case unknownBoon
+}
+
+/// Everything about a Run in progress. Codable so it can be saved and resumed.
+public struct RunState: Codable, Hashable, Sendable {
+    public var seed: UInt64
+    public var rng: SeededGenerator
+    public var pathID: String
+    public var round: Int
+    public var phase: RunPhase
+    public var health: Int
+    public var spiritStones: Int
+    public var backpack: Backpack
+    /// Nil entries were bought this Round.
+    public var shop: [ShopOffer?]
+    public var rerollsThisRound: Int
+    public var boonIDs: [String]
+    /// Enemy ids for this Round's battle, picked at the start of the Round.
+    public var upcomingEnemies: [String]
+    public var nextInstanceID: Int
+    public var lastBattle: BattleReport?
+    /// Total battle seconds so far, used by the Simulator to estimate Run length.
+    public var battleSeconds: Double
+}
+
+/// Refinement that happened as the result of an action.
+public struct RefinementEvent: Hashable, Sendable {
+    public var itemID: String
+    public var newTier: Int
+    public var instanceID: Int
+}
+
+/// The Run rules (GDD sections 2, 5, 7 and 9). The app and Simulator drive a Run only
+/// through these methods.
+public struct Run: Sendable {
+    public let content: ContentLibrary
+    public private(set) var state: RunState
+
+    // MARK: Start and resume
+
+    public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword") {
+        self.content = content
+        let b = content.balance
+        self.state = RunState(
+            seed: seed, rng: SeededGenerator(seed: seed), pathID: pathID, round: 1, phase: .shop,
+            health: b.baseMaxHealth, spiritStones: b.startingSpiritStones,
+            backpack: Backpack(columns: b.backpackColumns, rows: b.backpackRows, unlocked: Set(b.startingCells)),
+            shop: [], rerollsThisRound: 0, boonIDs: [], upcomingEnemies: [], nextInstanceID: 1,
+            lastBattle: nil, battleSeconds: 0)
+        startRound()
+    }
+
+    public init(content: ContentLibrary, state: RunState) {
+        self.content = content
+        self.state = state
+    }
+
+    // MARK: Derived values
+
+    public var path: PathDefinition? { content.path(state.pathID) }
+    public var boons: [BoonDefinition] { state.boonIDs.compactMap(content.boon) }
+    public var modifiers: RunModifiers { RunModifiers(path: path, boons: boons, balance: content.balance) }
+
+    public var analysis: BuildAnalysis {
+        BuildAnalysis(backpack: state.backpack, content: content, pathID: state.pathID, modifiers: modifiers)
+    }
+
+    public var maxHealth: Int { analysis.maxHealth }
+
+    public var isBossRound: Bool {
+        state.upcomingEnemies.contains { content.enemy($0)?.boss ?? false }
+    }
+
+    public var freeRerollsPerRound: Int { content.balance.freeRerollsPerRound + modifiers.freeRerolls }
+
+    /// Free rerolls first, then 1, 2, 3... Spirit Stones within a Round (GDD section 9).
+    public var rerollCost: Int { max(0, state.rerollsThisRound - freeRerollsPerRound + 1) }
+
+    public var income: Int {
+        content.balance.incomeBase + content.balance.incomePerRound * state.round + analysis.incomeBonus
+    }
+
+    public var isOver: Bool { state.phase == .victory || state.phase == .defeat }
+
+    // MARK: Shop
+
+    public mutating func reroll() throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        let cost = rerollCost
+        guard state.spiritStones >= cost else { throw RunError.notEnoughSpiritStones }
+        state.spiritStones -= cost
+        state.rerollsThisRound += 1
+        rollShop()
+    }
+
+    /// Buys a shop offer and places it in the first spot it fits. If it does not fit but
+    /// completes a set of three, it is Refined straight away. Returns any Refinements.
+    @discardableResult
+    public mutating func buy(slot: Int) throws -> [RefinementEvent] {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
+        guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
+        guard let def = content.item(offer.itemID) else { throw RunError.unknownItem }
+
+        let copies = state.backpack.items.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }
+        let completesSet = copies.count >= 2 && offer.tier < ContentLibrary.maxTier
+        let fit = state.backpack.firstFit(footprint: def.footprint)
+        guard fit != nil || completesSet else { throw RunError.noRoom }
+
+        state.spiritStones -= offer.price
+        state.shop[slot] = nil
+        let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, tier: offer.tier, footprint: def.footprint,
+                                  origin: fit?.origin ?? Cell(0, 0), rotation: fit?.rotation ?? 0)
+        if fit != nil {
+            try! state.backpack.place(instance)
+            return refineAll()
+        }
+        // No room: Refine the two placed copies with the new one.
+        return [refine(keeping: copies[0], removing: [copies[1].id])] + refineAll()
+    }
+
+    public mutating func sell(_ instanceID: Int) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard let item = state.backpack.item(instanceID) else { throw RunError.unknownItem }
+        try state.backpack.remove(instanceID)
+        state.spiritStones += content.sellValue(of: item.itemID, tier: item.tier)
+    }
+
+    public func sellValue(of instanceID: Int) -> Int {
+        guard let item = state.backpack.item(instanceID) else { return 0 }
+        return content.sellValue(of: item.itemID, tier: item.tier)
+    }
+
+    // MARK: Arrange
+
+    public mutating func move(_ instanceID: Int, to origin: Cell, rotation: Int? = nil) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        do { try state.backpack.move(instanceID, to: origin, rotation: rotation) } catch { throw RunError.blocked }
+    }
+
+    public mutating func rotate(_ instanceID: Int) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        do { try state.backpack.rotate(instanceID) } catch { throw RunError.blocked }
+    }
+
+    // MARK: Battle
+
+    /// Fights this Round's enemies and advances the Run.
+    @discardableResult
+    public mutating func fight() throws -> BattleReport {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
+                                         modifiers: modifiers, health: state.health,
+                                         enemyIDs: state.upcomingEnemies, round: state.round)
+        state.lastBattle = report
+        state.battleSeconds += report.seconds
+        for id in report.consumed { _ = try? state.backpack.remove(id) }
+        state.health = report.endHealth
+
+        guard report.outcome == .victory else {
+            state.phase = .defeat
+            return report
+        }
+        let max = maxHealth
+        state.health = min(max, state.health + Int((Double(max) * content.balance.winHealPercent / 100).rounded()))
+        state.spiritStones += income
+
+        if state.round >= content.balance.rounds {
+            state.phase = .victory
+        } else if let index = content.balance.breakthroughRounds.firstIndex(of: state.round) {
+            state.backpack.unlock(content.balance.breakthroughUnlocks[index])
+            state.health = maxHealth
+            state.phase = .breakthrough(offers: rollBoons())
+        } else {
+            state.round += 1
+            startRound()
+        }
+        return report
+    }
+
+    /// Picks one of the offered Boons at a Breakthrough and starts the next Round.
+    public mutating func chooseBoon(_ boonID: String) throws {
+        guard case .breakthrough(let offers) = state.phase else { throw RunError.wrongPhase }
+        guard offers.contains(boonID), content.boon(boonID) != nil else { throw RunError.unknownBoon }
+        state.boonIDs.append(boonID)
+        state.health = maxHealth
+        state.round += 1
+        state.phase = .shop
+        startRound()
+    }
+
+    // MARK: Internals
+
+    private mutating func takeInstanceID() -> Int {
+        defer { state.nextInstanceID += 1 }
+        return state.nextInstanceID
+    }
+
+    private mutating func startRound() {
+        state.rerollsThisRound = 0
+        let groups = content.encounters.first { $0.round == state.round }?.groups ?? [[]]
+        state.upcomingEnemies = groups[Int.random(in: 0..<groups.count, using: &state.rng)]
+        rollShop()
+    }
+
+    private mutating func rollShop() {
+        let pool = content.items.filter { $0.paths == nil || $0.paths!.contains(state.pathID) }
+        let odds = content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]
+        let total = odds.weights.reduce(0, +)
+        state.shop = (0..<content.balance.shopSize).map { _ in
+            let item = pool[Int.random(in: 0..<pool.count, using: &state.rng)]
+            var roll = Int.random(in: 0..<total, using: &state.rng)
+            var tier = 1
+            for (i, weight) in odds.weights.enumerated() {
+                if roll < weight { tier = i + 1; break }
+                roll -= weight
+            }
+            tier = min(tier, ContentLibrary.maxTier - 1) // Tier 3 never appears in the shop.
+            return ShopOffer(itemID: item.id, tier: tier, price: content.price(of: item.id, tier: tier))
+        }
+    }
+
+    private mutating func rollBoons() -> [String] {
+        var pool = content.boons.filter { ($0.path == nil || $0.path == state.pathID) && !state.boonIDs.contains($0.id) }
+        var offers: [String] = []
+        while offers.count < 3, !pool.isEmpty {
+            offers.append(pool.remove(at: Int.random(in: 0..<pool.count, using: &state.rng)).id)
+        }
+        return offers
+    }
+
+    /// Refines every set of three identical Items of the same Tier, repeatedly (GDD section 5).
+    private mutating func refineAll() -> [RefinementEvent] {
+        var events: [RefinementEvent] = []
+        while true {
+            let groups = Dictionary(grouping: state.backpack.items.filter { $0.tier < ContentLibrary.maxTier }) {
+                "\($0.itemID)#\($0.tier)"
+            }
+            guard let set = groups.values.filter({ $0.count >= 3 }).min(by: { $0[0].id < $1[0].id }) else { break }
+            let sorted = set.sorted { $0.id < $1.id }
+            events.append(refine(keeping: sorted[0], removing: [sorted[1].id, sorted[2].id]))
+        }
+        return events
+    }
+
+    /// The kept Item moves up one Tier where it stands; the others are removed.
+    private mutating func refine(keeping kept: PlacedItem, removing: [Int]) -> RefinementEvent {
+        for id in removing { _ = try? state.backpack.remove(id) }
+        _ = try? state.backpack.remove(kept.id)
+        var upgraded = kept
+        upgraded.tier += 1
+        try! state.backpack.place(upgraded)
+        return RefinementEvent(itemID: kept.itemID, newTier: upgraded.tier, instanceID: kept.id)
+    }
+}
+
+// MARK: Saving
+
+/// `run.json`: a versioned mid-Run save (GDD section 13).
+public struct RunSave: Codable {
+    public var schemaVersion: Int
+    public var state: RunState
+
+    public enum SaveError: Error { case unsupportedVersion(Int) }
+
+    public static func encode(_ state: RunState) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(RunSave(schemaVersion: GameCore.saveSchemaVersion, state: state))
+    }
+
+    public static func decode(_ data: Data) throws -> RunState {
+        let save = try JSONDecoder().decode(RunSave.self, from: data)
+        guard save.schemaVersion == GameCore.saveSchemaVersion else {
+            throw SaveError.unsupportedVersion(save.schemaVersion)
+        }
+        return save.state
+    }
+}

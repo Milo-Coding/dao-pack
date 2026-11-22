@@ -1,0 +1,148 @@
+{
+  "backpackColumns": 5,
+  "backpackRows": 6,
+  "startingCells": [
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      3,
+      4
+    ]
+  ],
+  "breakthroughUnlocks": [
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    [
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        4,
+        4
+      ]
+    ]
+  ],
+  "rounds": 12,
+  "breakthroughRounds": [
+    4,
+    8
+  ],
+  "baseMaxHealth": 100,
+  "winHealPercent": 15,
+  "startingSpiritStones": 10,
+  "incomeBase": 5,
+  "incomePerRound": 1,
+  "shopSize": 5,
+  "freeRerollsPerRound": 1,
+  "basePrice": 3,
+  "tierPriceMultipliers": [
+    1,
+    2,
+    4
+  ],
+  "tierPowerMultipliers": [
+    1.0,
+    2.2,
+    4.5
+  ],
+  "tierOdds": [
+    {
+      "fromRound": 1,
+      "weights": [
+        100,
+        0
+      ]
+    },
+    {
+      "fromRound": 5,
+      "weights": [
+        85,
+        15
+      ]
+    },
+    {
+      "fromRound": 9,
+      "weights": [
+        70,
+        30
+      ]
+    }
+  ],
+  "pathTypePowerPercent": 15,
+  "pathTypeSpeedPercent": 0,
+  "linePercent": 8,
+  "counteredBonusFactor": 0.5,
+  "maxSpeedPercent": 200,
+  "pressureStartSeconds": 40,
+  "pressureDamagePerSecond": 2,
+  "maxBattleSeconds": 120,
+  "enemyHealthPerRound": 0.45,
+  "enemyDamagePerRound": 0.2
+}

@@ -1,0 +1,68 @@
+import SwiftUI
+
+@main
+struct DaoPackApp: App {
+    @StateObject private var model = AppModel()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(model)
+                .preferredColorScheme(.dark)
+        }
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            switch model.screen {
+            case .home: HomeView()
+            case .pathSelect: PathSelectView()
+            case .run: RunView()
+            }
+        }
+        .overlay(alignment: .top) { ToastView() }
+    }
+}
+
+struct ToastView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        if let text = model.toast {
+            Text(text)
+                .font(.subheadline.bold())
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(.top, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task(id: text) {
+                    try? await Task.sleep(nanoseconds: 1_600_000_000)
+                    withAnimation { model.toast = nil }
+                }
+        }
+    }
+}
+
+/// Picks the screen for the Run's phase.
+struct RunView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        if let run = model.run {
+            if let battle = model.battle {
+                BattleView(run: run, report: battle.report, backpack: battle.backpack)
+            } else {
+                switch run.state.phase {
+                case .shop: RoundView(run: run)
+                case .breakthrough(let offers): BreakthroughView(run: run, offers: offers)
+                case .victory, .defeat: SummaryView(run: run)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+[
+  {"id": "keen_lines", "name": "Keen Lines", "text": "Line bonuses are 50% stronger.", "path": "sword", "modifiers": [{"kind": "linePercent", "amount": 4}]},
+  {"id": "blade_wind", "name": "Blade Wind", "text": "Weapons fire 15% faster.", "path": "sword", "modifiers": [{"kind": "typeSpeed", "type": "weapon", "amount": 15}]},
+  {"id": "tempered_edge", "name": "Tempered Edge", "text": "Weapons deal +3 damage.", "path": "sword", "modifiers": [{"kind": "typeDamage", "type": "weapon", "amount": 3}]},
+  {"id": "sword_heart", "name": "Sword Heart", "text": "Weapons gain +20% power.", "path": "sword", "modifiers": [{"kind": "typePower", "type": "weapon", "amount": 20}]},
+  {"id": "iron_body", "name": "Iron Body", "text": "+25 maximum health.", "modifiers": [{"kind": "maxHealth", "amount": 25}]},
+  {"id": "thrifty_cultivator", "name": "Thrifty Cultivator", "text": "One more free reroll every Round.", "modifiers": [{"kind": "freeRerolls", "amount": 1}]},
+  {"id": "spirit_vein", "name": "Spirit Vein", "text": "+3 Spirit Stones after every won Round.", "modifiers": [{"kind": "income", "amount": 3}]},
+  {"id": "golden_bell", "name": "Golden Bell", "text": "Start every battle with 20 shield.", "modifiers": [{"kind": "startShield", "amount": 20}]}
+]
