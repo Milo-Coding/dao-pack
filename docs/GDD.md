@@ -455,6 +455,30 @@ Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 - Alchemy's many small hits never trigger Boss 3's reflect, which is by design (Boss 3 rewards spread damage). Its Runs die earlier instead, mostly at Rounds 8, 10 and 11.
 - **Run length:** Alchemy battles total about 100 to 125 seconds per Run at 1x, about twice Sword's 50 seconds, because echoes and healing stretch fights. Check that a real Run still fits the 10 +/- 2 minute target.
 
+## 14e. M6 decisions: Mage Path
+
+Decided with the developer on 2026-11-22. Numbers are **(tune)**.
+
+- **Range:** on the Mage Path, every "adjacent" rule on a **Scroll** (its auras, its synergies, and "fire adjacent Items") reaches any Item within **3 steps**, counted cell to cell without diagonals (first drafted as 2). Plain adjacency is a Range of 1. Other Types keep plain adjacency, and countering and Recipes always use plain adjacency.
+- **Head Start:** at battle start, each cooldown Item begins with part of its cooldown charged: **55%** in the top-left corner, **10% less per step** away, never below 0. The corner is the top-left of the **unlocked** region (the Backpack's real corner starts locked), so it moves when a Breakthrough unlocks the left column. Slow, heavy Items want the corner; Scrolls can sit further out because Range lets them still reach.
+- **Items:** 12 Mage Items, mostly Scrolls. 6 come with the Path (Fireball Scroll, Ice Lance Scroll, Spirit Ink Scroll, Echo Scroll, Arcane Focus, Mana Spring); 6 cost 15 to 25 Insight (Chain Lightning Scroll, Barrier Scroll, Meteor Scroll, Healing Sutra, Star Chart, Paper Crane).
+- **Recipe:** Fireball Scroll + Ice Lance Scroll make **Steam Burst Scroll**, for 9 in total. Formation adds the 10th.
+- **Boons:** Far Sight (Range +1), First Strike (every Head Start +20%), Arcane Power (Scrolls +20% power), Quick Casting (Scrolls fire 15% faster).
+
+**Balance (Simulator, 300 Runs on the same seeds, AutoPlayer):**
+
+| Path | All Items | Starting Items | Battle time per Run |
+|---|---|---|---|
+| Sword | 48.7% | 32.3% | 50s |
+| Alchemy | 40.7% | 52.3% | 101s |
+| **Mage (shipped)** | **40.3%** | **56.7%** | 91s |
+| Mage first draft (Range 2, Head Start 50%) | 30.7% | 45.3% | 89s (150 Runs) |
+
+- **Range 2 to 3** was the lever that helped with all Items: Scrolls could not reach enough to matter in a full Backpack. More Scroll damage alone barely moved the win rate.
+- **Head Start 50% to 55%:** Head Start is a strong lever with starting Items (70% gave 78%), so it moved only a little.
+- All three Paths are within 8.4 points of each other with all Items, which meets the "within 10%" goal so far. Sword with starting Items (32%) is still below the target, as at M5.
+- **Steam Burst Scroll** (the Mage Recipe) deals about 3 times the damage of any other Mage Item and is held in most winning Backpacks. Worth a look if Mage depends on it too much.
+
 ## 15. Success criteria
 
 **First playable**

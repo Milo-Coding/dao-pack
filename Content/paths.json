@@ -1,6 +1,6 @@
 [
   {"id": "sword", "name": "Sword", "boostedType": "weapon", "rule": "Lines: Items side by side in a row or column that share a tag form a Line, and every Item in a Line grows stronger.", "unlockAfterBosses": 0, "playable": true, "gridRule": "lines"},
   {"id": "alchemy", "name": "Alchemy", "boostedType": "pill", "rule": "Clusters: connected Items that all share one tag form a Cluster and grow stronger, and when a Pill fires, every Pill connected to it fires too.", "unlockAfterBosses": 5, "playable": true, "gridRule": "clusters"},
-  {"id": "mage", "name": "Mage", "boostedType": "scroll", "rule": "Range and order: Scrolls reach distant Items, and Items fire from the top-left corner first.", "unlockAfterBosses": 15, "playable": false, "gridRule": "range"},
+  {"id": "mage", "name": "Mage", "boostedType": "scroll", "rule": "Range and order: a Scroll's adjacent rules reach every Item within 3 cells, and Items near the top-left corner start each battle with their cooldown partly charged.", "unlockAfterBosses": 15, "playable": true, "gridRule": "range"},
   {"id": "formation", "name": "Formation", "boostedType": "flag", "rule": "Patterns: Flags arranged in rings, mirrors or diagonals grant fixed bonuses.", "unlockAfterBosses": 30, "playable": false, "gridRule": "patterns"}
 ]

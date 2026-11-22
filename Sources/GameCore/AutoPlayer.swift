@@ -12,7 +12,7 @@ public enum AutoPlayer {
         let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
         var total = 0.0
         for (index, item) in analysis.items.enumerated() {
-            var value = effectValue(item, byID: byID, backpack: run.state.backpack)
+            var value = effectValue(item, byID: byID, reach: analysis.reach)
             if let reflect, item.effects.contains(where: { ($0.kind == .damage || $0.kind == .damageAll) && $0.amount >= reflect.threshold }) {
                 value *= max(0, 1 - 2 * reflect.percent / 100)
             }
@@ -24,6 +24,8 @@ public enum AutoPlayer {
                     sum + (analysis.items[j].effectiveCooldownSeconds.map { 1 / max(0.1, $0) } ?? 0)
                 } ?? 0
                 total += value * ownRate + value * echo * min(ownRate, triggers)
+                // Mage head start: part of one extra firing in a battle of about 15 seconds.
+                total += value * item.headStartPercent / 100 / 15
             case .battleStart:
                 total += value / 15
             case .passive: break
@@ -34,7 +36,7 @@ public enum AutoPlayer {
 
     /// Like the battle, an Item fired by another Item does not fire its own neighbors in turn,
     /// so `allowTrigger` is false for those.
-    static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], backpack: Backpack,
+    static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], reach: [Int: [Int]],
                             allowTrigger: Bool = true) -> Double {
         item.effects.reduce(0) { sum, e in
             switch e.kind {
@@ -44,9 +46,9 @@ public enum AutoPlayer {
             case .shield, .heal: return sum + Double(e.amount) * 0.6
             case .triggerAdjacent:
                 guard allowTrigger else { return sum }
-                let fired = backpack.neighbors(of: item.placed).compactMap { byID[$0.id] }
+                let fired = (reach[item.placed.id] ?? []).compactMap { byID[$0] }
                     .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
-                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, backpack: backpack, allowTrigger: false) * 0.8 }
+                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, reach: reach, allowTrigger: false) * 0.8 }
                 return sum + (e.oncePerBattle ? value / 4 : value)
             }
         }
