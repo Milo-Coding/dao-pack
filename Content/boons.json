@@ -6,5 +6,9 @@
   {"id": "iron_body", "name": "Iron Body", "text": "+25 maximum health.", "modifiers": [{"kind": "maxHealth", "amount": 25}]},
   {"id": "thrifty_cultivator", "name": "Thrifty Cultivator", "text": "One more free reroll every Round.", "modifiers": [{"kind": "freeRerolls", "amount": 1}]},
   {"id": "spirit_vein", "name": "Spirit Vein", "text": "+3 Spirit Stones after every won Round.", "modifiers": [{"kind": "income", "amount": 3}]},
-  {"id": "golden_bell", "name": "Golden Bell", "text": "Start every battle with 20 shield.", "modifiers": [{"kind": "startShield", "amount": 20}]}
+  {"id": "golden_bell", "name": "Golden Bell", "text": "Start every battle with 20 shield.", "modifiers": [{"kind": "startShield", "amount": 20}]},
+  {"id": "dense_clusters", "name": "Dense Clusters", "text": "Cluster bonuses are 50% stronger.", "path": "alchemy", "modifiers": [{"kind": "clusterPercent", "amount": 4}]},
+  {"id": "quickened_pills", "name": "Quickened Pills", "text": "Pills fire 15% faster.", "path": "alchemy", "modifiers": [{"kind": "typeSpeed", "type": "pill", "amount": 15}]},
+  {"id": "furnace_mastery", "name": "Furnace Mastery", "text": "Pills gain +20% power.", "path": "alchemy", "modifiers": [{"kind": "typePower", "type": "pill", "amount": 20}]},
+  {"id": "volatile_mixtures", "name": "Volatile Mixtures", "text": "Pills deal +2 damage.", "path": "alchemy", "modifiers": [{"kind": "typeDamage", "type": "pill", "amount": 2}]}
 ]

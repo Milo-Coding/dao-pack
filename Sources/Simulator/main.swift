@@ -4,7 +4,7 @@ import GameCore
 // Headless balance tool (GDD section 13). Plays many Runs with AutoPlayer and reports
 // win rate, the Round where Runs end, and per-Item contribution.
 //
-//   swift run -c release Simulator [--runs N] [--seed S] [--content PATH] [--starting-items]
+//   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 
@@ -12,11 +12,13 @@ var runs = 200
 var firstSeed: UInt64 = 1
 var contentPath = "Content"
 var startingItemsOnly = false
+var pathID = "sword"
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
     case "--runs": runs = Int(args.next() ?? "") ?? runs
     case "--seed": firstSeed = UInt64(args.next() ?? "") ?? firstSeed
+    case "--path": pathID = args.next() ?? pathID
     case "--content": contentPath = args.next() ?? contentPath
     case "--starting-items": startingItemsOnly = true
     default: print("Unknown argument \(arg)"); exit(2)
@@ -31,7 +33,8 @@ do {
     exit(1)
 }
 
-print("\(GameCore.title) Simulator: \(runs) Sword Path Runs from seed \(firstSeed)"
+guard let path = content.path(pathID) else { print("Unknown Path \(pathID)"); exit(2) }
+print("\(GameCore.title) Simulator: \(runs) \(path.name) Path Runs from seed \(firstSeed)"
       + (startingItemsOnly ? ", starting Items only" : ", all Items"))
 
 var wins = 0
@@ -48,7 +51,7 @@ let start = Date()
 
 for i in 0..<runs {
     let seed = firstSeed + UInt64(i)
-    var run = Run(content: content, seed: seed, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
+    var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
     while !run.isOver {
         switch run.state.phase {
         case .shop:
@@ -99,7 +102,12 @@ for note in lossNotes.prefix(5) { print("  " + note) }
 
 print("\nItems (per battle fielded: damage, all contribution; battles fielded; held at the end).")
 print("Passive Items show 0: their value appears in the Items they boost.")
-for item in content.items.sorted(by: { (itemTotal[$0.id] ?? 0) * 1000 / max(1, itemBattles[$0.id] ?? 0) > (itemTotal[$1.id] ?? 0) * 1000 / max(1, itemBattles[$1.id] ?? 0) }) {
+/// Items this Path can get: from its shop, or crafted from Items its shop offers.
+func offered(_ item: ItemDefinition) -> Bool {
+    guard item.isEvolved else { return item.paths?.contains(pathID) ?? true }
+    return content.recipe(making: item.id)?.ingredients.allSatisfy { id in content.item(id).map(offered) ?? false } ?? false
+}
+for item in content.items.filter(offered).sorted(by: { (itemTotal[$0.id] ?? 0) * 1000 / max(1, itemBattles[$0.id] ?? 0) > (itemTotal[$1.id] ?? 0) * 1000 / max(1, itemBattles[$1.id] ?? 0) }) {
     let battles = itemBattles[item.id] ?? 0
     let perDamage = battles == 0 ? 0 : (itemDamage[item.id] ?? 0) / battles
     let perTotal = battles == 0 ? 0 : (itemTotal[item.id] ?? 0) / battles

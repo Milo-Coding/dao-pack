@@ -2,6 +2,7 @@
 public struct RunModifiers: Hashable, Sendable {
     public var maxHealth: Double = 0
     public var linePercentBonus: Double = 0
+    public var clusterPercentBonus: Double = 0
     public var typePower: [ItemType: Double] = [:]
     public var typeSpeed: [ItemType: Double] = [:]
     public var typeDamage: [ItemType: Double] = [:]
@@ -20,6 +21,7 @@ public struct RunModifiers: Hashable, Sendable {
             switch modifier.kind {
             case .maxHealth: maxHealth += modifier.amount
             case .linePercent: linePercentBonus += modifier.amount
+            case .clusterPercent: clusterPercentBonus += modifier.amount
             case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
             case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
             case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
@@ -51,6 +53,8 @@ public struct ResolvedItem: Hashable, Sendable {
     public var effects: [ResolvedEffect]
     /// Number of other Items in this Item's row Line and column Line (Sword Path).
     public var lineLength: Int
+    /// Number of other Items in this Item's largest Cluster (Alchemy Path).
+    public var clusterSize: Int = 0
     /// An adjacent Item's Element counters this one, so its bonuses are reduced.
     public var countered: Bool
 
@@ -74,9 +78,11 @@ public struct BuildAnalysis: Sendable {
         let balance = content.balance
         let placed = backpack.readingOrder
         let defs = Dictionary(uniqueKeysWithValues: placed.compactMap { p in content.item(p.itemID).map { (p.id, $0) } })
-        let usesLines = pathID == "sword"
+        let gridRule = content.path(pathID)?.gridRule
+        let usesLines = gridRule == .lines
         let rowLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: true) : [:]
         let columnLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: false) : [:]
+        let clusters = gridRule == .clusters ? Self.clusterSizes(placed, defs: defs) : [:]
 
         // Precompute geometry once; this runs thousands of times per simulated Run.
         let cells = Dictionary(uniqueKeysWithValues: placed.map { ($0.id, $0.cells) })
@@ -144,6 +150,10 @@ public struct BuildAnalysis: Sendable {
                         (balance.linePercent + modifiers.linePercentBonus) * Double(length)
                 }
             }
+            if let size = clusters[item.id], size > 1 {
+                earned[item.id, default: [:]][.power, default: 0] +=
+                    (balance.clusterPercent + modifiers.clusterPercentBonus) * Double(size - 1)
+            }
         }
 
         var resolved: [ResolvedItem] = []
@@ -188,13 +198,42 @@ public struct BuildAnalysis: Sendable {
                 placed: item, definition: def, trigger: def.trigger, cooldownTicks: ticks,
                 speedPercent: speed, powerPercent: power, effects: effects,
                 lineLength: (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1,
-                countered: countered))
+                clusterSize: max(0, (clusters[item.id] ?? 1) - 1), countered: countered))
         }
 
         self.items = resolved
         self.maxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
         self.incomeBonus = income
         self.startShield = Int(modifiers.startShield.rounded())
+    }
+
+    /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that
+    /// all have that tag. Returns the size of each Item's largest Cluster (1 if alone).
+    static func clusterSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition]) -> [Int: Int] {
+        let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
+        var best = Dictionary(uniqueKeysWithValues: items.map { ($0.id, 1) })
+        let tags = Set(items.compactMap { defs[$0.id] }.flatMap(\.tags))
+        for tag in tags {
+            var seen: Set<Int> = []
+            for start in items where defs[start.id]?.has(tag) ?? false && !seen.contains(start.id) {
+                var group: [Int] = []
+                var queue = [start]
+                seen.insert(start.id)
+                while let item = queue.popLast() {
+                    group.append(item.id)
+                    for cell in item.cells {
+                        for n in cell.orthogonalNeighbors {
+                            guard let other = owner[n], !seen.contains(other), defs[other]?.has(tag) ?? false,
+                                  let next = items.first(where: { $0.id == other }) else { continue }
+                            seen.insert(other)
+                            queue.append(next)
+                        }
+                    }
+                }
+                for id in group { best[id] = max(best[id]!, group.count) }
+            }
+        }
+        return best
     }
 
     /// Sword Path Lines: chains of Items that touch side by side along a row (or column)

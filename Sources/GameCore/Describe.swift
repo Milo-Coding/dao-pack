@@ -93,6 +93,7 @@ public enum Describe {
             parts.append("Passive")
         }
         if item.lineLength > 0 { parts.append("Line +\(item.lineLength)") }
+        if item.clusterSize > 0 { parts.append("Cluster +\(item.clusterSize)") }
         if item.countered { parts.append("countered: bonuses halved") }
         return parts.joined(separator: " · ")
     }

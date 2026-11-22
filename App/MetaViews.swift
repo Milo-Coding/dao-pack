@@ -119,8 +119,16 @@ struct CollectionDetail: View {
                 Text(item.isEvolved ? "Crafted · best Tier \(entry.bestTier)" : "Bought \(entry.timesBought) times · best Tier \(entry.bestTier)")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            if let paths = item.paths, let content = model.content {
+                Text("Path: " + paths.compactMap { content.path($0)?.name }.joined(separator: ", "))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Spacer()
-            if !unlocked, let cost = item.unlockCost {
+            if !unlocked, let cost = item.unlockCost, let content = model.content,
+               !model.meta.canUseInSomePath(item, content: content) {
+                Text("Unlock the \(item.paths?.compactMap { content.path($0)?.name }.joined(separator: " or ") ?? "") Path to unlock this Item (\(cost) Insight).")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else if !unlocked, let cost = item.unlockCost {
                 Button("Unlock for \(cost) Insight (you have \(model.meta.insight))") {
                     model.unlock(item.id)
                     dismiss()
