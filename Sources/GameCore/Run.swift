@@ -46,6 +46,11 @@ public struct RunState: Codable, Hashable, Sendable {
     public var lastBattle: BattleReport?
     /// Total battle seconds so far, used by the Simulator to estimate Run length.
     public var battleSeconds: Double
+    /// Item ids the shop may offer, fixed when the Run starts. Nil means every Item.
+    /// Optional so saves from before M5 still load.
+    public var itemPool: [String]?
+    /// Bosses beaten in this Run. Optional so saves from before M5 still load.
+    public var bossesDefeated: Int?
 }
 
 /// Refinement that happened as the result of an action.
@@ -63,7 +68,8 @@ public struct Run: Sendable {
 
     // MARK: Start and resume
 
-    public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword") {
+    /// `unlockedItemIDs` limits the shop to unlocked Items; nil offers every Item.
+    public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword", unlockedItemIDs: Set<String>? = nil) {
         self.content = content
         let b = content.balance
         self.state = RunState(
@@ -71,7 +77,9 @@ public struct Run: Sendable {
             health: b.baseMaxHealth, spiritStones: b.startingSpiritStones,
             backpack: Backpack(columns: b.backpackColumns, rows: b.backpackRows, unlocked: Set(b.startingCells)),
             shop: [], rerollsThisRound: 0, boonIDs: [], upcomingEnemies: [], nextInstanceID: 1,
-            lastBattle: nil, battleSeconds: 0)
+            lastBattle: nil, battleSeconds: 0,
+            itemPool: unlockedItemIDs.map { ids in content.items.map(\.id).filter(ids.contains) },
+            bossesDefeated: 0)
         startRound()
     }
 
@@ -186,6 +194,9 @@ public struct Run: Sendable {
             state.phase = .defeat
             return report
         }
+        if state.upcomingEnemies.contains(where: { content.enemy($0)?.boss ?? false }) {
+            state.bossesDefeated = (state.bossesDefeated ?? 0) + 1
+        }
         let max = maxHealth
         state.health = min(max, state.health + Int((Double(max) * content.balance.winHealPercent / 100).rounded()))
         state.spiritStones += income
@@ -229,7 +240,10 @@ public struct Run: Sendable {
     }
 
     private mutating func rollShop() {
-        let pool = content.items.filter { $0.paths == nil || $0.paths!.contains(state.pathID) }
+        let allowed = state.itemPool.map(Set.init)
+        let pool = content.items.filter {
+            ($0.paths == nil || $0.paths!.contains(state.pathID)) && (allowed?.contains($0.id) ?? true)
+        }
         let odds = content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]
         let total = odds.weights.reduce(0, +)
         state.shop = (0..<content.balance.shopSize).map { _ in

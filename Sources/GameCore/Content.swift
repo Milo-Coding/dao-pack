@@ -115,6 +115,8 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var auras: [Aura]?
     /// Paths whose shop offers this Item. Nil means every Path (neutral).
     public var paths: [String]?
+    /// Insight needed to unlock the Item. Nil means it is available from the start.
+    public var unlockCost: Int?
 
     public func has(_ tag: Tag) -> Bool {
         switch tag {
@@ -196,9 +198,22 @@ public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     public var name: String
     public var boostedType: ItemType
     public var rule: String
-    public var unlockAfterRuns: Int
+    /// Total Bosses defeated, across all Runs, needed to unlock the Path.
+    public var unlockAfterBosses: Int
     /// False for Paths not built yet in this version.
     public var playable: Bool
+}
+
+/// A cosmetic Backpack theme. Colors are hex strings (RRGGBB). Changes looks only, never power.
+public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var background: String
+    public var panel: String
+    public var cell: String
+    public var accent: String
+    /// Owned from the start.
+    public var starting: Bool
 }
 
 // MARK: Balance
@@ -243,6 +258,16 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var maxBattleSeconds: Int
     public var enemyHealthPerRound: Double
     public var enemyDamagePerRound: Double
+    /// Insight paid at the end of a Run (GDD section 10).
+    public var insightPerRoundCleared: Int
+    public var insightPerBoss: Int
+    public var insightForVictory: Int
+    /// Insight for the first time an Item is bought.
+    public var insightPerDiscovery: Int
+    /// Daily Check-In Insight for days 1 to 6. Day 7 gives a cosmetic.
+    public var checkInInsight: [Int]
+    /// Day 7 Insight once every cosmetic is owned.
+    public var checkInFallbackInsight: Int
 }
 
 // MARK: Library
@@ -266,18 +291,21 @@ public struct ContentLibrary: Sendable {
     public let encounters: [RoundEncounters]
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
+    public let cosmetics: [CosmeticDefinition]
     public let balance: BalanceConfig
 
     private let itemsByID: [String: ItemDefinition]
     private let enemiesByID: [String: EnemyDefinition]
 
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], encounters: [RoundEncounters],
-                boons: [BoonDefinition], paths: [PathDefinition], balance: BalanceConfig) {
+                boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
+                balance: BalanceConfig) {
         self.items = items
         self.enemies = enemies
         self.encounters = encounters
         self.boons = boons
         self.paths = paths
+        self.cosmetics = cosmetics
         self.balance = balance
         self.itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         self.enemiesByID = Dictionary(enemies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -287,6 +315,10 @@ public struct ContentLibrary: Sendable {
     public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] }
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
+    public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
+
+    /// Items available before any unlocks.
+    public var startingItemIDs: Set<String> { Set(items.filter { $0.unlockCost == nil }.map(\.id)) }
 
     public func price(of itemID: String, tier: Int) -> Int {
         let base = item(itemID)?.price ?? balance.basePrice
@@ -303,8 +335,8 @@ public struct ContentLibrary: Sendable {
 
     // MARK: Loading
 
-    /// Loads `items.json`, `enemies.json`, `encounters.json`, `boons.json`, `paths.json`
-    /// and `balance.json` from a directory, then validates them.
+    /// Loads `items.json`, `enemies.json`, `encounters.json`, `boons.json`, `paths.json`,
+    /// `cosmetics.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -317,6 +349,7 @@ public struct ContentLibrary: Sendable {
             encounters: try decode("encounters.json", as: [RoundEncounters].self),
             boons: try decode("boons.json", as: [BoonDefinition].self),
             paths: try decode("paths.json", as: [PathDefinition].self),
+            cosmetics: try decode("cosmetics.json", as: [CosmeticDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -398,6 +431,17 @@ public struct ContentLibrary: Sendable {
         }
         if b.tierOdds.isEmpty || b.tierOdds.contains(where: { $0.weights.reduce(0, +) <= 0 }) {
             problems.append("balance: tier odds need positive weights")
+        }
+        if b.checkInInsight.count != 6 { problems.append("balance: checkInInsight needs 6 days") }
+        if items.contains(where: { ($0.unlockCost ?? 1) <= 0 }) { problems.append("unlockCost must be positive") }
+        if startingItemIDs.count < b.shopSize { problems.append("Fewer starting Items than shop slots") }
+        if !cosmetics.isEmpty && !cosmetics.contains(where: \.starting) { problems.append("No starting cosmetic") }
+        if Set(cosmetics.map(\.id)).count != cosmetics.count { problems.append("Duplicate cosmetic ids") }
+        let hex = Set("0123456789abcdefABCDEF")
+        for c in cosmetics {
+            for value in [c.background, c.panel, c.cell, c.accent] where value.count != 6 || !value.allSatisfy(hex.contains) {
+                problems.append("\(c.id): bad color \(value)")
+            }
         }
         let allCells = b.startingCells + b.breakthroughUnlocks.flatMap { $0 }
         if allCells.contains(where: { $0.column < 0 || $0.row < 0 || $0.column >= b.backpackColumns || $0.row >= b.backpackRows }) {

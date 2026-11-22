@@ -48,11 +48,16 @@ enum Theme {
         }
     }
 
-    static let background = Color(red: 0.09, green: 0.08, blue: 0.13)
-    static let panel = Color(red: 0.16, green: 0.14, blue: 0.22)
+    /// The selected cosmetic theme. Set by AppModel; RootView redraws everything when it changes.
+    static var palette: CosmeticDefinition?
+
+    static var background: Color { palette.map { Color(hex: $0.background) } ?? Color(red: 0.09, green: 0.08, blue: 0.13) }
+    static var panel: Color { palette.map { Color(hex: $0.panel) } ?? Color(red: 0.16, green: 0.14, blue: 0.22) }
+    static var openCell: Color { palette.map { Color(hex: $0.cell) } ?? Color.white.opacity(0.12) }
+    static var accent: Color { palette.map { Color(hex: $0.accent) } ?? .orange }
     static let lockedCell = Color.white.opacity(0.04)
-    static let openCell = Color.white.opacity(0.12)
     static let stone = Color(red: 0.4, green: 0.9, blue: 0.75)
+    static let insight = Color(red: 0.75, green: 0.6, blue: 1.0)
 }
 
 enum Haptics {
@@ -86,8 +91,17 @@ struct HealthBar: View {
     }
 }
 
+extension Color {
+    /// From a 6-digit hex string such as "FF9F2E". Content validation guarantees the format.
+    init(hex: String) {
+        let value = UInt64(hex, radix: 16) ?? 0
+        self.init(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255,
+                  blue: Double(value & 0xFF) / 255)
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
-    var color: Color = .orange
+    var color: Color = Theme.accent
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)

@@ -236,6 +236,14 @@ struct SummaryView: View {
             if !run.boons.isEmpty {
                 Text("Boons: " + run.boons.map(\.name).joined(separator: ", ")).font(.caption)
             }
+            if let rewards = model.lastRewards {
+                VStack(spacing: 4) {
+                    Label("+\(rewards.total) Insight", systemImage: "sparkles").font(.title3.bold()).foregroundStyle(Theme.insight)
+                    Text("\(rewards.roundsCleared) Rounds cleared (+\(rewards.fromRounds)) · \(rewards.bossesDefeated) Bosses (+\(rewards.fromBosses))"
+                         + (rewards.fromVictory > 0 ? " · victory (+\(rewards.fromVictory))" : ""))
+                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+            }
             Text("Run seed \(String(run.state.seed))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             Spacer()
             Button("Home") { model.leaveRun() }.buttonStyle(PrimaryButtonStyle())
