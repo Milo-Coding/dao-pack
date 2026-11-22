@@ -78,9 +78,11 @@ final class MetaTests: XCTestCase {
     func testVictoryPaysTheBonus() {
         var state = Run(content: content, seed: 1).state
         state.round = 12
+        state.roundsCleared = 12
         state.bossesDefeated = 3
+        state.phase = .cashedOut
         var meta = MetaProgress()
-        let r = meta.recordRun(state, ending: .victory, content: content)
+        let r = meta.recordRun(state, ending: .cashOut, content: content)
         let b = content.balance
         XCTAssertEqual(r.total, 12 * b.insightPerRoundCleared + 3 * b.insightPerBoss + b.insightForVictory)
         XCTAssertEqual(meta.victories, 1)
@@ -181,5 +183,34 @@ final class MetaTests: XCTestCase {
         json["state"] = state
         let old = try RunSave.decode(try JSONSerialization.data(withJSONObject: json))
         XCTAssertNil(old.itemPool)
+    }
+}
+
+final class SettingsTests: XCTestCase {
+    func testSettingsRoundTrip() throws {
+        var settings = Settings()
+        settings.music = false
+        settings.tutorialStep = 2
+        XCTAssertEqual(try SettingsSave.decode(SettingsSave.encode(settings)), settings)
+    }
+
+    func testMissingKeysTakeDefaults() throws {
+        let data = Data(#"{"schemaVersion": \#(GameCore.saveSchemaVersion), "settings": {"music": false}}"#.utf8)
+        let settings = try SettingsSave.decode(data)
+        XCTAssertFalse(settings.music)
+        XCTAssertTrue(settings.haptics)
+        XCTAssertTrue(settings.soundEffects)
+        XCTAssertEqual(settings.tutorialStep, 0)
+    }
+
+    func testWrongSchemaVersionIsRefused() {
+        let data = Data(#"{"schemaVersion": 999, "settings": {}}"#.utf8)
+        XCTAssertThrowsError(try SettingsSave.decode(data))
+    }
+
+    func testTutorialTipsInOrderThenDone() {
+        XCTAssertEqual(TutorialTip.current(step: 0), .move)
+        XCTAssertEqual(TutorialTip.current(step: 3), .refine)
+        XCTAssertNil(TutorialTip.current(step: 4))
     }
 }

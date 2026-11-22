@@ -77,7 +77,14 @@ struct CollectionCard: View {
         let unlocked = meta.isUnlocked(item)
         let discovered = meta.isDiscovered(item.id)
         VStack(spacing: 4) {
-            Image(systemName: unlocked ? Theme.symbol(item.element) : "lock.fill").font(.title3)
+            Group {
+                if unlocked || discovered {
+                    ItemIcon(def: item)
+                } else {
+                    Image(systemName: "lock.fill")
+                }
+            }
+            .font(.title3).frame(height: 32)
             Text(discovered || unlocked ? item.name : "???")
                 .font(.system(size: 12, weight: .semibold)).lineLimit(2).multilineTextAlignment(.center)
             if !unlocked, let cost = item.unlockCost {
@@ -106,6 +113,7 @@ struct CollectionDetail: View {
         let entry = model.meta.collection[item.id]
         VStack(alignment: .leading, spacing: 10) {
             HStack {
+                ItemIcon(def: item).frame(width: 40, height: 40)
                 Image(systemName: Theme.symbol(item.element)).foregroundStyle(Theme.color(item.element))
                 Text(item.name).font(.title2.bold())
             }

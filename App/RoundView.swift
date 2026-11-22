@@ -22,6 +22,7 @@ struct RoundView: View {
     var body: some View {
         VStack(spacing: 10) {
             header
+            if let tip = model.tutorialTip { TutorialBanner(tip: tip) }
             BackpackView(backpack: run.state.backpack, content: run.content, interactive: true,
                          hinted: hints,
                          onMove: { model.move($0, to: $1) },
@@ -38,6 +39,10 @@ struct RoundView: View {
                     Label(run.rerollCost == 0 ? "Reroll (free)" : "Reroll (\(run.rerollCost))", systemImage: "arrow.triangle.2.circlepath")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                if run.canCashOut {
+                    Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
+                        .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                }
                 Button {
                     model.fight()
                 } label: {
@@ -69,7 +74,11 @@ struct RoundView: View {
         VStack(spacing: 6) {
             HStack {
                 Button { model.leaveRun() } label: { Image(systemName: "house.fill") }
-                Text("Round \(run.state.round) / \(run.content.balance.rounds)").font(.headline)
+                if run.isEndless {
+                    Text("Endless · Round \(run.state.round)").font(.headline).foregroundStyle(.purple)
+                } else {
+                    Text("Round \(run.state.round) / \(run.content.balance.rounds)").font(.headline)
+                }
                 Spacer()
                 Label("\(run.state.spiritStones)", systemImage: "diamond.fill")
                     .font(.headline).foregroundStyle(Theme.stone)
@@ -143,11 +152,7 @@ struct ShopCard: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            HStack(spacing: 2) {
-                Image(systemName: Theme.symbol(def.element))
-                Image(systemName: Theme.symbol(def.type))
-            }
-            .font(.caption2)
+            ItemIcon(def: def).font(.caption2).frame(height: 30)
             Text(def.name).font(.system(size: 11, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
             Text(Theme.stars(offer.tier)).font(.caption2).foregroundStyle(Theme.frame(max(2, offer.tier)))
@@ -182,6 +187,7 @@ struct ItemDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let (def, tier) = info.item {
                 HStack {
+                    ItemIcon(def: def).frame(width: 40, height: 40)
                     Image(systemName: Theme.symbol(def.element)).foregroundStyle(Theme.color(def.element))
                     Text(def.name).font(.title2.bold())
                     Text(Theme.stars(tier)).foregroundStyle(Theme.frame(max(2, tier)))

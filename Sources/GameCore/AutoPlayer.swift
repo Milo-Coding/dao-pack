@@ -55,8 +55,9 @@ public enum AutoPlayer {
         }
     }
 
-    /// Plays one Run to the end.
-    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword") -> Run {
+    /// Plays one Run to the end. After Boss 3 it Cashes Out, or with `endless` carries on
+    /// into Endless until the Cultivator falls.
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false) -> Run {
         var run = Run(content: content, seed: seed, pathID: pathID)
         while !run.isOver {
             switch run.state.phase {
@@ -66,7 +67,9 @@ public enum AutoPlayer {
             case .breakthrough(let offers):
                 let best = offers.max { a, b in boonValue(run, a) < boonValue(run, b) } ?? offers[0]
                 try? run.chooseBoon(best)
-            case .victory, .defeat:
+            case .victory:
+                if endless { try? run.continueEndless() } else { try? run.cashOut() }
+            case .defeat, .cashedOut:
                 break
             }
         }

@@ -335,6 +335,22 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var checkInInsight: [Int]
     /// Day 7 Insight once every cosmetic is owned.
     public var checkInFallbackInsight: Int
+    /// Rounds after the last one (GDD section 2).
+    public var endless: EndlessConfig
+}
+
+/// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).
+public struct EndlessConfig: Codable, Hashable, Sendable {
+    /// Ordinary Endless Rounds draw a group from these Rounds' encounters.
+    public var encounterRounds: [Int]
+    /// An Endless Boss every this many Rounds after the last Round.
+    public var bossEvery: Int
+    /// Endless Bosses in order; the list repeats.
+    public var bosses: [String]
+    /// Past the last Round, enemy scaling grows this many times faster per Round.
+    public var scalingMultiplier: Double
+    /// Percent of the Insight earned in Endless that a defeat or abandon keeps. Cash Out keeps all.
+    public var defeatKeepsPercent: Int
 }
 
 // MARK: Library
@@ -416,6 +432,46 @@ public struct ContentLibrary: Sendable {
     }
 
     public static let maxTier = 3
+
+    // MARK: Rounds
+
+    /// True for Rounds after the last one.
+    public func isEndless(round: Int) -> Bool { round > balance.rounds }
+
+    /// The Endless Boss fought this Round, or nil if it is not an Endless Boss Round.
+    public func endlessBoss(round: Int) -> String? {
+        let past = round - balance.rounds
+        let e = balance.endless
+        guard past > 0, e.bossEvery > 0, past % e.bossEvery == 0, !e.bosses.isEmpty else { return nil }
+        return e.bosses[(past / e.bossEvery - 1) % e.bosses.count]
+    }
+
+    /// The enemy groups one of which is fought this Round.
+    public func encounterGroups(round: Int) -> [[String]] {
+        if let boss = endlessBoss(round: round) { return [[boss]] }
+        let rounds = isEndless(round: round) ? balance.endless.encounterRounds : [round]
+        let groups = encounters.filter { rounds.contains($0.round) }.flatMap(\.groups)
+        return groups.isEmpty ? [[]] : groups
+    }
+
+    /// Rounds of enemy scaling applied in this Round: one per Round after the first, and
+    /// `scalingMultiplier` per Round in Endless.
+    public func scalingSteps(round: Int) -> Double {
+        let last = balance.rounds
+        guard round > last else { return Double(max(0, round - 1)) }
+        return Double(last - 1) + balance.endless.scalingMultiplier * Double(round - last)
+    }
+
+    /// Health and damage multipliers for an enemy in this Round. Bosses ignore scaling up to
+    /// the last Round, then grow at the same rate as every other enemy.
+    public func enemyScale(boss: Bool, round: Int) -> (health: Double, damage: Double) {
+        let b = balance
+        func scale(_ rate: Double, _ round: Int) -> Double { 1 + rate * scalingSteps(round: round) }
+        guard boss else { return (scale(b.enemyHealthPerRound, round), scale(b.enemyDamagePerRound, round)) }
+        guard isEndless(round: round) else { return (1, 1) }
+        return (scale(b.enemyHealthPerRound, round) / scale(b.enemyHealthPerRound, b.rounds),
+                scale(b.enemyDamagePerRound, round) / scale(b.enemyDamagePerRound, b.rounds))
+    }
 
     // MARK: Loading
 
@@ -517,6 +573,16 @@ public struct ContentLibrary: Sendable {
         let roundsCovered = Set(encounters.map(\.round))
         for round in 1...balance.rounds where !roundsCovered.contains(round) {
             problems.append("No encounters for Round \(round)")
+        }
+        let endless = balance.endless
+        if endless.bossEvery < 1 { problems.append("Endless: bossEvery must be at least 1") }
+        if endless.bosses.isEmpty { problems.append("Endless: needs at least one Boss") }
+        for id in endless.bosses where enemy(id)?.boss != true {
+            problems.append("Endless: \(id) is not a Boss")
+        }
+        if endless.encounterRounds.isEmpty { problems.append("Endless: needs encounter Rounds") }
+        for round in endless.encounterRounds where !roundsCovered.contains(round) {
+            problems.append("Endless: no encounters for Round \(round)")
         }
         for entry in encounters {
             if entry.groups.isEmpty { problems.append("Round \(entry.round): no groups") }

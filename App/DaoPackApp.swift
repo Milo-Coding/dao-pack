@@ -25,6 +25,7 @@ struct RootView: View {
             case .run: RunView()
             case .collection: CollectionLogView()
             case .themes: ThemesView()
+            case .settings: SettingsView()
             }
         }
         .overlay(alignment: .top) { ToastView() }
@@ -65,7 +66,8 @@ struct RunView: View {
                 switch run.state.phase {
                 case .shop: RoundView(run: run)
                 case .breakthrough(let offers): BreakthroughView(run: run, offers: offers)
-                case .victory, .defeat: SummaryView(run: run)
+                case .victory: VictoryView(run: run)
+                case .defeat, .cashedOut: SummaryView(run: run)
                 }
             }
         }

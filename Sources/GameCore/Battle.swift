@@ -123,13 +123,10 @@ public enum BattleSimulator {
         /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
         var lastEcho: [Int: Int] = [:]
 
-        let scaleSteps = Double(max(0, round - 1))
         var enemies = enemyIDs.compactMap(content.enemy).map { def -> EnemyState in
-            let isBoss = def.boss ?? false
-            let hpScale = isBoss ? 1 : 1 + balance.enemyHealthPerRound * scaleSteps
-            let dmgScale = isBoss ? 1 : 1 + balance.enemyDamagePerRound * scaleSteps
-            let maxHP = max(1, Int((def.health * hpScale).rounded()))
-            return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: dmgScale,
+            let scale = content.enemyScale(boss: def.boss ?? false, round: round)
+            let maxHP = max(1, Int((def.health * scale.health).rounded()))
+            return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: scale.damage,
                               progress: Array(repeating: 0, count: def.abilities.count))
         }
         let snapshots = enemies.map { EnemySnapshot(enemyID: $0.def.id, name: $0.def.name, maxHealth: $0.maxHealth) }

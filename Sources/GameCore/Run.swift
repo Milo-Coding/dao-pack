@@ -10,10 +10,13 @@ public struct ShopOffer: Codable, Hashable, Sendable {
 public enum RunPhase: Codable, Hashable, Sendable {
     /// Shop and arrange.
     case shop
-    /// Pick one of the offered Boon ids.
+    /// Pick one of the offered Boon ids. Also follows each Endless Boss, without new cells.
     case breakthrough(offers: [String])
+    /// Boss 3 is beaten: Cash Out or continue into Endless.
     case victory
     case defeat
+    /// The player Cashed Out, after Boss 3 or after any Endless Round.
+    case cashedOut
 }
 
 public enum RunError: Error, Equatable {
@@ -24,6 +27,7 @@ public enum RunError: Error, Equatable {
     case unknownItem
     case blocked
     case unknownBoon
+    case cannotCashOut
 }
 
 /// Everything about a Run in progress. Codable so it can be saved and resumed.
@@ -51,6 +55,10 @@ public struct RunState: Codable, Hashable, Sendable {
     public var itemPool: [String]?
     /// Bosses beaten in this Run. Optional so saves from before M5 still load.
     public var bossesDefeated: Int?
+    /// True once the Run has continued into Endless. Optional so saves from before M7 still load.
+    public var endless: Bool?
+    /// The last Round won. Optional so saves from before M7 still load.
+    public var roundsCleared: Int?
 }
 
 /// Refinement that happened as the result of an action.
@@ -124,7 +132,41 @@ public struct Run: Sendable {
         content.balance.incomeBase + content.balance.incomePerRound * state.round + analysis.incomeBonus
     }
 
-    public var isOver: Bool { state.phase == .victory || state.phase == .defeat }
+    /// True once the Run has ended in a defeat or a Cash Out. Beating Boss 3 is not the end:
+    /// the player still chooses between Cash Out and Endless.
+    public var isOver: Bool { state.phase == .defeat || state.phase == .cashedOut }
+
+    public var isEndless: Bool { state.endless ?? false }
+
+    /// True once Boss 3 is beaten, whatever happens in Endless after.
+    public var hasWon: Bool { roundsCleared >= content.balance.rounds }
+
+    /// The last Round won.
+    public var roundsCleared: Int {
+        if let cleared = state.roundsCleared { return cleared }
+        switch state.phase {
+        case .victory, .breakthrough: return state.round
+        default: return max(0, state.round - 1)
+        }
+    }
+
+    /// Cash Out is offered after Boss 3 and after any Endless Round (GDD section 2).
+    public var canCashOut: Bool {
+        switch state.phase {
+        case .victory: return true
+        case .shop, .breakthrough: return isEndless
+        case .defeat, .cashedOut: return false
+        }
+    }
+
+    /// How the Run ended, for rewards, or nil while it goes on.
+    public var ending: RunEnding? {
+        switch state.phase {
+        case .defeat: return .defeat
+        case .cashedOut: return .cashOut
+        default: return nil
+        }
+    }
 
     /// Recipes whose ingredients are both owned but not adjacent, in content order.
     public var recipeHints: [RecipeHint] {
@@ -227,8 +269,20 @@ public struct Run: Sendable {
         state.health = min(max, state.health + Int((Double(max) * content.balance.winHealPercent / 100).rounded()))
         state.spiritStones += income
 
-        if state.round >= content.balance.rounds {
+        state.roundsCleared = state.round
+
+        if state.round == content.balance.rounds && !isEndless {
             state.phase = .victory
+        } else if content.endlessBoss(round: state.round) != nil {
+            // An Endless Boss: a full heal and a Boon, but no cells are left to unlock.
+            state.health = maxHealth
+            let offers = rollBoons()
+            if offers.isEmpty {
+                state.round += 1
+                startRound()
+            } else {
+                state.phase = .breakthrough(offers: offers)
+            }
         } else if let index = content.balance.breakthroughRounds.firstIndex(of: state.round) {
             state.backpack.unlock(content.balance.breakthroughUnlocks[index])
             state.health = maxHealth
@@ -251,6 +305,23 @@ public struct Run: Sendable {
         startRound()
     }
 
+    // MARK: Ending and Endless
+
+    /// Ends the Run and keeps every reward.
+    public mutating func cashOut() throws {
+        guard canCashOut else { throw RunError.cannotCashOut }
+        state.phase = .cashedOut
+    }
+
+    /// After Boss 3: carries on into Endless at the next Round.
+    public mutating func continueEndless() throws {
+        guard state.phase == .victory else { throw RunError.wrongPhase }
+        state.endless = true
+        state.round += 1
+        state.phase = .shop
+        startRound()
+    }
+
     // MARK: Internals
 
     private mutating func takeInstanceID() -> Int {
@@ -260,7 +331,7 @@ public struct Run: Sendable {
 
     private mutating func startRound() {
         state.rerollsThisRound = 0
-        let groups = content.encounters.first { $0.round == state.round }?.groups ?? [[]]
+        let groups = content.encounterGroups(round: state.round)
         state.upcomingEnemies = groups[Int.random(in: 0..<groups.count, using: &state.rng)]
         rollShop()
     }

@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, themes }
+    enum Screen { case home, pathSelect, run, collection, themes, settings }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -18,12 +18,14 @@ final class AppModel: ObservableObject {
     @Published private(set) var battle: (report: BattleReport, backpack: Backpack)?
     /// Insight paid for the Run that just ended, shown on the Run Summary.
     @Published private(set) var lastRewards: RunRewards?
+    @Published private(set) var settings = Settings()
     @Published var checkInResult: CheckInResult?
     @Published var toast: String?
 
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private var saveURL: URL { documents.appendingPathComponent("run.json") }
     private var metaURL: URL { documents.appendingPathComponent("meta.json") }
+    private var settingsURL: URL { documents.appendingPathComponent("settings.json") }
 
     init() {
         do {
@@ -32,6 +34,8 @@ final class AppModel: ObservableObject {
             }
             content = try ContentLibrary.load(from: url)
             loadError = nil
+            // Art is optional: without it the app falls back to symbols.
+            PixelArt.sheet = try? SpriteSheet.load(from: url)
         } catch {
             content = nil
             loadError = "\(error)"
@@ -39,6 +43,17 @@ final class AppModel: ObservableObject {
         if let data = try? Data(contentsOf: metaURL), let loaded = try? MetaSave.decode(data) {
             meta = loaded
         }
+        if let data = try? Data(contentsOf: settingsURL), let loaded = try? SettingsSave.decode(data) {
+            settings = loaded
+        } else if meta.runsFinished > 0 {
+            // A player from before the tutorial existed has no need of it.
+            settings.tutorialStep = TutorialTip.allCases.count
+        }
+        if let url = Bundle.main.url(forResource: "Content", withExtension: nil),
+           let bank = try? SoundBank.load(from: url) {
+            Sound.shared.configure(bank)
+        }
+        applySettings()
         applyTheme()
     }
 
@@ -66,6 +81,7 @@ final class AppModel: ObservableObject {
     func continueRun() {
         guard let content, let state = loadSave() else { return }
         run = Run(content: content, state: state)
+        lastRewards = nil
         screen = .run
     }
 
@@ -112,6 +128,7 @@ final class AppModel: ObservableObject {
 
     private func show(_ error: RunError) {
         Haptics.warning()
+        Sound.shared.play(.refused)
         switch error {
         case .notEnoughSpiritStones: toast = "Not enough Spirit Stones"
         case .noRoom: toast = "No room in the Backpack"
@@ -128,6 +145,7 @@ final class AppModel: ObservableObject {
         let discovered = meta.recordPurchase(offer.itemID, tier: offer.tier, content: content)
         if announce(refinements) { return }
         saveMeta()
+        Sound.shared.play(.buy)
         if discovered > 0, let item = content.item(offer.itemID) {
             Haptics.success()
             toast = "Discovered \(item.name)! +\(discovered) Insight"
@@ -144,6 +162,7 @@ final class AppModel: ObservableObject {
         let insight = meta.record(refinements, content: content)
         saveMeta()
         Haptics.success()
+        Sound.shared.play(refinements.contains { $0.recipeID != nil } ? .craft : .refine)
         if let r = refinements.last(where: { $0.recipeID != nil }), let item = content.item(r.itemID) {
             toast = insight > 0 ? "New Recipe: \(item.name)! +\(insight) Insight" : "Crafted \(item.name)!"
         } else if let item = content.item(last.itemID) {
@@ -152,30 +171,88 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    func sell(_ id: Int) { if perform({ try $0.sell(id) }) { Haptics.light() } }
-    func reroll() { if perform({ try $0.reroll() }) { Haptics.light() } }
+    func sell(_ id: Int) { if perform({ try $0.sell(id) }) { Haptics.light(); Sound.shared.play(.sell) } }
+    func reroll() { if perform({ try $0.reroll() }) { Haptics.light(); Sound.shared.play(.reroll) } }
 
     func rotate(_ id: Int) {
         var refinements: [RefinementEvent] = []
-        if perform({ refinements = try $0.rotate(id) }), !announce(refinements) { Haptics.light() }
+        guard perform({ refinements = try $0.rotate(id) }) else { return }
+        advanceTutorial(past: .rotate)
+        if !announce(refinements) { Haptics.light(); Sound.shared.play(.rotate) }
     }
 
     func move(_ id: Int, to origin: Cell) {
         var refinements: [RefinementEvent] = []
-        if perform({ refinements = try $0.move(id, to: origin) }), !announce(refinements) { Haptics.light() }
+        guard perform({ refinements = try $0.move(id, to: origin) }) else { return }
+        advanceTutorial(past: .move)
+        if !announce(refinements) { Haptics.light(); Sound.shared.play(.place) }
     }
-    func chooseBoon(_ id: String) { if perform({ try $0.chooseBoon(id) }) { Haptics.success() } }
+    func chooseBoon(_ id: String) { if perform({ try $0.chooseBoon(id) }) { Haptics.success(); Sound.shared.play(.boon) } }
 
     func fight() {
         guard let content, let before = run?.state.backpack else { return }
         var report: BattleReport?
         guard perform({ report = try $0.fight() }), let report, let run else { return }
+        Sound.shared.play(.fight)
+        advanceTutorial(past: .fight)
         battle = (report, before)
-        if run.isOver {
-            lastRewards = meta.recordRun(run.state, ending: run.state.phase == .victory ? .victory : .defeat,
-                                         content: content)
-            saveMeta()
-        }
+        recordIfOver()
+    }
+
+    /// Ends the Run keeping every reward: after Boss 3, or after any Endless Round.
+    func cashOut() {
+        if perform({ try $0.cashOut() }) { Haptics.success(); Sound.shared.play(.cashOut) }
+        recordIfOver()
+    }
+
+    /// After Boss 3: carries the Run on into Endless.
+    func continueEndless() { if perform({ try $0.continueEndless() }) { Haptics.warning(); Sound.shared.play(.boon) } }
+
+    // MARK: Settings and tutorial
+
+    func updateSettings(_ change: (inout Settings) -> Void) {
+        change(&settings)
+        applySettings()
+        if let data = try? SettingsSave.encode(settings) { try? data.write(to: settingsURL, options: .atomic) }
+    }
+
+    private func applySettings() {
+        Haptics.enabled = settings.haptics
+        Sound.shared.effectsOn = settings.soundEffects
+        Sound.shared.musicOn = settings.music
+    }
+
+    /// The first-Run tip to show now, if any. Refinement waits for Round 2.
+    var tutorialTip: TutorialTip? {
+        guard let tip = TutorialTip.current(step: settings.tutorialStep) else { return nil }
+        if tip == .refine, (run?.state.round ?? 0) < 2 { return nil }
+        return tip
+    }
+
+    /// Moves past `tip` if it is the one showing.
+    func advanceTutorial(past tip: TutorialTip) {
+        guard TutorialTip.current(step: settings.tutorialStep) == tip else { return }
+        updateSettings { $0.tutorialStep += 1 }
+    }
+
+    /// Erases every saved Run and all meta progress, and replays the tutorial. Settings stay.
+    func resetProgress() {
+        try? FileManager.default.removeItem(at: saveURL)
+        try? FileManager.default.removeItem(at: metaURL)
+        meta = MetaProgress()
+        run = nil
+        battle = nil
+        lastRewards = nil
+        updateSettings { $0.tutorialStep = 0 }
+        applyTheme()
+        screen = .home
+    }
+
+    /// Pays Insight once, the moment the Run ends.
+    private func recordIfOver() {
+        guard let content, let run, let ending = run.ending, lastRewards == nil else { return }
+        lastRewards = meta.recordRun(run.state, ending: ending, content: content)
+        saveMeta()
     }
 
     func finishBattle() { battle = nil }
