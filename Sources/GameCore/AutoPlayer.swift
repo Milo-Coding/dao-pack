@@ -22,7 +22,10 @@ public enum AutoPlayer {
         return total + Double(analysis.maxHealth) * 0.04 + Double(analysis.incomeBonus) * 0.6
     }
 
-    static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], backpack: Backpack) -> Double {
+    /// Like the battle, an Item fired by another Item does not fire its own neighbors in turn,
+    /// so `allowTrigger` is false for those.
+    static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], backpack: Backpack,
+                            allowTrigger: Bool = true) -> Double {
         item.effects.reduce(0) { sum, e in
             switch e.kind {
             case .damage: return sum + Double(e.amount)
@@ -30,9 +33,10 @@ public enum AutoPlayer {
             case .burn: return sum + Double(e.amount * (e.amount + 1)) / 2
             case .shield, .heal: return sum + Double(e.amount) * 0.6
             case .triggerAdjacent:
+                guard allowTrigger else { return sum }
                 let fired = backpack.neighbors(of: item.placed).compactMap { byID[$0.id] }
                     .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
-                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, backpack: backpack) * 0.8 }
+                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, backpack: backpack, allowTrigger: false) * 0.8 }
                 return sum + (e.oncePerBattle ? value / 4 : value)
             }
         }

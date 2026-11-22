@@ -369,7 +369,7 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 - **No holding area:** a bought Item goes to the first spot it fits; if none fits (and it does not complete a set), the purchase is refused.
 - **Breakthrough cells:** fixed, not chosen. Breakthrough 1 unlocks the left column (rows 1 to 4), Breakthrough 2 the right column.
 - **Burn:** each second, every burn stack deals 1 damage (ignores armor), then one stack fades.
-- **Armor:** flat reduction per hit, minimum 1. **Reflect** (Boss 3): hits of 40 or more reflect 25% back.
+- **Armor:** flat reduction per hit, minimum 1. **Reflect** (Boss 3): hits of 45 or more reflect 25% back (raised from 40 in M6, see 14c).
 - **Single-use Items** (pills) fire at battle start and are removed after that battle.
 - **Groups:** single-target effects hit the first living enemy; "all enemies" effects hit every one.
 - **Tribulation Pressure:** from second 41, both sides take 2 damage per second past 40 (2, 4, 6...), ignoring shield. Hard stop at 120s counts as a defeat.
@@ -387,8 +387,44 @@ Decided with the developer on 2026-11-21. Numbers live in `Content/balance.json`
 - **Insight per Run:** 2 per Round cleared, 5 per Boss defeated, 15 for victory. Defeats and abandoned Runs still pay for Rounds cleared and Bosses beaten (partial rewards). **Discovery:** 2 Insight the first time each Item is bought. Starting a new Run while one is saved abandons the saved one.
 - **Daily Check-In:** days 1 to 6 give 5, 5, 8, 8, 10 and 12 Insight; day 7 gives the next Backpack theme not yet owned (20 Insight once all are owned). One claim per calendar day on the device clock.
 - **Cosmetics are Backpack color themes** until real art (M7): background, panel, cell and accent colors, chosen on the Themes screen. 1 starting theme, 4 to earn.
-- **Collection Log** shows every Item: undiscovered locked ones as "???" with their cost, discovered ones with times bought and best Tier. Recipes get a placeholder until M6.
+- **Collection Log** shows every Item: undiscovered locked ones as "???" with their cost, discovered ones with times bought and best Tier. Recipes are listed below the Items (see 14c).
 - **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. Worth revisiting against the "no permanent power" pillar.
+
+## 14c. M6 decisions: Recipes
+
+Decided with the developer on 2026-11-21. Recipes are in `Content/recipes.json`; evolved Items are in `Content/items.json` with `"evolved": true`. Numbers are **(tune)**.
+
+- **Crafting is by placement.** A Recipe Refines the moment its two ingredients sit **adjacent** in the Backpack (after a buy, move or rotate). It is automatic, like Tier Refinement, so a player who does not want it keeps the ingredients apart.
+- **Tiers:** ingredients can be any Tier. The evolved Item is one Tier above the higher ingredient, at least Tier 2 and at most Tier 3.
+- **Placement:** the evolved Item covers the older ingredient's cell if it fits, else the other ingredient's, else the first free spot. If it fits nowhere, nothing happens.
+- **Order:** Tier sets Refine first, then Recipes, repeating until nothing changes. Three identical evolved Items Refine by Tier as usual.
+- **Evolved Items** never appear in the shop, are never unlocked with Insight, and are never ingredients (no chaining). Recipe ingredients may be locked Items.
+- **Hints:** when both ingredients are owned but apart, both glow with a "?" (undiscovered) or a sparkle (discovered). The Item details say "something resonates" for undiscovered Recipes and name the partner for discovered ones.
+- **Discovery:** **5 Insight** the first time each Recipe is crafted. The Collection Log lists every Recipe, as "??? + ???" until crafted.
+- **Count:** 6 Recipes now, built from Sword Path and neutral Items. About 4 more arrive with the Alchemy, Mage and Formation Items, for about 10 in total.
+
+| Recipe | Ingredients | Evolved Item |
+|---|---|---|
+| Honed Jian | Rusty Jian + Whetstone | Metal Weapon: fast hits, faster per Weapon in the same row |
+| Phoenix Edge | Flame Edge + Fire Crow | Fire Weapon: damage and burn, more burn per adjacent Fire Item |
+| Storm Saber | Thunder Saber + Wind Slash Talisman | Lightning Weapon: damage to all enemies, fires adjacent Weapons once per battle |
+| Living Staff | Bamboo Staff + Vine Charm | Wood Weapon: damage and healing, more healing per adjacent Wood Item |
+| Phantom Dagger | Flying Dagger + Ghost Needle | Metal Weapon: fast hits, faster next to Metal |
+| Thousand Cuts Canon | Sword Scripture + Hundred Cuts Manual | Metal Scroll: speeds Weapons in its column and adjacent to it |
+
+**Balance (Simulator, 300 Runs on the same seeds):**
+
+| | All Items | Starting Items |
+|---|---|---|
+| Before Recipes | 38% | 27% |
+| Recipes as first drafted | 31% | 19% |
+| **Tuned (shipped)** | **49%** | **32%** |
+
+- Recipes made the middle of a Run stronger (more Runs reach Round 12) but doubled the number of Items hitting for 40 or more, so Boss 3's reflect killed almost every Run. At Round 12, about 92 of 98 damage taken was reflected.
+- **Honed Jian** was the main cause: its per-Weapon damage bonus and damage aura pushed it and its neighbors past the threshold. It now gains **speed** per Weapon in the same row and has no aura. It is still the strongest evolved Item by damage.
+- **Boss 3's reflect threshold** rose from **40 to 45**. At 40 it punished nearly every late build, not "a single giant hit"; 45 keeps it the main Round 12 threat. 50 gave 60% (top of the target) and 60 gave 72%.
+- Starting-Items Runs are still below the 40 to 60% target (see the 14b note on unlocks adding power through variety).
+- Living Staff and Thousand Cuts Canon are rarely crafted or used; worth a look when the other Paths add Recipes.
 
 ## 15. Success criteria
 

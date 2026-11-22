@@ -65,8 +65,12 @@ Combining Items into a stronger or evolved Item, either by Tier or by Recipe.
 _Avoid_: Merge, upgrade, fuse
 
 **Recipe**:
-A specific combination of two different Items that Refines into an evolved Item. Discovered through play.
+A specific combination of two different Items that Refines into an evolved Item when they are placed side by side. Discovered through play.
 _Avoid_: Combo, formula
+
+**Evolved Item**:
+An Item made only by a Recipe. It is never sold in the shop and is never a Recipe ingredient.
+_Avoid_: Fused item, legendary
 
 ### Paths and progression
 

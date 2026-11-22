@@ -9,6 +9,9 @@ struct BackpackView: View {
     var interactive = false
     /// Item instance ids to flash (battle playback).
     var flashing: Set<Int> = []
+    /// Item instance ids that are Recipe ingredients with their partner owned: they glow,
+    /// and show "?" when the Recipe is undiscovered (GDD section 5).
+    var hinted: [Int: Bool] = [:]
     var onMove: (Int, Cell) -> Void = { _, _ in }
     var onRotate: (Int) -> Void = { _ in }
     var onDetails: (Int) -> Void = { _ in }
@@ -80,6 +83,15 @@ struct BackpackView: View {
                 .offset(x: CGFloat(label.column - minC) * size + 3, y: CGFloat(label.row - minR) * size + 3)
             }
             .frame(width: w, height: h, alignment: .topLeading)
+            .overlay(alignment: .topTrailing) {
+                if let known = hinted[item.id] {
+                    Image(systemName: known ? "sparkles" : "questionmark.circle.fill")
+                        .font(.system(size: size * 0.2, weight: .bold))
+                        .foregroundStyle(.yellow)
+                        .padding(3)
+                }
+            }
+            .shadow(color: hinted[item.id] != nil ? .yellow.opacity(0.6) : .clear, radius: 5)
             // Gestures go before .offset: modifiers after it keep the un-offset hit area.
             .contentShape(Rectangle())
             .modifier(InteractionModifier(enabled: interactive, item: item, size: size, dragging: $dragging,

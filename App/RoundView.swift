@@ -23,6 +23,7 @@ struct RoundView: View {
         VStack(spacing: 10) {
             header
             BackpackView(backpack: run.state.backpack, content: run.content, interactive: true,
+                         hinted: hints,
                          onMove: { model.move($0, to: $1) },
                          onRotate: { model.rotate($0) },
                          onDetails: { detail = .placed($0) })
@@ -52,6 +53,16 @@ struct RoundView: View {
                 .presentationDetents([.medium])
         }
         .sheet(isPresented: $showHelp) { HelpView(run: run).presentationDetents([.large]) }
+    }
+
+    /// Ingredient instance id to whether its Recipe is already discovered.
+    private var hints: [Int: Bool] {
+        var result: [Int: Bool] = [:]
+        for hint in run.recipeHints {
+            let known = model.meta.isDiscovered(recipe: hint.recipeID)
+            for id in hint.instanceIDs { result[id] = (result[id] ?? false) || known }
+        }
+        return result
     }
 
     private var header: some View {
@@ -169,6 +180,9 @@ struct ItemDetailView: View {
                 if let resolved = info.resolved {
                     Text(Describe.current(resolved)).font(.callout.bold()).foregroundStyle(.orange)
                 }
+                ForEach(recipeLines(def), id: \.self) { line in
+                    Label(line, systemImage: "sparkles").font(.callout).foregroundStyle(.yellow)
+                }
                 Spacer()
                 if case .placed(let id) = detail {
                     Button("Sell for \(run.sellValue(of: id)) Spirit Stones") { model.sell(id); dismiss() }
@@ -181,6 +195,27 @@ struct ItemDetailView: View {
         }
         .padding(20)
         .presentationBackground(Theme.panel)
+    }
+
+    /// Known Recipes for this Item, and a nudge when an undiscovered partner is owned.
+    private func recipeLines(_ def: ItemDefinition) -> [String] {
+        let content = run.content
+        var lines: [String] = []
+        if let recipe = content.recipe(making: def.id) {
+            let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
+            lines.append("Evolved from \(names).")
+        }
+        let owned = Set(run.state.backpack.items.map(\.itemID))
+        for recipe in content.recipes(using: def.id) {
+            guard let partnerID = recipe.ingredients.first(where: { $0 != def.id }),
+                  let partner = content.item(partnerID), let result = content.item(recipe.result) else { continue }
+            if model.meta.isDiscovered(recipe: recipe.id) {
+                lines.append("Place next to \(partner.name) to craft \(result.name).")
+            } else if owned.contains(partnerID) {
+                lines.append("Something you own resonates with this Item. Try placing them side by side.")
+            }
+        }
+        return lines
     }
 
     private func resolve() -> (item: (ItemDefinition, Int)?, resolved: ResolvedItem?) {
@@ -205,6 +240,7 @@ struct HelpView: View {
                 Text("How to play").font(.title2.bold())
                 Text("Buy Items from the shop, arrange them in your Backpack, then Fight. Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Three identical Items of the same Tier Refine into one of the next Tier.")
+                Text("Recipes: some pairs of different Items Refine into an evolved Item when placed side by side. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)
                     Text(path.rule)

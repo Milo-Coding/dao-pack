@@ -7,8 +7,21 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(content.validate(), [])
     }
 
-    func testFirstPlayableHas25Items() {
-        XCTAssertEqual(TestContent.library.items.count, 25, "GDD section 14")
+    func testFirstPlayableHas25ShopItems() {
+        XCTAssertEqual(TestContent.library.shopItems.count, 25, "GDD section 14")
+    }
+
+    func testRecipesMakeEveryEvolvedItem() {
+        let content = TestContent.library
+        XCTAssertEqual(content.recipes.count, 6, "6 now, the rest arrive with the other Paths (GDD 14c)")
+        XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
+        for recipe in content.recipes {
+            let result = content.item(recipe.result)!
+            let ingredients = recipe.ingredients.map { content.item($0)! }
+            XCTAssertTrue(ingredients.allSatisfy { !$0.isEvolved }, recipe.id)
+            // The evolved Item fits where its ingredients were.
+            XCTAssertLessThanOrEqual(result.footprint.count, ingredients.map(\.footprint.count).max()!, recipe.id)
+        }
     }
 
     func testEveryRoundHasEncountersAndBossRoundsHaveBosses() {

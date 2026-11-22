@@ -126,12 +126,9 @@ final class AppModel: ObservableObject {
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try $0.buy(slot: slot) }) else { return }
         let discovered = meta.recordPurchase(offer.itemID, tier: offer.tier, content: content)
-        for r in refinements { meta.recordTier(r.itemID, tier: r.newTier) }
+        if announce(refinements) { return }
         saveMeta()
-        if let r = refinements.last, let item = content.item(r.itemID) {
-            Haptics.success()
-            toast = "Refined \(item.name) to Tier \(r.newTier)!"
-        } else if discovered > 0, let item = content.item(offer.itemID) {
+        if discovered > 0, let item = content.item(offer.itemID) {
             Haptics.success()
             toast = "Discovered \(item.name)! +\(discovered) Insight"
         } else {
@@ -139,10 +136,34 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Records Refinements in the Collection Log and shows the most notable one.
+    /// Returns false if there were none.
+    @discardableResult
+    private func announce(_ refinements: [RefinementEvent]) -> Bool {
+        guard let content, let last = refinements.last else { return false }
+        let insight = meta.record(refinements, content: content)
+        saveMeta()
+        Haptics.success()
+        if let r = refinements.last(where: { $0.recipeID != nil }), let item = content.item(r.itemID) {
+            toast = insight > 0 ? "New Recipe: \(item.name)! +\(insight) Insight" : "Crafted \(item.name)!"
+        } else if let item = content.item(last.itemID) {
+            toast = "Refined \(item.name) to Tier \(last.newTier)!"
+        }
+        return true
+    }
+
     func sell(_ id: Int) { if perform({ try $0.sell(id) }) { Haptics.light() } }
     func reroll() { if perform({ try $0.reroll() }) { Haptics.light() } }
-    func rotate(_ id: Int) { if perform({ try $0.rotate(id) }) { Haptics.light() } }
-    func move(_ id: Int, to origin: Cell) { if perform({ try $0.move(id, to: origin) }) { Haptics.light() } }
+
+    func rotate(_ id: Int) {
+        var refinements: [RefinementEvent] = []
+        if perform({ refinements = try $0.rotate(id) }), !announce(refinements) { Haptics.light() }
+    }
+
+    func move(_ id: Int, to origin: Cell) {
+        var refinements: [RefinementEvent] = []
+        if perform({ refinements = try $0.move(id, to: origin) }), !announce(refinements) { Haptics.light() }
+    }
     func chooseBoon(_ id: String) { if perform({ try $0.chooseBoon(id) }) { Haptics.success() } }
 
     func fight() {

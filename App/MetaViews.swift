@@ -8,7 +8,8 @@ struct CollectionLogView: View {
 
     var body: some View {
         let content = model.content
-        let items = content?.items ?? []
+        let items = content?.shopItems ?? []
+        let recipes = content?.recipes ?? []
         let discovered = items.filter { model.meta.isDiscovered($0.id) }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -25,10 +26,18 @@ struct CollectionLogView: View {
                             .onTapGesture { selected = item }
                     }
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Recipes").font(.headline)
-                    Text("Recipes arrive in a later update. Discovered ones will be recorded here.")
+                    Text("Recipes discovered: \(recipes.filter { model.meta.isDiscovered(recipe: $0.id) }.count) of \(recipes.count). Place two different Items side by side to find them.")
                         .font(.caption).foregroundStyle(.secondary)
+                    ForEach(recipes) { recipe in
+                        if let content {
+                            RecipeRow(recipe: recipe, content: content, discovered: model.meta.isDiscovered(recipe: recipe.id))
+                                .onTapGesture {
+                                    if model.meta.isDiscovered(recipe: recipe.id) { selected = content.item(recipe.result) }
+                                }
+                        }
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 12)
@@ -38,6 +47,25 @@ struct CollectionLogView: View {
         .sheet(item: $selected) { item in
             CollectionDetail(item: item).presentationDetents([.medium])
         }
+    }
+}
+
+struct RecipeRow: View {
+    let recipe: RecipeDefinition
+    let content: ContentLibrary
+    let discovered: Bool
+
+    var body: some View {
+        let names = (recipe.ingredients + [recipe.result]).map { discovered ? (content.item($0)?.name ?? $0) : "???" }
+        HStack(spacing: 6) {
+            Image(systemName: discovered ? "sparkles" : "questionmark.circle").foregroundStyle(.yellow)
+            Text("\(names[0]) + \(names[1])").font(.subheadline)
+            Image(systemName: "arrow.right").font(.caption)
+            Text(names[2]).font(.subheadline.bold())
+            Spacer()
+        }
+        .padding(10)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -88,7 +116,8 @@ struct CollectionDetail: View {
                 ForEach(Describe.rules(for: item, tier: 1, content: content), id: \.self) { Text("• " + $0) }
             }
             if let entry {
-                Text("Bought \(entry.timesBought) times · best Tier \(entry.bestTier)").font(.caption).foregroundStyle(.secondary)
+                Text(item.isEvolved ? "Crafted · best Tier \(entry.bestTier)" : "Bought \(entry.timesBought) times · best Tier \(entry.bestTier)")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if !unlocked, let cost = item.unlockCost {

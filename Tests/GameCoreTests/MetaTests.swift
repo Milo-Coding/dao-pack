@@ -9,7 +9,7 @@ final class MetaTests: XCTestCase {
     func testStartingItemsAreTheOnesWithoutACost() {
         let meta = MetaProgress()
         let available = meta.availableItemIDs(content)
-        XCTAssertEqual(available, Set(content.items.filter { $0.unlockCost == nil }.map(\.id)))
+        XCTAssertEqual(available, Set(content.shopItems.filter { $0.unlockCost == nil }.map(\.id)))
         XCTAssertEqual(available.count, 13)
     }
 

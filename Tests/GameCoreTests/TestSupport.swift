@@ -10,12 +10,13 @@ enum TestContent {
     static let library: ContentLibrary = try! ContentLibrary.load(from: directory)
 
     /// A library with the real balance and the given Items and enemies, for focused rule tests.
-    static func custom(items: [ItemDefinition], enemies: [EnemyDefinition] = [],
+    static func custom(items: [ItemDefinition], enemies: [EnemyDefinition] = [], recipes: [RecipeDefinition] = [],
                        tweak: (inout BalanceConfig) -> Void = { _ in }) -> ContentLibrary {
         var balance = library.balance
         tweak(&balance)
         return ContentLibrary(items: items, enemies: enemies, encounters: library.encounters,
-                              boons: library.boons, paths: library.paths, cosmetics: library.cosmetics, balance: balance)
+                              boons: library.boons, paths: library.paths, cosmetics: library.cosmetics,
+                              recipes: recipes, balance: balance)
     }
 }
 

@@ -149,6 +149,7 @@
   "insightPerBoss": 5,
   "insightForVictory": 15,
   "insightPerDiscovery": 2,
+  "insightPerRecipe": 5,
   "checkInInsight": [
     5,
     5,
