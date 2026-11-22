@@ -1,0 +1,8 @@
+[
+  {"id": "honed_jian", "ingredients": ["rusty_jian", "whetstone"], "result": "honed_jian"},
+  {"id": "phoenix_edge", "ingredients": ["flame_edge", "fire_crow"], "result": "phoenix_edge"},
+  {"id": "storm_saber", "ingredients": ["thunder_saber", "wind_slash_talisman"], "result": "storm_saber"},
+  {"id": "living_staff", "ingredients": ["bamboo_staff", "vine_charm"], "result": "living_staff"},
+  {"id": "phantom_dagger", "ingredients": ["flying_dagger", "ghost_needle"], "result": "phantom_dagger"},
+  {"id": "thousand_cuts_canon", "ingredients": ["sword_scripture", "hundred_cuts_manual"], "result": "thousand_cuts_canon"}
+]

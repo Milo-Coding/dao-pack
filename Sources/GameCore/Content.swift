@@ -117,6 +117,10 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var paths: [String]?
     /// Insight needed to unlock the Item. Nil means it is available from the start.
     public var unlockCost: Int?
+    /// An evolved Item: made only by a Recipe, never offered in the shop or unlocked.
+    public var evolved: Bool?
+
+    public var isEvolved: Bool { evolved ?? false }
 
     public func has(_ tag: Tag) -> Bool {
         switch tag {
@@ -126,6 +130,24 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 
     public var tags: [Tag] { [.element(element), .type(type)] }
+}
+
+// MARK: Recipes
+
+/// Two specific, different Items that Refine into an evolved Item when they sit adjacent
+/// in the Backpack (GDD section 5).
+public struct RecipeDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    /// Exactly two different, non-evolved Item ids.
+    public var ingredients: [String]
+    /// The evolved Item id.
+    public var result: String
+
+    public init(id: String, ingredients: [String], result: String) {
+        self.id = id
+        self.ingredients = ingredients
+        self.result = result
+    }
 }
 
 // MARK: Enemies
@@ -264,6 +286,8 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var insightForVictory: Int
     /// Insight for the first time an Item is bought.
     public var insightPerDiscovery: Int
+    /// Insight for the first time a Recipe is crafted.
+    public var insightPerRecipe: Int
     /// Daily Check-In Insight for days 1 to 6. Day 7 gives a cosmetic.
     public var checkInInsight: [Int]
     /// Day 7 Insight once every cosmetic is owned.
@@ -287,6 +311,7 @@ public enum ContentError: Error, CustomStringConvertible {
 /// Every piece of content, loaded from the JSON files in `Content/`.
 public struct ContentLibrary: Sendable {
     public let items: [ItemDefinition]
+    public let recipes: [RecipeDefinition]
     public let enemies: [EnemyDefinition]
     public let encounters: [RoundEncounters]
     public let boons: [BoonDefinition]
@@ -299,8 +324,9 @@ public struct ContentLibrary: Sendable {
 
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], encounters: [RoundEncounters],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
-                balance: BalanceConfig) {
+                recipes: [RecipeDefinition] = [], balance: BalanceConfig) {
         self.items = items
+        self.recipes = recipes
         self.enemies = enemies
         self.encounters = encounters
         self.boons = boons
@@ -316,9 +342,21 @@ public struct ContentLibrary: Sendable {
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
+    public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
+
+    /// Items the shop can ever offer: every Item that is not evolved.
+    public var shopItems: [ItemDefinition] { items.filter { !$0.isEvolved } }
 
     /// Items available before any unlocks.
-    public var startingItemIDs: Set<String> { Set(items.filter { $0.unlockCost == nil }.map(\.id)) }
+    public var startingItemIDs: Set<String> { Set(shopItems.filter { $0.unlockCost == nil }.map(\.id)) }
+
+    /// Recipes that use the Item as an ingredient.
+    public func recipes(using itemID: String) -> [RecipeDefinition] {
+        recipes.filter { $0.ingredients.contains(itemID) }
+    }
+
+    /// The Recipe that makes an evolved Item, if any.
+    public func recipe(making itemID: String) -> RecipeDefinition? { recipes.first { $0.result == itemID } }
 
     public func price(of itemID: String, tier: Int) -> Int {
         let base = item(itemID)?.price ?? balance.basePrice
@@ -335,8 +373,8 @@ public struct ContentLibrary: Sendable {
 
     // MARK: Loading
 
-    /// Loads `items.json`, `enemies.json`, `encounters.json`, `boons.json`, `paths.json`,
-    /// `cosmetics.json` and `balance.json` from a directory, then validates them.
+    /// Loads `items.json`, `recipes.json`, `enemies.json`, `encounters.json`, `boons.json`,
+    /// `paths.json`, `cosmetics.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -350,6 +388,7 @@ public struct ContentLibrary: Sendable {
             boons: try decode("boons.json", as: [BoonDefinition].self),
             paths: try decode("paths.json", as: [PathDefinition].self),
             cosmetics: try decode("cosmetics.json", as: [CosmeticDefinition].self),
+            recipes: try decode("recipes.json", as: [RecipeDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -393,6 +432,33 @@ public struct ContentLibrary: Sendable {
             for path in item.paths ?? [] where !pathIDs.contains(path) {
                 problems.append("\(item.id): unknown Path \(path)")
             }
+        }
+
+        if Set(recipes.map(\.id)).count != recipes.count { problems.append("Duplicate Recipe ids") }
+        var pairs: Set<Set<String>> = []
+        for recipe in recipes {
+            let ids = recipe.ingredients
+            if ids.count != 2 || Set(ids).count != 2 {
+                problems.append("\(recipe.id): needs two different ingredients")
+            } else if !pairs.insert(Set(ids)).inserted {
+                problems.append("\(recipe.id): another Recipe uses the same ingredients")
+            }
+            for id in ids {
+                guard let ingredient = item(id) else { problems.append("\(recipe.id): unknown ingredient \(id)"); continue }
+                // No Recipe chaining at launch (GDD section 5).
+                if ingredient.isEvolved { problems.append("\(recipe.id): evolved Item \(id) cannot be an ingredient") }
+            }
+            if let result = item(recipe.result) {
+                if !result.isEvolved { problems.append("\(recipe.id): result \(recipe.result) must be evolved") }
+            } else {
+                problems.append("\(recipe.id): unknown result \(recipe.result)")
+            }
+        }
+        for item in items where item.isEvolved {
+            if recipes.filter({ $0.result == item.id }).count != 1 {
+                problems.append("\(item.id): evolved Items need exactly one Recipe")
+            }
+            if item.unlockCost != nil { problems.append("\(item.id): evolved Items are not unlocked with Insight") }
         }
 
         for enemy in enemies {

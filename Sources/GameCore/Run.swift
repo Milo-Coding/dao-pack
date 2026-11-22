@@ -55,9 +55,20 @@ public struct RunState: Codable, Hashable, Sendable {
 
 /// Refinement that happened as the result of an action.
 public struct RefinementEvent: Hashable, Sendable {
+    /// The Item that resulted: the same Item one Tier up, or a Recipe's evolved Item.
     public var itemID: String
     public var newTier: Int
     public var instanceID: Int
+    /// Set when a Recipe made the Item.
+    public var recipeID: String?
+}
+
+/// A Recipe whose two ingredients are both in the Backpack but not yet adjacent.
+/// The app shows it as a hint (a "?" for undiscovered Recipes, GDD section 5).
+public struct RecipeHint: Hashable, Sendable {
+    public var recipeID: String
+    /// One instance of each ingredient.
+    public var instanceIDs: [Int]
 }
 
 /// The Run rules (GDD sections 2, 5, 7 and 9). The app and Simulator drive a Run only
@@ -78,7 +89,7 @@ public struct Run: Sendable {
             backpack: Backpack(columns: b.backpackColumns, rows: b.backpackRows, unlocked: Set(b.startingCells)),
             shop: [], rerollsThisRound: 0, boonIDs: [], upcomingEnemies: [], nextInstanceID: 1,
             lastBattle: nil, battleSeconds: 0,
-            itemPool: unlockedItemIDs.map { ids in content.items.map(\.id).filter(ids.contains) },
+            itemPool: unlockedItemIDs.map { ids in content.shopItems.map(\.id).filter(ids.contains) },
             bossesDefeated: 0)
         startRound()
     }
@@ -114,6 +125,16 @@ public struct Run: Sendable {
     }
 
     public var isOver: Bool { state.phase == .victory || state.phase == .defeat }
+
+    /// Recipes whose ingredients are both owned but not adjacent, in content order.
+    public var recipeHints: [RecipeHint] {
+        let items = state.backpack.items.sorted { $0.id < $1.id }
+        return content.recipes.compactMap { recipe in
+            guard let a = items.first(where: { $0.itemID == recipe.ingredients[0] }),
+                  let b = items.first(where: { $0.itemID == recipe.ingredients[1] }) else { return nil }
+            return RecipeHint(recipeID: recipe.id, instanceIDs: [a.id, b.id])
+        }
+    }
 
     // MARK: Shop
 
@@ -166,14 +187,19 @@ public struct Run: Sendable {
 
     // MARK: Arrange
 
-    public mutating func move(_ instanceID: Int, to origin: Cell, rotation: Int? = nil) throws {
+    /// Moves an Item. Returns any Refinements, since a move can make Recipe ingredients adjacent.
+    @discardableResult
+    public mutating func move(_ instanceID: Int, to origin: Cell, rotation: Int? = nil) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         do { try state.backpack.move(instanceID, to: origin, rotation: rotation) } catch { throw RunError.blocked }
+        return refineAll()
     }
 
-    public mutating func rotate(_ instanceID: Int) throws {
+    @discardableResult
+    public mutating func rotate(_ instanceID: Int) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         do { try state.backpack.rotate(instanceID) } catch { throw RunError.blocked }
+        return refineAll()
     }
 
     // MARK: Battle
@@ -241,7 +267,7 @@ public struct Run: Sendable {
 
     private mutating func rollShop() {
         let allowed = state.itemPool.map(Set.init)
-        let pool = content.items.filter {
+        let pool = content.shopItems.filter {
             ($0.paths == nil || $0.paths!.contains(state.pathID)) && (allowed?.contains($0.id) ?? true)
         }
         let odds = content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]
@@ -268,18 +294,70 @@ public struct Run: Sendable {
         return offers
     }
 
-    /// Refines every set of three identical Items of the same Tier, repeatedly (GDD section 5).
+    /// Refines every set of three identical Items of the same Tier, then every pair of adjacent
+    /// Recipe ingredients, repeating until nothing changes (GDD section 5).
     private mutating func refineAll() -> [RefinementEvent] {
         var events: [RefinementEvent] = []
         while true {
             let groups = Dictionary(grouping: state.backpack.items.filter { $0.tier < ContentLibrary.maxTier }) {
                 "\($0.itemID)#\($0.tier)"
             }
-            guard let set = groups.values.filter({ $0.count >= 3 }).min(by: { $0[0].id < $1[0].id }) else { break }
-            let sorted = set.sorted { $0.id < $1.id }
-            events.append(refine(keeping: sorted[0], removing: [sorted[1].id, sorted[2].id]))
+            if let set = groups.values.filter({ $0.count >= 3 }).min(by: { $0[0].id < $1[0].id }) {
+                let sorted = set.sorted { $0.id < $1.id }
+                events.append(refine(keeping: sorted[0], removing: [sorted[1].id, sorted[2].id]))
+            } else if let event = refineRecipe() {
+                events.append(event)
+            } else {
+                break
+            }
         }
         return events
+    }
+
+    /// Crafts the first Recipe (in content order) whose ingredients sit adjacent, using the
+    /// oldest such pair. The evolved Item is one Tier above the higher ingredient, at least
+    /// Tier 2 and at most Tier 3. It covers the older ingredient's cell if it can, else the
+    /// other's, else the first spot it fits; with no room the ingredients stay as they are.
+    private mutating func refineRecipe() -> RefinementEvent? {
+        let items = state.backpack.items.sorted { $0.id < $1.id }
+        for recipe in content.recipes {
+            guard let result = content.item(recipe.result) else { continue }
+            let firsts = items.filter { $0.itemID == recipe.ingredients[0] }
+            let seconds = items.filter { $0.itemID == recipe.ingredients[1] }
+            let pairs = firsts.flatMap { a in seconds.map { (a, $0) } }
+                .filter { state.backpack.areAdjacent($0.0, $0.1) }
+                .sorted { (min($0.0.id, $0.1.id), max($0.0.id, $0.1.id)) < (min($1.0.id, $1.1.id), max($1.0.id, $1.1.id)) }
+            for (a, b) in pairs {
+                let (older, newer) = a.id < b.id ? (a, b) : (b, a)
+                var trial = state.backpack
+                _ = try? trial.remove(older.id)
+                _ = try? trial.remove(newer.id)
+                guard let spot = Self.spot(for: result.footprint, covering: older, in: trial)
+                        ?? Self.spot(for: result.footprint, covering: newer, in: trial)
+                        ?? trial.firstFit(footprint: result.footprint).map({ ($0.origin, $0.rotation) }) else { continue }
+                let tier = min(ContentLibrary.maxTier, max(2, max(a.tier, b.tier) + 1))
+                let evolved = PlacedItem(id: older.id, itemID: result.id, tier: tier, footprint: result.footprint,
+                                         origin: spot.0, rotation: spot.1)
+                try! trial.place(evolved)
+                state.backpack = trial
+                return RefinementEvent(itemID: result.id, newTier: tier, instanceID: older.id, recipeID: recipe.id)
+            }
+        }
+        return nil
+    }
+
+    /// A free spot for `footprint` that covers `item`'s top-left cell: its own origin and
+    /// rotation first, then any other, in reading order.
+    private static func spot(for footprint: [Cell], covering item: PlacedItem, in backpack: Backpack) -> (Cell, Int)? {
+        let anchor = item.anchor
+        var candidates = [(item.origin, item.rotation)]
+        for rotation in 0..<4 {
+            for cell in Footprint.rotate(footprint, quarterTurns: rotation) {
+                candidates.append((Cell(anchor.column - cell.column, anchor.row - cell.row), rotation))
+            }
+        }
+        let ordered = [candidates[0]] + candidates.dropFirst().sorted { ($0.0, $0.1) < ($1.0, $1.1) }
+        return ordered.first { backpack.canOccupy(PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
     }
 
     /// The kept Item moves up one Tier where it stands; the others are removed.

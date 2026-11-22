@@ -59,7 +59,7 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var totalInsightEarned: Int = 0
     /// Keyed by Item id. An Item is discovered once it is in here.
     public var collection: [String: CollectionEntry] = [:]
-    /// Recipe ids crafted at least once. Empty until Recipes arrive (M6).
+    /// Recipe ids crafted at least once.
     public var discoveredRecipes: Set<String> = []
 
     /// Day number of the last Check-In, or nil if never.
@@ -121,6 +121,33 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         guard var entry = collection[itemID] else { return }
         entry.bestTier = max(entry.bestTier, tier)
         collection[itemID] = entry
+    }
+
+    public func isDiscovered(recipe id: String) -> Bool { discoveredRecipes.contains(id) }
+
+    /// Records a crafted Recipe and its evolved Item in the Collection Log. Returns the
+    /// Insight earned, which is non-zero only the first time the Recipe is crafted.
+    @discardableResult
+    public mutating func recordRecipe(_ recipeID: String, tier: Int, content: ContentLibrary) -> Int {
+        guard let recipe = content.recipe(recipeID) else { return 0 }
+        var entry = collection[recipe.result] ?? CollectionEntry()
+        entry.bestTier = max(entry.bestTier, tier)
+        collection[recipe.result] = entry
+        guard discoveredRecipes.insert(recipeID).inserted else { return 0 }
+        let reward = content.balance.insightPerRecipe
+        earn(reward)
+        return reward
+    }
+
+    /// Records every Refinement from one action: Tiers reached and Recipes crafted.
+    /// Returns the Insight earned from first-time Recipes.
+    @discardableResult
+    public mutating func record(_ refinements: [RefinementEvent], content: ContentLibrary) -> Int {
+        refinements.reduce(0) { sum, r in
+            if let recipe = r.recipeID { return sum + recordRecipe(recipe, tier: r.newTier, content: content) }
+            recordTier(r.itemID, tier: r.newTier)
+            return sum
+        }
     }
 
     // MARK: Run rewards

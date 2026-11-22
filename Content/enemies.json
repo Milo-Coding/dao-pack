@@ -29,7 +29,7 @@
    "flavor": "Sheds her wounds like old skin.", "mechanic": "Shedding Skin: heals a large amount every 5 seconds.", "health": 650,
    "abilities": [{"kind": "attack", "amount": 13, "cooldown": 2.0}, {"kind": "heal", "amount": 70, "cooldown": 5.0}]},
   {"id": "boss_mirror_sovereign", "name": "Mirror Sovereign", "family": "Bosses", "boss": true,
-   "flavor": "Every blow you strike, you strike yourself.", "mechanic": "Mirror Skin: hits of 40 or more reflect a quarter of their damage.", "health": 640,
-   "reflect": {"threshold": 40, "percent": 25},
+   "flavor": "Every blow you strike, you strike yourself.", "mechanic": "Mirror Skin: hits of 45 or more reflect a quarter of their damage.", "health": 640,
+   "reflect": {"threshold": 45, "percent": 25},
    "abilities": [{"kind": "attack", "amount": 15, "cooldown": 2.0}]}
 ]

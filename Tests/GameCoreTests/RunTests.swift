@@ -66,9 +66,9 @@ final class RunTests: XCTestCase {
     }
 
     func testRefinementWorksWhenBackpackIsFull() throws {
-        // Fill the 12 starting cells with 2 daggers plus 10 different 1x1 Items (so nothing
-        // else Refines), then buy a third dagger with no room.
-        let fillers = ["whetstone", "lucky_coin", "ghost_needle", "jade_pendant", "fire_crow", "thunder_hawk",
+        // Fill the 12 starting cells with 2 daggers plus 10 other 1x1 Items (no set of three,
+        // and no Recipe partner for the dagger), then buy a third dagger with no room.
+        let fillers = ["whetstone", "lucky_coin", "lucky_coin", "jade_pendant", "fire_crow", "thunder_hawk",
                        "hundred_cuts_manual", "wind_slash_talisman", "iron_skin_pill", "minor_healing_pill"]
         var r = run(offers: [offer("flying_dagger"), offer("flying_dagger")] + fillers.map { offer($0) }
                     + [offer("flying_dagger")], stones: 200)

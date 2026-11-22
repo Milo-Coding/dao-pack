@@ -10,7 +10,7 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 - [`CONTEXT.md`](CONTEXT.md): the glossary. Use these terms exactly, in docs and in code
 - [`docs/adr/`](docs/adr/): the decisions that are expensive to reverse
 - [`CLAUDE.md`](CLAUDE.md): working rules for Claude Code in this repo
-- [`Content/`](Content/): game content as JSON (Items, Recipes, enemies, Boons). Empty for now
+- [`Content/`](Content/): game content as JSON (Items, Recipes, enemies, Boons, Paths, balance)
 
 ## Build and test
 
@@ -28,4 +28,4 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 ## Status
 
-**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). Next is **M6, Recipes and the other Paths**.
+**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). **M6** has begun: 6 Recipes and their evolved Items (GDD section 14c). Next in M6 are the Alchemy, Mage and Formation Paths.
