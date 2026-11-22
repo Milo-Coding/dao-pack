@@ -201,6 +201,9 @@ final class AppModel: ObservableObject {
             saveMeta()
             Haptics.success()
             toast = "\(content.item(itemID)?.name ?? "Item") now appears in the shop"
+        } catch MetaError.pathLocked {
+            Haptics.warning()
+            toast = "Unlock its Path first"
         } catch {
             Haptics.warning()
             toast = "Not enough Insight"

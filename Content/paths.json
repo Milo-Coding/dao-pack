@@ -1,6 +1,6 @@
 [
-  {"id": "sword", "name": "Sword", "boostedType": "weapon", "rule": "Lines: Items side by side in a row or column that share a tag form a Line, and every Item in a Line grows stronger.", "unlockAfterBosses": 0, "playable": true},
-  {"id": "alchemy", "name": "Alchemy", "boostedType": "pill", "rule": "Clusters: connected groups of Items sharing a tag grow stronger, and Pills set off chain reactions.", "unlockAfterBosses": 5, "playable": false},
-  {"id": "mage", "name": "Mage", "boostedType": "scroll", "rule": "Range and order: Scrolls reach distant Items, and Items fire from the top-left corner first.", "unlockAfterBosses": 15, "playable": false},
-  {"id": "formation", "name": "Formation", "boostedType": "flag", "rule": "Patterns: Flags arranged in rings, mirrors or diagonals grant fixed bonuses.", "unlockAfterBosses": 30, "playable": false}
+  {"id": "sword", "name": "Sword", "boostedType": "weapon", "rule": "Lines: Items side by side in a row or column that share a tag form a Line, and every Item in a Line grows stronger.", "unlockAfterBosses": 0, "playable": true, "gridRule": "lines"},
+  {"id": "alchemy", "name": "Alchemy", "boostedType": "pill", "rule": "Clusters: connected Items that all share one tag form a Cluster and grow stronger, and when a Pill fires, every Pill connected to it fires too.", "unlockAfterBosses": 5, "playable": true, "gridRule": "clusters"},
+  {"id": "mage", "name": "Mage", "boostedType": "scroll", "rule": "Range and order: Scrolls reach distant Items, and Items fire from the top-left corner first.", "unlockAfterBosses": 15, "playable": false, "gridRule": "range"},
+  {"id": "formation", "name": "Formation", "boostedType": "flag", "rule": "Patterns: Flags arranged in rings, mirrors or diagonals grant fixed bonuses.", "unlockAfterBosses": 30, "playable": false, "gridRule": "patterns"}
 ]

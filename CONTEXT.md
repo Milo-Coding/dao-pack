@@ -82,6 +82,10 @@ _Avoid_: Class, build, archetype
 The Sword Path's grid rule: a chain of Items side by side in a row or column, each sharing a tag with the one it touches. Every Item in a Line grows stronger.
 _Avoid_: Chain, combo, row bonus
 
+**Cluster**:
+The Alchemy Path's grid rule: a connected group of Items that all share one tag. Every Item in a Cluster grows stronger, and when a Pill fires, the Pills connected to it fire too.
+_Avoid_: Group, blob, pile
+
 **Breakthrough**:
 A mid-Run moment after Rounds 4 and 8 where the player reshapes the Backpack grid.
 _Avoid_: Level-up, evolution, ascension

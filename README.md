@@ -28,4 +28,4 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 ## Status
 
-**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). **M6** has begun: 6 Recipes and their evolved Items (GDD section 14c). Next in M6 are the Alchemy, Mage and Formation Paths.
+**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). **M6** has begun: Recipes (GDD section 14c) and the **Alchemy Path** (section 14d). Next in M6 are the Mage and Formation Paths.

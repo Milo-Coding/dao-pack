@@ -78,6 +78,28 @@ public enum BattleSimulator {
         var alive: Bool { health > 0 }
     }
 
+    /// Alchemy Path: for each Pill that fires (not passive), the indices of the other Pills
+    /// connected to it through adjacent Pills, in reading order.
+    static func pillGroups(_ items: [ResolvedItem], backpack: Backpack) -> [Int: [Int]] {
+        let pills = items.indices.filter { items[$0].definition.type == .pill && items[$0].trigger != .passive }
+        var groups: [Int: [Int]] = [:]
+        var seen: Set<Int> = []
+        for start in pills where !seen.contains(start) {
+            var group: [Int] = []
+            var queue = [start]
+            seen.insert(start)
+            while let i = queue.popLast() {
+                group.append(i)
+                for j in pills where !seen.contains(j) && backpack.areAdjacent(items[i].placed, items[j].placed) {
+                    seen.insert(j)
+                    queue.append(j)
+                }
+            }
+            for i in group where group.count > 1 { groups[i] = group.filter { $0 != i }.sorted() }
+        }
+        return groups
+    }
+
     public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
                            modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int) -> BattleReport {
         let balance = content.balance
@@ -96,6 +118,9 @@ public enum BattleSimulator {
         var biggestEnemyHit = (name: "", amount: 0)
         var pressureDamageTaken = 0
         var reflectTaken = 0
+        let pillChains = content.path(pathID)?.gridRule == .clusters ? Self.pillGroups(items, backpack: backpack) : [:]
+        /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
+        var lastEcho: [Int: Int] = [:]
 
         let scaleSteps = Double(max(0, round - 1))
         var enemies = enemyIDs.compactMap(content.enemy).map { def -> EnemyState in
@@ -157,10 +182,13 @@ public enum BattleSimulator {
             contributions[source, default: .init()].healing += healed
         }
 
-        func fire(_ index: Int, allowTrigger: Bool) {
+        /// `scale` multiplies every effect amount (Alchemy chain echoes fire weaker).
+        func fire(_ index: Int, allowTrigger: Bool, scale: Double = 1) {
             let item = items[index]
             fired.insert(item.placed.id)
-            for (e, effect) in item.effects.enumerated() {
+            for (e, original) in item.effects.enumerated() {
+                var effect = original
+                if scale != 1 { effect.amount = Int((Double(effect.amount) * scale).rounded()) }
                 if effect.oncePerBattle {
                     let key = "\(item.placed.id):\(e)"
                     if usedOnce.contains(key) { continue }
@@ -192,11 +220,24 @@ public enum BattleSimulator {
                 }
             }
             record(.itemFired(instanceID: item.placed.id))
+            // Alchemy chain reaction: every cooldown Pill connected to this one echoes at reduced
+            // power, at most once per its own cooldown. An echo keeps the Pill's cooldown running
+            // and starts no chain of its own.
+            if allowTrigger, let chain = pillChains[index] {
+                for j in chain {
+                    guard hp > 0, !allDead() else { break }
+                    guard let ticks = items[j].cooldownTicks else { continue }
+                    let spacing = Double(ticks) * 100 / (100 + items[j].speedPercent)
+                    if let last = lastEcho[j], Double(tick - last) < spacing { continue }
+                    lastEcho[j] = tick
+                    fire(j, allowTrigger: false, scale: balance.chainEchoPercent / 100)
+                }
+            }
         }
 
         // Battle start.
         if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
-        for (i, item) in items.enumerated() where item.trigger == .battleStart {
+        for (i, item) in items.enumerated() where item.trigger == .battleStart && !fired.contains(item.placed.id) {
             fire(i, allowTrigger: true)
         }
         record(.burn) // initial snapshot

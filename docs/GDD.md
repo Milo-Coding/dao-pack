@@ -370,7 +370,7 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 - **Breakthrough cells:** fixed, not chosen. Breakthrough 1 unlocks the left column (rows 1 to 4), Breakthrough 2 the right column.
 - **Burn:** each second, every burn stack deals 1 damage (ignores armor), then one stack fades.
 - **Armor:** flat reduction per hit, minimum 1. **Reflect** (Boss 3): hits of 45 or more reflect 25% back (raised from 40 in M6, see 14c).
-- **Single-use Items** (pills) fire at battle start and are removed after that battle.
+- **Single-use Items** (pills) fire at battle start and are removed after that battle. (M6: most Alchemy Pills fire on a cooldown and stay; see 14d.)
 - **Groups:** single-target effects hit the first living enemy; "all enemies" effects hit every one.
 - **Tribulation Pressure:** from second 41, both sides take 2 damage per second past 40 (2, 4, 6...), ignoring shield. Hard stop at 120s counts as a defeat.
 - **Winning heals 15%** of maximum health (raised from 10% by the Simulator).
@@ -425,6 +425,35 @@ Decided with the developer on 2026-11-21. Recipes are in `Content/recipes.json`;
 - **Boss 3's reflect threshold** rose from **40 to 45**. At 40 it punished nearly every late build, not "a single giant hit"; 45 keeps it the main Round 12 threat. 50 gave 60% (top of the target) and 60 gave 72%.
 - Starting-Items Runs are still below the 40 to 60% target (see the 14b note on unlocks adding power through variety).
 - Living Staff and Thousand Cuts Canon are rarely crafted or used; worth a look when the other Paths add Recipes.
+
+## 14d. M6 decisions: Alchemy Path
+
+Decided with the developer on 2026-11-22. Numbers are **(tune)**.
+
+- **Clusters:** a Cluster is an orthogonally connected group of Items that **all share one tag** (the same Element or the same Type), in any shape. Each Item gains **+4% power** per other Item in its largest Cluster. Unlike Sword Lines, the tag cannot change along the group, so Clusters reward tight one-tag blobs. Cluster power is an earned bonus, so it is halved on a countered Item.
+- **Chain reactions:** when a Pill fires on its own (its cooldown or battle start), every cooldown Pill connected to it through adjacent Pills **echoes**: it fires at **35% power**. A Pill echoes **at most once per its own cooldown**, an echo does not reset its cooldown, and an echo starts no chain of its own. Battle-start Pills never echo; they fire once, at full power, and set off the chain. So a Pill's chain bonus is capped at +35% of its output however big its group grows.
+  - *Why:* the first version made chained Pills fire and restart their cooldowns, so a group fired together at the pace of its fastest Pill (96% simulated win rate). Echoes without a limit grow with the square of the group size (95%+ at any echo power). The developer chose the once-per-cooldown limit on 2026-11-22.
+- **Pills:** most Alchemy Pills fire on a cooldown and stay in the Backpack. Golden Core Pill is a single-use battle-start Pill that sets off its chain at the start of the fight.
+- **Simulator:** `--path alchemy` runs Alchemy; the AutoPlayer values Clusters and echoes.
+- **Items:** 12 Alchemy Items. 6 come with the Path (Qi Condensing Pill, Fire Pill, Thunder Pellet, Iron Bone Pill, Alchemy Furnace, Herb Basket); 6 cost 15 to 25 Insight (Venom Pill, Golden Core Pill, Cauldron Toad, Thousand Herbs Manual, Nine Turn Elixir, Cinnabar Pill). Path Items can only be unlocked once their Path is unlocked.
+- **Recipes:** Fire Pill + Thunder Pellet make **Thunderfire Pill**; Qi Condensing Pill + Herb Basket make **Spirit Spring Pill**. That brings the total to 8.
+- **Boons:** Dense Clusters (Cluster bonuses +50%), Quickened Pills (Pills fire 15% faster), Furnace Mastery (Pills +20% power), Volatile Mixtures (Pills +2 damage). The four neutral Boons are offered too.
+- **Paths in content:** each Path names its grid rule (`lines`, `clusters`, `range`, `patterns`) in `paths.json`, so the rules no longer depend on a Path's id.
+
+**Balance (Simulator, 300 Runs, AutoPlayer):**
+
+| Alchemy version | All Items | Starting Items |
+|---|---|---|
+| First draft (chain restarts cooldowns, Cluster +8%) | 96% | 95% |
+| Alchemy Items with no grid rule | 22% | |
+| **Tuned (shipped)** | **40.7%** | **52.3%** |
+| Sword, for comparison | 48.7% | 32.0% |
+
+- Tuning, in order of effect: the echo rule above (35% power, once per cooldown); **halved healing and shields** on every Alchemy Item, since sustain let Alchemy outlast Tribulation Pressure and arrive at Boss 3 near full health; Cluster bonus **8% to 4%**, since every Pill shares the Pill tag and a Backpack of 1x1 Pills formed one huge Cluster; **Thunderfire Pill** damage to all 3 to 2 and cooldown 2.0s to 3.0s.
+- Alchemy is within 10 points of Sword with all Items, which meets the "Paths within 10%" goal so far.
+- Starting-Items Alchemy is stronger than all-Items Alchemy: a smaller shop pool repeats Fire Pill and Thunder Pellet, so Tier Refinement and Thunderfire Pill come more often. The opposite of Sword's pattern; worth watching as more Items unlock.
+- Alchemy's many small hits never trigger Boss 3's reflect, which is by design (Boss 3 rewards spread damage). Its Runs die earlier instead, mostly at Rounds 8, 10 and 11.
+- **Run length:** Alchemy battles total about 100 to 125 seconds per Run at 1x, about twice Sword's 50 seconds, because echoes and healing stretch fights. Check that a real Run still fits the 10 +/- 2 minute target.
 
 ## 15. Success criteria
 

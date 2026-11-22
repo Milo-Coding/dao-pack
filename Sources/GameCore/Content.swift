@@ -197,7 +197,7 @@ public struct RoundEncounters: Codable, Hashable, Sendable {
 // MARK: Boons and Paths
 
 public enum BoonModifierKind: String, Codable, Sendable {
-    case maxHealth, linePercent, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+    case maxHealth, linePercent, clusterPercent, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
@@ -215,11 +215,25 @@ public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
     public var modifiers: [BoonModifier]
 }
 
+/// The one grid rule a Path changes (GDD section 6).
+public enum GridRule: String, Codable, Sendable {
+    /// Sword: Items side by side in a row or column that share a tag form a Line.
+    case lines
+    /// Alchemy: connected Items that all share one tag form a Cluster, and Pills set off
+    /// connected Pills.
+    case clusters
+    /// Mage: Scrolls reach distant Items, and firing order runs from the top-left.
+    case range
+    /// Formation: Flag arrangements grant fixed bonuses.
+    case patterns
+}
+
 public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var boostedType: ItemType
     public var rule: String
+    public var gridRule: GridRule
     /// Total Bosses defeated, across all Runs, needed to unlock the Path.
     public var unlockAfterBosses: Int
     /// False for Paths not built yet in this version.
@@ -271,6 +285,10 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var pathTypeSpeedPercent: Double
     /// Sword Path: power percent per other Item in the same Line.
     public var linePercent: Double
+    /// Alchemy Path: power percent per other Item in the same Cluster.
+    public var clusterPercent: Double
+    /// Alchemy Path: a Pill set off by a connected Pill fires at this percent of its power.
+    public var chainEchoPercent: Double
     /// Bonuses on a countered Item are multiplied by this.
     public var counteredBonusFactor: Double
     public var maxSpeedPercent: Double

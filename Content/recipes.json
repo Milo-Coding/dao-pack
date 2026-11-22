@@ -4,5 +4,7 @@
   {"id": "storm_saber", "ingredients": ["thunder_saber", "wind_slash_talisman"], "result": "storm_saber"},
   {"id": "living_staff", "ingredients": ["bamboo_staff", "vine_charm"], "result": "living_staff"},
   {"id": "phantom_dagger", "ingredients": ["flying_dagger", "ghost_needle"], "result": "phantom_dagger"},
-  {"id": "thousand_cuts_canon", "ingredients": ["sword_scripture", "hundred_cuts_manual"], "result": "thousand_cuts_canon"}
+  {"id": "thousand_cuts_canon", "ingredients": ["sword_scripture", "hundred_cuts_manual"], "result": "thousand_cuts_canon"},
+  {"id": "thunderfire_pill", "ingredients": ["fire_pill", "thunder_pellet"], "result": "thunderfire_pill"},
+  {"id": "spirit_spring_pill", "ingredients": ["qi_condensing_pill", "herb_basket"], "result": "spirit_spring_pill"}
 ]

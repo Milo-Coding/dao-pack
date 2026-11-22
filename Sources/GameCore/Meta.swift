@@ -43,6 +43,7 @@ public enum MetaError: Error, Equatable {
     case unknownItem
     case alreadyUnlocked
     case notOwned
+    case pathLocked
 }
 
 /// Everything that persists across Runs (GDD section 10): Insight, unlocks, the Collection
@@ -87,9 +88,17 @@ public struct MetaProgress: Codable, Hashable, Sendable {
             throw content.item(itemID) == nil ? MetaError.unknownItem : MetaError.alreadyUnlocked
         }
         guard !unlockedItemIDs.contains(itemID) else { throw MetaError.alreadyUnlocked }
+        // Items that only appear on locked Paths wait until a Path that offers them unlocks.
+        guard canUseInSomePath(item, content: content) else { throw MetaError.pathLocked }
         guard insight >= cost else { throw MetaError.notEnoughInsight }
         insight -= cost
         unlockedItemIDs.insert(itemID)
+    }
+
+    /// True if the Item is neutral or belongs to at least one unlocked Path.
+    public func canUseInSomePath(_ item: ItemDefinition, content: ContentLibrary) -> Bool {
+        guard let paths = item.paths else { return true }
+        return paths.contains { id in content.path(id).map(isUnlocked) ?? false }
     }
 
     /// Paths unlock by total Bosses defeated across all Runs.
