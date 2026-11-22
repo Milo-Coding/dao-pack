@@ -111,7 +111,8 @@ public enum BattleSimulator {
         var shields: [(source: Int?, amount: Int)] = []
         var contributions: [Int: Contribution] = [:]
         var events: [BattleEvent] = []
-        var progress = Array(repeating: 0, count: items.count)
+        // Mage Path: cooldowns can start partly filled.
+        var progress = items.map { item in Int(Double(item.cooldownTicks ?? 0) * item.headStartPercent) }
         var usedOnce = Set<String>()
         var fired = Set<Int>()
         var damageTaken = 0
@@ -211,8 +212,8 @@ public enum BattleSimulator {
                     }
                 case .triggerAdjacent:
                     guard allowTrigger, let tag = effect.tag else { continue }
-                    for other in backpack.neighbors(of: item.placed) {
-                        guard let j = items.firstIndex(where: { $0.placed.id == other.id }),
+                    for other in analysis.reach[item.placed.id] ?? [] {
+                        guard let j = items.firstIndex(where: { $0.placed.id == other }),
                               items[j].trigger == .cooldown, items[j].definition.has(tag) else { continue }
                         progress[j] = 0
                         fire(j, allowTrigger: false)

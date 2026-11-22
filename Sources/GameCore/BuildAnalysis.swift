@@ -3,6 +3,8 @@ public struct RunModifiers: Hashable, Sendable {
     public var maxHealth: Double = 0
     public var linePercentBonus: Double = 0
     public var clusterPercentBonus: Double = 0
+    public var scrollRangeBonus: Int = 0
+    public var headStartBonus: Double = 0
     public var typePower: [ItemType: Double] = [:]
     public var typeSpeed: [ItemType: Double] = [:]
     public var typeDamage: [ItemType: Double] = [:]
@@ -22,6 +24,8 @@ public struct RunModifiers: Hashable, Sendable {
             case .maxHealth: maxHealth += modifier.amount
             case .linePercent: linePercentBonus += modifier.amount
             case .clusterPercent: clusterPercentBonus += modifier.amount
+            case .scrollRange: scrollRangeBonus += Int(modifier.amount)
+            case .headStart: headStartBonus += modifier.amount
             case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
             case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
             case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
@@ -55,6 +59,10 @@ public struct ResolvedItem: Hashable, Sendable {
     public var lineLength: Int
     /// Number of other Items in this Item's largest Cluster (Alchemy Path).
     public var clusterSize: Int = 0
+    /// Steps this Item's "adjacent" rules reach: 1, or more for Scrolls on the Mage Path.
+    public var range: Int = 1
+    /// Percent of its cooldown already filled when the battle starts (Mage Path).
+    public var headStartPercent: Double = 0
     /// An adjacent Item's Element counters this one, so its bonuses are reduced.
     public var countered: Bool
 
@@ -71,6 +79,9 @@ public struct BuildAnalysis: Sendable {
     public let maxHealth: Int
     public let incomeBonus: Int
     public let startShield: Int
+    /// For each Item, the Items its "adjacent" rules reach, in reading order: its neighbors,
+    /// or every Item within range for a Scroll on the Mage Path.
+    public let reach: [Int: [Int]]
 
     public func item(_ id: Int) -> ResolvedItem? { items.first { $0.placed.id == id } }
 
@@ -99,10 +110,27 @@ public struct BuildAnalysis: Sendable {
             }
         }
 
+        // Mage Path: a Scroll's "adjacent" rules reach every Item within range.
+        let ranged = gridRule == .range
+        let range = balance.scrollRange + modifiers.scrollRangeBonus
+        var reachSets = adjacent
+        if ranged {
+            for item in placed where defs[item.id]?.type == .scroll {
+                let mine = cells[item.id]!
+                reachSets[item.id] = Set(placed.filter { other in
+                    other.id != item.id && mine.contains { a in
+                        cells[other.id]!.contains { b in abs(a.column - b.column) + abs(a.row - b.row) <= range }
+                    }
+                }.map(\.id))
+            }
+        }
+        // Mage Path head start: measured from the top-left corner of the unlocked region.
+        let corner = Cell(backpack.unlocked.map(\.column).min() ?? 0, backpack.unlocked.map(\.row).min() ?? 0)
+
         func matches(_ a: PlacedItem, _ b: PlacedItem, _ relation: Relation) -> Bool {
             guard a.id != b.id else { return false }
             switch relation {
-            case .adjacent: return adjacent[a.id]?.contains(b.id) ?? false
+            case .adjacent: return reachSets[a.id]?.contains(b.id) ?? false
             case .sameRow: return !rows[a.id]!.isDisjoint(with: rows[b.id]!)
             case .sameColumn: return !columns[a.id]!.isDisjoint(with: columns[b.id]!)
             case .corner: return false
@@ -194,17 +222,27 @@ public struct BuildAnalysis: Sendable {
             let ticks = def.trigger == .cooldown
                 ? max(1, Int(((def.cooldown ?? 1) / BattleSimulator.tickSeconds).rounded()))
                 : nil
+            var headStart = 0.0
+            if ranged, ticks != nil {
+                let steps = cells[item.id]!.map { abs($0.column - corner.column) + abs($0.row - corner.row) }.min() ?? 0
+                headStart = max(0, min(100, balance.headStartPercent + modifiers.headStartBonus
+                                       - balance.headStartFalloffPercent * Double(steps)))
+            }
             resolved.append(ResolvedItem(
                 placed: item, definition: def, trigger: def.trigger, cooldownTicks: ticks,
                 speedPercent: speed, powerPercent: power, effects: effects,
                 lineLength: (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1,
-                clusterSize: max(0, (clusters[item.id] ?? 1) - 1), countered: countered))
+                clusterSize: max(0, (clusters[item.id] ?? 1) - 1),
+                range: ranged && def.type == .scroll ? range : 1,
+                headStartPercent: headStart, countered: countered))
         }
 
         self.items = resolved
         self.maxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
         self.incomeBonus = income
         self.startShield = Int(modifiers.startShield.rounded())
+        let order = Dictionary(uniqueKeysWithValues: placed.enumerated().map { ($1.id, $0) })
+        self.reach = reachSets.mapValues { $0.sorted { order[$0]! < order[$1]! } }
     }
 
     /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that

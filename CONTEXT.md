@@ -86,6 +86,14 @@ _Avoid_: Chain, combo, row bonus
 The Alchemy Path's grid rule: a connected group of Items that all share one tag. Every Item in a Cluster grows stronger, and when a Pill fires, the Pills connected to it fire too.
 _Avoid_: Group, blob, pile
 
+**Range**:
+How far a Scroll's adjacent rules reach on the Mage Path, counted in steps from cell to cell. Plain adjacency is a Range of 1.
+_Avoid_: Radius, reach distance
+
+**Head Start**:
+The part of an Item's cooldown already charged when a battle begins on the Mage Path. It is largest in the top-left corner and shrinks with each step away.
+_Avoid_: Initiative, pre-charge
+
 **Breakthrough**:
 A mid-Run moment after Rounds 4 and 8 where the player reshapes the Backpack grid.
 _Avoid_: Level-up, evolution, ascension

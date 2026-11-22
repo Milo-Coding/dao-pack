@@ -94,6 +94,8 @@ public enum Describe {
         }
         if item.lineLength > 0 { parts.append("Line +\(item.lineLength)") }
         if item.clusterSize > 0 { parts.append("Cluster +\(item.clusterSize)") }
+        if item.range > 1 { parts.append("reaches \(item.range) cells") }
+        if item.headStartPercent > 0 { parts.append("head start \(Int(item.headStartPercent))%") }
         if item.countered { parts.append("countered: bonuses halved") }
         return parts.joined(separator: " · ")
     }

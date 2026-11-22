@@ -197,7 +197,7 @@ public struct RoundEncounters: Codable, Hashable, Sendable {
 // MARK: Boons and Paths
 
 public enum BoonModifierKind: String, Codable, Sendable {
-    case maxHealth, linePercent, clusterPercent, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+    case maxHealth, linePercent, clusterPercent, scrollRange, headStart, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
@@ -289,6 +289,12 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var clusterPercent: Double
     /// Alchemy Path: a Pill set off by a connected Pill fires at this percent of its power.
     public var chainEchoPercent: Double
+    /// Mage Path: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
+    public var scrollRange: Int
+    /// Mage Path: percent of its cooldown an Item in the top-left unlocked corner starts with.
+    public var headStartPercent: Double
+    /// Mage Path: head start lost per step away from that corner.
+    public var headStartFalloffPercent: Double
     /// Bonuses on a countered Item are multiplied by this.
     public var counteredBonusFactor: Double
     public var maxSpeedPercent: Double
