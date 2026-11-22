@@ -1,0 +1,5 @@
+[
+  {"kind": "diagonal", "name": "Diagonal", "text": "3 or more Flags corner to corner in a line: every Item fires 10% faster.", "amount": 10, "minFlags": 3},
+  {"kind": "ring", "name": "Ring", "text": "Flags on every side of an Item: that Item gains +60% power.", "amount": 60},
+  {"kind": "mirror", "name": "Mirror", "text": "2 or more Flags placed left-right symmetric: start every battle with 15 shield.", "amount": 15, "minFlags": 2}
+]

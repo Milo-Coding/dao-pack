@@ -14,5 +14,9 @@
   {"id": "far_sight", "name": "Far Sight", "text": "Scrolls reach 1 cell further.", "path": "mage", "modifiers": [{"kind": "scrollRange", "amount": 1}]},
   {"id": "first_strike", "name": "First Strike", "text": "Every head start is 20% bigger.", "path": "mage", "modifiers": [{"kind": "headStart", "amount": 20}]},
   {"id": "arcane_power", "name": "Arcane Power", "text": "Scrolls gain +20% power.", "path": "mage", "modifiers": [{"kind": "typePower", "type": "scroll", "amount": 20}]},
-  {"id": "quick_casting", "name": "Quick Casting", "text": "Scrolls fire 15% faster.", "path": "mage", "modifiers": [{"kind": "typeSpeed", "type": "scroll", "amount": 15}]}
+  {"id": "quick_casting", "name": "Quick Casting", "text": "Scrolls fire 15% faster.", "path": "mage", "modifiers": [{"kind": "typeSpeed", "type": "scroll", "amount": 15}]},
+  {"id": "true_diagonal", "name": "True Diagonal", "text": "The Diagonal bonus is doubled.", "path": "formation", "modifiers": [{"kind": "patternBonus", "pattern": "diagonal", "amount": 100}]},
+  {"id": "iron_ring", "name": "Iron Ring", "text": "The Ring bonus is doubled.", "path": "formation", "modifiers": [{"kind": "patternBonus", "pattern": "ring", "amount": 100}]},
+  {"id": "still_lake", "name": "Still Lake", "text": "The Mirror bonus is doubled.", "path": "formation", "modifiers": [{"kind": "patternBonus", "pattern": "mirror", "amount": 100}]},
+  {"id": "battle_standard", "name": "Battle Standard", "text": "Flags gain +20% power.", "path": "formation", "modifiers": [{"kind": "typePower", "type": "flag", "amount": 20}]}
 ]

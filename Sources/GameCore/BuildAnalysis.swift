@@ -5,6 +5,8 @@ public struct RunModifiers: Hashable, Sendable {
     public var clusterPercentBonus: Double = 0
     public var scrollRangeBonus: Int = 0
     public var headStartBonus: Double = 0
+    /// Formation Path: percent added to each pattern's bonus.
+    public var patternBonus: [PatternKind: Double] = [:]
     public var typePower: [ItemType: Double] = [:]
     public var typeSpeed: [ItemType: Double] = [:]
     public var typeDamage: [ItemType: Double] = [:]
@@ -26,6 +28,7 @@ public struct RunModifiers: Hashable, Sendable {
             case .clusterPercent: clusterPercentBonus += modifier.amount
             case .scrollRange: scrollRangeBonus += Int(modifier.amount)
             case .headStart: headStartBonus += modifier.amount
+            case .patternBonus: if let p = modifier.pattern { patternBonus[p, default: 0] += modifier.amount }
             case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
             case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
             case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
@@ -63,6 +66,8 @@ public struct ResolvedItem: Hashable, Sendable {
     public var range: Int = 1
     /// Percent of its cooldown already filled when the battle starts (Mage Path).
     public var headStartPercent: Double = 0
+    /// Enclosed by a Ring of Flags (Formation Path).
+    public var inRing: Bool = false
     /// An adjacent Item's Element counters this one, so its bonuses are reduced.
     public var countered: Bool
 
@@ -79,6 +84,8 @@ public struct BuildAnalysis: Sendable {
     public let maxHealth: Int
     public let incomeBonus: Int
     public let startShield: Int
+    /// Formation Path: the Flag patterns this Backpack forms.
+    public let patterns: PatternMatch
     /// For each Item, the Items its "adjacent" rules reach, in reading order: its neighbors,
     /// or every Item within range for a Scroll on the Mage Path.
     public let reach: [Int: [Int]]
@@ -124,6 +131,16 @@ public struct BuildAnalysis: Sendable {
                 }.map(\.id))
             }
         }
+        // Formation Path: fixed bonuses for Flag patterns. Not earned, so never halved.
+        let patternMatch = gridRule == .patterns
+            ? PatternMatch.detect(backpack, isFlag: { defs[$0.id]?.type == .flag },
+                                  minDiagonal: content.pattern(.diagonal)?.minFlags ?? 3,
+                                  minMirror: content.pattern(.mirror)?.minFlags ?? 2)
+            : PatternMatch()
+        func patternAmount(_ kind: PatternKind) -> Double {
+            (content.pattern(kind)?.amount ?? 0) * (1 + (modifiers.patternBonus[kind] ?? 0) / 100)
+        }
+
         // Mage Path head start: measured from the top-left corner of the unlocked region.
         let corner = Cell(backpack.unlocked.map(\.column).min() ?? 0, backpack.unlocked.map(\.row).min() ?? 0)
 
@@ -149,6 +166,8 @@ public struct BuildAnalysis: Sendable {
             let mult = content.powerMultiplier(tier: item.tier)
             var base = [BonusStat: Double]()
             for bonus in def.bonuses ?? [] { base[bonus.stat, default: 0] += bonus.amount * mult }
+            if patternMatch.diagonal { base[.speed, default: 0] += patternAmount(.diagonal) }
+            if patternMatch.ringItem == item.id { base[.power, default: 0] += patternAmount(.ring) }
             baseBonuses[item.id] = base
             for synergy in def.synergies ?? [] {
                 let count: Int
@@ -234,13 +253,14 @@ public struct BuildAnalysis: Sendable {
                 lineLength: (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1,
                 clusterSize: max(0, (clusters[item.id] ?? 1) - 1),
                 range: ranged && def.type == .scroll ? range : 1,
-                headStartPercent: headStart, countered: countered))
+                headStartPercent: headStart, inRing: patternMatch.ringItem == item.id, countered: countered))
         }
 
         self.items = resolved
         self.maxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
         self.incomeBonus = income
-        self.startShield = Int(modifiers.startShield.rounded())
+        self.startShield = Int((modifiers.startShield + (patternMatch.mirror ? patternAmount(.mirror) : 0)).rounded())
+        self.patterns = patternMatch
         let order = Dictionary(uniqueKeysWithValues: placed.enumerated().map { ($1.id, $0) })
         self.reach = reachSets.mapValues { $0.sorted { order[$0]! < order[$1]! } }
     }

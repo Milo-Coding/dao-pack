@@ -81,8 +81,23 @@ struct RoundView: View {
                 Text("\(run.state.health)/\(run.maxHealth)").font(.caption.monospacedDigit())
             }
             nextEnemy
+            if run.path?.gridRule == .patterns { patternStrip }
         }
         .padding(.horizontal)
+    }
+
+    /// Formation Path: which Flag patterns the Backpack forms right now.
+    private var patternStrip: some View {
+        let active = Set(run.analysis.patterns.active)
+        return HStack(spacing: 8) {
+            ForEach(run.content.patterns) { pattern in
+                let on = active.contains(pattern.kind)
+                Label(pattern.name, systemImage: on ? "checkmark.seal.fill" : "seal")
+                    .font(.caption.bold())
+                    .foregroundStyle(on ? Theme.accent : .secondary)
+            }
+            Spacer()
+        }
     }
 
     private var nextEnemy: some View {
@@ -244,6 +259,9 @@ struct HelpView: View {
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)
                     Text(path.rule)
+                    if path.gridRule == .patterns {
+                        ForEach(run.content.patterns) { Text("• \($0.name): \($0.text)") }
+                    }
                     Text("\(path.boostedType.rawValue.capitalized) Items gain +\(Int(run.content.balance.pathTypePowerPercent))% power.")
                 }
                 Text("Elements").font(.headline)
