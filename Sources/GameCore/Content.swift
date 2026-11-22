@@ -1,0 +1,408 @@
+import Foundation
+
+// All content is JSON in `Content/` (CLAUDE.md). These types mirror those files.
+
+// MARK: Items
+
+/// When an Item's effects fire.
+public enum Trigger: String, Codable, Sendable {
+    /// Fires each time its cooldown completes.
+    case cooldown
+    /// Fires once when the battle starts.
+    case battleStart
+    /// Never fires; only provides bonuses.
+    case passive
+}
+
+public enum EffectKind: String, Codable, Sendable {
+    /// Damage to the front enemy.
+    case damage
+    /// Damage to every enemy.
+    case damageAll
+    case heal
+    case shield
+    /// Burn stacks on the front enemy. Each second a stack deals 1 damage, then one stack fades.
+    case burn
+    /// Fires every adjacent Item with `tag` immediately and restarts its cooldown.
+    case triggerAdjacent
+}
+
+public struct EffectDefinition: Codable, Hashable, Sendable {
+    public var kind: EffectKind
+    public var amount: Double?
+    public var tag: Tag?
+    public var oncePerBattle: Bool?
+
+    public init(kind: EffectKind, amount: Double? = nil, tag: Tag? = nil, oncePerBattle: Bool? = nil) {
+        self.kind = kind
+        self.amount = amount
+        self.tag = tag
+        self.oncePerBattle = oncePerBattle
+    }
+}
+
+/// What a bonus changes.
+public enum BonusStat: String, Codable, Sendable, CaseIterable {
+    /// Flat damage added to damage and damageAll effects.
+    case damage
+    /// Flat amount added to shield effects.
+    case shield
+    /// Flat amount added to heal effects.
+    case heal
+    /// Flat stacks added to burn effects.
+    case burn
+    /// Percent added to every effect amount.
+    case power
+    /// Percent faster cooldown.
+    case speed
+    /// Flat Cultivator maximum health.
+    case maxHealth
+    /// Extra Spirit Stones after each won Round.
+    case income
+}
+
+public struct Bonus: Codable, Hashable, Sendable {
+    public var stat: BonusStat
+    public var amount: Double
+
+    public init(stat: BonusStat, amount: Double) {
+        self.stat = stat
+        self.amount = amount
+    }
+}
+
+/// The one relationship a synergy or aura references (GDD section 3).
+public enum Relation: String, Codable, Sendable {
+    case adjacent, sameRow, sameColumn
+    /// The Item itself covers a corner of the unlocked Backpack. Takes no tag.
+    case corner
+}
+
+/// A bonus the Item gives itself when other Items match `tag` in `relation`.
+public struct Synergy: Codable, Hashable, Sendable {
+    public var relation: Relation
+    public var tag: Tag?
+    public var bonus: Bonus
+    /// If true the bonus applies once per matching Item; otherwise once if any match.
+    public var perMatch: Bool?
+}
+
+/// A bonus the Item gives to other Items that match `tag` in `relation`.
+public struct Aura: Codable, Hashable, Sendable {
+    public var relation: Relation
+    public var tag: Tag
+    public var bonus: Bonus
+}
+
+public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var flavor: String
+    public var element: Element
+    public var type: ItemType
+    public var footprint: [Cell]
+    /// Tier 1 price. Defaults to `BalanceConfig.basePrice`.
+    public var price: Int?
+    public var trigger: Trigger
+    /// Seconds. Required when `trigger` is `cooldown`.
+    public var cooldown: Double?
+    /// Removed from the Backpack after the battle in which it fired.
+    public var consumable: Bool?
+    public var effects: [EffectDefinition]
+    /// Bonuses the Item always gives itself (or the Cultivator, for maxHealth and income).
+    public var bonuses: [Bonus]?
+    public var synergies: [Synergy]?
+    public var auras: [Aura]?
+    /// Paths whose shop offers this Item. Nil means every Path (neutral).
+    public var paths: [String]?
+
+    public func has(_ tag: Tag) -> Bool {
+        switch tag {
+        case .element(let e): return element == e
+        case .type(let t): return type == t
+        }
+    }
+
+    public var tags: [Tag] { [.element(element), .type(type)] }
+}
+
+// MARK: Enemies
+
+public enum EnemyAbilityKind: String, Codable, Sendable {
+    case attack, heal, shield
+}
+
+public struct EnemyAbility: Codable, Hashable, Sendable {
+    public var kind: EnemyAbilityKind
+    public var amount: Double
+    public var cooldown: Double
+    /// Damage the enemy takes each time this fires (Demons).
+    public var selfDamage: Double?
+}
+
+/// Hits at or above `threshold` reflect `percent` of their damage back at the Cultivator.
+public struct Reflect: Codable, Hashable, Sendable {
+    public var threshold: Int
+    public var percent: Double
+}
+
+public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var family: String
+    public var flavor: String
+    public var health: Double
+    /// Flat reduction to every hit, minimum 1 damage.
+    public var armor: Int?
+    /// Bosses ignore Round scaling.
+    public var boss: Bool?
+    /// The Boss's named mechanic, shown to the player.
+    public var mechanic: String?
+    public var abilities: [EnemyAbility]
+    /// Attack damage rises by this percent per second of battle.
+    public var enragePercentPerSecond: Double?
+    public var reflect: Reflect?
+}
+
+public struct RoundEncounters: Codable, Hashable, Sendable {
+    public var round: Int
+    /// Possible enemy groups for this Round. One is picked with the Run's generator.
+    public var groups: [[String]]
+}
+
+// MARK: Boons and Paths
+
+public enum BoonModifierKind: String, Codable, Sendable {
+    case maxHealth, linePercent, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+}
+
+public struct BoonModifier: Codable, Hashable, Sendable {
+    public var kind: BoonModifierKind
+    public var amount: Double
+    public var type: ItemType?
+}
+
+public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var text: String
+    /// Nil means any Path.
+    public var path: String?
+    public var modifiers: [BoonModifier]
+}
+
+public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var boostedType: ItemType
+    public var rule: String
+    public var unlockAfterRuns: Int
+    /// False for Paths not built yet in this version.
+    public var playable: Bool
+}
+
+// MARK: Balance
+
+public struct TierOdds: Codable, Hashable, Sendable {
+    public var fromRound: Int
+    /// Weight for Tier 1, Tier 2, ...
+    public var weights: [Int]
+}
+
+public struct BalanceConfig: Codable, Hashable, Sendable {
+    public var backpackColumns: Int
+    public var backpackRows: Int
+    public var startingCells: [Cell]
+    /// Cells unlocked at each Breakthrough, in order.
+    public var breakthroughUnlocks: [[Cell]]
+    public var rounds: Int
+    public var breakthroughRounds: [Int]
+    public var baseMaxHealth: Int
+    public var winHealPercent: Double
+    public var startingSpiritStones: Int
+    public var incomeBase: Int
+    public var incomePerRound: Int
+    public var shopSize: Int
+    public var freeRerollsPerRound: Int
+    public var basePrice: Int
+    /// Price multiplier for Tier 1, 2, 3.
+    public var tierPriceMultipliers: [Int]
+    /// Effect and bonus multiplier for Tier 1, 2, 3.
+    public var tierPowerMultipliers: [Double]
+    public var tierOdds: [TierOdds]
+    public var pathTypePowerPercent: Double
+    public var pathTypeSpeedPercent: Double
+    /// Sword Path: power percent per other Item in the same Line.
+    public var linePercent: Double
+    /// Bonuses on a countered Item are multiplied by this.
+    public var counteredBonusFactor: Double
+    public var maxSpeedPercent: Double
+    public var pressureStartSeconds: Int
+    /// Tribulation Pressure damage at second n past the start is n times this.
+    public var pressureDamagePerSecond: Double
+    public var maxBattleSeconds: Int
+    public var enemyHealthPerRound: Double
+    public var enemyDamagePerRound: Double
+}
+
+// MARK: Library
+
+public enum ContentError: Error, CustomStringConvertible {
+    case missingFile(String)
+    case invalid([String])
+
+    public var description: String {
+        switch self {
+        case .missingFile(let name): return "Missing content file \(name)"
+        case .invalid(let problems): return "Invalid content:\n" + problems.joined(separator: "\n")
+        }
+    }
+}
+
+/// Every piece of content, loaded from the JSON files in `Content/`.
+public struct ContentLibrary: Sendable {
+    public let items: [ItemDefinition]
+    public let enemies: [EnemyDefinition]
+    public let encounters: [RoundEncounters]
+    public let boons: [BoonDefinition]
+    public let paths: [PathDefinition]
+    public let balance: BalanceConfig
+
+    private let itemsByID: [String: ItemDefinition]
+    private let enemiesByID: [String: EnemyDefinition]
+
+    public init(items: [ItemDefinition], enemies: [EnemyDefinition], encounters: [RoundEncounters],
+                boons: [BoonDefinition], paths: [PathDefinition], balance: BalanceConfig) {
+        self.items = items
+        self.enemies = enemies
+        self.encounters = encounters
+        self.boons = boons
+        self.paths = paths
+        self.balance = balance
+        self.itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        self.enemiesByID = Dictionary(enemies.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    public func item(_ id: String) -> ItemDefinition? { itemsByID[id] }
+    public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] }
+    public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
+    public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
+
+    public func price(of itemID: String, tier: Int) -> Int {
+        let base = item(itemID)?.price ?? balance.basePrice
+        return base * balance.tierPriceMultipliers[max(0, min(tier, balance.tierPriceMultipliers.count) - 1)]
+    }
+
+    public func sellValue(of itemID: String, tier: Int) -> Int { price(of: itemID, tier: tier) / 2 }
+
+    public func powerMultiplier(tier: Int) -> Double {
+        balance.tierPowerMultipliers[max(0, min(tier, balance.tierPowerMultipliers.count) - 1)]
+    }
+
+    public static let maxTier = 3
+
+    // MARK: Loading
+
+    /// Loads `items.json`, `enemies.json`, `encounters.json`, `boons.json`, `paths.json`
+    /// and `balance.json` from a directory, then validates them.
+    public static func load(from directory: URL) throws -> ContentLibrary {
+        func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+            let url = directory.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: url) else { throw ContentError.missingFile(name) }
+            return try JSONDecoder().decode(T.self, from: data)
+        }
+        let library = ContentLibrary(
+            items: try decode("items.json", as: [ItemDefinition].self),
+            enemies: try decode("enemies.json", as: [EnemyDefinition].self),
+            encounters: try decode("encounters.json", as: [RoundEncounters].self),
+            boons: try decode("boons.json", as: [BoonDefinition].self),
+            paths: try decode("paths.json", as: [PathDefinition].self),
+            balance: try decode("balance.json", as: BalanceConfig.self))
+        let problems = library.validate()
+        if !problems.isEmpty { throw ContentError.invalid(problems) }
+        return library
+    }
+
+    /// Returns every problem found. Empty means the content is valid.
+    public func validate() -> [String] {
+        var problems: [String] = []
+        if Set(items.map(\.id)).count != items.count { problems.append("Duplicate Item ids") }
+        if Set(enemies.map(\.id)).count != enemies.count { problems.append("Duplicate enemy ids") }
+        if Set(boons.map(\.id)).count != boons.count { problems.append("Duplicate Boon ids") }
+        let pathIDs = Set(paths.map(\.id))
+
+        for item in items {
+            if !Footprint.isValid(item.footprint) { problems.append("\(item.id): invalid footprint") }
+            if item.trigger == .cooldown && (item.cooldown ?? 0) <= 0 {
+                problems.append("\(item.id): cooldown trigger needs a positive cooldown")
+            }
+            if item.trigger == .passive && !item.effects.isEmpty {
+                problems.append("\(item.id): passive Items have no effects")
+            }
+            if item.trigger != .passive && item.effects.isEmpty {
+                problems.append("\(item.id): needs at least one effect")
+            }
+            for effect in item.effects {
+                if effect.kind == .triggerAdjacent {
+                    if effect.tag == nil { problems.append("\(item.id): triggerAdjacent needs a tag") }
+                } else if (effect.amount ?? 0) <= 0 {
+                    problems.append("\(item.id): \(effect.kind) needs a positive amount")
+                }
+            }
+            for synergy in item.synergies ?? [] {
+                if synergy.relation == .corner, synergy.tag != nil {
+                    problems.append("\(item.id): corner synergy takes no tag")
+                }
+                if synergy.relation != .corner, synergy.tag == nil {
+                    problems.append("\(item.id): synergy needs exactly one tag")
+                }
+            }
+            for path in item.paths ?? [] where !pathIDs.contains(path) {
+                problems.append("\(item.id): unknown Path \(path)")
+            }
+        }
+
+        for enemy in enemies {
+            if enemy.health <= 0 { problems.append("\(enemy.id): health must be positive") }
+            if enemy.abilities.isEmpty { problems.append("\(enemy.id): needs an ability") }
+            if enemy.abilities.contains(where: { $0.cooldown <= 0 }) { problems.append("\(enemy.id): bad cooldown") }
+        }
+
+        let roundsCovered = Set(encounters.map(\.round))
+        for round in 1...balance.rounds where !roundsCovered.contains(round) {
+            problems.append("No encounters for Round \(round)")
+        }
+        for entry in encounters {
+            if entry.groups.isEmpty { problems.append("Round \(entry.round): no groups") }
+            for group in entry.groups {
+                if group.isEmpty { problems.append("Round \(entry.round): empty group") }
+                for id in group where enemy(id) == nil {
+                    problems.append("Round \(entry.round): unknown enemy \(id)")
+                }
+            }
+        }
+
+        for boon in boons {
+            if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Path \(path)") }
+            for m in boon.modifiers where [.typePower, .typeSpeed, .typeDamage].contains(m.kind) && m.type == nil {
+                problems.append("\(boon.id): \(m.kind) needs a type")
+            }
+        }
+
+        let b = balance
+        if b.tierPriceMultipliers.count < Self.maxTier || b.tierPowerMultipliers.count < Self.maxTier {
+            problems.append("balance: need a multiplier for each Tier")
+        }
+        if b.breakthroughUnlocks.count < b.breakthroughRounds.count {
+            problems.append("balance: need unlock cells for each Breakthrough")
+        }
+        if b.tierOdds.isEmpty || b.tierOdds.contains(where: { $0.weights.reduce(0, +) <= 0 }) {
+            problems.append("balance: tier odds need positive weights")
+        }
+        let allCells = b.startingCells + b.breakthroughUnlocks.flatMap { $0 }
+        if allCells.contains(where: { $0.column < 0 || $0.row < 0 || $0.column >= b.backpackColumns || $0.row >= b.backpackRows }) {
+            problems.append("balance: unlocked cell outside the Backpack")
+        }
+        return problems
+    }
+}

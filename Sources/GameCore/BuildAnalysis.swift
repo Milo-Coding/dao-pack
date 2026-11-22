@@ -1,0 +1,224 @@
+/// Run-wide modifiers from the chosen Path and the Boons taken.
+public struct RunModifiers: Hashable, Sendable {
+    public var maxHealth: Double = 0
+    public var linePercentBonus: Double = 0
+    public var typePower: [ItemType: Double] = [:]
+    public var typeSpeed: [ItemType: Double] = [:]
+    public var typeDamage: [ItemType: Double] = [:]
+    public var freeRerolls: Int = 0
+    public var income: Int = 0
+    public var startShield: Double = 0
+
+    public init() {}
+
+    public init(path: PathDefinition?, boons: [BoonDefinition], balance: BalanceConfig) {
+        if let path {
+            typePower[path.boostedType, default: 0] += balance.pathTypePowerPercent
+            typeSpeed[path.boostedType, default: 0] += balance.pathTypeSpeedPercent
+        }
+        for modifier in boons.flatMap(\.modifiers) {
+            switch modifier.kind {
+            case .maxHealth: maxHealth += modifier.amount
+            case .linePercent: linePercentBonus += modifier.amount
+            case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
+            case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
+            case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
+            case .freeRerolls: freeRerolls += Int(modifier.amount)
+            case .income: income += Int(modifier.amount)
+            case .startShield: startShield += modifier.amount
+            }
+        }
+    }
+}
+
+/// One effect with all bonuses applied, ready for battle.
+public struct ResolvedEffect: Hashable, Sendable {
+    public var kind: EffectKind
+    public var amount: Int
+    public var tag: Tag?
+    public var oncePerBattle: Bool
+}
+
+/// One Item's battle-ready numbers.
+public struct ResolvedItem: Hashable, Sendable {
+    public var placed: PlacedItem
+    public var definition: ItemDefinition
+    public var trigger: Trigger
+    /// Battle ticks per firing at base speed; nil if it never fires on a cooldown.
+    public var cooldownTicks: Int?
+    public var speedPercent: Double
+    public var powerPercent: Double
+    public var effects: [ResolvedEffect]
+    /// Number of other Items in this Item's row Line and column Line (Sword Path).
+    public var lineLength: Int
+    /// An adjacent Item's Element counters this one, so its bonuses are reduced.
+    public var countered: Bool
+
+    /// Seconds between firings including speed bonuses.
+    public var effectiveCooldownSeconds: Double? {
+        cooldownTicks.map { Double($0) * BattleSimulator.tickSeconds * 100 / (100 + speedPercent) }
+    }
+}
+
+/// Applies synergies, auras, Path rules, Boons and Tiers to a Backpack (GDD sections 3 and 6).
+/// Pure function of its inputs.
+public struct BuildAnalysis: Sendable {
+    public let items: [ResolvedItem]
+    public let maxHealth: Int
+    public let incomeBonus: Int
+    public let startShield: Int
+
+    public func item(_ id: Int) -> ResolvedItem? { items.first { $0.placed.id == id } }
+
+    public init(backpack: Backpack, content: ContentLibrary, pathID: String, modifiers: RunModifiers) {
+        let balance = content.balance
+        let placed = backpack.readingOrder
+        let defs = Dictionary(uniqueKeysWithValues: placed.compactMap { p in content.item(p.itemID).map { (p.id, $0) } })
+        let usesLines = pathID == "sword"
+        let rowLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: true) : [:]
+        let columnLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: false) : [:]
+
+        // Precompute geometry once; this runs thousands of times per simulated Run.
+        let cells = Dictionary(uniqueKeysWithValues: placed.map { ($0.id, $0.cells) })
+        let rows = cells.mapValues { Set($0.map(\.row)) }
+        let columns = cells.mapValues { Set($0.map(\.column)) }
+        var owner: [Cell: Int] = [:]
+        for (id, list) in cells { for c in list { owner[c] = id } }
+        var adjacent: [Int: Set<Int>] = [:]
+        for (id, list) in cells {
+            for c in list {
+                for n in c.orthogonalNeighbors {
+                    if let other = owner[n], other != id { adjacent[id, default: []].insert(other) }
+                }
+            }
+        }
+
+        func matches(_ a: PlacedItem, _ b: PlacedItem, _ relation: Relation) -> Bool {
+            guard a.id != b.id else { return false }
+            switch relation {
+            case .adjacent: return adjacent[a.id]?.contains(b.id) ?? false
+            case .sameRow: return !rows[a.id]!.isDisjoint(with: rows[b.id]!)
+            case .sameColumn: return !columns[a.id]!.isDisjoint(with: columns[b.id]!)
+            case .corner: return false
+            }
+        }
+
+        // Collect bonuses per Item. Bonuses from synergies, auras and Lines are "earned"
+        // and halved when countered; Path and Boon bonuses are not.
+        var earned: [Int: [BonusStat: Double]] = [:]
+        var baseBonuses: [Int: [BonusStat: Double]] = [:]
+        var cultivatorMaxHealth = Double(balance.baseMaxHealth) + modifiers.maxHealth
+        var income = modifiers.income
+
+        for item in placed {
+            guard let def = defs[item.id] else { continue }
+            let mult = content.powerMultiplier(tier: item.tier)
+            var base = [BonusStat: Double]()
+            for bonus in def.bonuses ?? [] { base[bonus.stat, default: 0] += bonus.amount * mult }
+            baseBonuses[item.id] = base
+            for synergy in def.synergies ?? [] {
+                let count: Int
+                if synergy.relation == .corner {
+                    count = backpack.isInCorner(item) ? 1 : 0
+                } else if let tag = synergy.tag {
+                    let n = placed.filter { other in
+                        other.id != item.id && (defs[other.id]?.has(tag) ?? false) && matches(item, other, synergy.relation)
+                    }.count
+                    count = (synergy.perMatch ?? false) ? n : min(n, 1)
+                } else {
+                    count = 0
+                }
+                guard count > 0 else { continue }
+                earned[item.id, default: [:]][synergy.bonus.stat, default: 0] += synergy.bonus.amount * mult * Double(count)
+            }
+            for aura in def.auras ?? [] {
+                for other in placed where other.id != item.id && (defs[other.id]?.has(aura.tag) ?? false)
+                    && matches(item, other, aura.relation) {
+                    earned[other.id, default: [:]][aura.bonus.stat, default: 0] += aura.bonus.amount * mult
+                }
+            }
+            if usesLines {
+                let length = (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1
+                if length > 0 {
+                    earned[item.id, default: [:]][.power, default: 0] +=
+                        (balance.linePercent + modifiers.linePercentBonus) * Double(length)
+                }
+            }
+        }
+
+        var resolved: [ResolvedItem] = []
+        for item in placed {
+            guard let def = defs[item.id] else { continue }
+            let countered = (adjacent[item.id] ?? []).contains { n in
+                defs[n].map { $0.element.counters(def.element) } ?? false
+            }
+            var bonuses = earned[item.id] ?? [:]
+            if countered {
+                for key in bonuses.keys { bonuses[key]! *= balance.counteredBonusFactor }
+            }
+            bonuses.merge(baseBonuses[item.id] ?? [:], uniquingKeysWith: +)
+            // Cultivator-wide stats come from the Item's own bonuses, never from effects.
+            cultivatorMaxHealth += bonuses[.maxHealth] ?? 0
+            income += Int((bonuses[.income] ?? 0).rounded())
+
+            let mult = content.powerMultiplier(tier: item.tier)
+            let power = (bonuses[.power] ?? 0) + (modifiers.typePower[def.type] ?? 0)
+            let speed = min(balance.maxSpeedPercent, (bonuses[.speed] ?? 0) + (modifiers.typeSpeed[def.type] ?? 0))
+            let typeDamage = modifiers.typeDamage[def.type] ?? 0
+
+            let effects = def.effects.map { effect -> ResolvedEffect in
+                var flat = 0.0
+                switch effect.kind {
+                case .damage, .damageAll: flat = (bonuses[.damage] ?? 0) + typeDamage
+                case .shield: flat = bonuses[.shield] ?? 0
+                case .heal: flat = bonuses[.heal] ?? 0
+                case .burn: flat = bonuses[.burn] ?? 0
+                case .triggerAdjacent: flat = 0
+                }
+                let base = (effect.amount ?? 0) * mult + flat
+                let amount = effect.kind == .triggerAdjacent ? 0 : max(0, Int((base * (1 + power / 100)).rounded()))
+                return ResolvedEffect(kind: effect.kind, amount: amount, tag: effect.tag,
+                                      oncePerBattle: effect.oncePerBattle ?? false)
+            }
+
+            let ticks = def.trigger == .cooldown
+                ? max(1, Int(((def.cooldown ?? 1) / BattleSimulator.tickSeconds).rounded()))
+                : nil
+            resolved.append(ResolvedItem(
+                placed: item, definition: def, trigger: def.trigger, cooldownTicks: ticks,
+                speedPercent: speed, powerPercent: power, effects: effects,
+                lineLength: (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1,
+                countered: countered))
+        }
+
+        self.items = resolved
+        self.maxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
+        self.incomeBonus = income
+        self.startShield = Int(modifiers.startShield.rounded())
+    }
+
+    /// Sword Path Lines: chains of Items that touch side by side along a row (or column)
+    /// and share a tag with the neighbor they touch. Returns the chain size for each Item.
+    static func lineSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition], horizontal: Bool) -> [Int: Int] {
+        var parent = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.id) })
+        func find(_ x: Int) -> Int {
+            var x = x
+            while parent[x]! != x { x = parent[x]! }
+            return x
+        }
+        let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
+        for item in items {
+            guard let def = defs[item.id] else { continue }
+            for cell in item.cells {
+                let next = horizontal ? Cell(cell.column + 1, cell.row) : Cell(cell.column, cell.row + 1)
+                guard let otherID = owner[next], otherID != item.id, let otherDef = defs[otherID] else { continue }
+                if def.tags.contains(where: otherDef.has) {
+                    parent[find(item.id)] = find(otherID)
+                }
+            }
+        }
+        var sizes: [Int: Int] = [:]
+        for item in items { sizes[find(item.id), default: 0] += 1 }
+        return Dictionary(uniqueKeysWithValues: items.map { ($0.id, sizes[find($0.id)]!) })
+    }
+}

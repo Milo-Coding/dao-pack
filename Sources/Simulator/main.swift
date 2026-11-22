@@ -1,0 +1,103 @@
+import Foundation
+import GameCore
+
+// Headless balance tool (GDD section 13). Plays many Runs with AutoPlayer and reports
+// win rate, the Round where Runs end, and per-Item contribution.
+//
+//   swift run -c release Simulator [--runs N] [--seed S] [--content PATH]
+
+var runs = 200
+var firstSeed: UInt64 = 1
+var contentPath = "Content"
+var args = CommandLine.arguments.dropFirst().makeIterator()
+while let arg = args.next() {
+    switch arg {
+    case "--runs": runs = Int(args.next() ?? "") ?? runs
+    case "--seed": firstSeed = UInt64(args.next() ?? "") ?? firstSeed
+    case "--content": contentPath = args.next() ?? contentPath
+    default: print("Unknown argument \(arg)"); exit(2)
+    }
+}
+
+let content: ContentLibrary
+do {
+    content = try ContentLibrary.load(from: URL(fileURLWithPath: contentPath))
+} catch {
+    print("Could not load content from \(contentPath): \(error)")
+    exit(1)
+}
+
+print("\(GameCore.title) Simulator: \(runs) Sword Path Runs from seed \(firstSeed)")
+
+var wins = 0
+var endRound: [Int: Int] = [:]
+var battleSeconds = 0.0
+var itemDamage: [String: Int] = [:]
+var itemTotal: [String: Int] = [:]
+var itemBattles: [String: Int] = [:]
+var finalOwned: [String: Int] = [:]
+var healthAfterRound: [Int: [Int]] = [:]
+var enemyLeftOnLoss: [Int: [Double]] = [:]
+var lossNotes: [String] = []
+let start = Date()
+
+for i in 0..<runs {
+    let seed = firstSeed + UInt64(i)
+    var run = Run(content: content, seed: seed)
+    while !run.isOver {
+        switch run.state.phase {
+        case .shop:
+            AutoPlayer.shopAndArrange(&run)
+            let round = run.state.round
+            guard let report = try? run.fight() else { break }
+            for (instance, c) in report.contributions {
+                guard let id = report.itemIDs[instance] else { continue }
+                itemDamage[id, default: 0] += c.damage
+                itemTotal[id, default: 0] += c.total
+            }
+            for id in Set(report.itemIDs.values) { itemBattles[id, default: 0] += 1 }
+            healthAfterRound[round, default: []].append(report.endHealth)
+            if report.outcome == .defeat, let last = report.events.last {
+                let left = zip(last.enemyHealth, report.enemies).map { Double($0) / Double($1.maxHealth) }
+                enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
+                lossNotes.append("R\(round): \(report.endNote)")
+            }
+        case .breakthrough(let offers):
+            try? run.chooseBoon(offers.max { AutoPlayer.boonValue(run, $0) < AutoPlayer.boonValue(run, $1) }!)
+        default: break
+        }
+    }
+    if run.state.phase == .victory { wins += 1 }
+    endRound[run.state.round, default: 0] += 1
+    battleSeconds += run.state.battleSeconds
+    for item in run.state.backpack.items { finalOwned[item.itemID, default: 0] += 1 }
+}
+
+let elapsed = Date().timeIntervalSince(start)
+print(String(format: "Win rate: %.1f%% (%d of %d)  [target 40-60%%]", 100 * Double(wins) / Double(runs), wins, runs))
+print(String(format: "Average battle time per Run: %.0fs at 1x", battleSeconds / Double(runs)))
+print(String(format: "Simulated in %.1fs", elapsed))
+
+print("\nRuns ending at each Round (12 includes wins):")
+for round in 1...content.balance.rounds {
+    let n = endRound[round] ?? 0
+    let healths = healthAfterRound[round] ?? []
+    let avg = healths.isEmpty ? 0 : healths.reduce(0, +) / healths.count
+    let left = enemyLeftOnLoss[round] ?? []
+    let leftText = left.isEmpty ? "" : String(format: "  enemy health left on loss %.0f%%", 100 * left.reduce(0, +) / Double(left.count))
+    print(String(format: "  Round %2d: %4d  avg health after battle %3d", round, n, avg) + leftText + "  "
+          + String(repeating: "#", count: n * 40 / max(1, runs)))
+}
+
+print("\nSample defeat notes:")
+for note in lossNotes.prefix(5) { print("  " + note) }
+
+print("\nItems (per battle fielded: damage, all contribution; battles fielded; held at the end).")
+print("Passive Items show 0: their value appears in the Items they boost.")
+for item in content.items.sorted(by: { (itemTotal[$0.id] ?? 0) * 1000 / max(1, itemBattles[$0.id] ?? 0) > (itemTotal[$1.id] ?? 0) * 1000 / max(1, itemBattles[$1.id] ?? 0) }) {
+    let battles = itemBattles[item.id] ?? 0
+    let perDamage = battles == 0 ? 0 : (itemDamage[item.id] ?? 0) / battles
+    let perTotal = battles == 0 ? 0 : (itemTotal[item.id] ?? 0) / battles
+    let name = item.name.padding(toLength: 22, withPad: " ", startingAt: 0)
+    print(name + String(format: " dmg %5d  total %5d  battles %5d  held %4d", perDamage, perTotal, battles, finalOwned[item.id] ?? 0))
+}

@@ -355,6 +355,29 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 ---
 
+## 14a. Provisional decisions for the first build
+
+The first build needed answers the GDD did not give. These are **provisional**: each is a starting choice to review, not a settled decision. Numbers live in `Content/balance.json`.
+
+**Rules**
+
+- **Sword Lines:** Items that touch side by side along a row (or column) and share a Type or Element with the Item they touch form a Line. Each Item gains **+8% power** (tune) per other Item in its row Line and column Line.
+- **Path boost:** the Path's Type gets **+15% power** (tune). "Power" multiplies every effect amount (damage, shield, heal, burn).
+- **Countering:** an Item next to an Item whose Element counters it gets **half** its earned bonuses (synergies, auras, Lines). Path and Boon bonuses are not reduced.
+- **Tiers:** Tier 2 and 3 multiply effects and bonuses by **2.2** and **4.5** (tune). Prices double per Tier (3, 6, 12).
+- **Refinement is automatic:** the moment three identical Items of the same Tier are owned, they Refine into the oldest copy's spot. Buying the third copy works even with no room.
+- **No holding area:** a bought Item goes to the first spot it fits; if none fits (and it does not complete a set), the purchase is refused.
+- **Breakthrough cells:** fixed, not chosen. Breakthrough 1 unlocks the left column (rows 1 to 4), Breakthrough 2 the right column.
+- **Burn:** each second, every burn stack deals 1 damage (ignores armor), then one stack fades.
+- **Armor:** flat reduction per hit, minimum 1. **Reflect** (Boss 3): hits of 40 or more reflect 25% back.
+- **Single-use Items** (pills) fire at battle start and are removed after that battle.
+- **Groups:** single-target effects hit the first living enemy; "all enemies" effects hit every one.
+- **Tribulation Pressure:** from second 41, both sides take 2 damage per second past 40 (2, 4, 6...), ignoring shield. Hard stop at 120s counts as a defeat.
+- **Winning heals 15%** of maximum health (raised from 10% by the Simulator).
+- **Rivals** are not in the first build; Rival Disciples appear as ordinary enemies.
+
+**Balance (Simulator, 100+ Runs with the AutoPlayer heuristic):** **38%** win rate over 200 Runs (target 40 to 60%). Most Runs that fail die to Boss 3 or the Round 11 groups. Battle time is about 60s per Run at 1x, so Run length is dominated by shopping time; it has not been timed by a person yet.
+
 ## 15. Success criteria
 
 **First playable**

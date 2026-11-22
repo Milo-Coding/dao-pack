@@ -1,0 +1,61 @@
+import XCTest
+@testable import GameCore
+
+final class ContentTests: XCTestCase {
+    func testShippedContentLoadsAndValidates() throws {
+        let content = try ContentLibrary.load(from: TestContent.directory)
+        XCTAssertEqual(content.validate(), [])
+    }
+
+    func testFirstPlayableHas25Items() {
+        XCTAssertEqual(TestContent.library.items.count, 25, "GDD section 14")
+    }
+
+    func testEveryRoundHasEncountersAndBossRoundsHaveBosses() {
+        let content = TestContent.library
+        for round in [4, 8, 12] {
+            let groups = content.encounters.first { $0.round == round }!.groups
+            XCTAssertTrue(groups.allSatisfy { $0.contains { content.enemy($0)?.boss ?? false } }, "Round \(round)")
+        }
+    }
+
+    func testSwordIsTheOnlyPlayablePath() {
+        XCTAssertEqual(TestContent.library.paths.filter(\.playable).map(\.id), ["sword"])
+    }
+
+    func testValidationCatchesBadContent() {
+        let bad = item("bad", footprint: [Cell(0, 0), Cell(2, 0)])
+        var noTag = item("noTag")
+        noTag.synergies = [Synergy(relation: .adjacent, tag: nil, bonus: Bonus(stat: .damage, amount: 1), perMatch: nil)]
+        let content = ContentLibrary(items: [bad, noTag], enemies: [], encounters: [RoundEncounters(round: 1, groups: [["ghost"]])],
+                                     boons: [], paths: [], balance: TestContent.library.balance)
+        let problems = content.validate()
+        XCTAssertTrue(problems.contains { $0.contains("bad: invalid footprint") })
+        XCTAssertTrue(problems.contains { $0.contains("noTag: synergy needs exactly one tag") })
+        XCTAssertTrue(problems.contains { $0.contains("unknown enemy ghost") })
+        XCTAssertTrue(problems.contains { $0.contains("No encounters for Round 2") })
+    }
+}
+
+final class DeterminismTests: XCTestCase {
+    func testSameSeedGivesSameRun() {
+        let content = TestContent.library
+        let a = AutoPlayer.play(content: content, seed: 2024)
+        let b = AutoPlayer.play(content: content, seed: 2024)
+        XCTAssertEqual(a.state, b.state)
+        XCTAssertTrue(a.isOver)
+    }
+
+    func testDifferentSeedsGiveDifferentShops() {
+        let content = TestContent.library
+        XCTAssertNotEqual(Run(content: content, seed: 1).state.shop, Run(content: content, seed: 2).state.shop)
+    }
+
+    func testManySimulatedRunsFinishWithoutCrashing() {
+        let content = TestContent.library
+        for seed in 1...3 {
+            let run = AutoPlayer.play(content: content, seed: UInt64(seed))
+            XCTAssertTrue(run.isOver, "seed \(seed)")
+        }
+    }
+}

@@ -1,0 +1,14 @@
+[
+  {"round": 1, "groups": [["wild_boar"], ["spirit_wisp"], ["fang_wolf"]]},
+  {"round": 2, "groups": [["wild_boar"], ["lesser_imp"], ["outer_disciple"]]},
+  {"round": 3, "groups": [["weeping_ghost"], ["bronze_sentinel"], ["iron_back_ape"]]},
+  {"round": 4, "groups": [["boss_tribulation"]]},
+  {"round": 5, "groups": [["fang_wolf", "fang_wolf"], ["wild_boar", "spirit_wisp"], ["lesser_imp", "lesser_imp"]]},
+  {"round": 6, "groups": [["outer_disciple", "spirit_wisp"], ["iron_back_ape"], ["inner_disciple"]]},
+  {"round": 7, "groups": [["stone_golem", "fang_wolf"], ["weeping_ghost", "lesser_imp"], ["bronze_sentinel", "wild_boar"]]},
+  {"round": 8, "groups": [["boss_jade_serpent"]]},
+  {"round": 9, "groups": [["blood_demon", "lesser_imp"], ["iron_back_ape", "spirit_wisp"], ["inner_disciple", "outer_disciple"]]},
+  {"round": 10, "groups": [["stone_golem", "bronze_sentinel"], ["blood_demon", "weeping_ghost"], ["inner_disciple", "fang_wolf", "fang_wolf"]]},
+  {"round": 11, "groups": [["iron_back_ape", "stone_golem"], ["blood_demon", "blood_demon"], ["weeping_ghost", "inner_disciple", "spirit_wisp"]]},
+  {"round": 12, "groups": [["boss_mirror_sovereign"]]}
+]

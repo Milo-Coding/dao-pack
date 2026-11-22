@@ -74,6 +74,10 @@ _Avoid_: Combo, formula
 A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked.
 _Avoid_: Class, build, archetype
 
+**Line**:
+The Sword Path's grid rule: a chain of Items side by side in a row or column, each sharing a tag with the one it touches. Every Item in a Line grows stronger.
+_Avoid_: Chain, combo, row bonus
+
 **Breakthrough**:
 A mid-Run moment after Rounds 4 and 8 where the player reshapes the Backpack grid.
 _Avoid_: Level-up, evolution, ascension

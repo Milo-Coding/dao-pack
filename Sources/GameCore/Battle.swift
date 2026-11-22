@@ -1,0 +1,301 @@
+/// Damage, healing and damage prevented by one Item in one battle (GDD section 4 debrief).
+public struct Contribution: Codable, Hashable, Sendable {
+    public var damage: Int = 0
+    public var healing: Int = 0
+    public var prevented: Int = 0
+
+    public init(damage: Int = 0, healing: Int = 0, prevented: Int = 0) {
+        self.damage = damage
+        self.healing = healing
+        self.prevented = prevented
+    }
+
+    public var total: Int { damage + healing + prevented }
+}
+
+public enum BattleOutcome: String, Codable, Sendable {
+    case victory, defeat
+}
+
+/// What happened at one moment, with the state right after it.
+public struct BattleEvent: Codable, Hashable, Sendable {
+    public enum Kind: Codable, Hashable, Sendable {
+        case itemFired(instanceID: Int)
+        case enemyActed(index: Int, ability: EnemyAbilityKind, amount: Int)
+        case burn
+        case pressure(amount: Int)
+        case reflect(amount: Int)
+    }
+
+    public var tick: Int
+    public var kind: Kind
+    public var cultivatorHealth: Int
+    public var cultivatorShield: Int
+    public var enemyHealth: [Int]
+    public var enemyShield: [Int]
+}
+
+public struct EnemySnapshot: Codable, Hashable, Sendable {
+    public var enemyID: String
+    public var name: String
+    public var maxHealth: Int
+}
+
+public struct BattleReport: Codable, Hashable, Sendable {
+    public var outcome: BattleOutcome
+    public var ticks: Int
+    public var enemies: [EnemySnapshot]
+    public var startHealth: Int
+    public var maxHealth: Int
+    public var endHealth: Int
+    public var events: [BattleEvent]
+    /// Keyed by Item instance id.
+    public var contributions: [Int: Contribution]
+    /// Item ids by instance id, so the debrief can name Items that were consumed.
+    public var itemIDs: [Int: String]
+    /// Consumable Items that fired and are removed after the battle.
+    public var consumed: [Int]
+    /// One sentence on what ended the fight.
+    public var endNote: String
+    public var damageTaken: Int
+
+    public var seconds: Double { Double(ticks) * BattleSimulator.tickSeconds }
+}
+
+/// Deterministic, fixed-tick battle (GDD section 4). Same inputs always give the same report.
+public enum BattleSimulator {
+    public static let tickSeconds = 0.1
+    static let ticksPerSecond = 10
+
+    private struct EnemyState {
+        var def: EnemyDefinition
+        var maxHealth: Int
+        var health: Int
+        var shield = 0
+        var damageScale: Double
+        var progress: [Int]
+        var burns: [(source: Int, stacks: Int)] = []
+        var alive: Bool { health > 0 }
+    }
+
+    public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
+                           modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int) -> BattleReport {
+        let balance = content.balance
+        let analysis = BuildAnalysis(backpack: backpack, content: content, pathID: pathID, modifiers: modifiers)
+        let items = analysis.items
+        let maxHealth = analysis.maxHealth
+        var hp = min(max(1, health), maxHealth)
+        let startHealth = hp
+        var shields: [(source: Int?, amount: Int)] = []
+        var contributions: [Int: Contribution] = [:]
+        var events: [BattleEvent] = []
+        var progress = Array(repeating: 0, count: items.count)
+        var usedOnce = Set<String>()
+        var fired = Set<Int>()
+        var damageTaken = 0
+        var biggestEnemyHit = (name: "", amount: 0)
+        var pressureDamageTaken = 0
+        var reflectTaken = 0
+
+        let scaleSteps = Double(max(0, round - 1))
+        var enemies = enemyIDs.compactMap(content.enemy).map { def -> EnemyState in
+            let isBoss = def.boss ?? false
+            let hpScale = isBoss ? 1 : 1 + balance.enemyHealthPerRound * scaleSteps
+            let dmgScale = isBoss ? 1 : 1 + balance.enemyDamagePerRound * scaleSteps
+            let maxHP = max(1, Int((def.health * hpScale).rounded()))
+            return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: dmgScale,
+                              progress: Array(repeating: 0, count: def.abilities.count))
+        }
+        let snapshots = enemies.map { EnemySnapshot(enemyID: $0.def.id, name: $0.def.name, maxHealth: $0.maxHealth) }
+
+        var tick = 0
+        func shieldTotal() -> Int { shields.reduce(0) { $0 + $1.amount } }
+        func record(_ kind: BattleEvent.Kind) {
+            events.append(BattleEvent(tick: tick, kind: kind, cultivatorHealth: hp, cultivatorShield: shieldTotal(),
+                                      enemyHealth: enemies.map { max(0, $0.health) }, enemyShield: enemies.map(\.shield)))
+        }
+        func frontEnemy() -> Int? { enemies.firstIndex { $0.alive } }
+        func allDead() -> Bool { !enemies.contains { $0.alive } }
+
+        /// Damage from the Cultivator to an enemy, credited to `source`.
+        func hitEnemy(_ index: Int, _ amount: Int, source: Int, ignoresArmor: Bool = false) {
+            guard enemies[index].alive, amount > 0 else { return }
+            var dmg = amount
+            if !ignoresArmor, let armor = enemies[index].def.armor { dmg = max(1, dmg - armor) }
+            let absorbed = min(enemies[index].shield, dmg)
+            enemies[index].shield -= absorbed
+            let dealt = min(enemies[index].health, dmg - absorbed)
+            enemies[index].health -= dmg - absorbed
+            contributions[source, default: .init()].damage += dealt + absorbed
+            if let reflect = enemies[index].def.reflect, amount >= reflect.threshold {
+                let back = Int((Double(amount) * reflect.percent / 100).rounded())
+                hurtCultivator(back)
+                reflectTaken += back
+                record(.reflect(amount: back))
+            }
+        }
+
+        /// Damage to the Cultivator, absorbed by shields first.
+        func hurtCultivator(_ amount: Int, bypassShield: Bool = false) {
+            var remaining = amount
+            if !bypassShield {
+                while remaining > 0, !shields.isEmpty {
+                    let take = min(shields[0].amount, remaining)
+                    shields[0].amount -= take
+                    remaining -= take
+                    if let source = shields[0].source { contributions[source, default: .init()].prevented += take }
+                    if shields[0].amount == 0 { shields.removeFirst() }
+                }
+            }
+            hp -= remaining
+            damageTaken += remaining
+        }
+
+        func healCultivator(_ amount: Int, source: Int) {
+            let healed = min(amount, maxHealth - hp)
+            hp += healed
+            contributions[source, default: .init()].healing += healed
+        }
+
+        func fire(_ index: Int, allowTrigger: Bool) {
+            let item = items[index]
+            fired.insert(item.placed.id)
+            for (e, effect) in item.effects.enumerated() {
+                if effect.oncePerBattle {
+                    let key = "\(item.placed.id):\(e)"
+                    if usedOnce.contains(key) { continue }
+                    usedOnce.insert(key)
+                }
+                switch effect.kind {
+                case .damage:
+                    if let target = frontEnemy() { hitEnemy(target, effect.amount, source: item.placed.id) }
+                case .damageAll:
+                    for target in enemies.indices where enemies[target].alive {
+                        hitEnemy(target, effect.amount, source: item.placed.id)
+                    }
+                case .heal:
+                    healCultivator(effect.amount, source: item.placed.id)
+                case .shield:
+                    shields.append((item.placed.id, effect.amount))
+                case .burn:
+                    if let target = frontEnemy(), effect.amount > 0 {
+                        enemies[target].burns.append((item.placed.id, effect.amount))
+                    }
+                case .triggerAdjacent:
+                    guard allowTrigger, let tag = effect.tag else { continue }
+                    for other in backpack.neighbors(of: item.placed) {
+                        guard let j = items.firstIndex(where: { $0.placed.id == other.id }),
+                              items[j].trigger == .cooldown, items[j].definition.has(tag) else { continue }
+                        progress[j] = 0
+                        fire(j, allowTrigger: false)
+                    }
+                }
+            }
+            record(.itemFired(instanceID: item.placed.id))
+        }
+
+        // Battle start.
+        if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
+        for (i, item) in items.enumerated() where item.trigger == .battleStart {
+            fire(i, allowTrigger: true)
+        }
+        record(.burn) // initial snapshot
+
+        let maxTicks = balance.maxBattleSeconds * ticksPerSecond
+        var endNote = ""
+        while hp > 0 && !allDead() && tick < maxTicks {
+            tick += 1
+
+            // Items fire in reading order.
+            for i in items.indices {
+                guard let ticks = items[i].cooldownTicks, hp > 0, !allDead() else { continue }
+                progress[i] += 100 + Int(items[i].speedPercent.rounded())
+                if progress[i] >= ticks * 100 {
+                    progress[i] -= ticks * 100
+                    fire(i, allowTrigger: true)
+                }
+            }
+
+            // Enemies act in order.
+            for e in enemies.indices where enemies[e].alive && hp > 0 {
+                for a in enemies[e].def.abilities.indices {
+                    let ability = enemies[e].def.abilities[a]
+                    let ticks = max(1, Int((ability.cooldown / tickSeconds).rounded()))
+                    enemies[e].progress[a] += 1
+                    guard enemies[e].progress[a] >= ticks else { continue }
+                    enemies[e].progress[a] = 0
+                    let seconds = Double(tick) * tickSeconds
+                    let enrage = 1 + (enemies[e].def.enragePercentPerSecond ?? 0) * seconds / 100
+                    switch ability.kind {
+                    case .attack:
+                        let dmg = Int((ability.amount * enemies[e].damageScale * enrage).rounded())
+                        hurtCultivator(dmg)
+                        if dmg > biggestEnemyHit.amount { biggestEnemyHit = (enemies[e].def.name, dmg) }
+                        if let selfDamage = ability.selfDamage {
+                            enemies[e].health -= Int(selfDamage.rounded())
+                        }
+                        record(.enemyActed(index: e, ability: .attack, amount: dmg))
+                    case .heal:
+                        let amount = Int((ability.amount * enemies[e].damageScale).rounded())
+                        enemies[e].health = min(enemies[e].maxHealth, enemies[e].health + amount)
+                        record(.enemyActed(index: e, ability: .heal, amount: amount))
+                    case .shield:
+                        let amount = Int((ability.amount * enemies[e].damageScale).rounded())
+                        enemies[e].shield += amount
+                        record(.enemyActed(index: e, ability: .shield, amount: amount))
+                    }
+                    if hp <= 0 { break }
+                }
+            }
+
+            // Once per second: burns and Tribulation Pressure.
+            if tick % ticksPerSecond == 0 {
+                var burned = false
+                for e in enemies.indices where enemies[e].alive {
+                    for b in enemies[e].burns.indices {
+                        hitEnemy(e, enemies[e].burns[b].stacks, source: enemies[e].burns[b].source, ignoresArmor: true)
+                        enemies[e].burns[b].stacks -= 1
+                        burned = true
+                    }
+                    enemies[e].burns.removeAll { $0.stacks <= 0 }
+                }
+                if burned { record(.burn) }
+
+                let second = tick / ticksPerSecond
+                if second > balance.pressureStartSeconds {
+                    let amount = Int((Double(second - balance.pressureStartSeconds) * balance.pressureDamagePerSecond).rounded())
+                    hurtCultivator(amount, bypassShield: true)
+                    pressureDamageTaken += amount
+                    for e in enemies.indices where enemies[e].alive { enemies[e].health -= amount }
+                    record(.pressure(amount: amount))
+                }
+            }
+        }
+
+        // Items fire before enemies each tick, so if both fall the Cultivator wins with 1 health.
+        let outcome: BattleOutcome = allDead() ? .victory : .defeat
+        if outcome == .victory && hp <= 0 { hp = 1 }
+
+        let seconds = String(format: "%.1f", Double(tick) * tickSeconds)
+        if outcome == .victory {
+            let best = contributions.max { a, b in a.value.damage < b.value.damage }
+            let bestName = best.flatMap { b in items.first { $0.placed.id == b.key }?.definition.name } ?? "your Backpack"
+            endNote = "Won in \(seconds)s. \(bestName) dealt the most damage."
+        } else if tick >= maxTicks {
+            endNote = "The fight ran out of time after \(seconds)s."
+        } else if pressureDamageTaken > damageTaken / 2 {
+            endNote = "Tribulation Pressure finished you after \(seconds)s. You need more damage to end fights sooner."
+        } else if reflectTaken > damageTaken / 3 {
+            endNote = "Reflected damage finished you. Spread damage over many smaller hits."
+        } else {
+            endNote = "Defeated after \(seconds)s. \(biggestEnemyHit.name) hit hardest (\(biggestEnemyHit.amount))."
+        }
+
+        let consumed = items.filter { ($0.definition.consumable ?? false) && fired.contains($0.placed.id) }.map(\.placed.id)
+        return BattleReport(
+            outcome: outcome, ticks: tick, enemies: snapshots, startHealth: startHealth, maxHealth: maxHealth,
+            endHealth: max(0, hp), events: events, contributions: contributions,
+            itemIDs: Dictionary(uniqueKeysWithValues: items.map { ($0.placed.id, $0.definition.id) }),
+            consumed: consumed, endNote: endNote, damageTaken: damageTaken)
+    }
+}
