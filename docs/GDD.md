@@ -1,0 +1,397 @@
+# Dao Pack: Game Design Document
+
+Working title. Version 0.1. Terminology follows [`CONTEXT.md`](../CONTEXT.md); use those terms exactly.
+
+Numbers marked **(tune)** are starting values chosen to get a first playable running. The battle simulator (see section 13) is the tool for replacing them with real ones.
+
+---
+
+## 1. Overview
+
+**Dao Pack** is a solo, offline, iOS-only roguelike auto-battler. Between fights the player shops for Items and arranges them in a Backpack grid. Then the Cultivator fights automatically, and the quality of the arrangement decides the result.
+
+- **Platform:** iPhone, portrait, one-handed play. Native Swift.
+- **Audience:** the developer, for personal enjoyment. No store release, no monetization, no accounts.
+- **Run length:** about 10 minutes, with an optional Endless continuation.
+- **Play pattern:** several short sessions a day, roughly two hours apart.
+- **Tone:** lighthearted anime adventure with cultivation (xianxia) flavor. The theme applies where it fits (Paths, Breakthroughs, Tribulation Bosses) and standard fantasy and anime tropes fill the rest.
+
+### Core fantasy
+
+"I'm the genius who assembled an absurdly powerful build out of junk."
+
+### Design pillars
+
+1. **Arrangement is the skill.** Where an Item sits matters as much as which Item it is. The player cannot act mid-battle, so all skill is expressed in the Backpack.
+2. **Every Run produces a distinct build.** Random shops, Path choice, Recipes and Boons push each Run in a different direction.
+3. **Losses teach, not frustrate.** Every defeat shows why it happened (damage breakdown), progress persists through unlocks, and there are no timer-only or resource-wall losses.
+
+### Out of scope for the first version
+
+Online features, PvP, monetization, accounts, achievements, localization, a narrative campaign, Android.
+
+---
+
+## 2. Run structure
+
+A **Run** is 12 **Rounds**. Each Round has three phases:
+
+1. **Shop:** the shop offers Items. The player buys, sells and rerolls.
+2. **Arrange:** the player places, moves and rotates Items in the Backpack.
+3. **Battle:** the Cultivator fights an enemy automatically.
+
+### Beats
+
+| Rounds | Content |
+|---|---|
+| 1 to 3 | Warm-up fights against single weak enemies |
+| 4 | **Boss 1**, then **Breakthrough 1** |
+| 5 to 7 | Small groups; a **Rival** may appear at Round 6 |
+| 8 | **Boss 2**, then **Breakthrough 2** |
+| 9 to 11 | Tougher groups; a Rival may appear at Round 10 |
+| 12 | **Boss 3** (final) |
+
+### Ending a Run
+
+- **Defeat:** the Cultivator reaches 0 health. The Run ends and pays partial rewards (see section 10).
+- **Victory:** beat Boss 3. The player chooses **Cash Out** (keep full rewards) or **Endless**.
+- **Endless:** Round 13 onward, uncapped scaling, a Boss every 4 Rounds. The player may Cash Out after any Round. Dying in Endless pays rewards based on the deepest Round reached.
+- **Quit mid-Run:** the Run is saved and can be resumed. A Run can also be abandoned from the menu (pays partial rewards).
+
+### Cultivator health
+
+- One health pool carries across Rounds. Base maximum **100** (tune).
+- Heals: a flat **10%** of maximum health after every won Round, a **full heal** at each Breakthrough, and healing Items (potions are single-use; some Items have passive regeneration during battle).
+- At 0 health the Run ends. Bosses do not give a second chance.
+
+---
+
+## 3. Backpack and Items
+
+### The Backpack
+
+- Full size **5 columns by 6 rows** (portrait). The Run starts with a **3 by 4** unlocked region. Each Breakthrough unlocks about **4 additional cells** (see section 7).
+- Cells are either unlocked (usable) or locked (visible but unusable).
+
+### Items
+
+- An Item occupies a footprint of 1 to 4 cells: **1x1, 1x2, 2x2**, or a small **L-shape** (3 cells). Footprint is fixed per Item.
+- Items can be **rotated** with a single tap (90 degrees).
+- **Adjacency is orthogonal only.** Two Items are adjacent if any of their cells share an edge. Diagonals do not count.
+- Items cannot overlap. Dragging an Item onto another Item swaps them if both fit, otherwise the move is rejected.
+
+### Item anatomy
+
+Every Item is data (JSON) and has:
+
+- **Name** and a one-line flavor text (humor is welcome).
+- **Element** tag: Fire, Water, Wood, Metal, Earth or Lightning.
+- **Type** tag: Weapon, Charm, Pill, Beast, Flag or Scroll.
+- **Footprint** (cells).
+- **Tier** (1 to 3).
+- **Cooldown** in seconds, and an **effect** that fires when the cooldown completes (damage, heal, shield, buff, debuff, and so on).
+- Optional **synergy rule**: a modifier that references one tag and one relationship (adjacent, same row, same column, in range).
+
+### Tags and synergies
+
+- Synergy text always references exactly **one tag and one relationship**. Example: "+20% damage while adjacent to a Fire Item."
+- **Element interaction** is deliberately simple: an Item "countered" by an adjacent opposing element receives a reduced bonus, with no hidden multipliers. The counter wheel is Wood > Earth > Water > Fire > Metal > Wood, with Lightning neutral (tune).
+- Each Path boosts its own Type: Sword boosts Weapon, Alchemy boosts Pill, Formation boosts Flag, Mage boosts Scroll. Charm and Beast are cross-Path Types.
+
+### Tiers
+
+- Every Item has **3 Tiers**, shown by a star count and frame color. Higher Tiers are stronger and keep the same footprint.
+- Any Item can reach Tier 3 through Refinement. There is no rarity gating.
+
+---
+
+## 4. Combat
+
+Combat is deterministic, automatic and real-time-simulated on a fixed tick.
+
+- **Tick:** 0.1 seconds of battle time per simulation step.
+- **Item triggers:** each Item in the Backpack runs its own cooldown. When the cooldown completes, the effect fires and the cooldown restarts. If several Items fire on the same tick, they resolve in reading order (left to right, top to bottom). Mage Path rules may change that order (section 6).
+- **The Cultivator and the enemy** each have health, and may have armor or shield. Enemies also run cooldown-based attacks or abilities.
+- **Victory** comes when the enemy health reaches 0. **Defeat** comes when the Cultivator reaches 0.
+- **Stalemate protection ("Tribulation Pressure"):** after **40 seconds** of battle time, both sides take escalating damage each second, so no fight lasts longer than about 60 seconds (tune).
+- **Player control:** none mid-battle. The player chooses a speed of 1x, 2x or 4x, or **Skip** to jump to the result.
+- **Debrief:** after every fight, the player sees a damage breakdown with one bar per Item (damage dealt, healing done, damage prevented) and a short note on what ended the fight.
+
+---
+
+## 5. Refinement and Recipes
+
+### Tier Refinement
+
+- **Three identical Items of the same Tier** (same Item, wherever they are) combine into one Item of the next Tier. Tier 3 is the maximum.
+- Refinement can be done in the Arrange phase. The refined Item is placed where the player chooses, within the Backpack, subject to its footprint.
+- Shop Tier odds shift by Round: mostly Tier 1 early, with a chance of Tier 2 from about Round 5. **Tier 3 never appears in the shop**; it is earned.
+
+### Recipes
+
+- A **Recipe** combines **two specific, different Items** into one **evolved Item**.
+- Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player first owns both ingredients of an undiscovered Recipe, a subtle glow and "?" marker hints that something is possible.
+- Evolved Items **start at Tier 2** and can still be Refined to Tier 3.
+- **No Recipe chaining at launch.** An evolved Item is never an ingredient. This keeps the combinatorics testable.
+- Target: about **10 Recipes** in the full game.
+
+---
+
+## 6. Paths
+
+At the start of each Run the player chooses a **Path**. A Path does two things: it boosts its own Item Type, and it changes **one grid rule** that is stated in one sentence.
+
+| Path | Boosted Type | Grid rule | Unlock |
+|---|---|---|---|
+| **Sword** | Weapon | **Lines:** Items in the same row or column that share a Type or Element chain bonuses along the line | Start |
+| **Alchemy** | Pill | **Clusters:** connected groups of Items sharing a tag grow stronger, and chain reactions trigger when a Pill fires | 5 completed Runs |
+| **Mage** | Scroll | **Range and order:** Scroll effects can target a distant Item, and the cooldown trigger order runs from the top-left corner, so placement controls timing | 15 completed Runs |
+| **Formation** | Flag | **Patterns:** specific Flag arrangements (symmetry, rings, diagonals-of-Flags) grant fixed bonuses | 30 completed Runs |
+
+Design rules for Paths:
+
+- A Path rule must change **how the player arranges Items**, not only which Items appear.
+- Each Path's rule must be learnable in one Run.
+- Each Path has about 15 Items at full launch, plus shared neutral Items.
+- Further Paths (for example beast tamer, body cultivation) are post-launch ideas.
+
+---
+
+## 7. Breakthroughs and Boons
+
+A **Breakthrough** happens after Rounds 4 and 8 (after the Boss is beaten).
+
+1. The Backpack **unlocks about 4 more cells**.
+2. The Cultivator is **fully healed**.
+3. The player picks **1 of 3 random Boons**.
+
+**Boons** are Path-flavored upgrades, a mix of grid-rule changes and flat bonuses. Examples:
+
+- Sword: "Line bonuses also apply along the perpendicular line."
+- Alchemy: "Pills in a cluster of 4 or more fire 20% faster."
+- Mage: "Scroll range increases by 1."
+- Formation: "One Flag pattern bonus is doubled."
+- Any Path: "+15 maximum health," "reroll is free this Round," and similar flat bonuses.
+
+---
+
+## 8. Enemies, Bosses and Rivals
+
+### Enemy families
+
+Five families, about **4 enemies per family** at launch (20 total):
+
+| Family | Flavor |
+|---|---|
+| Beasts | Fast, straightforward attackers |
+| Spirits | Evasive, with debuffs |
+| Demons | High damage, self-damaging abilities |
+| Constructs | Armored, slow, with shields |
+| Rival Disciples | Mixed, mirror simple player builds |
+
+Early Rounds use a single enemy. Later Rounds use small groups (2 to 3).
+
+### Bosses
+
+Each Boss has **one named mechanic** that checks a different part of the build. Launch concepts:
+
+- **Boss 1:** a Tribulation that punishes slow damage (rising damage over time).
+- **Boss 2:** an enemy that heals on a timer (needs burst damage or anti-heal).
+- **Boss 3:** a reflecting enemy (punishes a single giant hit and rewards spread damage).
+
+Endless bosses reuse and combine these mechanics.
+
+### Rivals
+
+A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and 10). A Rival's Backpack is a real build the player could have made, shown to the player after the fight. Rivals double as teaching: they demonstrate a synergy.
+
+### Scaling
+
+- Enemy strength scales on a smooth curve tuned so that a **"decent" build clears Round 12 about 50% of the time** (tune with the simulator).
+- **Endless** continues the curve at a steeper rate, with a Boss every 4 Rounds after Round 12.
+
+---
+
+## 9. In-run economy
+
+- **Spirit Stones** are the only in-run currency, earned after each fight. Starting amount about **10** (tune); income per Round grows with the Round number.
+- The **shop** shows **5 Items** per Round. Items are bought by dragging or tapping.
+- **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
+- **Sell:** Items sell back for **half** their cost (rounded down).
+- **Prices** scale with Tier. Starting values: Tier 1 about 3, Tier 2 about 6 (tune).
+- **No hero XP.** All power comes from Items. The Backpack is the whole build.
+- Healing Items (potions) are sold in the shop alongside other Items.
+
+---
+
+## 10. Meta-progression
+
+**Unlocks only. No permanent power.** This preserves fairness and keeps the loop skill-based.
+
+- **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
+- **Unlockables:** Items (gradually, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 completed Runs), and cosmetics.
+- **Collection Log:** a persistent record of every Item and Recipe discovered, with flavor text and stats.
+- **Partial rewards:** a Run that ends in defeat still pays Insight scaled by the deepest Round reached.
+
+### Daily Check-In
+
+- **7-day cycle** that resets after day 7. Missing a day does **not** break progress or reset the cycle.
+- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack skin or Cultivator outfit).
+- Uses the device clock. Cheating it is accepted, since this is a single-player personal game.
+
+---
+
+## 11. UX and screen flow
+
+Screens: **Home, Path Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
+
+### Round screen (portrait)
+
+- **Top:** Cultivator stats (health, Spirit Stones, Round number).
+- **Middle:** the Backpack grid.
+- **Bottom (thumb reach):** the shop strip, with buy, reroll and sell controls.
+- **Interactions:** drag to place, tap to rotate, long-press for Item details. Info screens exist for every Item, Path and Breakthrough Boon.
+
+### Battle screen
+
+- The Cultivator and enemy sprites face each other, with the Backpack visible so Items flash when they fire.
+- Controls: speed toggle (1x, 2x, 4x) and Skip.
+- After the fight: the damage breakdown.
+
+### Run Summary
+
+Shows the result, rewards, the Backpack at the end of the Run, and the **Run seed**.
+
+### Tutorial
+
+A minimal guided first Run with 3 to 4 tooltips (drag an Item, rotate, start battle, Refinement). Everything else is reachable through in-game info screens.
+
+### Settings
+
+Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type; element icons use shape as well as color so they are color-blind safe).
+
+---
+
+## 12. Art, audio and haptics
+
+- **Art:** pixel-art style. The first playable uses **placeholder art** (colored tiles, text labels, SF Symbols). The real build swaps in a consistent CC0 pixel-art pack. Art is data-driven so swapping does not require code changes.
+- **Audio:** silent in the first playable. Later, free CC0 sound effects and one music loop, with a mute toggle from the start.
+- **Haptics:** included from the first playable (placement, Refinement, big hits).
+- **Language:** English only.
+
+---
+
+## 13. Technical design
+
+### Platform and install
+
+- Native **Swift**, SwiftUI for menus, the Backpack grid and the shop. A small SpriteKit view may be used for the battle scene.
+- Installed on the developer's own iPhone via Xcode with a free Apple ID (7-day expiry, reinstall weekly). The paid developer program is optional later.
+
+### Architecture
+
+- **`GameCore`**: a pure Swift package with **no UIKit, SwiftUI or SpriteKit imports**. It holds the grid, adjacency, cooldowns, Refinement, Recipes, shop, economy, battle simulation and Run state.
+- **App target:** a thin SwiftUI layer that renders `GameCore` state and sends player actions to it.
+- **`Simulator`**: a command-line target that depends only on `GameCore`. It runs thousands of Runs headlessly with a build heuristic.
+- See ADR 0001 and 0002.
+
+### Determinism
+
+- Each Run has a **single seed**. Shop rolls, enemy picks, Boon offers and tie-breaks all use a seeded random number generator.
+- Battles are deterministic: the same Backpack, enemy and seed produce the same result.
+- The seed is shown on the Run Summary. A "daily seed" Run is a post-launch idea.
+
+### Content pipeline
+
+- All content (Items, Recipes, enemies, Bosses, Boons, Paths, shop tables) is **JSON** in `Content/`, loaded at startup. Adding an Item should never require a code change.
+- Content is validated by tests (every Recipe references real Items, every Item has a valid footprint and tags, and so on).
+
+### Persistence
+
+- **Versioned JSON files** in the app's documents folder: `run.json` (mid-Run save), `meta.json` (unlocks, Insight, Collection Log, Daily Check-In state), `settings.json`.
+- Every file carries a **schema version** from day one so renamed or changed content can migrate.
+- No network, no accounts. iCloud device backup covers the documents folder automatically.
+
+### Testing and balance
+
+- **Unit tests** for grid placement, adjacency, cooldown order, Refinement, Recipes and economy.
+- **Determinism tests:** the same seed gives the same Run.
+- **Simulator:** runs batches of Runs, reports win rate by Path, Round-by-Round death rates and per-Item contribution, to find overpowered or useless Items.
+
+---
+
+## 14. Scope and roadmap
+
+### First playable (milestone 1)
+
+- **Sword Path only**
+- Rounds 1 to 12 (no Endless yet)
+- **25 Items**
+- Tier Refinement (no Recipes yet)
+- Placeholder art, haptics, no audio
+- Save and resume
+- The battle simulator
+
+### Build order after the first playable
+
+1. Daily Check-In and Collection Log
+2. Recipes
+3. Remaining Paths, one at a time (Alchemy, then Mage, then Formation)
+4. Endless
+5. Real art, audio, polish
+
+### Suggested milestones
+
+| Milestone | Deliverable |
+|---|---|
+| M0 | Project scaffold: Swift package `GameCore`, app target, `Simulator` target, CI-free local test run, empty content folder |
+| M1 | Grid and Items: placement, rotation, adjacency, JSON loading, unit tests |
+| M2 | Combat engine: cooldowns, effects, deterministic battle, damage breakdown, Simulator runs a battle |
+| M3 | Run loop: shop, economy, Rounds 1 to 12, enemies, Bosses, health, Breakthroughs (headless first) |
+| M4 | SwiftUI shell: Round screen, battle view, Run Summary, save and resume. **First playable.** |
+| M5 | Meta: Insight, unlocks, Collection Log, Daily Check-In |
+| M6 | Recipes, then Alchemy, Mage and Formation Paths |
+| M7 | Endless, real art, audio, polish |
+
+---
+
+## 15. Success criteria
+
+**First playable**
+
+- A full Run takes **10 +/- 2 minutes**.
+- The simulator shows the Sword Path winning **about 40 to 60%** of Runs with a reasonable build heuristic.
+- **No crashes** across 1,000 simulated Runs.
+- The developer can finish a Run **without reading documentation**.
+
+**Full game**
+
+- All four Paths within **10% win rate** of each other in simulation.
+- The developer **voluntarily opens the game several times a day for two weeks**.
+
+---
+
+## 16. Post-launch ideas (not committed)
+
+Daily seed Run, achievements, additional Paths (beast tamer, body cultivation), Recipe chaining, more cosmetics, a light story layer beyond flavor text, Android port.
+
+---
+
+## Appendix A: Draft sample Items (Sword Path first playable)
+
+These are placeholders to bootstrap the content files. Numbers are **(tune)**.
+
+| Item | Element | Type | Footprint | Cooldown | Effect | Synergy |
+|---|---|---|---|---|---|---|
+| Rusty Jian | Metal | Weapon | 1x2 | 2.0s | 6 damage | +2 damage per Weapon in the same row |
+| Flying Dagger | Metal | Weapon | 1x1 | 1.5s | 3 damage | +20% speed when adjacent to a Metal Item |
+| Heavy Broadsword | Metal | Weapon | 2x2 | 4.0s | 22 damage | None (raw power) |
+| Wind Slash Talisman | Lightning | Charm | 1x1 | 3.0s | 5 damage to all enemies | Triggers an adjacent Weapon's cooldown early (once per battle) |
+| Jade Pendant | Earth | Charm | 1x1 | none | Passive: +10 max health | +5 more if in a corner |
+| Minor Healing Pill | Wood | Pill | 1x1 | single-use | Heal 15 once at battle start | None |
+| Qi Gourd | Water | Charm | 1x2 | 5.0s | Gain 8 shield | +4 shield per adjacent Water Item |
+| Fire Crow | Fire | Beast | 1x1 | 2.5s | 4 fire damage, applies burn | +1 burn per adjacent Fire Item |
+| Whetstone | Earth | Charm | 1x1 | none | Passive: adjacent Weapons +2 damage | Stacks per Whetstone |
+| Sword Scripture | Metal | Scroll | 1x2 | none | Passive: Weapons in the same column attack 10% faster | None |
+
+Target for the first playable: 25 Items, with about 8 to 10 neutral Items that work in any Path.
