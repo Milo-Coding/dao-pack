@@ -32,6 +32,7 @@ public enum AutoPlayer {
             }
         }
         return total + Double(analysis.maxHealth) * 0.04 + Double(analysis.incomeBonus) * 0.6
+            + Double(analysis.startShield) * 0.6 / 15
     }
 
     /// Like the battle, an Item fired by another Item does not fire its own neighbors in turn,

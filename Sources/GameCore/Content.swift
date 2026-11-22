@@ -197,13 +197,15 @@ public struct RoundEncounters: Codable, Hashable, Sendable {
 // MARK: Boons and Paths
 
 public enum BoonModifierKind: String, Codable, Sendable {
-    case maxHealth, linePercent, clusterPercent, scrollRange, headStart, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+    case maxHealth, linePercent, clusterPercent, scrollRange, headStart, patternBonus, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
     public var kind: BoonModifierKind
     public var amount: Double
     public var type: ItemType?
+    /// For `patternBonus`: the pattern whose bonus grows by `amount` percent.
+    public var pattern: PatternKind?
 }
 
 public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
@@ -213,6 +215,23 @@ public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
     /// Nil means any Path.
     public var path: String?
     public var modifiers: [BoonModifier]
+}
+
+/// A Formation Path Flag pattern and its fixed bonus (GDD section 14f). `amount` means:
+/// diagonal, speed percent for every Item; ring, power percent for the enclosed Item;
+/// mirror, shield at the start of each battle.
+public struct PatternDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String { kind.rawValue }
+    public var kind: PatternKind
+    public var name: String
+    public var text: String
+    public var amount: Double
+    /// Flags needed (diagonal and mirror).
+    public var minFlags: Int?
+
+    public init(kind: PatternKind, name: String, text: String, amount: Double, minFlags: Int? = nil) {
+        self.kind = kind; self.name = name; self.text = text; self.amount = amount; self.minFlags = minFlags
+    }
 }
 
 /// The one grid rule a Path changes (GDD section 6).
@@ -341,6 +360,7 @@ public struct ContentLibrary: Sendable {
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
+    public let patterns: [PatternDefinition]
     public let balance: BalanceConfig
 
     private let itemsByID: [String: ItemDefinition]
@@ -348,9 +368,10 @@ public struct ContentLibrary: Sendable {
 
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], encounters: [RoundEncounters],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
-                recipes: [RecipeDefinition] = [], balance: BalanceConfig) {
+                recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [], balance: BalanceConfig) {
         self.items = items
         self.recipes = recipes
+        self.patterns = patterns
         self.enemies = enemies
         self.encounters = encounters
         self.boons = boons
@@ -367,6 +388,7 @@ public struct ContentLibrary: Sendable {
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
+    public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
 
     /// Items the shop can ever offer: every Item that is not evolved.
     public var shopItems: [ItemDefinition] { items.filter { !$0.isEvolved } }
@@ -413,6 +435,7 @@ public struct ContentLibrary: Sendable {
             paths: try decode("paths.json", as: [PathDefinition].self),
             cosmetics: try decode("cosmetics.json", as: [CosmeticDefinition].self),
             recipes: try decode("recipes.json", as: [RecipeDefinition].self),
+            patterns: try decode("patterns.json", as: [PatternDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -505,10 +528,17 @@ public struct ContentLibrary: Sendable {
             }
         }
 
+        if Set(patterns.map(\.kind)).count != patterns.count { problems.append("Duplicate pattern kinds") }
+        if paths.contains(where: { $0.gridRule == .patterns && $0.playable }) && patterns.count != PatternKind.allCases.count {
+            problems.append("patterns.json needs every pattern kind")
+        }
         for boon in boons {
             if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Path \(path)") }
             for m in boon.modifiers where [.typePower, .typeSpeed, .typeDamage].contains(m.kind) && m.type == nil {
                 problems.append("\(boon.id): \(m.kind) needs a type")
+            }
+            for m in boon.modifiers where m.kind == .patternBonus && m.pattern == nil {
+                problems.append("\(boon.id): patternBonus needs a pattern")
             }
         }
 

@@ -94,6 +94,10 @@ _Avoid_: Radius, reach distance
 The part of an Item's cooldown already charged when a battle begins on the Mage Path. It is largest in the top-left corner and shrinks with each step away.
 _Avoid_: Initiative, pre-charge
 
+**Pattern**:
+The Formation Path's grid rule: a named arrangement of Flags (Diagonal, Ring or Mirror) that grants a fixed bonus. Each Pattern counts at most once.
+_Avoid_: Shape, formation bonus, array
+
 **Breakthrough**:
 A mid-Run moment after Rounds 4 and 8 where the player reshapes the Backpack grid.
 _Avoid_: Level-up, evolution, ascension

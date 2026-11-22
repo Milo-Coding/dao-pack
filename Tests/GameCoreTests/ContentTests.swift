@@ -12,17 +12,17 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(items.count, 25, "GDD section 14")
     }
 
-    func testAlchemyAndMageHave12ItemsHalfAvailableWithThePath() {
-        for path in ["alchemy", "mage"] {
+    func testEachLaterPathHas12ItemsHalfAvailableWithThePath() {
+        for path in ["alchemy", "mage", "formation"] {
             let items = TestContent.library.shopItems.filter { $0.paths == [path] }
-            XCTAssertEqual(items.count, 12, "GDD sections 14d and 14e: \(path)")
+            XCTAssertEqual(items.count, 12, "GDD sections 14d to 14f: \(path)")
             XCTAssertEqual(items.filter { $0.unlockCost == nil }.count, 6, path)
         }
     }
 
     func testRecipesMakeEveryEvolvedItem() {
         let content = TestContent.library
-        XCTAssertEqual(content.recipes.count, 9, "6 with Sword, 2 with Alchemy, 1 with Mage (GDD 14c to 14e)")
+        XCTAssertEqual(content.recipes.count, 10, "6 Sword, 2 Alchemy, 1 Mage, 1 Formation: the GDD's target of about 10")
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
         for recipe in content.recipes {
             let result = content.item(recipe.result)!
@@ -47,8 +47,8 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(cosmetics.filter(\.starting).count, 1)
     }
 
-    func testSwordAlchemyAndMageArePlayable() {
-        XCTAssertEqual(TestContent.library.paths.filter(\.playable).map(\.id), ["sword", "alchemy", "mage"])
+    func testAllFourPathsArePlayable() {
+        XCTAssertEqual(TestContent.library.paths.filter(\.playable).map(\.id), ["sword", "alchemy", "mage", "formation"])
     }
 
     func testValidationCatchesBadContent() {

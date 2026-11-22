@@ -479,6 +479,37 @@ Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 - All three Paths are within 8.4 points of each other with all Items, which meets the "within 10%" goal so far. Sword with starting Items (32%) is still below the target, as at M5.
 - **Steam Burst Scroll** (the Mage Recipe) deals about 3 times the damage of any other Mage Item and is held in most winning Backpacks. Worth a look if Mage depends on it too much.
 
+## 14f. M6 decisions: Formation Path
+
+Decided with the developer on 2026-11-22. Patterns are in `Content/patterns.json`; numbers are **(tune)**.
+
+- **Patterns** (each counts at most once, however many copies the Backpack forms):
+  - **Diagonal:** 3 or more Flags corner to corner in a diagonal line (either direction). Every Item fires **10% faster**.
+  - **Ring:** Flags on every side of one non-Flag Item (every orthogonal neighbor cell of the Item holds a Flag). Backpack edges and locked cells do not close a Ring. That Item gains **+60% power**; if several Items are ringed, the first in reading order gets it.
+  - **Mirror:** 2 or more Flags, and every Flag cell has a Flag at its mirror image across the center of the unlocked region (left to right). Start every battle with **15 shield**. The center moves when a Breakthrough unlocks a column.
+- Pattern bonuses are fixed: they are not earned bonuses, so countering does not halve them.
+- **Flags** are small and mostly cheap (2 to 3 Spirit Stones), 1x1, some passive with an aura and some with a weak cooldown effect. Their main value is completing Patterns. Non-Flag Formation Items (Array Core, Five Element Array, Bronze Gong, Guardian Lion) are what a Ring is for.
+- **Items:** 12 Formation Items. 6 come with the Path (Command Flag, War Banner, Ward Flag, Wind Pennant, Array Core, Bronze Gong); 6 cost 15 to 25 Insight (Healing Flag, Thunder Flag, Signal Fire Flag, Tiger Banner, Guardian Lion, Five Element Array).
+- **Recipe:** Command Flag + Ward Flag make **General's Standard**, the 10th Recipe and the GDD's target.
+- **Boons:** True Diagonal, Iron Ring and Still Lake (each doubles one Pattern), Battle Standard (Flags +20% power).
+- The Round screen shows which Patterns are active, and Help lists them.
+
+**Balance (Simulator, 300 Runs on the same seeds, AutoPlayer). All four Paths, end of M6:**
+
+| Path | All Items | Starting Items | Battle time per Run |
+|---|---|---|---|
+| Sword | 48.7% | 32.3% | 50s |
+| Alchemy | 41.3% | 52.0% | 102s |
+| Mage | 41.0% | 56.7% | 91s |
+| **Formation (shipped)** | **40.7%** | **55.3%** | 85s |
+| Formation first draft | 26.7% | 58.0% | 95s (150 Runs) |
+
+- All four Paths are within **8 points** of each other with all Items, which meets the GDD's "within 10%" goal in simulation. Sword with starting Items (32%) is still below the target, as at M5.
+- **Why the first draft was weak with all Items:** Formation depends on owning several Flags, and the full shop pool adds 12 Items that compete with Flags, so Patterns formed less often (Ring in 21% of battles against 40% with starting Items). Raising Pattern bonuses or every Flag pushed starting-Items Runs to about 77%.
+- **Tuning:** the six Insight-unlock Formation Items (which only appear once unlocked) are **1.5x** stronger, auras and synergies included, and the six Formation Items that come with the Path are **0.9x**. Pattern bonuses are unchanged.
+- The AutoPlayer forms Patterns by moving one Item at a time; it found a Diagonal in 57% of battles, a Ring in 21% and a Mirror in 24% (all Items). A person may form them more often, so Formation may play stronger than simulated.
+- The AutoPlayer now also values start-of-battle shield (Mirror, and the Golden Bell Boon); that moved Alchemy and Mage by under 1 point.
+
 ## 15. Success criteria
 
 **First playable**

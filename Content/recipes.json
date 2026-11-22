@@ -7,5 +7,6 @@
   {"id": "thousand_cuts_canon", "ingredients": ["sword_scripture", "hundred_cuts_manual"], "result": "thousand_cuts_canon"},
   {"id": "thunderfire_pill", "ingredients": ["fire_pill", "thunder_pellet"], "result": "thunderfire_pill"},
   {"id": "spirit_spring_pill", "ingredients": ["qi_condensing_pill", "herb_basket"], "result": "spirit_spring_pill"},
-  {"id": "steam_burst_scroll", "ingredients": ["fireball_scroll", "ice_lance_scroll"], "result": "steam_burst_scroll"}
+  {"id": "steam_burst_scroll", "ingredients": ["fireball_scroll", "ice_lance_scroll"], "result": "steam_burst_scroll"},
+  {"id": "generals_standard", "ingredients": ["command_flag", "ward_flag"], "result": "generals_standard"}
 ]

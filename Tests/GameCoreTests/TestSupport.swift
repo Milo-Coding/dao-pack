@@ -16,7 +16,7 @@ enum TestContent {
         tweak(&balance)
         return ContentLibrary(items: items, enemies: enemies, encounters: library.encounters,
                               boons: library.boons, paths: library.paths, cosmetics: library.cosmetics,
-                              recipes: recipes, balance: balance)
+                              recipes: recipes, patterns: library.patterns, balance: balance)
     }
 }
 

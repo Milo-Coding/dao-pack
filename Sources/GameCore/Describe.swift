@@ -93,6 +93,7 @@ public enum Describe {
             parts.append("Passive")
         }
         if item.lineLength > 0 { parts.append("Line +\(item.lineLength)") }
+        if item.inRing { parts.append("in a Ring") }
         if item.clusterSize > 0 { parts.append("Cluster +\(item.clusterSize)") }
         if item.range > 1 { parts.append("reaches \(item.range) cells") }
         if item.headStartPercent > 0 { parts.append("head start \(Int(item.headStartPercent))%") }
