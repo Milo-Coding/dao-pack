@@ -795,6 +795,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **Content tests:** every Path has `details` and an example; the example uses real Items on legal cells; and running the real `BuildAnalysis` on it forms what the caption claims (a Line for Sword, a Cluster with a Pill echo for Alchemy, Head Start and a long-range Scroll for Mage, at least one Pattern for Formation).
 - **No Skins tab** until the first Skin exists. No save changes.
 - The `details` text and examples are drafted by Claude and edited by the developer in review.
+- **As built:** `PathDetails` and `PathExample` in `GameCore` (`PathDetails.swift`); `ContentLibrary.showcase(pathID:)` builds the example on the starting cells, runs `BuildAnalysis`, and returns the Items the rule acts on, each Item's Head Start and any problems, which content validation reports. `startingStats(pathID:)` feeds the Stats tab. The app draws the example with `BackpackView` (rule Items glow, Head Start as cooldown fill) in `PathDetailsView.swift`. Locked Path cards are tappable now.
 
 ### Step 2: music
 

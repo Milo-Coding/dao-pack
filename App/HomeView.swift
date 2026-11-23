@@ -108,6 +108,8 @@ struct CheckInSheet: View {
 
 struct PathSelectView: View {
     @EnvironmentObject var model: AppModel
+    /// The Path whose details sheet is open (GDD 14j).
+    @State private var detailsPath: PathDefinition?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -119,7 +121,7 @@ struct PathSelectView: View {
                 let unlocked = model.meta.isUnlocked(path)
                 let selectable = unlocked && path.playable
                 Button {
-                    model.startRun(pathID: path.id)
+                    detailsPath = path
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -144,12 +146,12 @@ struct PathSelectView: View {
                     .opacity(selectable ? 1 : 0.45)
                 }
                 .buttonStyle(.plain)
-                .disabled(!selectable)
             }
             Text("Paths unlock as you defeat Bosses, across all your Runs.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
         }
         .padding()
+        .sheet(item: $detailsPath) { path in PathDetailsView(path: path) }
     }
 }
