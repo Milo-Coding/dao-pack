@@ -4,7 +4,7 @@ The rules for every sprite in Dao Pack: which ones must exist, what size they ar
 
 Sprites are data in `Content/sprites.json`: rows of characters keyed into one shared palette (`.` is transparent), drawn by `tools/make_sprites.py`. Adding or redrawing a sprite never needs a code change.
 
-> Status: planned for **M10**. Until then each id has one 16x16 frame and no Poses.
+> Status: being built in **M10**, in the order app icon, Item footprints, Poses, battle feedback (GDD 14i). Until the Poses step each id has one 16x16 frame.
 
 ## 1. Characters and their Poses
 
@@ -26,9 +26,13 @@ A character is a **Cultivator** (one per Path), an **enemy** or a **Boss**. Each
 - **Afflicted is generic.** There is one `afflicted` Pose per character. Which Status it is comes from a shared **Status overlay** drawn on top (section 3), so a new Status needs one overlay, not a new sprite for every character.
 - Enemies face right in the data. The battle arena mirrors them to face the Cultivator.
 
+### Body Types
+
+Each character has a **Body Type** (`figure`, `beast`, `brute`, `demon`, `spirit`, `cloud`, `serpent`, `mirror`; the full list is in GDD 14i). Characters of one Body Type get their Poses from the same transforms of their `idle` sprite, so adding a character of an existing Body Type means drawing only its `idle`. A character may **override** one Pose with its own drawing when the shared transform does not suit it. The Body Type is set in `tools/make_sprites.py` and shown in `docs/sprite-status.md`.
+
 ### Size
 
-Characters are **16x16** pixels. Bosses may be **32x32**. Every frame of one character has the same size.
+Characters are **16x16** pixels. Bosses may be **32x32** later; in M10 they stay 16x16 and are drawn larger in the arena. Every frame of one character has the same size.
 
 ### Precedence
 
@@ -42,6 +46,7 @@ When several Poses apply at once: `slain` > `victory` > `hit` > `attack`/`cast` 
 |---|---|---|
 | 1x1 | 16x16 | |
 | 1x2 | 16x32 | for example Rusty Jian, drawn vertically |
+| 2x1 | 32x16 | |
 | 2x2 | 32x32 | |
 | L (3 cells) | 32x32 | the missing corner is fully transparent |
 
@@ -68,6 +73,7 @@ Adding a Status means adding its `status_` overlay and `badge_` sprite. Adding a
 - **Fully opaque:** iOS fills transparent icon pixels with black, so the icon has its own background color.
 - Must still read at the smallest home-screen size (about 60 pixels), so keep it to one bold silhouette.
 - **Subject:** the Sword Cultivator's Backpack with a jian sticking out of it (GDD 14i).
+- The icon is not in `sprites.json`, since the app never draws it. `tools/make_sprites.py` writes it straight to `App/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
 
 ## 5. Checklist
 

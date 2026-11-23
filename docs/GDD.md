@@ -393,7 +393,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
 | M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (done, see 14i) |
 | M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (done, see 14i) |
-| M10 | Living sprites: Poses and `docs/SPRITES.md`, footprint-sized Item sprites, battle numbers and Status badges, Item effect visuals, app icon (see 14i) |
+| M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (see 14i) |
 
 ---
 
@@ -753,6 +753,20 @@ The favored Element weight went from 2x to 1.5x: at 2x, Mirror Palace's Metal fe
 - **Battle feedback:** floating numbers by kind, Status badges with stack counts under each health bar, a cooldown fill on each Item, a shared effect sprite per effect kind when an Item fires (replacing the white flash), and a faint glow on passive Items whose aura applies.
 - **Statuses on the Cultivator** (for example enemy poison) are not in scope; the Pose list already covers them.
 - **App icon.** The app has none today (no asset catalog). M10 adds one in the same pixel-art style and palette as the sprites, drawn as data by `tools/make_sprites.py` at a small size (32x32) and scaled up with hard pixel edges to the single 1024x1024 PNG iOS needs, in an asset catalog wired up in `project.yml`. No transparency, since iOS fills transparent icon pixels with black. It shows the Sword Cultivator's Backpack with a jian sticking out of it (decided with the developer on 2026-11-22).
+
+### M10 build plan
+
+Decided with the developer on 2026-11-22.
+
+- **Order:** four steps, each its own change: (1) app icon, (2) Item sprites sized to their footprint, (3) Poses and Body Types, (4) battle feedback.
+- **Body Types.** Each character has a Body Type, and characters of one Body Type get their Poses from shared transforms of their idle sprite. The Body Types are `figure` (the Cultivators, Disciples, Demonic Cultivator, Terracotta Soldier, Jiangshi), `beast` (Wild Boar, Fang Wolf, Nian, Fox Spirit, Kui, Taotie), `brute` (Iron-Back Ape, Stone Golem, Bronze Sentinel), `demon` (Lesser Imp, Blood Demon, Yaksha, Rakshasa), `spirit` (Spirit Wisp, Weeping Ghost, Hungry Ghost, Shui Gui), `cloud`, `serpent` and `mirror` (the Bosses). The Body Type lives only in `tools/make_sprites.py`; it is how a sprite is drawn, not content.
+- **Overrides.** A character may replace one Pose with its own drawing. In M10: each Cultivator's `attack` and `victory`, and Jiangshi's `attack` (a hop).
+- Bosses stay **16x16** in M10, drawn larger in the arena. One frame per Pose; the idle bob is done in code.
+- Cultivators still need an `afflicted` Pose, though nothing can afflict them yet.
+- `sprites.json` gains a `version` and stores each character's Poses nested, each Pose a list of frames.
+- **2x1 Items** are drawn 32x16 in their own footprint.
+- **Battle data.** `BattleSimulator` adds to each event: burn stacks per enemy, the amounts in the event (target, kind, amount) and each Item's cooldown progress. A test checks outcomes and determinism do not change.
+- **Battle feedback.** Floating numbers by kind with pixel glyphs: damage white, burn orange, heal green, shield blue, reflect purple and pressure red on the Cultivator; big hits (about 2x the battle's median, **tune**) drawn larger. Burn and armor badges on enemies (armor shown all fight), a shield badge on the Cultivator. Enemy actions play the same `fx_` sprite over their target. A passive Item glows faintly while its aura has at least one target.
 
 ## 15. Success criteria
 

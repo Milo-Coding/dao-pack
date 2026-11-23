@@ -78,7 +78,7 @@ struct RoundView: View {
         .coordinateSpace(name: roundSpace)
         .onPreferenceChange(GridFrameKey.self) { grid = $0 }
         .onPreferenceChange(RegionFramesKey.self) { regions = $0 }
-        .onChange(of: run.state.shop) { _ in offerRotation = [:] }
+        .onChange(of: run.state.shop) { offerRotation = [:] }
         .sheet(item: $detail) { detail in
             ItemDetailView(run: run, detail: detail) { self.detail = nil }
                 .presentationDetents([.medium])
