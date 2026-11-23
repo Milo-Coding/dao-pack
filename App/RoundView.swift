@@ -297,17 +297,20 @@ struct RoundView: View {
                     Image(systemName: "square.dashed").font(.title2).foregroundStyle(Theme.stone)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Locked cell").font(.subheadline.bold())
-                        Text("Unlock it for the rest of the Run. Each cell costs \(run.content.balance.cellPriceStep ?? 2) more than the last.")
+                        Text("Yours for the rest of the Run. Next one +\(run.content.balance.cellPriceStep ?? 2).")
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                     Button {
                         model.buyCell(cell)
                         selectedCell = nil
                     } label: {
-                        Label("\(run.cellPrice)", systemImage: "diamond.fill").font(.subheadline.bold())
+                        Label("Buy \(run.cellPrice)", systemImage: "diamond.fill").font(.subheadline.bold())
+                            .fixedSize()
                     }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.stone.opacity(0.35)))
+                    .fixedSize()
                     .disabled(run.state.spiritStones < run.cellPrice)
                 }
             } else if let (detail, def, tier) = selected {
