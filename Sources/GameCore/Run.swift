@@ -5,6 +5,15 @@ public struct ShopOffer: Codable, Hashable, Sendable {
     public var itemID: String
     public var tier: Int
     public var price: Int
+    /// Sealed by the player: kept through rerolls and new Rounds (GDD 14j). Optional so saves
+    /// from before M11 still load.
+    public var sealed: Bool?
+
+    public init(itemID: String, tier: Int, price: Int, sealed: Bool? = nil) {
+        self.itemID = itemID; self.tier = tier; self.price = price; self.sealed = sealed
+    }
+
+    public var isSealed: Bool { sealed ?? false }
 }
 
 public enum RunPhase: Codable, Hashable, Sendable {
@@ -36,6 +45,8 @@ public enum RunError: Error, Equatable {
     case offGrid
     /// The cell is not for sale: already unlocked, not a buyable cell, or touching no unlocked cell.
     case cellNotForSale
+    /// Every shop slot holds a Sealed offer, so a reroll would change nothing.
+    case allSealed
 }
 
 /// Everything about a Run in progress. Codable so it can be saved and resumed.
@@ -230,8 +241,21 @@ public struct Run: Sendable {
 
     // MARK: Shop
 
+    /// False when every shop slot holds a Sealed offer: there is nothing to reroll.
+    public var canReroll: Bool {
+        !(state.shop.count == content.balance.shopSize && state.shop.allSatisfy { $0?.isSealed ?? false })
+    }
+
+    /// Seals or unseals a shop offer (GDD 14j). Free and unlimited.
+    public mutating func toggleSeal(slot: Int) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
+        state.shop[slot]?.sealed = offer.isSealed ? nil : true
+    }
+
     public mutating func reroll() throws {
         guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard canReroll else { throw RunError.allSealed }
         let cost = rerollCost
         guard state.spiritStones >= cost else { throw RunError.notEnoughSpiritStones }
         state.spiritStones -= cost
@@ -486,7 +510,11 @@ public struct Run: Sendable {
         let favoredWeight = Int(((content.balance.regionFavoredWeight ?? 1) * 10).rounded())
         let weights = pool.map { $0.element == favored ? favoredWeight : 10 }
         let weightTotal = weights.reduce(0, +)
-        state.shop = (0..<content.balance.shopSize).map { _ in
+        // Sealed offers keep their slot, Tier and price; only the other slots are drawn, in
+        // order, so a Run with no Seals draws exactly as before.
+        let previous = state.shop
+        state.shop = (0..<content.balance.shopSize).map { slot in
+            if slot < previous.count, let kept = previous[slot], kept.isSealed { return kept }
             var pick = Int.random(in: 0..<weightTotal, using: &state.rng)
             var index = 0
             while pick >= weights[index] { pick -= weights[index]; index += 1 }

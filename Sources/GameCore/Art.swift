@@ -80,9 +80,13 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
     /// Harmful Statuses, drawn as an overlay on a character in its afflicted Pose.
     public static let harmfulStatuses = ["burn"]
 
+    /// Drawn on a Sealed shop offer (GDD 14j).
+    public static let sealSpriteID = "ui_seal"
+
     /// The shared effect sprites a content test requires (docs/SPRITES.md section 3).
     public static var requiredEffectSprites: [String] {
         harmfulStatuses.map { "status_\($0)" } + badgeStatuses.map { "badge_\($0)" } + EffectKind.allCases.map(effectSpriteID)
+            + [sealSpriteID]
     }
 
     /// The sprite id for a Path's Cultivator.

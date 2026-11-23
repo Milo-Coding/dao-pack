@@ -75,6 +75,8 @@ public struct SoundBank: Codable, Hashable, Sendable {
     public enum Effect: String, CaseIterable, Sendable {
         case buy, sell, reroll, place, rotate, refine, craft, refused
         case fight, hit, hurt, victory, defeat, boon, cashOut
+        /// Sealing or unsealing a shop offer (GDD 14j).
+        case seal
     }
 
     /// Frequency in Hz of a note name such as "A4" (440), "C#5" or "Bb3". Nil if it is not one.

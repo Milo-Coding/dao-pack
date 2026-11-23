@@ -159,6 +159,7 @@ final class AppModel: ObservableObject {
         case .offGrid: toast = "That would hang off the Backpack"
         case .illegalArrangement: toast = "Move the red Items first"
         case .cellNotForSale: toast = "That cell can't be bought yet"
+        case .allSealed: toast = "Every offer is Sealed"
         default: toast = "Can't do that now"
         }
     }
@@ -213,6 +214,8 @@ final class AppModel: ObservableObject {
     }
 
     func sell(_ id: Int) { if perform({ try $0.sell(id) }) { Haptics.light(); Sound.shared.play(.sell) } }
+    /// Seals or unseals a shop offer, keeping it through rerolls and new Rounds (GDD 14j).
+    func toggleSeal(slot: Int) { if perform({ try $0.toggleSeal(slot: slot) }) { Haptics.light(); Sound.shared.play(.seal) } }
     func reroll() { if perform({ try $0.reroll() }) { Haptics.light(); Sound.shared.play(.reroll) } }
 
     func rotate(_ id: Int) {

@@ -44,7 +44,7 @@ Legend: **drawn** = its own drawing (idle or an override), **body** = from its B
 
 ## Effect sprites
 
-`status_burn`, `badge_burn`, `badge_shield`, `badge_armor`, `fx_damage`, `fx_damage_all`, `fx_burn`, `fx_heal`, `fx_shield`, `fx_trigger`
+`ui_seal`, `status_burn`, `badge_burn`, `badge_shield`, `badge_armor`, `fx_damage`, `fx_damage_all`, `fx_burn`, `fx_heal`, `fx_shield`, `fx_trigger`
 
 ## Items
 
