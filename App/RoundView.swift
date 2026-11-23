@@ -190,7 +190,7 @@ struct RoundView: View {
     @ViewBuilder
     private var ghost: some View {
         if let drag, cellSize > 0 {
-            ItemTile(def: drag.def, tier: drag.tier, cells: drag.cells, size: cellSize,
+            ItemTile(def: drag.def, tier: drag.tier, cells: drag.cells, size: cellSize, rotation: drag.rotation,
                      tint: preview.map { $0.legal ? nil : .red } ?? nil)
                 .opacity(0.85)
                 .shadow(radius: 6)
@@ -500,7 +500,7 @@ struct ShopCard: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            ItemIcon(def: def).font(.caption2).frame(height: 26)
+            ItemIcon(def: def, quarterTurns: rotation).font(.caption2).frame(height: 26)
             Text(def.name).font(.system(size: 10, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
             FootprintPreview(cells: Footprint.rotate(def.footprint, quarterTurns: rotation), color: Theme.color(def.element))

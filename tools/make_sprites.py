@@ -18,69 +18,365 @@ PALETTE = {
 EL = {"fire": "rRo", "water": "bBc", "wood": "nNl", "metal": "gGw", "earth": "uUt", "lightning": "pPy"}
 
 
+SCALE = 1  # set by scaled()
+
+
 class C:
-    def __init__(self, n=N):
-        self.n = n
-        self.g = [["."] * n for _ in range(n)]
+    """A canvas of w x h pixels (square n x n by default). k scales every coordinate, so a
+    16x16 motif can be redrawn at a larger size with finer lines."""
+    def __init__(self, w=None, h=None, k=None):
+        self.k = k or SCALE
+        self.w = w or N * self.k
+        self.h = h if h is not None else self.w
+        self.g = [["."] * self.w for _ in range(self.h)]
+
+    @property
+    def n(self):
+        return self.w
 
     def px(self, x, y, c):
-        if 0 <= x < self.n and 0 <= y < self.n:
+        if self.k > 1:
+            return self.dot(x, y, c)
+        self.set(x, y, c)
+
+    def set(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h:
             self.g[y][x] = c
 
+    def dot(self, x, y, c):
+        """One pixel at k=1, a k x k block when scaled."""
+        k = self.k
+        for dy in range(k):
+            for dx in range(k):
+                self.set(round(x * k) + dx, round(y * k) + dy, c)
+
     def line(self, x0, y0, x1, y1, c, w=1):
+        k = self.k
+        x0, y0, x1, y1 = x0 * k, y0 * k, x1 * k, y1 * k
         steps = max(abs(x1 - x0), abs(y1 - y0), 1)
+        steps = int(math.ceil(steps))
         for i in range(steps + 1):
             x = round(x0 + (x1 - x0) * i / steps)
             y = round(y0 + (y1 - y0) * i / steps)
-            for dx in range(w):
-                for dy in range(w):
-                    self.px(x + dx, y + dy, c)
+            for dx in range(w * k if k > 1 and w > 1 else w):
+                for dy in range(w * k if k > 1 and w > 1 else w):
+                    self.set(x + dx, y + dy, c)
 
     def rect(self, x0, y0, x1, y1, c):
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                self.px(x, y, c)
+        k = self.k
+        for y in range(round(y0 * k), round(y1 * k) + k):
+            for x in range(round(x0 * k), round(x1 * k) + k):
+                self.set(x, y, c)
 
     def circle(self, cx, cy, r, c):
-        for y in range(self.n):
-            for x in range(self.n):
+        k = self.k
+        cx, cy, r = cx * k + (k - 1) / 2, cy * k + (k - 1) / 2, r * k
+        for y in range(self.h):
+            for x in range(self.w):
                 if (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * 0.6:
-                    self.px(x, y, c)
+                    self.set(x, y, c)
+
+    def ellipse(self, cx, cy, rx, ry, c):
+        for y in range(self.h):
+            for x in range(self.w):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.05:
+                    self.set(x, y, c)
 
     def ring(self, cx, cy, r, c):
-        for y in range(self.n):
-            for x in range(self.n):
+        k = self.k
+        cx, cy, r = cx * k + (k - 1) / 2, cy * k + (k - 1) / 2, r * k
+        for y in range(self.h):
+            for x in range(self.w):
                 d = math.hypot(x - cx, y - cy)
                 if r - 0.6 <= d <= r + 0.5:
-                    self.px(x, y, c)
+                    self.set(x, y, c)
 
     def tri(self, pts, c):
-        (ax, ay), (bx, by), (cx, cy) = pts
+        k = self.k
+        (ax, ay), (bx, by), (cx, cy) = [(x * k + (k - 1) / 2, y * k + (k - 1) / 2) for x, y in pts]
         def s(px, py, qx, qy, rx, ry):
             return (px - rx) * (qy - ry) - (qx - rx) * (py - ry)
-        for y in range(self.n):
-            for x in range(self.n):
+        for y in range(self.h):
+            for x in range(self.w):
                 d1 = s(x, y, ax, ay, bx, by); d2 = s(x, y, bx, by, cx, cy); d3 = s(x, y, cx, cy, ax, ay)
                 neg = d1 < 0 or d2 < 0 or d3 < 0; pos = d1 > 0 or d2 > 0 or d3 > 0
                 if not (neg and pos):
-                    self.px(x, y, c)
+                    self.set(x, y, c)
+
+    def paste(self, other, ox, oy):
+        """Copies another canvas's opaque pixels in, its top left at (ox, oy)."""
+        for y, row in enumerate(other.g):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    self.set(ox + x, oy + y, ch)
+        return self
 
     def outline(self):
         out = [row[:] for row in self.g]
-        for y in range(self.n):
-            for x in range(self.n):
+        for y in range(self.h):
+            for x in range(self.w):
                 if self.g[y][x] != ".":
                     continue
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < self.n and 0 <= ny < self.n and self.g[ny][nx] not in ".k":
+                    if 0 <= nx < self.w and 0 <= ny < self.h and self.g[ny][nx] not in ".k":
                         out[y][x] = "k"
                         break
         self.g = out
         return self
 
+    def mask(self, cells):
+        """Clears every pixel outside the footprint's cells ([column, row], 16 pixels each)."""
+        keep = {(c, r) for c, r in cells}
+        for y in range(self.h):
+            for x in range(self.w):
+                if (x // N, y // N) not in keep:
+                    self.g[y][x] = "."
+        return self
+
     def rows(self):
         return ["".join(r) for r in self.g]
+
+
+# ---------- Footprint-sized Item motifs (SPRITES.md 2) ----------
+# 16 pixels per footprint cell, drawn in the unrotated footprint. Pixels outside the cells
+# are cleared by mask(), so a drawing may lean on its own outline at the edge.
+
+TALL, WIDE, SQUARE = [(0, 0), (0, 1)], [(0, 0), (1, 0)], [(0, 0), (1, 0), (0, 1), (1, 1)]
+ELL = [(0, 0), (0, 1), (1, 1)]
+
+
+def fit(c, cells):
+    return c.outline().mask(cells)
+
+
+def jian_v(el, blade="g", edge="w", width=1, tassel=None, curve=0, tip=2):
+    """A straight or curved blade, point up, 16x32."""
+    c = C(16, 32); m, d, l = EL[el]
+    top, bottom = tip, 21
+    for y in range(top, bottom + 1):
+        t = (y - top) / (bottom - top)
+        bend = round(curve * math.sin(t * math.pi))
+        span = 0 if y < top + 2 else width
+        x0 = 7 - span // 2 + bend
+        for x in range(x0, x0 + span + 1):
+            c.px(x, y, blade)
+        c.px(x0 + span + 1, y, edge)
+    c.rect(3, 22, 12, 23, m); c.rect(4, 22, 11, 22, l); c.px(2, 23, d); c.px(13, 23, d)   # guard
+    for y in range(24, 30):                                                                 # wrapped handle
+        c.rect(7, y, 8, y, "u" if y % 2 else "U")
+    c.rect(6, 30, 9, 30, m)                                                                 # pommel
+    if tassel:
+        c.line(10, 30, 11, 31, tassel); c.px(12, 31, tassel)
+    return fit(c, TALL)
+
+
+def staff_v(el, top="l"):
+    c = C(16, 32); m, d, l = EL[el]
+    c.line(7, 8, 7, 31, "u"); c.line(8, 8, 8, 31, "U")
+    for y in (13, 19, 25):
+        c.rect(7, y, 8, y, l)
+    c.circle(7.5, 4.5, 3.4, top); c.circle(6.5, 3.5, 1.2, "w")
+    c.px(3, 8, m); c.px(12, 7, m); c.px(11, 10, l); c.px(4, 11, l)
+    return fit(c, TALL)
+
+
+def emblem_layer(emblem, el, dy):
+    e = C(); m, d, l = EL[el]
+    emblem(e, m, d, l)
+    out = C(16, 32)
+    return out.paste(e, 0, dy)
+
+
+def scroll_v(el, emblem=None, ribbon=None):
+    """A hanging scroll, 16x32."""
+    c = C(16, 32); m, d, l = EL[el]
+    c.line(7, 0, 4, 2, "U"); c.line(8, 0, 11, 2, "U")
+    c.rect(1, 2, 14, 3, "u"); c.px(0, 2, "U"); c.px(15, 3, "U")
+    c.rect(3, 4, 12, 26, "t"); c.rect(4, 4, 11, 25, "w")
+    for y, x1 in ((15, 10), (17, 9), (19, 10), (21, 8), (23, 10)):
+        c.line(5, y, x1, y, "G")
+    if emblem:
+        c.paste(emblem_layer(emblem, el, 2), 0, 0)
+    c.rect(1, 27, 14, 28, "u"); c.px(0, 28, "U"); c.px(15, 27, "U")
+    c.rect(7, 29, 8, 31, ribbon or m)
+    return fit(c, TALL)
+
+
+def book_v(el, emblem=None):
+    """A tall bound manual, 16x32."""
+    c = C(16, 32); m, d, l = EL[el]
+    c.rect(2, 1, 13, 30, m); c.rect(3, 2, 13, 29, d); c.rect(11, 2, 13, 29, "w")
+    for y in range(3, 30, 3):
+        c.px(11, y, "g")
+    c.rect(4, 3, 9, 12, "t")
+    c.line(2, 1, 2, 30, "U")
+    for y in (5, 12, 19, 26):
+        c.px(3, y, "Y")
+    if emblem:
+        c.paste(emblem_layer(emblem, el, 1), 0, 0)
+    c.rect(5, 17, 8, 17, l); c.rect(5, 19, 7, 19, l)
+    return fit(c, TALL)
+
+
+def gourd_v(el):
+    c = C(16, 32); m, d, l = EL[el]
+    c.circle(7.5, 9, 4.2, "t"); c.circle(7.5, 21.5, 6.6, "t")
+    c.circle(9.5, 23.5, 3, "Y"); c.circle(7.5, 21.5, 5.4, "t")
+    c.rect(6, 2, 9, 4, "u"); c.rect(7, 1, 8, 1, "U")
+    c.rect(4, 14, 11, 15, m); c.line(11, 15, 13, 19, m); c.px(13, 20, l)
+    c.px(5, 7, "w"); c.px(6, 6, "w"); c.px(4, 19, "w"); c.px(4, 20, "w")
+    return fit(c, TALL)
+
+
+def elixir_v(el):
+    c = C(16, 32); m, d, l = EL[el]
+    c.rect(5, 1, 10, 3, "u"); c.rect(6, 4, 9, 12, "c")
+    c.circle(7.5, 21.5, 6.6, "c"); c.circle(7.5, 23, 5.4, m); c.rect(3, 16, 12, 18, "c")
+    c.circle(7.5, 23, 5.4, m); c.circle(9.5, 25, 1.4, l); c.circle(5.5, 21, 1, l)
+    c.line(4, 17, 4, 20, "w"); c.px(7, 6, "w"); c.px(7, 7, "w")
+    return fit(c, TALL)
+
+
+def pill_bowl_v(el, main, light, glow=True):
+    """A glowing pill floating over a jade bowl, 16x32."""
+    c = C(16, 32); m, d, l = EL[el]
+    if glow:
+        c.ring(7.5, 10, 6.4, l)
+    c.circle(7.5, 10, 4.2, main); c.circle(8.5, 11, 2.6, "b"); c.circle(7.5, 10, 3, main)
+    c.circle(6, 8.4, 1.3, light); c.px(5, 7, "w")
+    c.px(3, 19, l); c.px(11, 18, l); c.px(7, 20, light)
+    c.rect(1, 22, 14, 23, m); c.tri([(1, 23), (14, 23), (7.5, 30)], m); c.rect(3, 24, 12, 25, d)
+    c.rect(5, 30, 10, 31, d); c.px(2, 22, light)
+    return fit(c, TALL)
+
+
+def basket_v(el):
+    c = C(16, 32); m, d, l = EL[el]
+    c.ring(7.5, 15, 6.2, "u"); c.rect(0, 15, 15, 31, ".")
+    c.line(6, 3, 5, 15, "n"); c.line(9, 5, 10, 15, "N"); c.line(7, 8, 8, 15, "n")
+    c.circle(5, 5, 2.2, "l"); c.circle(10, 6, 2, "n"); c.circle(7.5, 2.5, 1.6, "m"); c.circle(4, 11, 1.4, "l")
+    c.circle(11, 11, 1.6, "l"); c.px(7, 2, "y")
+    c.rect(1, 16, 14, 30, "t")
+    for y in (18, 21, 24, 27):
+        c.line(1, y, 14, y, "u")
+    for x in (4, 8, 12):
+        c.line(x, 16, x, 30, "Y")
+    c.rect(1, 16, 14, 16, "U")
+    return fit(c, TALL)
+
+
+def spring_v(el):
+    c = C(16, 32); m, d, l = EL[el]
+    c.rect(1, 25, 14, 29, "g"); c.rect(2, 25, 13, 26, "b"); c.rect(1, 29, 14, 30, "G"); c.rect(3, 31, 12, 31, "G")
+    c.line(7, 24, 7, 6, "c"); c.line(8, 24, 8, 6, "b")
+    for (x, y) in ((5, 4), (10, 4), (3, 8), (12, 8), (2, 13), (13, 13), (4, 18), (11, 19)):
+        c.px(x, y, "c")
+    c.px(6, 2, "w"); c.px(9, 3, "c"); c.px(8, 1, "w"); c.px(4, 6, "b"); c.px(11, 6, "b")
+    return fit(c, TALL)
+
+
+def gong_v(el):
+    c = C(16, 32); m, d, l = EL[el]
+    c.line(1, 1, 14, 1, "u"); c.line(1, 2, 14, 2, "U")
+    c.line(1, 1, 1, 29, "u"); c.line(14, 1, 14, 29, "u")
+    c.rect(0, 29, 3, 30, "U"); c.rect(12, 29, 15, 30, "U")
+    c.line(6, 3, 7, 5, "d"); c.line(9, 3, 8, 5, "d")
+    c.circle(7.5, 11, 5.4, "Y"); c.circle(7.5, 11, 3.6, "y"); c.circle(7.5, 11, 1.2, "Y"); c.px(5, 8, "w")
+    c.line(2, 22, 13, 22, "U")
+    c.line(4, 24, 10, 19, "u"); c.circle(11, 18, 1.4, "r")       # mallet
+    return fit(c, TALL)
+
+
+def lion_v(el):
+    """A seated guardian lion on a plinth, 16x32."""
+    c = C(16, 32)
+    c.rect(3, 14, 12, 24, "y"); c.rect(10, 14, 12, 24, "Y")
+    c.rect(3, 22, 6, 25, "t"); c.rect(9, 22, 12, 25, "t"); c.px(4, 25, "u"); c.px(10, 25, "u")
+    c.circle(13, 17, 1.6, "u")
+    c.rect(1, 26, 14, 28, "g"); c.rect(0, 29, 15, 31, "G"); c.line(1, 26, 14, 26, "w")
+    c.paste(lion(el), 0, 0)
+    return fit(c, TALL)
+
+
+def spear_h(el, head="g"):
+    """A spear lying point right, 32x16."""
+    c = C(32, 16); m, d, l = EL[el]
+    c.line(1, 8, 21, 8, "u"); c.line(1, 9, 21, 9, "U")
+    c.tri([(21, 5), (31, 8), (21, 12)], head); c.line(22, 8, 30, 8, "w")
+    c.rect(19, 6, 20, 11, m); c.line(18, 10, 16, 14, m); c.px(17, 13, l)
+    c.rect(0, 8, 1, 9, "Y")
+    return fit(c, WIDE)
+
+
+def fox_h(el):
+    """A fire fox running left with a long flame tail, 32x16."""
+    c = C(32, 16)
+    c.ellipse(14, 9.5, 7, 3.4, "o")
+    c.circle(6, 7, 3.3, "o"); c.tri([(3, 5), (4, 0), (7, 4)], "o"); c.tri([(6, 4), (9, 0), (9, 5)], "o")
+    c.px(4, 1, "r"); c.px(8, 1, "r")
+    c.rect(1, 8, 4, 9, "o"); c.px(0, 9, "k"); c.rect(3, 9, 7, 11, "w")
+    c.px(5, 6, "k")
+    c.ellipse(24.5, 6.5, 5.5, 3, "o"); c.ellipse(28.5, 5, 2.6, 2, "y"); c.px(30, 4, "w"); c.px(31, 5, "y")
+    c.line(19, 9, 21, 8, "o", 2)
+    for x in (9, 12, 17, 20):
+        c.line(x, 12, x - 1, 15, "R")
+    c.ellipse(13, 10.5, 4, 1.4, "w")
+    return fit(c, WIDE)
+
+
+def hooks_l(el):
+    """Twin hook swords: one standing in the left column, one lying along the bottom row."""
+    c = C(32, 32); m, d, l = EL[el]
+    # Standing hook.
+    c.line(6, 7, 6, 23, "g"); c.line(7, 7, 7, 23, "w")
+    c.line(6, 6, 8, 3, "g"); c.line(9, 2, 11, 2, "g"); c.line(12, 3, 12, 6, "g"); c.px(11, 6, "w"); c.px(13, 5, "w")
+    c.rect(3, 20, 10, 20, m); c.rect(4, 21, 9, 21, d)
+    c.rect(6, 22, 7, 28, "u"); c.rect(6, 29, 7, 29, m)
+    # Lying hook.
+    c.line(15, 24, 27, 24, "g"); c.line(15, 25, 27, 25, "w")
+    c.line(28, 24, 30, 22, "g"); c.line(30, 21, 30, 18, "g"); c.line(29, 18, 27, 18, "g"); c.px(27, 19, "w")
+    c.rect(14, 21, 14, 28, m); c.rect(13, 22, 13, 27, d)
+    c.rect(10, 24, 12, 25, "u")
+    return fit(c, ELL)
+
+
+def vine_l(el):
+    """A charm vine climbing the left column and trailing along the bottom row."""
+    c = C(32, 32); m, d, l = EL[el]
+    path = [(8, 1), (6, 6), (9, 11), (6, 16), (8, 21), (12, 25), (18, 26), (23, 23), (27, 25), (30, 28)]
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        c.line(x0, y0, x1, y1, "n"); c.line(x0 + 1, y0, x1 + 1, y1, "N")
+    for (x, y) in ((3, 4), (11, 8), (3, 13), (10, 18), (4, 22), (15, 22), (20, 28), (25, 20)):
+        c.rect(x, y, x + 1, y + 1, "l"); c.px(x + 1, y, "n")
+    c.ring(26, 26, 3, "Y"); c.circle(26, 26, 1, "m")
+    c.circle(8, 2, 1.2, "m")
+    return fit(c, ELL)
+
+
+def broadsword_sq(el):
+    """A heavy broadsword lying diagonally, 32x32."""
+    c = C(32, 32); m, d, l = EL[el]
+    for i in range(19):
+        x, y = 9 + i, 22 - i
+        for w in range(4):
+            c.px(x + w, y, "G" if w < 2 else "g")
+        c.px(x + 4, y, "w")
+    c.px(28, 3, "g"); c.px(29, 3, "w"); c.px(29, 2, "w")
+    c.line(4, 20, 12, 28, m, 2); c.line(5, 20, 12, 27, l)
+    c.line(2, 30, 7, 25, "u", 2); c.px(4, 27, "U"); c.px(6, 25, "U")
+    c.rect(0, 30, 1, 31, m)
+    return fit(c, SQUARE)
+
+
+def scaled(make, k=2):
+    """Redraws a 16x16 motif at k times the size, with a finer outline."""
+    global SCALE
+    SCALE = k
+    try:
+        return make()
+    finally:
+        SCALE = 1
 
 
 # ---------- Item motifs ----------
@@ -358,62 +654,62 @@ def em_eye(c, m, d, l):
 
 
 ITEMS = {
-    "rusty_jian": lambda: blade("metal", blade="u", edge="t", tassel="R"),
+    "rusty_jian": lambda: jian_v("metal", blade="u", edge="t", tassel="R"),
     "flying_dagger": lambda: blade("metal", length=7),
-    "heavy_broadsword": lambda: blade("metal", width=2, length=10, blade="G", edge="g"),
-    "iron_spear": lambda: spear("metal"),
-    "twin_hooks": lambda: hooks("metal"),
-    "thunder_saber": lambda: blade("lightning", blade="p", edge="y", curve=-1.4),
-    "flame_edge": lambda: blade("fire", blade="o", edge="y", curve=-1),
-    "jade_guard_blade": lambda: blade("earth", blade="n", edge="l", width=2, length=9),
+    "heavy_broadsword": lambda: broadsword_sq("metal"),
+    "iron_spear": lambda: spear_h("metal"),
+    "twin_hooks": lambda: hooks_l("metal"),
+    "thunder_saber": lambda: jian_v("lightning", blade="p", edge="y", curve=-2),
+    "flame_edge": lambda: jian_v("fire", blade="o", edge="y", curve=-1.5),
+    "jade_guard_blade": lambda: jian_v("earth", blade="n", edge="l", width=2, tip=4),
     "ghost_needle": lambda: needle("water"),
-    "bamboo_staff": lambda: staff("wood", top="n"),
-    "sword_scripture": lambda: scroll("metal", em_sword),
+    "bamboo_staff": lambda: staff_v("wood", top="n"),
+    "sword_scripture": lambda: scroll_v("metal", em_sword),
     "hundred_cuts_manual": lambda: book("metal", lambda c, m, d, l: c.line(5, 8, 8, 5, "G")),
-    "sword_intent_scroll": lambda: scroll("lightning", em_sword, "p"),
+    "sword_intent_scroll": lambda: scroll_v("lightning", em_sword, "p"),
     "wind_slash_talisman": lambda: talisman("lightning"),
     "jade_pendant": lambda: pendant("earth", gem="n"),
     "minor_healing_pill": lambda: pill("wood"),
     "iron_skin_pill": lambda: pill("earth", main="u", light="t"),
-    "qi_gourd": lambda: gourd("water"),
-    "turtle_shell": lambda: shell("water"),
+    "qi_gourd": lambda: gourd_v("water"),
+    "turtle_shell": lambda: scaled(lambda: shell("water")),
     "whetstone": lambda: stone("earth"),
     "lucky_coin": lambda: coin("metal"),
-    "vine_charm": lambda: vine("wood"),
+    "vine_charm": lambda: vine_l("wood"),
     "fire_crow": lambda: bird("fire", "R", "r", beak="o", crest="o"),
-    "spirit_fox": lambda: fox("fire"),
+    "spirit_fox": lambda: fox_h("fire"),
     "thunder_hawk": lambda: bird("lightning", "P", "p", beak="y", crest="y"),
-    "honed_jian": lambda: blade("metal", blade="w", edge="c", tassel="b", length=12),
-    "phoenix_edge": lambda: blade("fire", blade="r", edge="y", tassel="y", curve=-1.2, length=12),
-    "storm_saber": lambda: blade("lightning", blade="y", edge="w", tassel="c", curve=-1.6, width=2),
-    "living_staff": lambda: staff("wood", top="m"),
+    "honed_jian": lambda: jian_v("metal", blade="w", edge="c", tassel="b", tip=1),
+    "phoenix_edge": lambda: jian_v("fire", blade="r", edge="y", tassel="y", curve=-1.8, tip=1),
+    "storm_saber": lambda: jian_v("lightning", blade="y", edge="w", tassel="c", curve=-2.4, width=2),
+    "living_staff": lambda: staff_v("wood", top="m"),
     "phantom_dagger": lambda: blade("water", blade="c", edge="w", length=8, tassel="p"),
-    "thousand_cuts_canon": lambda: book("metal", lambda c, m, d, l: (c.line(5, 8, 8, 5, "y"), c.line(5, 5, 8, 8, "y"))),
+    "thousand_cuts_canon": lambda: book_v("metal", lambda c, m, d, l: (c.line(5, 8, 8, 5, "y"), c.line(5, 5, 8, 8, "y"))),
     "qi_condensing_pill": lambda: pill("wood", main="c", light="w"),
     "fire_pill": lambda: pill("fire"),
     "thunder_pellet": lambda: pill("lightning", size=3.4),
     "iron_bone_pill": lambda: capsule("metal", "g", "G"),
-    "alchemy_furnace": lambda: furnace("fire"),
-    "herb_basket": lambda: basket("wood"),
+    "alchemy_furnace": lambda: scaled(lambda: furnace("fire")),
+    "herb_basket": lambda: basket_v("wood"),
     "venom_pill": lambda: pill("water", main="n", light="l"),
     "golden_core_pill": lambda: pill("earth", main="y", light="w", glow=True),
     "cauldron_toad": lambda: toad("water"),
-    "thousand_herbs_manual": lambda: book("earth", em_herb),
-    "nine_turn_elixir": lambda: elixir("earth"),
+    "thousand_herbs_manual": lambda: book_v("earth", em_herb),
+    "nine_turn_elixir": lambda: elixir_v("earth"),
     "cinnabar_pill": lambda: pill("fire", main="R", light="r"),
     "thunderfire_pill": lambda: pill("lightning", main="o", light="y", glow=True),
-    "spirit_spring_pill": lambda: pill("wood", main="c", light="w", glow=True),
+    "spirit_spring_pill": lambda: pill_bowl_v("wood", main="c", light="w"),
     "fireball_scroll": lambda: scroll("fire", em_flame),
     "ice_lance_scroll": lambda: scroll("water", em_snow),
-    "spirit_ink_scroll": lambda: scroll("wood", em_leaf),
+    "spirit_ink_scroll": lambda: scroll_v("wood", em_leaf),
     "echo_scroll": lambda: scroll("lightning", em_spiral),
     "arcane_focus": lambda: orb("metal"),
-    "mana_spring": lambda: spring("water"),
-    "chain_lightning_scroll": lambda: scroll("lightning", em_bolt),
+    "mana_spring": lambda: spring_v("water"),
+    "chain_lightning_scroll": lambda: scroll_v("lightning", em_bolt),
     "barrier_scroll": lambda: scroll("earth", em_shield),
-    "meteor_scroll": lambda: scroll("fire", lambda c, m, d, l: (c.circle(8, 6, 1.6, "o"), c.line(5, 9, 7, 7, "r")), "R"),
+    "meteor_scroll": lambda: scaled(lambda: scroll("fire", lambda c, m, d, l: (c.circle(8, 6, 1.6, "o"), c.line(5, 9, 7, 7, "r")), "R")),
     "healing_sutra": lambda: scroll("wood", em_cross),
-    "star_chart": lambda: scroll("metal", em_star, "B"),
+    "star_chart": lambda: scroll_v("metal", em_star, "B"),
     "paper_crane": lambda: crane("metal"),
     "steam_burst_scroll": lambda: scroll("water", lambda c, m, d, l: (c.circle(6, 6, 1.5, "g"), c.circle(9, 7, 1.5, "w")), "c"),
     "command_flag": lambda: flag("metal", cloth="r", emblem=lambda c, m, d, l: c.rect(6, 4, 9, 6, "y")),
@@ -421,12 +717,12 @@ ITEMS = {
     "ward_flag": lambda: flag("earth", cloth="t", emblem=em_shield),
     "wind_pennant": lambda: flag("lightning", shape="tri"),
     "array_core": lambda: array_disc("earth"),
-    "bronze_gong": lambda: gong("metal"),
+    "bronze_gong": lambda: gong_v("metal"),
     "healing_flag": lambda: flag("wood", cloth="w", emblem=em_cross),
     "thunder_flag": lambda: flag("lightning", shape="swallow", emblem=em_bolt),
     "signal_fire_flag": lambda: flag("fire", cloth="o", emblem=em_flame),
     "tiger_banner": lambda: flag("metal", shape="banner", cloth="y", emblem=em_tiger),
-    "guardian_lion": lambda: lion("earth"),
+    "guardian_lion": lambda: lion_v("earth"),
     "five_element_array": lambda: array_disc("earth", colors=["r", "b", "n", "g", "y"]),
     "generals_standard": lambda: flag("metal", shape="banner", cloth="R", pole="Y", emblem=lambda c, m, d, l: (c.rect(5, 4, 9, 8, "y"), c.rect(6, 5, 8, 7, "R"))),
 }
@@ -678,16 +974,17 @@ def main(repo, preview):
         f.write("  }\n}\n")
 
     from PIL import Image, ImageDraw
-    scale, cols = 5, 12
-    cell = N * scale + 8
+    scale, cols = 4, 12
+    cell = 2 * N * scale + 8
     keys = list(sprites)
     img = Image.new("RGB", (cols * cell, ((len(keys) + cols - 1) // cols) * cell), "#2a2438")
+    draw = ImageDraw.Draw(img)
     for i, key in enumerate(keys):
         ox, oy = (i % cols) * cell + 4, (i // cols) * cell + 4
         for y, row in enumerate(sprites[key]):
             for x, ch in enumerate(row):
                 if ch != ".":
-                    ImageDraw.Draw(img).rectangle([ox + x * scale, oy + y * scale, ox + x * scale + scale - 1, oy + y * scale + scale - 1], fill="#" + PALETTE[ch])
+                    draw.rectangle([ox + x * scale, oy + y * scale, ox + x * scale + scale - 1, oy + y * scale + scale - 1], fill="#" + PALETTE[ch])
     img.save(preview)
     write_icon(repo)
     print(len(sprites), "sprites and the app icon")

@@ -768,6 +768,11 @@ Decided with the developer on 2026-11-22.
 - **Battle data.** `BattleSimulator` adds to each event: burn stacks per enemy, the amounts in the event (target, kind, amount) and each Item's cooldown progress. A test checks outcomes and determinism do not change.
 - **Battle feedback.** Floating numbers by kind with pixel glyphs: damage white, burn orange, heal green, shield blue, reflect purple and pressure red on the Cultivator; big hits (about 2x the battle's median, **tune**) drawn larger. Burn and armor badges on enemies (armor shown all fight), a shield badge on the Cultivator. Enemy actions play the same `fx_` sprite over their target. A passive Item glows faintly while its aura has at least one target.
 
+### M10 as built
+
+- **Step 1, app icon:** drawn by `app_icon()` in `tools/make_sprites.py` and written to `App/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
+- **Step 2, Item footprints:** the 31 multi-cell Items are redrawn at their footprint size: 1x2 Items as tall art (blades point up, hanging scrolls, a seated guardian lion), 2x1 Items lying flat, L-shapes using both arms, and 2x2 Items either drawn new (Heavy Broadsword) or redrawn at double size with a finer outline (`scaled()`). Content validation checks each Item sprite's size against its footprint and that pixels outside its cells are transparent. The Backpack draws one sprite across the whole footprint, turned with the Item, and shop cards turn their art with the offer.
+
 ## 15. Success criteria
 
 **First playable**

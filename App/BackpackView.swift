@@ -106,7 +106,7 @@ struct BackpackView: View {
             let flash = flashing.contains(item.id)
             let ring = ringColor(item.id)
 
-            ItemTile(def: def, tier: item.tier, cells: local, size: size, flash: flash,
+            ItemTile(def: def, tier: item.tier, cells: local, size: size, rotation: item.rotation, flash: flash,
                      tint: illegal.contains(item.id) ? .red : nil, outline: ring)
                 .overlay(alignment: .topTrailing) {
                     if let known = hinted[item.id] {
@@ -152,6 +152,8 @@ struct ItemTile: View {
     /// Footprint cells with the bounding box starting at (0, 0).
     let cells: [Cell]
     let size: CGFloat
+    /// Clockwise quarter turns, so the sprite turns with the footprint.
+    var rotation = 0
     var flash = false
     var tint: Color?
     var outline: Color?
@@ -171,14 +173,14 @@ struct ItemTile: View {
                     .offset(x: CGFloat(cell.column) * size + 2, y: CGFloat(cell.row) * size + 2)
             }
             if PixelArt.has(def.id) {
-                // A rectangular Item gets one sprite across its whole footprint; any other
-                // shape gets it in the cell nearest its center. Element symbol in the
-                // corner (shape as well as color, for color-blind players), Tier stars below.
-                let rectangular = cells.count == (maxC + 1) * (maxR + 1)
-                let box = rectangular ? CGSize(width: w - 6, height: h - 6) : CGSize(width: size - 6, height: size - 6)
-                let spriteSide = min(box.width, box.height) - size * 0.24
+                // The sprite covers the whole footprint at 16 pixels per cell, turned with the
+                // Item (SPRITES.md section 2). The Element symbol (shape as well as color, for
+                // color-blind players) and Tier stars sit in the cell nearest the center.
+                let inset = size * 0.1
+                PixelSprite(id: def.id, quarterTurns: rotation)
+                    .frame(width: w - inset * 2, height: h - inset * 2)
+                    .offset(x: inset, y: inset)
                 ZStack {
-                    PixelSprite(id: def.id).frame(width: spriteSide, height: spriteSide).offset(y: -size * 0.04)
                     Image(systemName: Theme.symbol(def.element))
                         .font(.system(size: size * 0.14, weight: .bold))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -190,9 +192,8 @@ struct ItemTile: View {
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 .foregroundStyle(.white)
-                .frame(width: box.width, height: box.height)
-                .offset(x: rectangular ? 3 : CGFloat(label.column) * size + 3,
-                        y: rectangular ? 3 : CGFloat(label.row) * size + 3)
+                .frame(width: size - 6, height: size - 6)
+                .offset(x: CGFloat(label.column) * size + 3, y: CGFloat(label.row) * size + 3)
                 .accessibilityElement()
                 .accessibilityLabel("\(def.name), Tier \(tier)")
             } else {
