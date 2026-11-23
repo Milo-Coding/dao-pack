@@ -14,7 +14,7 @@ public enum Trigger: String, Codable, Sendable {
     case passive
 }
 
-public enum EffectKind: String, Codable, Sendable {
+public enum EffectKind: String, Codable, Sendable, CaseIterable {
     /// Damage to the front enemy.
     case damage
     /// Damage to every enemy.

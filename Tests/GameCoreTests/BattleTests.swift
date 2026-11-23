@@ -91,6 +91,50 @@ final class BattleTests: XCTestCase {
         XCTAssertTrue(report.endNote.contains("Tribulation Pressure"))
     }
 
+    func testEventsCarryTheNumbersShown() {
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 10)])
+        let salve = item("salve", cooldown: 2.0, effects: [.init(kind: .heal, amount: 5), .init(kind: .shield, amount: 4)])
+        let report = battle([sword, salve], [placed(1, sword, at: Cell(0, 0)), placed(2, salve, at: Cell(1, 0))],
+                            enemies: [enemy("dummy", health: 40, attack: 3)], health: 50)
+        let swordHit = report.events.first { if case .itemFired(1) = $0.kind { return true } else { return false } }
+        XCTAssertEqual(swordHit?.amounts, [BattleAmount(enemy: 0, kind: .damage, amount: 10)])
+        let salveFired = report.events.first { if case .itemFired(2) = $0.kind { return true } else { return false } }
+        XCTAssertEqual(salveFired?.amounts, [BattleAmount(enemy: nil, kind: .heal, amount: 5),
+                                            BattleAmount(enemy: nil, kind: .shield, amount: 4)])
+        let enemyHit = report.events.first { if case .enemyActed(0, .attack, _) = $0.kind { return true } else { return false } }
+        XCTAssertEqual(enemyHit?.amounts, [BattleAmount(enemy: nil, kind: .damage, amount: 3)])
+    }
+
+    func testEventsCarryBurnStacks() {
+        let torch = item("torch", cooldown: 1.0, effects: [.init(kind: .burn, amount: 3)])
+        let report = battle([torch], [placed(1, torch, at: Cell(0, 0))], enemies: [enemy("dummy", health: 1000, attack: 0)])
+        // The torch lands 3 stacks at 1.0s; burns tick after Items in the same second, leaving 2.
+        let at10 = report.events.filter { $0.tick == 10 }
+        XCTAssertEqual(at10.first?.enemyBurn, [3])
+        XCTAssertEqual(at10.last?.enemyBurn, [2])
+        XCTAssertEqual(at10.last?.amounts, [BattleAmount(enemy: 0, kind: .burn, amount: 3)])
+    }
+
+    func testCooldownFillIsReportedAndResetsWhenFiring() throws {
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let report = battle([sword], [placed(1, sword, at: Cell(0, 0))], enemies: [enemy("dummy", health: 1000, attack: 0)])
+        XCTAssertEqual(try XCTUnwrap(report.cooldownRates?[1]), 0.1, accuracy: 1e-9)
+        let fired = try XCTUnwrap(report.events.first { if case .itemFired(1) = $0.kind { return true } else { return false } })
+        XCTAssertEqual(fired.itemProgress?[1], 0)
+    }
+
+    func testActiveAurasListPassiveItemsWithATarget() {
+        let sword = item("sword", cooldown: 1.0)
+        let banner = item("banner", type: .charm, trigger: .passive,
+                          auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .power, amount: 10))])
+        let lonely = item("lonely", type: .charm, trigger: .passive,
+                          auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .power, amount: 10))])
+        let report = battle([sword, banner, lonely],
+                            [placed(1, sword, at: Cell(0, 0)), placed(2, banner, at: Cell(1, 0)), placed(3, lonely, at: Cell(3, 3))],
+                            enemies: [enemy("dummy", health: 5, attack: 0)])
+        XCTAssertEqual(report.activeAuras, [2])
+    }
+
     func testSameInputsGiveSameReport() {
         let content = TestContent.library
         var run = Run(content: content, seed: 7)
