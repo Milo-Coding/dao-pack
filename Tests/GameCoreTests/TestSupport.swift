@@ -14,7 +14,7 @@ enum TestContent {
                        tweak: (inout BalanceConfig) -> Void = { _ in }) -> ContentLibrary {
         var balance = library.balance
         tweak(&balance)
-        return ContentLibrary(items: items, enemies: enemies, encounters: library.encounters,
+        return ContentLibrary(items: items, enemies: enemies, regions: library.regions,
                               boons: library.boons, paths: library.paths, cosmetics: library.cosmetics,
                               recipes: recipes, patterns: library.patterns, balance: balance)
     }

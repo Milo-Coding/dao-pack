@@ -317,7 +317,7 @@ struct VictoryView: View {
                 .buttonStyle(PrimaryButtonStyle())
             Button { model.continueEndless() } label: { Label("Enter Endless", systemImage: "infinity") }
                 .buttonStyle(PrimaryButtonStyle(color: .purple))
-            Text("Endless never stops getting harder, with a Boss every \(run.content.balance.endless.bossEvery) Rounds. "
+            Text("Endless never stops getting harder, with a Boss every \(run.content.roundsPerRegion) Rounds. "
                  + "Your victory is safe, and you may Cash Out after any Round. "
                  + "Fall, and you keep only \(keeps)% of the Insight earned in Endless.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)

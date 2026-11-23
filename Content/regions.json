@@ -1,0 +1,38 @@
+[
+  {
+    "id": "thunder_peak_foothills", "name": "Thunder Peak Foothills", "slot": 1,
+    "flavor": "Storm-struck slopes where beasts run fast and the sky keeps watch.",
+    "families": ["Beasts", "Rival Disciples"], "favoredElement": "lightning",
+    "signatureEnemy": "nian", "boss": "boss_tribulation", "endlessBoss": "boss_endless_tribulation",
+    "rounds": [
+      [["wild_boar"], ["fang_wolf"], ["outer_disciple"]],
+      [["kui"], ["outer_disciple"], ["fang_wolf"]],
+      [["iron_back_ape"], ["nian"], ["kui"]]
+    ],
+    "endlessGroups": [["kui", "nian"], ["iron_back_ape", "outer_disciple", "fang_wolf"], ["nian", "wild_boar", "wild_boar"]]
+  },
+  {
+    "id": "jade_serpent_marsh", "name": "Jade Serpent Marsh", "slot": 2,
+    "flavor": "Green water, white lilies and things beneath that heal faster than you cut.",
+    "families": ["Spirits", "Demons"], "favoredElement": "water",
+    "signatureEnemy": "shui_gui", "boss": "boss_jade_serpent", "endlessBoss": "boss_endless_serpent",
+    "rounds": [
+      [["spirit_wisp", "hungry_ghost"], ["lesser_imp", "lesser_imp"], ["fox_spirit"]],
+      [["weeping_ghost", "lesser_imp"], ["fox_spirit", "spirit_wisp"], ["yaksha"]],
+      [["shui_gui", "hungry_ghost"], ["yaksha", "lesser_imp"], ["weeping_ghost", "fox_spirit"]]
+    ],
+    "endlessGroups": [["shui_gui", "yaksha"], ["fox_spirit", "hungry_ghost", "weeping_ghost"], ["yaksha", "yaksha", "spirit_wisp"]]
+  },
+  {
+    "id": "mirror_palace", "name": "Mirror Palace", "slot": 3,
+    "flavor": "Bronze halls of armored guards, hungry demons and your own reflection.",
+    "families": ["Constructs", "Demons", "Rival Disciples"], "favoredElement": "metal",
+    "signatureEnemy": "taotie", "boss": "boss_mirror_sovereign", "endlessBoss": "boss_endless_mirror",
+    "rounds": [
+      [["terracotta_soldier", "blood_demon"], ["jiangshi", "inner_disciple"], ["bronze_sentinel", "core_disciple"]],
+      [["stone_golem", "rakshasa"], ["demonic_cultivator", "terracotta_soldier"], ["taotie"]],
+      [["taotie", "bronze_sentinel"], ["jiangshi", "rakshasa", "inner_disciple"], ["core_disciple", "demonic_cultivator", "terracotta_soldier"]]
+    ],
+    "endlessGroups": [["taotie", "rakshasa"], ["jiangshi", "core_disciple", "demonic_cultivator"], ["terracotta_soldier", "terracotta_soldier", "blood_demon"]]
+  }
+]

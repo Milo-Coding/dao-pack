@@ -95,30 +95,44 @@ public enum AutoPlayer {
 
     static func content(_ run: Run) -> ContentLibrary { run.content }
 
-    /// Buys the offer that raises the score most per Spirit Stone, selling a weak Item to
-    /// make room if that helps. Returns false when nothing is worth buying.
+    /// Buys the offer that raises the score most per Spirit Stone, selling a weak Item or
+    /// buying a Backpack cell to make room if that helps. Returns false when nothing is worth
+    /// buying.
     static func buyBest(_ run: inout Run) -> Bool {
         let base = score(run)
         var best: (run: Run, gain: Double)?
         for slot in run.state.shop.indices {
             guard let offer = run.state.shop[slot], offer.price <= run.state.spiritStones else { continue }
-            var candidates: [Run] = []
+            var candidates: [(run: Run, cost: Int)] = []
             var direct = run
             let bought = (try? direct.buy(slot: slot)) != nil
-            if bought { candidates.append(direct) }
+            if bought { candidates.append((direct, offer.price)) }
             // A buy that only lands in the Storage Ring does nothing in battle, so also try
-            // making room in the Backpack, as when there was no ring.
+            // making room in the Backpack.
             if !bought || direct.storage.count > run.storage.count {
-                // Try selling each Tier 1 Item that is not part of a pair to make room.
+                // Selling each Tier 1 Item.
                 for item in run.state.backpack.items where item.tier == 1 {
                     var copy = run
                     try? copy.sell(item.id)
-                    if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count { candidates.append(copy) }
+                    if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count {
+                        candidates.append((copy, offer.price))
+                    }
+                }
+                // Buying a cell: worth it when the cell plus the Item beat other offers per Spirit Stone.
+                let cellCost = run.cellPrice
+                if offer.price + cellCost <= run.state.spiritStones {
+                    for cell in run.buyableCells {
+                        var copy = run
+                        guard (try? copy.buyCell(cell)) != nil else { continue }
+                        if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count {
+                            candidates.append((copy, offer.price + cellCost))
+                        }
+                    }
                 }
             }
             for candidate in candidates {
-                let gain = (score(candidate) - base) / Double(max(1, offer.price))
-                if gain > 0.05, gain > (best?.gain ?? 0) { best = (candidate, gain) }
+                let gain = (score(candidate.run) - base) / Double(max(1, candidate.cost))
+                if gain > 0.05, gain > (best?.gain ?? 0) { best = (candidate.run, gain) }
             }
         }
         guard let best else { return false }

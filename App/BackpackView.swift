@@ -38,6 +38,10 @@ struct BackpackView: View {
     /// The Item being dragged, drawn faded where it was.
     var draggingID: Int?
     var preview: DropPreview?
+    /// Locked cells that can be bought now, marked with a "+" and tappable.
+    var buyable: Set<Cell> = []
+    var selectedCell: Cell?
+    var onTapCell: (Cell) -> Void = { _ in }
     var onTap: (Int) -> Void = { _ in }
     var onDoubleTap: (Int) -> Void = { _ in }
     /// Item id, finger location in `roundSpace`, and the finger's offset from the Item's top-left.
@@ -80,11 +84,16 @@ struct BackpackView: View {
                 if previewed {
                     RoundedRectangle(cornerRadius: 6).fill((preview!.legal ? Color.white : Color.red).opacity(0.3))
                 }
-                if !unlocked {
+                if buyable.contains(cell) {
+                    Image(systemName: "plus").font(.caption.bold()).foregroundStyle(Theme.stone.opacity(0.7))
+                } else if !unlocked {
                     Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.white.opacity(0.12))
                 }
+                if selectedCell == cell { RoundedRectangle(cornerRadius: 6).stroke(.white, lineWidth: 2) }
             }
             .frame(width: size - 3, height: size - 3)
+            .contentShape(Rectangle())
+            .onTapGesture { if interactive && buyable.contains(cell) { onTapCell(cell) } }
             .offset(x: CGFloat(cell.column) * size + 1.5, y: CGFloat(cell.row) * size + 1.5)
     }
 

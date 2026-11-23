@@ -36,7 +36,7 @@ final class ContentTests: XCTestCase {
     func testEveryRoundHasEncountersAndBossRoundsHaveBosses() {
         let content = TestContent.library
         for round in [4, 8, 12] {
-            let groups = content.encounters.first { $0.round == round }!.groups
+            let groups = content.encounterGroups(round: round)
             XCTAssertTrue(groups.allSatisfy { $0.contains { content.enemy($0)?.boss ?? false } }, "Round \(round)")
         }
     }
@@ -55,13 +55,18 @@ final class ContentTests: XCTestCase {
         let bad = item("bad", footprint: [Cell(0, 0), Cell(2, 0)])
         var noTag = item("noTag")
         noTag.synergies = [Synergy(relation: .adjacent, tag: nil, bonus: Bonus(stat: .damage, amount: 1), perMatch: nil)]
-        let content = ContentLibrary(items: [bad, noTag], enemies: [], encounters: [RoundEncounters(round: 1, groups: [["ghost"]])],
+        let region = RegionDefinition(id: "r", name: "R", flavor: "", slot: 1, families: [], favoredElement: .fire,
+                                      signatureEnemy: "nobody", boss: "ghost", endlessBoss: "ghost",
+                                      rounds: [[["ghost"]]], endlessGroups: [["ghost"]])
+        let content = ContentLibrary(items: [bad, noTag], enemies: [], regions: [region],
                                      boons: [], paths: [], balance: TestContent.library.balance)
         let problems = content.validate()
         XCTAssertTrue(problems.contains { $0.contains("bad: invalid footprint") })
         XCTAssertTrue(problems.contains { $0.contains("noTag: synergy needs exactly one tag") })
         XCTAssertTrue(problems.contains { $0.contains("unknown enemy ghost") })
-        XCTAssertTrue(problems.contains { $0.contains("No encounters for Round 2") })
+        XCTAssertTrue(problems.contains { $0.contains("r: needs groups for 11 Rounds before its Boss") })
+        XCTAssertTrue(problems.contains { $0.contains("r: signature enemy nobody never appears") })
+        XCTAssertTrue(problems.contains { $0.contains("r: ghost is not a Boss") })
     }
 }
 
