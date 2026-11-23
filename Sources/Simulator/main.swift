@@ -154,3 +154,31 @@ for item in content.items.filter(offered).sorted(by: { (itemTotal[$0.id] ?? 0) *
     let name = item.name.padding(toLength: 22, withPad: " ", startingAt: 0)
     print(name + String(format: " dmg %5d  total %5d  battles %5d  held %4d", perDamage, perTotal, battles, finalOwned[item.id] ?? 0))
 }
+
+// Per cell and per Spirit Stone against the Tier's power budget (GDD 14k). The reference is
+// the median per-cell contribution of Tier 1 Items that fire; an Item is flagged when its
+// per-cell value falls outside 0.6x to 1.6x of its Tier's budget. Flagged, not failed.
+let budget = content.balance.tierPowerBudget ?? [1, 2, 3, 4, 5, 6]
+func perBattle(_ id: String) -> Double? {
+    guard let battles = itemBattles[id], battles >= 20 else { return nil }
+    return Double(itemTotal[id] ?? 0) / Double(battles)
+}
+let firing = content.items.filter(offered).filter { $0.trigger != .passive }
+let tierOne = firing.filter { $0.tier == 1 }.compactMap { item in perBattle(item.id).map { $0 / Double(item.footprint.count) } }.sorted()
+if let reference = tierOne.isEmpty ? nil : tierOne[tierOne.count / 2] {
+    print("\nPer cell and per Spirit Stone (Items fielded in 20+ battles; passive Items are left out).")
+    print(String(format: "Tier 1 reference: %.1f per cell per battle. Band: 0.6x to 1.6x of the Tier's budget.", reference))
+    var rows: [(String, Double)] = []
+    for item in firing {
+        guard let value = perBattle(item.id) else { continue }
+        let perCell = value / Double(item.footprint.count)
+        let target = reference * budget[max(0, min(item.tier, budget.count) - 1)]
+        let ratio = perCell / target
+        let flag = ratio < 0.6 ? "  LOW" : ratio > 1.6 ? "  HIGH" : ""
+        let line = item.name.padding(toLength: 22, withPad: " ", startingAt: 0)
+            + String(format: " T%d  %2d cells  per cell %6.1f  per Stone %6.1f  budget x%.2f", item.tier, item.footprint.count,
+                     perCell, value / Double(content.price(of: item.id)), ratio) + flag
+        rows.append((line, ratio))
+    }
+    for row in rows.sorted(by: { $0.1 > $1.1 }) { print("  " + row.0) }
+}

@@ -133,7 +133,43 @@ public enum AutoPlayer {
             try? run.reroll()
             rerolls += 1
         }
+        craftRecipes(&run)
         arrange(&run)
+    }
+
+    /// An expert who knows every Recipe (GDD 14k): moves one ingredient next to its partner
+    /// when the craft raises the score, and always when the result leads on to a further
+    /// Recipe, so chains get built.
+    public static func craftRecipes(_ run: inout Run) {
+        for _ in 0..<4 {
+            guard run.state.phase == .shop else { return }
+            var best: (run: Run, value: Double)?
+            let floor = score(run) - 0.01
+            for hint in run.recipeHints where !hint.noRoom {
+                guard let recipe = run.content.recipe(hint.recipeID) else { continue }
+                let chainBonus = run.content.isLastStep(recipe.result) ? 0 : 5.0
+                for (mover, anchor) in [(hint.instanceIDs[1], hint.instanceIDs[0]), (hint.instanceIDs[0], hint.instanceIDs[1])] {
+                    guard let still = run.state.backpack.item(anchor), let moving = run.state.backpack.item(mover) else { continue }
+                    let targets = Set(still.cells.flatMap(\.orthogonalNeighbors)).filter(run.state.backpack.isOnGrid)
+                    for rotation in distinctRotations(moving.footprint) {
+                        let shape = Footprint.rotate(moving.footprint, quarterTurns: rotation)
+                        for target in targets {
+                            for offset in shape {
+                                var copy = run
+                                let origin = Cell(target.column - offset.column, target.row - offset.row)
+                                guard let events = try? copy.move(mover, to: origin, rotation: rotation),
+                                      events.contains(where: { $0.recipeID == recipe.id }),
+                                      copy.state.backpack.isLegal else { continue }
+                                let value = score(copy) + chainBonus
+                                if value > (best?.value ?? floor) { best = (copy, value) }
+                            }
+                        }
+                    }
+                }
+            }
+            guard let best else { return }
+            run = best.run
+        }
     }
 
     static func content(_ run: Run) -> ContentLibrary { run.content }
@@ -149,6 +185,8 @@ public enum AutoPlayer {
             var candidates: [(run: Run, cost: Int)] = []
             var direct = run
             let bought = (try? direct.buy(slot: slot)) != nil
+            // An offer that completes a Recipe pair is worth what the craft makes.
+            if bought, !run.recipesCompleted(byBuying: offer.itemID).isEmpty { craftRecipes(&direct) }
             if bought { candidates.append((direct, offer.price)) }
             // A buy that only lands in the Storage Ring does nothing in battle, so also try
             // making room in the Backpack.

@@ -99,6 +99,7 @@
   "shopSize": 5,
   "storageRingSlots": 3,
   "pavilionSize": 3,
+  "tierPowerBudget": [1.0, 1.9, 3.0, 4.4, 6.1, 8.2],
   "freeRerollsPerRound": 1,
   "tierPrices": [3, 6, 10, 15, 21, 28],
   "tierOdds": [
