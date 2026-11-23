@@ -10,20 +10,35 @@ enum PixelArt {
     private(set) static var colors: [String: Color] = [:]
 
     static func has(_ id: String) -> Bool { sheet?.sprite(id) != nil }
+
+    static func hasCharacter(_ id: String) -> Bool { sheet?.frames(character: id, pose: .idle) != nil }
 }
 
 /// One sprite, scaled to fit with hard pixel edges. Shows nothing if the id has no sprite.
 /// Item sprites can be any footprint size (SPRITES.md section 2), so the aspect ratio follows
 /// the sprite, turned with the Item.
 struct PixelSprite: View {
-    let id: String
+    let rows: [String]?
     /// Mirror left to right, so enemies face the Cultivator.
     var flipped = false
     /// Clockwise quarter turns, matching `Footprint.rotate`.
     var quarterTurns = 0
 
+    /// An Item's sprite.
+    init(id: String, flipped: Bool = false, quarterTurns: Int = 0) {
+        rows = PixelArt.sheet?.sprite(id)
+        self.flipped = flipped
+        self.quarterTurns = quarterTurns
+    }
+
+    /// A Cultivator's or enemy's sprite in a Pose, or its fallback (SPRITES.md section 1).
+    init(character id: String, pose: Pose = .idle, flipped: Bool = false) {
+        rows = PixelArt.sheet?.frames(character: id, pose: pose)?.first
+        self.flipped = flipped
+    }
+
     var body: some View {
-        if let rows = PixelArt.sheet?.sprite(id), let first = rows.first {
+        if let rows, let first = rows.first {
             let pixels = rows.map(Array.init)
             let turns = (quarterTurns % 4 + 4) % 4
             let srcW = first.count, srcH = rows.count

@@ -2,9 +2,9 @@
 
 The rules for every sprite in Dao Pack: which ones must exist, what size they are, and what the app shows when one is missing. Terms follow [`CONTEXT.md`](../CONTEXT.md); design decisions are in [GDD 12 and 14i](GDD.md).
 
-Sprites are data in `Content/sprites.json`: rows of characters keyed into one shared palette (`.` is transparent), drawn by `tools/make_sprites.py`. Adding or redrawing a sprite never needs a code change.
+Sprites are data in `Content/sprites.json`: rows of characters keyed into one shared palette (`.` is transparent), drawn by `tools/make_sprites.py`. Adding or redrawing a sprite never needs a code change. The file has a `version` (2): `sprites` holds Items, and `characters` holds each Cultivator's and enemy's Poses as Pose name, then a list of frames.
 
-> Status: being built in **M10**, in the order app icon, Item footprints, Poses, battle feedback (GDD 14i). Until the Poses step each id has one 16x16 frame.
+> Status: being built in **M10** (GDD 14i). Item footprints and Poses are in; the effect sprites in section 3 come with battle feedback.
 
 ## 1. Characters and their Poses
 

@@ -1,21 +1,64 @@
 import Foundation
 
+/// One of the looks every Cultivator and enemy sprite must have (docs/SPRITES.md section 1).
+public enum Pose: String, CaseIterable, Codable, Sendable {
+    case idleShop = "idle_shop"
+    case idle, attack, cast, hit, afflicted, slain, victory
+
+    /// What the app shows when this Pose has no frames. `idle` has none: it must exist.
+    public var fallback: Pose? {
+        switch self {
+        case .idle: return nil
+        case .cast: return .attack
+        case .idleShop, .attack, .hit, .afflicted, .slain, .victory: return .idle
+        }
+    }
+
+    /// The Poses a content test requires. A fallback does not count.
+    public static func required(cultivator: Bool) -> [Pose] {
+        let shared: [Pose] = [.idle, .attack, .hit, .afflicted, .slain, .victory]
+        return cultivator ? [.idleShop] + shared : shared
+    }
+
+    /// The Pose to show when several apply at once:
+    /// slain > victory > hit > attack or cast > afflicted > idle.
+    public static func showing(slain: Bool, victory: Bool, hit: Bool, acting: Pose?, afflicted: Bool,
+                               resting: Pose = .idle) -> Pose {
+        if slain { return .slain }
+        if victory { return .victory }
+        if hit { return .hit }
+        if let acting { return acting }
+        if afflicted { return .afflicted }
+        return resting
+    }
+}
+
 /// The pixel art for Items, enemies and Cultivators (GDD section 12), loaded from
 /// `Content/sprites.json`. Plain data: GameCore only loads and validates it, the app draws it.
 ///
-/// Each sprite is rows of characters. "." is transparent; every other character is a key into
+/// `sprites` holds the single-frame sprites (Items). `characters` holds each Cultivator's and
+/// enemy's Poses, each a list of frames. Each frame or sprite is rows of characters. "." is transparent; every other character is a key into
 /// `palette`, whose values are "rrggbb" hex colors, as in `cosmetics.json`. Characters are
 /// `size` x `size`. An Item's sprite fits its unrotated footprint at `size` pixels per cell,
 /// with every pixel outside the footprint's cells transparent (docs/SPRITES.md section 2).
 public struct SpriteSheet: Codable, Hashable, Sendable {
+    /// The file format version. Version 2 added `characters` with their Poses.
+    public static let currentVersion = 2
+
+    public var version: Int
     public var size: Int
     public var palette: [String: String]
     public var sprites: [String: [String]]
+    /// Character id, then Pose name (`Pose.rawValue`), then frames, each a list of rows.
+    public var characters: [String: [String: [[String]]]]
 
-    public init(size: Int, palette: [String: String], sprites: [String: [String]]) {
+    public init(version: Int = SpriteSheet.currentVersion, size: Int, palette: [String: String],
+                sprites: [String: [String]], characters: [String: [String: [[String]]]] = [:]) {
+        self.version = version
         self.size = size
         self.palette = palette
         self.sprites = sprites
+        self.characters = characters
     }
 
     public static let transparent: Character = "."
@@ -25,24 +68,54 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
 
     public func sprite(_ id: String) -> [String]? { sprites[id] }
 
+    /// A character's frames for a Pose, following fallbacks when it has none.
+    public func frames(character id: String, pose: Pose) -> [[String]]? {
+        guard let poses = characters[id] else { return nil }
+        var current: Pose? = pose
+        while let p = current {
+            if let frames = poses[p.rawValue], !frames.isEmpty { return frames }
+            current = p.fallback
+        }
+        return nil
+    }
+
     public static func load(from directory: URL) throws -> SpriteSheet {
         let url = directory.appendingPathComponent("sprites.json")
         guard let data = try? Data(contentsOf: url) else { throw ContentError.missingFile("sprites.json") }
         return try JSONDecoder().decode(SpriteSheet.self, from: data)
     }
 
-    /// Every problem found: missing sprites for Items, enemies or Path Cultivators, wrong
-    /// sizes, unknown colors. Empty means the sheet is valid.
+    /// Every problem found: missing sprites for Items, missing characters or required Poses for
+    /// enemies and Path Cultivators, wrong sizes, unknown colors. Empty means the sheet is valid.
     public func validate(against content: ContentLibrary) -> [String] {
         var problems: [String] = []
+        if version != Self.currentVersion { problems.append("sprites.json version \(version) is not \(Self.currentVersion)") }
         for (key, hex) in palette {
             if key.count != 1 || key == String(Self.transparent) { problems.append("Palette key \(key) must be one character other than .") }
             if hex.count != 6 || UInt32(hex, radix: 16) == nil {
                 problems.append("Palette \(key): \(hex) is not rrggbb")
             }
         }
-        let needed = content.items.map(\.id) + content.enemies.map(\.id) + content.paths.map { Self.cultivatorID(path: $0.id) }
-        for id in needed where sprites[id] == nil { problems.append("No sprite for \(id)") }
+        for id in content.items.map(\.id) where sprites[id] == nil { problems.append("No sprite for \(id)") }
+        let cultivators = content.paths.map { Self.cultivatorID(path: $0.id) }
+        for (id, cultivator) in content.enemies.map({ ($0.id, false) }) + cultivators.map({ ($0, true) }) {
+            guard let poses = characters[id] else { problems.append("No sprite for \(id)"); continue }
+            for pose in Pose.required(cultivator: cultivator) where (poses[pose.rawValue] ?? []).isEmpty {
+                problems.append("\(id): no \(pose.rawValue) Pose")
+            }
+        }
+        for (id, poses) in characters.sorted(by: { $0.key < $1.key }) {
+            for (name, frames) in poses.sorted(by: { $0.key < $1.key }) {
+                if Pose(rawValue: name) == nil { problems.append("\(id): unknown Pose \(name)") }
+                for rows in frames {
+                    if rows.count != size || rows.contains(where: { $0.count != size }) {
+                        problems.append("\(id) \(name): must be \(size)x\(size)")
+                    }
+                    let unknown = Set(rows.joined()).filter { $0 != Self.transparent && palette[String($0)] == nil }
+                    if !unknown.isEmpty { problems.append("\(id) \(name): unknown colors \(String(unknown.sorted()))") }
+                }
+            }
+        }
         let items = Dictionary(content.items.map { ($0.id, $0.footprint) }, uniquingKeysWith: { a, _ in a })
         for (id, rows) in sprites.sorted(by: { $0.key < $1.key }) {
             if let footprint = items[id] {

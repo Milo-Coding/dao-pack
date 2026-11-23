@@ -11,12 +11,14 @@ struct BattleView: View {
     @State private var tick: Double = 0
     @State private var speed: Double = 1
     @State private var lastEventIndex = -1
+    /// The final Poses (slain, victory) stay up a moment before the debrief.
+    @State private var showDebrief = false
 
     private var finished: Bool { tick >= Double(report.ticks) }
 
     var body: some View {
         VStack(spacing: 12) {
-            if finished {
+            if finished && showDebrief {
                 DebriefView(run: run, report: report)
             } else {
                 arena
@@ -55,6 +57,10 @@ struct BattleView: View {
         }
         Haptics.success()
         Sound.shared.play(report.outcome == .victory ? .victory : .defeat)
+        if !showDebrief {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            showDebrief = true
+        }
     }
 
     /// Hit and hurt sounds for the events just played. A Skip jumps too far to bother.
@@ -106,27 +112,48 @@ struct BattleView: View {
         }
     }
 
+    /// Items that fired in the last few ticks.
+    private var recentlyFired: [ItemDefinition] {
+        recent.compactMap { e in
+            if case .itemFired(let id) = e.kind { return report.itemIDs[id].flatMap(run.content.item) } else { return nil }
+        }
+    }
+
     private var cultivatorStruck: Bool {
-        recent.contains { if case .itemFired = $0.kind { return true } else { return false } }
+        recentlyFired.contains { $0.effects.contains { [.damage, .damageAll, .burn].contains($0.kind) } }
+    }
+
+    /// The Cultivator's Pose: attack when an Item fires a damaging effect, cast for any other.
+    private var cultivatorAction: Pose? {
+        if cultivatorStruck { return .attack }
+        return recentlyFired.isEmpty ? nil : .cast
+    }
+
+    private var enemiesBeaten: Bool {
+        guard let s = snapshot else { return false }
+        return s.enemyHealth.allSatisfy { $0 <= 0 }
     }
 
     private func cultivator(_ s: BattleEvent?) -> some View {
         let hp = s?.cultivatorHealth ?? report.startHealth
         let spriteID = SpriteSheet.cultivatorID(path: run.state.pathID)
+        let hasPoses = PixelArt.hasCharacter(spriteID)
+        // The Cultivator has no Statuses yet, so it is never afflicted (GDD 14i).
+        let pose = Pose.showing(slain: hp <= 0, victory: enemiesBeaten, hit: cultivatorHit,
+                                acting: cultivatorAction, afflicted: false)
         return VStack(spacing: 4) {
             Group {
-                if PixelArt.has(spriteID) {
-                    PixelSprite(id: spriteID)
+                if hasPoses {
+                    PixelSprite(character: spriteID, pose: pose)
                 } else {
                     Image(systemName: "figure.martial.arts").resizable().scaledToFit().foregroundStyle(.orange)
                 }
             }
             .frame(width: 84, height: 84)
-            .colorMultiply(cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
-            .offset(x: cultivatorStruck ? 6 : 0, y: hp <= 0 ? 10 : 0)
-            .rotationEffect(.degrees(hp <= 0 ? -80 : 0))
-            .animation(.easeOut(duration: 0.08), value: cultivatorStruck)
-            .animation(.easeOut(duration: 0.08), value: cultivatorHit)
+            .colorMultiply(!hasPoses && cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
+            .offset(x: pose == .attack ? 6 : 0, y: !hasPoses && hp <= 0 ? 10 : 0)
+            .rotationEffect(.degrees(!hasPoses && hp <= 0 ? -80 : 0))
+            .animation(.easeOut(duration: 0.08), value: pose)
             HStack {
                 Text("Cultivator").font(.caption.bold())
                 Spacer()
@@ -146,23 +173,29 @@ struct BattleView: View {
         let alive = hp > 0
         let front = report.enemies.indices.first { (s?.enemyHealth[safe: $0] ?? 1) > 0 } == i
         let hit = front && cultivatorStruck
-        let acting = recent.contains { if case .enemyActed(i, _, _) = $0.kind { return true } else { return false } }
+        let action: Pose? = recent.reversed().lazy.compactMap { e -> Pose? in
+            if case .enemyActed(i, let ability, _) = e.kind { return ability == .attack ? .attack : .cast }
+            return nil
+        }.first
+        let hasPoses = PixelArt.hasCharacter(info.enemyID)
+        let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
+        // Burn on enemies becomes the afflicted Pose once battle events carry Status stacks (M10 step 4).
+        let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: false)
         let size: CGFloat = report.enemies.count > 1 ? 52 : 84
         return HStack(spacing: 6) {
             Group {
-                if PixelArt.has(info.enemyID) {
-                    PixelSprite(id: info.enemyID, flipped: true)
+                if hasPoses {
+                    PixelSprite(character: info.enemyID, pose: pose, flipped: true)
                 } else {
                     Image(systemName: "flame.circle.fill").resizable().scaledToFit().foregroundStyle(.red)
                 }
             }
             .frame(width: size, height: size)
-            .colorMultiply(hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
-            .offset(x: hit ? 4 : (acting ? -6 : 0))
-            .opacity(alive ? 1 : 0.25)
-            .rotationEffect(.degrees(alive ? 0 : 80))
-            .animation(.easeOut(duration: 0.08), value: hit)
-            .animation(.easeOut(duration: 0.08), value: acting)
+            .colorMultiply(!hasPoses && hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
+            .offset(x: pose == .hit ? 4 : (pose == .attack ? -6 : 0))
+            .opacity(alive ? 1 : 0.6)
+            .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
+            .animation(.easeOut(duration: 0.08), value: pose)
             VStack(alignment: .leading, spacing: 3) {
                 Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive)
                 HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
@@ -198,7 +231,7 @@ struct BattleView: View {
                 Text("4x").tag(4.0)
             }
             .pickerStyle(.segmented)
-            Button("Skip") { tick = Double(report.ticks) }
+            Button("Skip") { tick = Double(report.ticks); showDebrief = true }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
                 .frame(width: 90)
         }
