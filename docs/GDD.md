@@ -816,6 +816,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **Save.** `ShopOffer` gets an optional Sealed flag, so older saves still load.
 - **Interaction.** A seal icon in the corner of each shop card toggles the Seal with one tap; the Item details sheet also has a Seal / Unseal button. A Sealed card shows a pixel seal overlay (a sprite in `sprites.json`, checked by content tests) and Sealing plays a sound effect.
 - **Simulator.** The auto-player does not Seal in this step, so simulated results are identical before and after. Teaching it to Seal, and a balance pass, are a follow-up.
+- **As built:** `ShopOffer.sealed` (optional), `Run.toggleSeal(slot:)`, `Run.canReroll` and `RunError.allSealed`; `rollShop` keeps Sealed slots and draws the others in order. A 200-Run Simulator pass for Sword and Alchemy gave identical results before and after. The seal is the `ui_seal` sprite (a paper talisman) with a red card border, plus a `seal` sound effect; an empty slot left by buying a Sealed offer is drawn again on the next reroll or Round.
 
 ## 15. Success criteria
 

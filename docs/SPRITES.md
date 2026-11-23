@@ -64,6 +64,7 @@ Drawn over a character or an Item, never owned by one. All 16x16.
 | Status overlay | `status_burn` (and one per future Status) | Drawn over a character in the `afflicted` Pose |
 | Status badge | `badge_burn`, `badge_shield`, `badge_armor` | The Status row under a health bar, with the stack count |
 | Effect | `fx_damage` (slash), `fx_burn` (flame), `fx_heal` (sparkle), `fx_shield`, `fx_damage_all`, `fx_trigger` | Played over an Item when it fires, one per effect kind |
+| Seal | `ui_seal` (a paper talisman) | Drawn on a Sealed shop offer (GDD 14j) |
 
 Adding a Status means adding its `status_` overlay and `badge_` sprite. Adding an effect kind means adding its `fx_` sprite. The content test checks both.
 

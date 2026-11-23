@@ -400,6 +400,8 @@ struct RoundView: View {
                 Label(run.rerollCost == 0 ? "Reroll (free)" : "Reroll (\(run.rerollCost))", systemImage: "arrow.triangle.2.circlepath")
             }
             .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+            .disabled(!run.canReroll)
+            .opacity(run.canReroll ? 1 : 0.45)
             if run.canCashOut {
                 Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
@@ -473,6 +475,24 @@ struct RoundView: View {
                                 }
                             }
                             .onEnded { endDrag(at: $0.location) })
+                        .overlay(alignment: .topLeading) {
+                            // One tap Seals or unseals the offer (GDD 14j).
+                            Button { model.toggleSeal(slot: slot) } label: {
+                                Group {
+                                    if offer.isSealed && PixelArt.has(SpriteSheet.sealSpriteID) {
+                                        PixelSprite(id: SpriteSheet.sealSpriteID).frame(width: 20, height: 20)
+                                    } else {
+                                        Image(systemName: offer.isSealed ? "seal.fill" : "seal")
+                                            .font(.system(size: 13, weight: .bold))
+                                            .foregroundStyle(offer.isSealed ? Color.red : Color.white.opacity(0.7))
+                                    }
+                                }
+                                .frame(width: 30, height: 30)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(offer.isSealed ? "Unseal \(def.name)" : "Seal \(def.name)")
+                        }
                 } else {
                     RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))
                         .overlay(Text("Sold").font(.caption2).foregroundStyle(.secondary))
@@ -511,7 +531,8 @@ struct ShopCard: View {
         .padding(4)
         .frame(maxWidth: .infinity, minHeight: 104)
         .background(Theme.color(def.element).opacity(affordable ? 0.75 : 0.3), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(selected ? .white : .clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .stroke(selected ? .white : offer.isSealed ? Color.red.opacity(0.85) : .clear, lineWidth: 2))
         .overlay(alignment: .topTrailing) {
             if owned >= 2 && offer.tier < ContentLibrary.maxTier {
                 Text("Refine!").font(.system(size: 9, weight: .heavy))
@@ -585,6 +606,11 @@ struct ItemDetailView: View {
                     if let offer = run.state.shop[safe: slot] ?? nil {
                         Text("\(offer.price) Spirit Stones. Drag it onto your Backpack or Storage Ring to buy.")
                             .font(.callout).foregroundStyle(.secondary)
+                        Text(offer.isSealed ? "Sealed: it stays in the shop through rerolls and new Rounds."
+                                            : "Seal it to keep it through rerolls and new Rounds.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button(offer.isSealed ? "Unseal" : "Seal") { model.toggleSeal(slot: slot) }
+                            .buttonStyle(PrimaryButtonStyle(color: offer.isSealed ? Theme.panel : Color.red.opacity(0.7)))
                     }
                 }
             }

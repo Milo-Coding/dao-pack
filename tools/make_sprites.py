@@ -1017,7 +1017,17 @@ def fx_trigger():
     c.line(10, 0, 6, 7, "w"); c.px(1, 4, "y"); c.px(14, 10, "y"); c.px(2, 12, "w"); c.px(13, 3, "w")
     return c
 
+def ui_seal():
+    """A paper talisman seal, drawn on a Sealed shop offer (GDD 14j)."""
+    c = C()
+    c.rect(4, 1, 11, 14, "t"); c.rect(5, 2, 10, 13, "w")
+    c.rect(4, 6, 11, 9, "r"); c.rect(5, 7, 10, 8, "R")
+    c.line(7, 3, 8, 3, "r"); c.line(6, 4, 9, 4, "r"); c.px(7, 5, "r"); c.px(8, 5, "r")
+    c.line(7, 10, 7, 12, "r"); c.line(8, 10, 8, 12, "r"); c.line(6, 11, 9, 11, "r")
+    return c.outline()
+
 EFFECTS = {
+    "ui_seal": ui_seal,
     "status_burn": status_burn,
     "badge_burn": badge_burn, "badge_shield": badge_shield, "badge_armor": badge_armor,
     "fx_damage": fx_damage, "fx_damage_all": fx_damage_all, "fx_burn": fx_burn,
