@@ -807,6 +807,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **Transitions:** a crossfade of about 0.6 s (**tune**). Battle and Shop restart from the top each time they come in; Menu picks up where it left off.
 - **After a fight** the Battle track fades out, so the victory or defeat sound plays alone. The debrief and the Run Summary stay quiet. The Shop track comes in with the next Round's screen.
 - The single **Music** toggle in Settings controls all three tracks.
+- **As built:** `sounds.json` version 2 has `music` as a map of `menu`, `shop` and `battle` loops plus `crossfadeSeconds`; validation requires all three. `SoundBank.Track.during(_:battle:)` in `GameCore` picks the track during a Run (tested); the app picks Menu outside one. The app keeps one player per track and ramps their volumes; Menu pauses so it can resume, the others stop. The Shop loop keeps its B♭ bass note, so the key test checks D minor for every voice and pentatonic for melodies only.
 
 ### Step 3: Seal
 

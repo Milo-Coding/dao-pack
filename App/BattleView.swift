@@ -112,6 +112,7 @@ struct BattleView: View {
             playSounds(from: from, to: tick)
         }
         Haptics.success()
+        model.battleEnded()
         Sound.shared.play(report.outcome == .victory ? .victory : .defeat)
         if !showDebrief {
             try? await Task.sleep(nanoseconds: 1_200_000_000)

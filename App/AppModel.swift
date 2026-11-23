@@ -11,11 +11,15 @@ final class AppModel: ObservableObject {
     let content: ContentLibrary?
     let loadError: String?
 
-    @Published private(set) var run: Run?
+    @Published private(set) var run: Run? { didSet { updateMusic() } }
     @Published private(set) var meta = MetaProgress()
-    @Published var screen: Screen = .home
+    @Published var screen: Screen = .home { didSet { updateMusic() } }
     /// The battle being played back, with the Backpack as it was when the battle started.
-    @Published private(set) var battle: (report: BattleReport, backpack: Backpack)?
+    @Published private(set) var battle: (report: BattleReport, backpack: Backpack)? {
+        didSet { battleMusic = battle == nil ? .none : .playing }
+    }
+    /// Where the battle's playback stands, for the music (GDD 14j).
+    private var battleMusic: SoundBank.Track.BattleMusic = .none { didSet { updateMusic() } }
     /// Insight paid for the Run that just ended, shown on the Run Summary.
     @Published private(set) var lastRewards: RunRewards?
     @Published private(set) var settings = Settings()
@@ -55,7 +59,24 @@ final class AppModel: ObservableObject {
         }
         applySettings()
         applyTheme()
+        updateMusic()
     }
+
+    // MARK: Music
+
+    /// Menu outside a Run; during one, the phase decides (GDD 14j).
+    private func updateMusic() {
+        let track: SoundBank.Track?
+        if screen == .run, let run {
+            track = SoundBank.Track.during(run.state.phase, battle: battleMusic)
+        } else {
+            track = .menu
+        }
+        Sound.shared.setTrack(track)
+    }
+
+    /// The fight's last moment: the Battle track fades out so the result sound plays alone.
+    func battleEnded() { battleMusic = .finished }
 
     // MARK: Save and resume
 

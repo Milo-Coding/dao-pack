@@ -1,15 +1,27 @@
 import Foundation
 
-/// Sound effects and the music loop (GDD section 12), loaded from `Content/sounds.json`.
-/// Plain data: GameCore loads and validates it, the app synthesizes it.
+/// Sound effects and the music tracks (GDD sections 12 and 14j), loaded from
+/// `Content/sounds.json`. Plain data: GameCore loads and validates it, the app synthesizes it.
 public struct SoundBank: Codable, Hashable, Sendable {
-    public var effects: [String: [Tone]]
-    public var music: MusicLoop
+    /// The file format version. Version 2 turned the one music loop into named tracks.
+    public static let currentVersion = 2
 
-    public init(effects: [String: [Tone]], music: MusicLoop) {
+    public var version: Int
+    public var effects: [String: [Tone]]
+    /// One loop per track, keyed by `Track` raw value.
+    public var music: [String: MusicLoop]
+    /// How long one track takes to fade into the next (tune).
+    public var crossfadeSeconds: Double
+
+    public init(version: Int = SoundBank.currentVersion, effects: [String: [Tone]], music: [String: MusicLoop],
+                crossfadeSeconds: Double = 0.6) {
+        self.version = version
         self.effects = effects
         self.music = music
+        self.crossfadeSeconds = crossfadeSeconds
     }
+
+    public func loop(_ track: Track) -> MusicLoop? { music[track.rawValue] }
 
     public enum Wave: String, Codable, Sendable { case square, triangle, sine, saw, noise }
 
@@ -98,16 +110,56 @@ public struct SoundBank: Codable, Hashable, Sendable {
                 if (tone.delay ?? 0) < 0 { problems.append("\(name): delay cannot be negative") }
             }
         }
-        if music.beatsPerMinute <= 0 { problems.append("Music: beatsPerMinute must be positive") }
-        if music.voices.isEmpty { problems.append("Music: needs a voice") }
-        let lengths = Set(music.voices.map(\.steps.count))
-        if lengths.count > 1 { problems.append("Music: every voice needs the same number of steps") }
-        for (i, voice) in music.voices.enumerated() {
-            if !(0...1).contains(voice.volume) { problems.append("Music voice \(i): volume must be 0 to 1") }
-            for step in voice.steps where step != "-" && step != "." && Self.frequency(of: step) == nil {
-                problems.append("Music voice \(i): \(step) is not a note")
+        if version != Self.currentVersion { problems.append("sounds.json version \(version) is not \(Self.currentVersion)") }
+        if !(0...3).contains(crossfadeSeconds) { problems.append("Music: crossfadeSeconds must be 0 to 3") }
+        for track in Track.allCases where music[track.rawValue] == nil {
+            problems.append("No music for \(track.rawValue)")
+        }
+        for name in music.keys.sorted() where Track(rawValue: name) == nil {
+            problems.append("Music: unknown track \(name)")
+        }
+        for (name, loop) in music.sorted(by: { $0.key < $1.key }) {
+            if loop.beatsPerMinute <= 0 { problems.append("Music \(name): beatsPerMinute must be positive") }
+            if loop.voices.isEmpty { problems.append("Music \(name): needs a voice") }
+            let lengths = Set(loop.voices.map(\.steps.count))
+            if lengths.count > 1 { problems.append("Music \(name): every voice needs the same number of steps") }
+            for (i, voice) in loop.voices.enumerated() {
+                if !(0...1).contains(voice.volume) { problems.append("Music \(name) voice \(i): volume must be 0 to 1") }
+                for step in voice.steps where step != "-" && step != "." && Self.frequency(of: step) == nil {
+                    problems.append("Music \(name) voice \(i): \(step) is not a note")
+                }
             }
         }
         return problems
+    }
+}
+
+extension SoundBank {
+    /// Which music plays where (GDD 14j). Menu plays outside a Run; the app picks it for Home,
+    /// Path Select, the Collection Log, Themes and Settings.
+    public enum Track: String, CaseIterable, Sendable {
+        case menu, shop, battle
+
+        /// The track during a Run. Shop for the Round screen and Breakthrough, Battle while a
+        /// fight plays, and silence once it ends (the debrief) and on the Run's last screens, so
+        /// the victory or defeat sound plays alone.
+        public static func during(_ phase: RunPhase, battle: BattleMusic) -> Track? {
+            switch battle {
+            case .playing: return .battle
+            case .finished: return nil
+            case .none: break
+            }
+            switch phase {
+            case .shop, .breakthrough: return .shop
+            case .victory, .defeat, .cashedOut: return nil
+            }
+        }
+
+        /// Where a battle's playback stands.
+        public enum BattleMusic: Sendable { case none, playing, finished }
+
+        /// True if the track picks up where it left off; false if it starts from the top each
+        /// time it comes in, so every fight and every Round opens the same way.
+        public var resumes: Bool { self == .menu }
     }
 }
