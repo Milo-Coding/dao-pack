@@ -101,7 +101,10 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var element: Element
     public var type: ItemType
     public var footprint: [Cell]
-    /// Tier 1 price. Defaults to `BalanceConfig.basePrice`.
+    /// The Item's fixed Tier, 1 (Mortal) to 6 (Immortal) (GDD 14k, ADR 0006). Base Items are
+    /// Tier 1 to 3; an Evolved Item is one Tier above its higher ingredient.
+    public var tier: Int
+    /// Price override. Defaults to the Tier's price in `BalanceConfig.tierPrices`.
     public var price: Int?
     public var trigger: Trigger
     /// Seconds. Required when `trigger` is `cooldown`.
@@ -117,8 +120,19 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var paths: [String]?
     /// Insight needed to unlock the Item. Nil means it is available from the start.
     public var unlockCost: Int?
-    /// An evolved Item: made only by a Recipe, never offered in the shop or unlocked.
+    /// An Evolved Item: made only by a Recipe, never offered in the ordinary shop or unlocked.
     public var evolved: Bool?
+
+    public init(id: String, name: String, flavor: String, element: Element, type: ItemType, footprint: [Cell],
+                tier: Int = 1, price: Int? = nil, trigger: Trigger, cooldown: Double? = nil, consumable: Bool? = nil,
+                effects: [EffectDefinition], bonuses: [Bonus]? = nil, synergies: [Synergy]? = nil, auras: [Aura]? = nil,
+                paths: [String]? = nil, unlockCost: Int? = nil, evolved: Bool? = nil) {
+        self.id = id; self.name = name; self.flavor = flavor; self.element = element; self.type = type
+        self.footprint = footprint; self.tier = tier; self.price = price; self.trigger = trigger
+        self.cooldown = cooldown; self.consumable = consumable; self.effects = effects; self.bonuses = bonuses
+        self.synergies = synergies; self.auras = auras; self.paths = paths; self.unlockCost = unlockCost
+        self.evolved = evolved
+    }
 
     public var isEvolved: Bool { evolved ?? false }
 
@@ -134,13 +148,14 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
 
 // MARK: Recipes
 
-/// Two specific, different Items that Refine into an evolved Item when they sit adjacent
-/// in the Backpack (GDD section 5).
+/// A pair of Items, two different ones or two copies of one, that Refine into an Evolved Item
+/// when they sit adjacent in the Backpack (GDD section 5 and 14k). Recipes chain: an Evolved
+/// Item can be an ingredient of a further Recipe.
 public struct RecipeDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
-    /// Exactly two different, non-evolved Item ids.
+    /// Exactly two Item ids, which may be the same Item.
     public var ingredients: [String]
-    /// The evolved Item id.
+    /// The Evolved Item id.
     public var result: String
 
     public init(id: String, ingredients: [String], result: String) {
@@ -321,11 +336,9 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var incomePerRound: Int
     public var shopSize: Int
     public var freeRerollsPerRound: Int
-    public var basePrice: Int
-    /// Price multiplier for Tier 1, 2, 3.
-    public var tierPriceMultipliers: [Int]
-    /// Effect and bonus multiplier for Tier 1, 2, 3.
-    public var tierPowerMultipliers: [Double]
+    /// Price of an Item at Tier 1, 2, ... 6 (GDD 14k). An Item's own `price` overrides it.
+    public var tierPrices: [Int]
+    /// Shop weights for Base Items of Tier 1, 2, 3 by Round.
     public var tierOdds: [TierOdds]
     public var pathTypePowerPercent: Double
     public var pathTypeSpeedPercent: Double
@@ -453,18 +466,51 @@ public struct ContentLibrary: Sendable {
     /// The Recipe that makes an evolved Item, if any.
     public func recipe(making itemID: String) -> RecipeDefinition? { recipes.first { $0.result == itemID } }
 
-    public func price(of itemID: String, tier: Int) -> Int {
-        let base = item(itemID)?.price ?? balance.basePrice
-        return base * balance.tierPriceMultipliers[max(0, min(tier, balance.tierPriceMultipliers.count) - 1)]
+    /// An Item's fixed Tier, or 1 for an unknown id.
+    public func tier(of itemID: String) -> Int { item(itemID)?.tier ?? 1 }
+
+    /// The price of a Tier with no override.
+    public func price(tier: Int) -> Int {
+        balance.tierPrices[max(0, min(tier, balance.tierPrices.count) - 1)]
     }
 
-    public func sellValue(of itemID: String, tier: Int) -> Int { price(of: itemID, tier: tier) / 2 }
-
-    public func powerMultiplier(tier: Int) -> Double {
-        balance.tierPowerMultipliers[max(0, min(tier, balance.tierPowerMultipliers.count) - 1)]
+    /// What an Item costs: its own price, else its Tier's (GDD 14k).
+    public func price(of itemID: String) -> Int {
+        guard let def = item(itemID) else { return price(tier: 1) }
+        return def.price ?? price(tier: def.tier)
     }
 
-    public static let maxTier = 3
+    /// Selling gives back half the price, rounded down.
+    public func sellValue(of itemID: String) -> Int { price(of: itemID) / 2 }
+
+    public static let maxTier = 6
+    /// The highest Tier a Base Item may have.
+    public static let maxBaseTier = 3
+    /// The most Recipe steps between a Base Item and an Evolved Item.
+    public static let maxRecipeDepth = 3
+
+    /// The grade name of a Tier (GDD 14k).
+    public static func tierName(_ tier: Int) -> String {
+        ["Mortal", "Spirit", "Earth", "Heaven", "Saint", "Immortal"][max(0, min(tier, maxTier) - 1)]
+    }
+
+    /// How many Recipe steps it takes to make an Item: 0 for a Base Item. Nil for a cycle.
+    public func recipeDepth(of itemID: String, visiting: Set<String> = []) -> Int? {
+        guard let recipe = recipe(making: itemID) else { return 0 }
+        guard !visiting.contains(itemID) else { return nil }
+        var deepest = 0
+        for ingredient in recipe.ingredients {
+            guard let depth = recipeDepth(of: ingredient, visiting: visiting.union([itemID])) else { return nil }
+            deepest = max(deepest, depth)
+        }
+        return deepest + 1
+    }
+
+    /// True if no further Recipe uses the Item: an Evolved Item at the end of its chain
+    /// (never offered by the Treasure Pavilion, GDD 14k).
+    public func isLastStep(_ itemID: String) -> Bool {
+        (item(itemID)?.isEvolved ?? false) && recipes(using: itemID).isEmpty
+    }
 
     // MARK: Rounds
 
@@ -601,30 +647,50 @@ public struct ContentLibrary: Sendable {
         }
 
         if Set(recipes.map(\.id)).count != recipes.count { problems.append("Duplicate Recipe ids") }
-        var pairs: Set<Set<String>> = []
+        var pairs: Set<[String]> = []
         for recipe in recipes {
             let ids = recipe.ingredients
-            if ids.count != 2 || Set(ids).count != 2 {
-                problems.append("\(recipe.id): needs two different ingredients")
-            } else if !pairs.insert(Set(ids)).inserted {
+            guard ids.count == 2 else { problems.append("\(recipe.id): needs exactly two ingredients"); continue }
+            // The same pair of Items never makes two different results.
+            if !pairs.insert(ids.sorted()).inserted {
                 problems.append("\(recipe.id): another Recipe uses the same ingredients")
             }
-            for id in ids {
-                guard let ingredient = item(id) else { problems.append("\(recipe.id): unknown ingredient \(id)"); continue }
-                // No Recipe chaining at launch (GDD section 5).
-                if ingredient.isEvolved { problems.append("\(recipe.id): evolved Item \(id) cannot be an ingredient") }
+            let ingredients = ids.compactMap(item)
+            for id in ids where item(id) == nil { problems.append("\(recipe.id): unknown ingredient \(id)") }
+            guard let result = item(recipe.result) else {
+                problems.append("\(recipe.id): unknown result \(recipe.result)"); continue
             }
-            if let result = item(recipe.result) {
-                if !result.isEvolved { problems.append("\(recipe.id): result \(recipe.result) must be evolved") }
-            } else {
-                problems.append("\(recipe.id): unknown result \(recipe.result)")
+            if !result.isEvolved { problems.append("\(recipe.id): result \(recipe.result) must be evolved") }
+            if ids.contains(recipe.result) { problems.append("\(recipe.id): an Item cannot make itself") }
+            guard ingredients.count == 2 else { continue }
+            let expected = min(Self.maxTier, ingredients.map(\.tier).max()! + 1)
+            if result.tier != expected {
+                problems.append("\(recipe.id): result Tier must be \(expected), one above the higher ingredient")
+            }
+            if ingredients.map(\.tier).max()! >= Self.maxTier {
+                problems.append("\(recipe.id): a Tier \(Self.maxTier) Item cannot be an ingredient")
+            }
+            if result.footprint.count < ingredients.map(\.footprint.count).max()! {
+                problems.append("\(recipe.id): result must cover at least as many cells as its larger ingredient")
             }
         }
-        for item in items where item.isEvolved {
-            if recipes.filter({ $0.result == item.id }).count != 1 {
-                problems.append("\(item.id): evolved Items need exactly one Recipe")
+        for item in items {
+            if !(1...Self.maxTier).contains(item.tier) { problems.append("\(item.id): Tier must be 1 to \(Self.maxTier)") }
+            if item.isEvolved {
+                if recipes.filter({ $0.result == item.id }).count != 1 {
+                    problems.append("\(item.id): evolved Items need exactly one Recipe")
+                }
+                if item.unlockCost != nil { problems.append("\(item.id): evolved Items are not unlocked with Insight") }
+                if item.tier < 2 { problems.append("\(item.id): evolved Items are Tier 2 or higher") }
+                switch recipeDepth(of: item.id) {
+                case nil: problems.append("\(item.id): its Recipe chain loops back on itself")
+                case let depth? where depth > Self.maxRecipeDepth:
+                    problems.append("\(item.id): Recipe chain is deeper than \(Self.maxRecipeDepth) steps")
+                default: break
+                }
+            } else if item.tier > Self.maxBaseTier {
+                problems.append("\(item.id): Base Items are Tier 1 to \(Self.maxBaseTier)")
             }
-            if item.unlockCost != nil { problems.append("\(item.id): evolved Items are not unlocked with Insight") }
         }
 
         for enemy in enemies {
@@ -651,14 +717,14 @@ public struct ContentLibrary: Sendable {
         }
 
         let b = balance
-        if b.tierPriceMultipliers.count < Self.maxTier || b.tierPowerMultipliers.count < Self.maxTier {
-            problems.append("balance: need a multiplier for each Tier")
+        if b.tierPrices.count != Self.maxTier || b.tierPrices.contains(where: { $0 <= 0 }) {
+            problems.append("balance: need a positive price for each of the \(Self.maxTier) Tiers")
         }
         if b.breakthroughUnlocks.count < b.breakthroughRounds.count {
             problems.append("balance: need unlock cells for each Breakthrough")
         }
-        if b.tierOdds.isEmpty || b.tierOdds.contains(where: { $0.weights.reduce(0, +) <= 0 }) {
-            problems.append("balance: tier odds need positive weights")
+        if b.tierOdds.isEmpty || b.tierOdds.contains(where: { $0.weights.reduce(0, +) <= 0 || $0.weights.count > Self.maxBaseTier }) {
+            problems.append("balance: tier odds need positive weights for at most \(Self.maxBaseTier) Tiers")
         }
         if b.checkInInsight.count != 6 { problems.append("balance: checkInInsight needs 6 days") }
         if items.contains(where: { ($0.unlockCost ?? 1) <= 0 }) { problems.append("unlockCost must be positive") }

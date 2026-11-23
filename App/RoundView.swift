@@ -41,7 +41,6 @@ struct RoundView: View {
     struct DragInfo {
         var source: Detail
         var def: ItemDefinition
-        var tier: Int
         var rotation: Int
         /// Rotated footprint with its bounding box at (0, 0).
         var cells: [Cell]
@@ -97,7 +96,7 @@ struct RoundView: View {
         let selected = selectedPlacedID
         return BackpackView(
             backpack: run.state.backpack, content: run.content, interactive: true,
-            hinted: hints, selectedID: selected, reach: selected.map(run.reach(of:)),
+            hinted: hints, noRoom: Set(run.recipeHints.filter(\.noRoom).flatMap(\.instanceIDs)), selectedID: selected, reach: selected.map(run.reach(of:)),
             illegal: Set(run.state.backpack.illegalItemIDs),
             draggingID: { if case .placed(let id) = drag?.source { return id } else { return nil } }(),
             preview: preview,
@@ -111,7 +110,7 @@ struct RoundView: View {
             onDoubleTap: { model.rotate($0) },
             onDragChanged: { id, location, grab in
                 guard let item = run.state.backpack.item(id), let def = run.content.item(item.itemID) else { return }
-                drag = DragInfo(source: .placed(id), def: def, tier: item.tier, rotation: item.rotation,
+                drag = DragInfo(source: .placed(id), def: def, rotation: item.rotation,
                                 cells: Footprint.normalize(item.cells), location: location, grab: grab)
             },
             onDragEnded: { _, location in endDrag(at: location) })
@@ -179,18 +178,18 @@ struct RoundView: View {
         }
     }
 
-    private func startDrag(_ source: Detail, def: ItemDefinition, tier: Int, rotation: Int, location: CGPoint) {
+    private func startDrag(_ source: Detail, def: ItemDefinition, rotation: Int, location: CGPoint) {
         let cells = Footprint.rotate(def.footprint, quarterTurns: rotation)
         let w = CGFloat(cells.map(\.column).max()! + 1), h = CGFloat(cells.map(\.row).max()! + 1)
         // Hold the Item by its center, lifted a little above the finger so it stays visible.
-        drag = DragInfo(source: source, def: def, tier: tier, rotation: rotation, cells: cells, location: location,
+        drag = DragInfo(source: source, def: def, rotation: rotation, cells: cells, location: location,
                         grab: CGSize(width: w * cellSize / 2, height: h * cellSize / 2 + cellSize * 0.6))
     }
 
     @ViewBuilder
     private var ghost: some View {
         if let drag, cellSize > 0 {
-            ItemTile(def: drag.def, tier: drag.tier, cells: drag.cells, size: cellSize, rotation: drag.rotation,
+            ItemTile(def: drag.def, cells: drag.cells, size: cellSize, rotation: drag.rotation,
                      tint: preview.map { $0.legal ? nil : .red } ?? nil)
                 .opacity(0.85)
                 .shadow(radius: 6)
@@ -226,10 +225,10 @@ struct RoundView: View {
             ZStack {
                 shape.fill(Theme.color(def.element).opacity(0.8))
                 ItemIcon(def: def).padding(5)
-                Text(Theme.stars(stored.tier)).font(.system(size: 8)).foregroundStyle(Theme.frame(max(2, stored.tier)))
+                Text(Theme.stars(def.tier)).font(.system(size: 8)).foregroundStyle(Theme.frame(max(2, def.tier)))
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
-            .overlay(shape.stroke(isSelected ? .white : Theme.frame(stored.tier), lineWidth: isSelected ? 3 : 1))
+            .overlay(shape.stroke(isSelected ? .white : Theme.frame(def.tier), lineWidth: isSelected ? 3 : 1))
             .frame(width: 44, height: 44)
             .opacity(dragged ? 0.3 : 1)
             .contentShape(shape)
@@ -238,7 +237,7 @@ struct RoundView: View {
             .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
                 .onChanged { value in
                     if drag == nil {
-                        startDrag(.stored(stored.id), def: def, tier: stored.tier, rotation: stored.rotation, location: value.location)
+                        startDrag(.stored(stored.id), def: def, rotation: stored.rotation, location: value.location)
                     } else {
                         drag?.location = value.location
                     }
@@ -263,13 +262,13 @@ struct RoundView: View {
         switch selection {
         case .placed(let id):
             guard let item = run.state.backpack.item(id), let def = run.content.item(item.itemID) else { return nil }
-            return (.placed(id), def, item.tier)
+            return (.placed(id), def, def.tier)
         case .stored(let id):
             guard let item = run.storage.first(where: { $0.id == id }), let def = run.content.item(item.itemID) else { return nil }
-            return (.stored(id), def, item.tier)
+            return (.stored(id), def, def.tier)
         case .offer(let slot):
             guard let offer = run.state.shop[safe: slot] ?? nil, let def = run.content.item(offer.itemID) else { return nil }
-            return (.offer(slot), def, offer.tier)
+            return (.offer(slot), def, def.tier)
         case nil:
             return nil
         }
@@ -354,7 +353,7 @@ struct RoundView: View {
             let price = run.state.shop[safe: slot]??.price ?? 0
             return kind + " · \(price) Spirit Stones. Drag onto the Backpack to buy."
         }
-        return kind + " · " + (Describe.rules(for: def, tier: tier, content: run.content).first ?? "")
+        return kind + " · " + (Describe.rules(for: def, content: run.content).first ?? "")
     }
 
     // MARK: Header and buttons
@@ -455,12 +454,13 @@ struct RoundView: View {
         HStack(spacing: 6) {
             ForEach(run.state.shop.indices, id: \.self) { slot in
                 if let offer = run.state.shop[slot], let def = run.content.item(offer.itemID) {
-                    let owned = (run.state.backpack.items + run.storage)
-                        .filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.count
+                    // Buying it would give the player both ingredients of a Recipe.
+                    let recipes = run.recipesCompleted(byBuying: offer.itemID)
+                    let resonance: Bool? = recipes.isEmpty ? nil : recipes.contains(where: model.meta.isDiscovered(recipe:))
                     let rotation = offerRotation[slot] ?? 0
                     let isSelected: Bool = { if case .offer(let s) = selection { return s == slot } else { return false } }()
                     let dragged: Bool = { if case .offer(let s) = drag?.source { return s == slot } else { return false } }()
-                    ShopCard(def: def, offer: offer, owned: owned, affordable: offer.price <= run.state.spiritStones,
+                    ShopCard(def: def, offer: offer, resonance: resonance, affordable: offer.price <= run.state.spiritStones,
                              rotation: rotation, selected: isSelected)
                         .opacity(dragged ? 0.4 : 1)
                         .contentShape(RoundedRectangle(cornerRadius: 10))
@@ -469,7 +469,7 @@ struct RoundView: View {
                         .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
                             .onChanged { value in
                                 if drag == nil {
-                                    startDrag(.offer(slot), def: def, tier: offer.tier, rotation: rotation, location: value.location)
+                                    startDrag(.offer(slot), def: def, rotation: rotation, location: value.location)
                                 } else {
                                     drag?.location = value.location
                                 }
@@ -513,7 +513,8 @@ struct RoundView: View {
 struct ShopCard: View {
     let def: ItemDefinition
     let offer: ShopOffer
-    let owned: Int
+    /// Nil if buying it completes no Recipe's pair; else whether that Recipe is discovered.
+    let resonance: Bool?
     let affordable: Bool
     var rotation = 0
     var selected = false
@@ -524,7 +525,7 @@ struct ShopCard: View {
             Text(def.name).font(.system(size: 10, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
             FootprintPreview(cells: Footprint.rotate(def.footprint, quarterTurns: rotation), color: Theme.color(def.element))
-            Text(Theme.stars(offer.tier)).font(.caption2).foregroundStyle(Theme.frame(max(2, offer.tier)))
+            Text(Theme.stars(def.tier)).font(.caption2).foregroundStyle(Theme.frame(max(2, def.tier)))
             Label("\(offer.price)", systemImage: "diamond.fill").font(.caption.bold()).foregroundStyle(Theme.stone)
         }
         .foregroundStyle(.white)
@@ -534,13 +535,9 @@ struct ShopCard: View {
         .overlay(RoundedRectangle(cornerRadius: 10)
             .stroke(selected ? .white : offer.isSealed ? Color.red.opacity(0.85) : .clear, lineWidth: 2))
         .overlay(alignment: .topTrailing) {
-            if owned >= 2 && offer.tier < ContentLibrary.maxTier {
-                Text("Refine!").font(.system(size: 9, weight: .heavy))
+            if let known = resonance {
+                Text(known ? "Recipe!" : "?").font(.system(size: 9, weight: .heavy))
                     .padding(3).background(Color.yellow, in: Capsule()).foregroundStyle(.black)
-                    .offset(x: 4, y: -6)
-            } else if owned == 1 {
-                Text("1/3").font(.system(size: 9, weight: .bold))
-                    .padding(3).background(Color.white.opacity(0.85), in: Capsule()).foregroundStyle(.black)
                     .offset(x: 4, y: -6)
             }
         }
@@ -585,10 +582,10 @@ struct ItemDetailView: View {
                     Text(def.name).font(.title2.bold())
                     Text(Theme.stars(tier)).foregroundStyle(Theme.frame(max(2, tier)))
                 }
-                Text("\(def.element.rawValue.capitalized) · \(def.type.rawValue.capitalized)")
+                Text("\(ContentLibrary.tierName(def.tier)) · \(def.element.rawValue.capitalized) · \(def.type.rawValue.capitalized)")
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text(def.flavor).italic().foregroundStyle(.secondary)
-                ForEach(Describe.rules(for: def, tier: tier, content: run.content), id: \.self) { line in
+                ForEach(Describe.rules(for: def, content: run.content), id: \.self) { line in
                     Text("• " + line)
                 }
                 if let resolved = info.resolved {
@@ -629,7 +626,8 @@ struct ItemDetailView: View {
         }
         let owned = Set((run.state.backpack.items + run.storage).map(\.itemID))
         for recipe in content.recipes(using: def.id) {
-            guard let partnerID = recipe.ingredients.first(where: { $0 != def.id }),
+            // The other ingredient: for a Recipe that takes two copies, the same Item.
+            guard let partnerID = recipe.ingredients.first(where: { $0 != def.id }) ?? recipe.ingredients.first,
                   let partner = content.item(partnerID), let result = content.item(recipe.result) else { continue }
             if model.meta.isDiscovered(recipe: recipe.id) {
                 lines.append("Place next to \(partner.name) to craft \(result.name).")
@@ -644,14 +642,14 @@ struct ItemDetailView: View {
         switch detail {
         case .placed(let id):
             guard let placed = run.state.backpack.item(id), let def = run.content.item(placed.itemID) else { return (nil, nil) }
-            return ((def, placed.tier), run.analysis.item(id))
+            return ((def, def.tier), run.analysis.item(id))
         case .stored(let id):
             guard let stored = run.storage.first(where: { $0.id == id }), let def = run.content.item(stored.itemID) else { return (nil, nil) }
-            return ((def, stored.tier), nil)
+            return ((def, def.tier), nil)
         case .offer(let slot):
             guard run.state.shop.indices.contains(slot), let offer = run.state.shop[slot],
                   let def = run.content.item(offer.itemID) else { return (nil, nil) }
-            return ((def, offer.tier), nil)
+            return ((def, def.tier), nil)
         }
     }
 }
@@ -664,11 +662,10 @@ struct HelpView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to play").font(.title2.bold())
                 Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects; double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
-                Text("The Storage Ring holds a few Items you own but are not using. They take no space and do nothing in battle, but still count toward Refinement. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
+                Text("The Storage Ring holds a few Items you own but are not using. They take no space, do nothing in battle and take part in no Recipe. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Locked cells with a \u{201C}+\u{201D} on the top and bottom rows can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns.")
-                Text("Three identical Items of the same Tier Refine into one of the next Tier.")
-                Text("Recipes: some pairs of different Items Refine into an evolved Item when placed side by side. A \u{201C}?\u{201D} marks Items whose partner you own.")
+                Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: some pairs of Items, sometimes two copies of one, Refine into an Evolved Item one Tier higher when placed side by side. Evolved Items can be ingredients too. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)
                     Text(path.rule)

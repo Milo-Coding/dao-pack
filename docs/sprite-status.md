@@ -51,6 +51,6 @@ Legend: **drawn** = its own drawing (idle or an override), **body** = from its B
 | Size | Count |
 |---|---|
 | 16x16 | 40 |
-| 16x32 | 23 |
+| 16x32 | 22 |
 | 32x16 | 2 |
-| 32x32 | 6 |
+| 32x32 | 7 |

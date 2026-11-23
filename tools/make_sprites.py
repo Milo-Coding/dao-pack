@@ -354,6 +354,20 @@ def vine_l(el):
     return fit(c, ELL)
 
 
+def living_staff_l(el):
+    """A staff in the left column with a living vine trailing off it along the bottom row (M13)."""
+    c = C(32, 32); m, d, l = EL[el]
+    c.line(7, 8, 7, 31, "u"); c.line(8, 8, 8, 31, "U")
+    c.circle(7.5, 4.5, 3.4, m); c.circle(6.5, 3.5, 1.2, "w")
+    path = [(9, 14), (11, 19), (10, 23), (14, 26), (19, 25), (23, 22), (27, 24), (30, 28)]
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        c.line(x0, y0, x1, y1, "n"); c.line(x0, y0 + 1, x1, y1 + 1, "N")
+    for (x, y) in ((4, 11), (11, 16), (4, 20), (16, 22), (21, 28), (25, 20)):
+        c.rect(x, y, x + 1, y + 1, "l"); c.px(x + 1, y, "n")
+    c.ring(27, 27, 3, "Y"); c.circle(27, 27, 1, "m")
+    return fit(c, ELL)
+
+
 def broadsword_sq(el):
     """A heavy broadsword lying diagonally, 32x32."""
     c = C(32, 32); m, d, l = EL[el]
@@ -682,7 +696,7 @@ ITEMS = {
     "honed_jian": lambda: jian_v("metal", blade="w", edge="c", tassel="b", tip=1),
     "phoenix_edge": lambda: jian_v("fire", blade="r", edge="y", tassel="y", curve=-1.8, tip=1),
     "storm_saber": lambda: jian_v("lightning", blade="y", edge="w", tassel="c", curve=-2.4, width=2),
-    "living_staff": lambda: staff_v("wood", top="m"),
+    "living_staff": lambda: living_staff_l("wood"),
     "phantom_dagger": lambda: blade("water", blade="c", edge="w", length=8, tassel="p"),
     "thousand_cuts_canon": lambda: book_v("metal", lambda c, m, d, l: (c.line(5, 8, 8, 5, "y"), c.line(5, 5, 8, 8, "y"))),
     "qi_condensing_pill": lambda: pill("wood", main="c", light="w"),

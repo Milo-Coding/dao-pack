@@ -166,9 +166,8 @@ public struct BuildAnalysis: Sendable {
 
         for item in placed {
             guard let def = defs[item.id] else { continue }
-            let mult = content.powerMultiplier(tier: item.tier)
             var base = [BonusStat: Double]()
-            for bonus in def.bonuses ?? [] { base[bonus.stat, default: 0] += bonus.amount * mult }
+            for bonus in def.bonuses ?? [] { base[bonus.stat, default: 0] += bonus.amount }
             if patternMatch.diagonal { base[.speed, default: 0] += patternAmount(.diagonal) }
             if patternMatch.ringItem == item.id { base[.power, default: 0] += patternAmount(.ring) }
             baseBonuses[item.id] = base
@@ -185,12 +184,12 @@ public struct BuildAnalysis: Sendable {
                     count = 0
                 }
                 guard count > 0 else { continue }
-                earned[item.id, default: [:]][synergy.bonus.stat, default: 0] += synergy.bonus.amount * mult * Double(count)
+                earned[item.id, default: [:]][synergy.bonus.stat, default: 0] += synergy.bonus.amount * Double(count)
             }
             for aura in def.auras ?? [] {
                 for other in placed where other.id != item.id && (defs[other.id]?.has(aura.tag) ?? false)
                     && matches(item, other, aura.relation) {
-                    earned[other.id, default: [:]][aura.bonus.stat, default: 0] += aura.bonus.amount * mult
+                    earned[other.id, default: [:]][aura.bonus.stat, default: 0] += aura.bonus.amount
                     if !(auraTargets[item.id]?.contains(other.id) ?? false) { auraTargets[item.id, default: []].append(other.id) }
                 }
             }
@@ -222,7 +221,6 @@ public struct BuildAnalysis: Sendable {
             cultivatorMaxHealth += bonuses[.maxHealth] ?? 0
             income += Int((bonuses[.income] ?? 0).rounded())
 
-            let mult = content.powerMultiplier(tier: item.tier)
             let power = (bonuses[.power] ?? 0) + (modifiers.typePower[def.type] ?? 0)
             let speed = min(balance.maxSpeedPercent, (bonuses[.speed] ?? 0) + (modifiers.typeSpeed[def.type] ?? 0))
             let typeDamage = modifiers.typeDamage[def.type] ?? 0
@@ -236,7 +234,7 @@ public struct BuildAnalysis: Sendable {
                 case .burn: flat = bonuses[.burn] ?? 0
                 case .triggerAdjacent: flat = 0
                 }
-                let base = (effect.amount ?? 0) * mult + flat
+                let base = (effect.amount ?? 0) + flat
                 let amount = effect.kind == .triggerAdjacent ? 0 : max(0, Int((base * (1 + power / 100)).rounded()))
                 return ResolvedEffect(kind: effect.kind, amount: amount, tag: effect.tag,
                                       oncePerBattle: effect.oncePerBattle ?? false)

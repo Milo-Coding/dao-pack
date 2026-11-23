@@ -26,10 +26,9 @@ public struct ExampleItem: Codable, Hashable, Sendable {
     /// Top-left corner of the rotated footprint's bounding box.
     public var origin: Cell
     public var rotation: Int?
-    public var tier: Int?
 
-    public init(itemID: String, origin: Cell, rotation: Int? = nil, tier: Int? = nil) {
-        self.itemID = itemID; self.origin = origin; self.rotation = rotation; self.tier = tier
+    public init(itemID: String, origin: Cell, rotation: Int? = nil) {
+        self.itemID = itemID; self.origin = origin; self.rotation = rotation
     }
 }
 
@@ -85,7 +84,7 @@ extension ContentLibrary {
                 problems.append("\(path.id) example: unknown Item \(entry.itemID)")
                 continue
             }
-            placed.append(PlacedItem(id: index + 1, itemID: def.id, tier: entry.tier ?? 1, footprint: def.footprint,
+            placed.append(PlacedItem(id: index + 1, itemID: def.id, footprint: def.footprint,
                                      origin: entry.origin, rotation: entry.rotation ?? 0))
         }
         let backpack = Backpack(columns: b.backpackColumns, rows: b.backpackRows,

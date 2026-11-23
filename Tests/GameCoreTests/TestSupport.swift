@@ -40,6 +40,6 @@ func open(_ columns: Int = 5, _ rows: Int = 6) -> Backpack {
              unlocked: Set((0..<columns).flatMap { c in (0..<rows).map { Cell(c, $0) } }))
 }
 
-func placed(_ id: Int, _ def: ItemDefinition, at origin: Cell, rotation: Int = 0, tier: Int = 1) -> PlacedItem {
-    PlacedItem(id: id, itemID: def.id, tier: tier, footprint: def.footprint, origin: origin, rotation: rotation)
+func placed(_ id: Int, _ def: ItemDefinition, at origin: Cell, rotation: Int = 0) -> PlacedItem {
+    PlacedItem(id: id, itemID: def.id, footprint: def.footprint, origin: origin, rotation: rotation)
 }

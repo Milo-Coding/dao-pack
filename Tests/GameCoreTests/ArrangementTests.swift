@@ -13,8 +13,8 @@ final class ArrangementTests: XCTestCase {
         return Run(content: content, state: state)
     }
 
-    func offer(_ id: String, tier: Int = 1) -> ShopOffer {
-        ShopOffer(itemID: id, tier: tier, price: content.price(of: id, tier: tier))
+    func offer(_ id: String) -> ShopOffer {
+        ShopOffer(itemID: id, price: content.price(of: id))
     }
 
     // MARK: Legal Arrangement
@@ -60,11 +60,11 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(crafted.first?.recipeID, "honed_jian")
     }
 
-    func testTierSetsRefineEvenWhileIllegal() throws {
+    func testThreeCopiesNoLongerRefine() throws {
+        // Copy Refinement is gone (ADR 0006): three daggers stay three daggers.
         var r = run(offers: Array(repeating: offer("flying_dagger"), count: 3))
-        for slot in 0..<3 { try r.buy(slot: slot, at: Cell(1, 1)) }
-        XCTAssertEqual(r.state.backpack.items.map(\.tier), [2])
-        XCTAssertTrue(r.state.backpack.isLegal)
+        for slot in 0..<3 { XCTAssertEqual(try r.buy(slot: slot), []) }
+        XCTAssertEqual(r.state.backpack.items.map(\.itemID), Array(repeating: "flying_dagger", count: 3))
     }
 
     // MARK: Storage Ring
@@ -82,18 +82,14 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(full.state.backpack.items.count, 4)
     }
 
-    func testStorageRingFullRefusesUnlessItCompletesASet() throws {
+    func testStorageRingFullRefuses() throws {
         var r = run(offers: [offer("flying_dagger"), offer("lucky_coin"), offer("whetstone"),
                              offer("jade_pendant"), offer("flying_dagger"), offer("flying_dagger")])
         for slot in 0..<3 { try r.buyToStorage(slot: slot) }
         XCTAssertFalse(r.storageHasRoom)
         XCTAssertThrowsError(try r.buyToStorage(slot: 3)) { XCTAssertEqual($0 as? RunError, .storageFull) }
         try r.buy(slot: 4, at: Cell(1, 1))
-        // The ring is full, but a third dagger completes the set: one in the ring, one in the Backpack.
-        let events = try r.buyToStorage(slot: 5)
-        XCTAssertEqual(events.map(\.newTier), [2])
-        XCTAssertEqual(r.storage.first { $0.itemID == "flying_dagger" }?.tier, 2, "kept where the oldest copy was")
-        XCTAssertTrue(r.state.backpack.items.isEmpty)
+        XCTAssertThrowsError(try r.buyToStorage(slot: 5)) { XCTAssertEqual($0 as? RunError, .storageFull) }
     }
 
     func testStoredItemsDoNothingInBattle() throws {
@@ -121,7 +117,7 @@ final class ArrangementTests: XCTestCase {
         let sword = r.storage[0].id
         let before = r.state.spiritStones
         try r.sell(sword)
-        XCTAssertEqual(r.state.spiritStones, before + content.sellValue(of: "heavy_broadsword", tier: 1))
+        XCTAssertEqual(r.state.spiritStones, before + content.sellValue(of: "heavy_broadsword"))
         XCTAssertTrue(r.storage.isEmpty)
     }
 

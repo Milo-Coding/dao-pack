@@ -2,12 +2,25 @@ import Foundation
 
 /// What one Item looks like in the Collection Log.
 public struct CollectionEntry: Codable, Hashable, Sendable {
+    /// Times bought, in the shop or the Treasure Pavilion.
     public var timesBought: Int = 0
-    public var bestTier: Int = 0
+    /// Times made by a Recipe (Evolved Items). Replaces M5's "best Tier", since Tiers are now
+    /// fixed (GDD 14k).
+    public var timesCrafted: Int = 0
 
-    public init(timesBought: Int = 0, bestTier: Int = 0) {
+    public init(timesBought: Int = 0, timesCrafted: Int = 0) {
         self.timesBought = timesBought
-        self.bestTier = bestTier
+        self.timesCrafted = timesCrafted
+    }
+
+    enum CodingKeys: String, CodingKey { case timesBought, timesCrafted }
+
+    /// Entries saved before M13 have `bestTier` instead of `timesCrafted`; a crafted Item
+    /// then counts as crafted once.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        timesBought = try c.decodeIfPresent(Int.self, forKey: .timesBought) ?? 0
+        timesCrafted = try c.decodeIfPresent(Int.self, forKey: .timesCrafted) ?? 0
     }
 }
 
@@ -137,11 +150,10 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     /// Records a bought Item. Returns the Insight earned, which is non-zero only the
     /// first time the Item is discovered.
     @discardableResult
-    public mutating func recordPurchase(_ itemID: String, tier: Int, content: ContentLibrary) -> Int {
+    public mutating func recordPurchase(_ itemID: String, content: ContentLibrary) -> Int {
         let isNew = collection[itemID] == nil
         var entry = collection[itemID] ?? CollectionEntry()
         entry.timesBought += 1
-        entry.bestTier = max(entry.bestTier, tier)
         collection[itemID] = entry
         guard isNew else { return 0 }
         let reward = content.balance.insightPerDiscovery
@@ -149,22 +161,15 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         return reward
     }
 
-    /// Records the Tier an Item reached through Refinement.
-    public mutating func recordTier(_ itemID: String, tier: Int) {
-        guard var entry = collection[itemID] else { return }
-        entry.bestTier = max(entry.bestTier, tier)
-        collection[itemID] = entry
-    }
-
     public func isDiscovered(recipe id: String) -> Bool { discoveredRecipes.contains(id) }
 
     /// Records a crafted Recipe and its evolved Item in the Collection Log. Returns the
     /// Insight earned, which is non-zero only the first time the Recipe is crafted.
     @discardableResult
-    public mutating func recordRecipe(_ recipeID: String, tier: Int, content: ContentLibrary) -> Int {
+    public mutating func recordRecipe(_ recipeID: String, content: ContentLibrary) -> Int {
         guard let recipe = content.recipe(recipeID) else { return 0 }
         var entry = collection[recipe.result] ?? CollectionEntry()
-        entry.bestTier = max(entry.bestTier, tier)
+        entry.timesCrafted += 1
         collection[recipe.result] = entry
         guard discoveredRecipes.insert(recipeID).inserted else { return 0 }
         let reward = content.balance.insightPerRecipe
@@ -172,15 +177,11 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         return reward
     }
 
-    /// Records every Refinement from one action: Tiers reached and Recipes crafted.
-    /// Returns the Insight earned from first-time Recipes.
+    /// Records every Recipe crafted by one action. Returns the Insight earned from
+    /// first-time Recipes.
     @discardableResult
     public mutating func record(_ refinements: [RefinementEvent], content: ContentLibrary) -> Int {
-        refinements.reduce(0) { sum, r in
-            if let recipe = r.recipeID { return sum + recordRecipe(recipe, tier: r.newTier, content: content) }
-            recordTier(r.itemID, tier: r.newTier)
-            return sum
-        }
+        refinements.reduce(0) { $0 + recordRecipe($1.recipeID, content: content) }
     }
 
     // MARK: Run rewards

@@ -86,7 +86,7 @@ public enum AutoPlayer {
         var rerolls = 0
         while true {
             while buyBest(&run) {}
-            guard rerolls < 3, run.state.spiritStones >= run.rerollCost + content(run).balance.basePrice else { break }
+            guard rerolls < 3, run.state.spiritStones >= run.rerollCost + content(run).price(tier: 1) else { break }
             try? run.reroll()
             rerolls += 1
         }
@@ -110,8 +110,8 @@ public enum AutoPlayer {
             // A buy that only lands in the Storage Ring does nothing in battle, so also try
             // making room in the Backpack.
             if !bought || direct.storage.count > run.storage.count {
-                // Selling each Tier 1 Item.
-                for item in run.state.backpack.items where item.tier == 1 {
+                // Selling each Base Item; Evolved Items took a Recipe to make.
+                for item in run.state.backpack.items where !(run.content.item(item.itemID)?.isEvolved ?? true) {
                     var copy = run
                     try? copy.sell(item.id)
                     if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count {
