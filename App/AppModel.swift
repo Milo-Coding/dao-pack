@@ -137,8 +137,14 @@ final class AppModel: ObservableObject {
         case .storageFull: toast = "The Storage Ring is full"
         case .offGrid: toast = "That would hang off the Backpack"
         case .illegalArrangement: toast = "Move the red Items first"
+        case .cellNotForSale: toast = "That cell can't be bought yet"
         default: toast = "Can't do that now"
         }
+    }
+
+    /// Buys a locked Backpack cell (GDD section 9).
+    func buyCell(_ cell: Cell) {
+        if perform({ try $0.buyCell(cell) }) { Haptics.success(); Sound.shared.play(.buy) }
     }
 
     /// Buys a shop Item dropped on the Backpack, with the rotation chosen in the shop.

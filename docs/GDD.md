@@ -239,7 +239,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 
 - **Spirit Stones** are the only in-run currency, earned after each fight. Starting amount about **10** (tune); income per Round grows with the Round number.
 - The **shop** shows **5 Items** per Round. Items are bought by **dragging** a shop card onto the Backpack or the Storage Ring. Tapping a card shows its details, and double-tapping rotates it. There is no tap-to-buy.
-- **Region weighting:** the current Region's favored Element has **2x** shop weight (tune).
+- **Region weighting:** the current Region's favored Element has **1.5x** shop weight (tune; planned at 2x, lowered in M9's Simulator pass, see 14i).
 - **Shop cards preview the footprint** as a small grid, and the dragged Item is drawn at real Backpack cell size, tinted red where it would break the Legal Arrangement.
 - **Buying cells:** a locked cell in the top or bottom row that touches an unlocked cell can be bought. Prices rise with each cell bought in the Run: **4, 6, 8, ...** (tune).
 - **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
@@ -392,7 +392,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M6 | Recipes, then Alchemy, Mage and Formation Paths |
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
 | M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (done, see 14i) |
-| M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (see 14i) |
+| M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (done, see 14i) |
 | M10 | Living sprites: Poses and `docs/SPRITES.md`, footprint-sized Item sprites, battle numbers and Status badges, Item effect visuals, app icon (see 14i) |
 
 ---
@@ -558,7 +558,7 @@ Decided with the developer on 2026-11-22. Numbers live in `Content/balance.json`
 
 - **The choice:** beating Boss 3 no longer ends the Run. The player picks **Cash Out** or **Enter Endless**. Once in Endless, Cash Out is offered in every shop and after every Endless Boss.
 - **Rewards:** Cash Out keeps everything. Falling in Endless (or abandoning) keeps the victory bonus and all Insight from Rounds 1 to 12, but only **50%** (rounded down) of the Insight earned in Endless. Endless pays the usual 2 per Round cleared and 5 per Boss. The Run Summary shows what was lost.
-- **Ordinary Endless Rounds** draw a group from the Round 9 to 11 encounters.
+- **Ordinary Endless Rounds** draw a group from the Round 9 to 11 encounters. *(Superseded in M9: they draw from the current Region's Endless groups, see 14i.)*
 - **Scaling:** past Round 12, enemy health and damage scaling grows **2x** faster per Round (each Endless Round counts as 2 Rounds of scaling). Bosses still ignore scaling up to Round 12; after it they grow at the same relative rate as other enemies.
 - **Endless Bosses** every 4 Rounds (16, 20, 24...) cycle through three Bosses, each one an original Boss with the next one's mechanic added: **Greater Heavenly Tribulation** (Rising Thunder + Shedding Skin), **Jade Serpent Empress** (Shedding Skin + Mirror Skin), **Mirror Sovereign Ascendant** (Mirror Skin + Rising Thunder). The cycle repeats, stronger each time.
 - **After an Endless Boss:** a full heal and a choice of 1 of 3 Boons, with no new cells. Once no Boons are left, only the full heal.
@@ -592,7 +592,7 @@ Decided with the developer on 2026-11-22.
 
 ## 14i. M8 to M10 decisions: Backpack feel, Regions and living sprites
 
-Decided with the developer on 2026-11-22. M8 is built (see "M8 as built" below); M9 and M10 are planned. Numbers are **(tune)**.
+Decided with the developer on 2026-11-22. M8 and M9 are built (see "M8 as built" and "M9 as built" below); M10 is planned. Numbers are **(tune)**.
 
 ### M8: Backpack feel
 
@@ -698,6 +698,52 @@ Drafted on 2026-11-22 at the developer's request, from Chinese folklore and comm
 - **Region identity:** Thunder Peak is fast Beasts and slow heavy hitters, ahead of a Boss that punishes slow damage. Jade Serpent Marsh is healing and shielding Spirits, ahead of a Boss that heals, so burst and anti-heal pay off. Mirror Palace is armored Constructs and big-hitting Demons, ahead of a Boss that reflects big hits.
 - **Round 3** now includes Nian, the toughest single enemy before Boss 1; check its health with the Simulator.
 - Region 1 encounters are a little harder than today's Rounds 1 to 3 (Iron-Back Ape and Kui are new there), and Region 3's groups are tougher overall. Re-tune with the Simulator before shipping M9.
+
+### M9 as built
+
+Built on 2026-11-22.
+
+- **Content:** `Content/regions.json` replaces `encounters.json`. Each Region has a `slot` (1, 2, 3), its featured families, favored Element, signature enemy, Boss, Endless Boss, groups for its 3 ordinary Rounds and its Endless groups. Validation checks every enemy exists, ordinary enemies belong to a featured family, only the last Round has a Boss, each signature enemy appears in its own Region and no other, and Breakthroughs follow every Region Boss but the last.
+- **Picking Regions:** a Run picks one Region per slot when it starts, using the seed only when a slot has more than one. `run.json` gains optional `regionIDs` and `cellsBought`; older saves get the first Region of each slot.
+- **Endless** cycles through the Run's Regions: Rounds 13 to 16 are Thunder Peak again, ending with Greater Heavenly Tribulation, and so on. `balance.json` no longer lists Endless Bosses or encounter Rounds; the Boss comes every `rounds / Region slots` Rounds.
+- **Shop weighting:** `regionFavoredWeight` in `balance.json` (1.5).
+- **Buying cells:** `buyableCells` (rows 0 and 5), `cellBasePrice` 4 and `cellPriceStep` 2 in `balance.json`. `Run.buyableCells` lists the locked cells touching an unlocked cell; `Run.buyCell` buys one. In the app, buyable cells show a "+"; tapping one shows its price and a Buy button in the info card.
+- **Header:** the Round screen shows the Region's name and favored Element; Help explains Regions and buying cells.
+- **Sprites:** 12 new enemy sprites in `tools/make_sprites.py`.
+- **AutoPlayer:** when a buy would only land in the Storage Ring, it also tries buying each buyable cell first and counts the cell's price in the cost. It buys about 4 cells per Sword Run and 2 for other Paths. Without cells, Sword wins about 10 points less.
+- **Simulator** reports cells bought per Run and defeats per enemy. It is slower than before (about 17 to 25 minutes for 300 Runs of one Path), mostly from the cell search.
+
+**Tuning (Simulator).** The drafted roster dropped win rates to Sword 28%, Alchemy 10%, Mage 11%, Formation 6%. Region 2 hit 30 to 45% harder per second than the old Rounds 6 and 7, and Region 3 had 20 to 70% more effective health. Changes from the roster table above, all **(tune)**:
+
+| Enemy | Drafted | Now |
+|---|---|---|
+| Nian | 90 health | 75 health |
+| Fox Spirit | attack 4 every 1.2s | attack 3 every 1.2s |
+| Hungry Ghost | attack 2 every 0.6s | attack 2 every 1.0s |
+| Shui Gui | shield 10 every 4.0s | shield 8 every 4.0s |
+| Yaksha | 50 health, attack 10 every 2.0s | 45 health, attack 8 every 2.2s |
+| Rakshasa | 70 health, attack 13 | 60 health, attack 8 |
+| Taotie | 110 health, attack 9, heal 8 | 75 health, attack 8, heal 6 |
+| Terracotta Soldier | 75 health, armor 2, shield 6 | 45 health, armor 1, shield 5 |
+| Jiangshi | 90 health, attack 10 | 55 health, attack 8 |
+| Core Disciple | 85 health, attack 7, shield 10, heal 5 | 50 health, attack 6, shield 8, heal 4 |
+| Demonic Cultivator | 75 health, attack 11, heal 6 | 50 health, attack 7, heal 5 |
+
+The favored Element weight went from 2x to 1.5x: at 2x, Mirror Palace's Metal fed Sword's Metal Weapons and starved the other Paths (about 8 to 11 points each).
+
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | After M8 | After M9 |
+|---|---|---|
+| Sword | 55.7% | 57.0% |
+| Alchemy | 40.0% | 38.3% |
+| Mage | 40.0% | 32.3% |
+| Formation | 36.3% | 33.3% |
+| Sword, starting Items | 31.0% | 33.3% |
+
+- Sword is within the 40 to 60% target. The spread between Paths grew from about 19 to about 25 points, so the other three need help, through their Items rather than the enemies, since Sword already clears Region 3 easily.
+- Where Runs end: Sword falls almost only to the Mirror Sovereign. The other Paths fall at Boss 1 (about 9% for Alchemy and Mage), at Round 7 and Boss 2 (Mage about 20% at the Jade Serpent Matriarch), and at Round 11 (23 to 29%), mostly to Rakshasa, Demonic Cultivator and Terracotta Soldier groups.
+- **Endless** (Sword, `--endless`): of 171 winners, 52 fall at Round 13, 55 at 14 to 15, 8 at 16 to 19, 55 at Round 20 (Jade Serpent Empress) and 1 later; deepest Round 24. Much as in M7.
 
 ### M10: living sprites
 

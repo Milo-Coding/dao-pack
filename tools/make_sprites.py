@@ -517,6 +517,65 @@ def w_staff(c): c.line(13, 15, 14, 3, "u"); c.px(14, 2, "c")
 def w_gourd(c): c.circle(13.5, 12, 1.5, "t")
 def w_flag(c): c.line(13, 15, 13, 2, "u"); c.rect(14, 2, 15, 5, "r")
 
+def ox():
+    # Kui: a one-legged thunder ox with a drum-hide back.
+    c = C()
+    c.circle(7, 8, 4.6, "P"); c.circle(11.5, 7, 3, "P"); c.rect(6, 12, 8, 15, "p")
+    c.px(12, 6, "y"); c.rect(14, 8, 15, 9, "p")
+    c.line(10, 4, 9, 1, "w"); c.line(13, 4, 14, 1, "w")
+    c.circle(6, 6, 2, "t"); c.px(6, 6, "R"); c.line(1, 10, 0, 13, "y")
+    return c.outline()
+
+def nian():
+    # A red New Year beast with a horn and a golden mane.
+    c = C()
+    c.circle(7, 9, 4.6, "r"); c.circle(11, 6.5, 3.4, "r"); c.circle(9, 5, 2.4, "y")
+    c.line(12, 3, 14, 0, "w"); c.px(12, 6, "y"); c.rect(13, 8, 15, 9, "R"); c.px(14, 10, "w")
+    c.rect(3, 12, 4, 15, "R"); c.rect(9, 12, 10, 15, "R"); c.line(2, 6, 1, 3, "y")
+    return c.outline()
+
+def fox_spirit():
+    c = C()
+    c.circle(7, 9, 3.6, "w"); c.circle(11, 6, 2.8, "w"); c.tri([(9, 4), (10, 0), (11, 4)], "w"); c.tri([(11, 4), (13, 0), (13, 5)], "w")
+    c.px(12, 6, "m"); c.px(14, 7, "k"); c.rect(5, 12, 5, 14, "t"); c.rect(9, 12, 9, 14, "t")
+    for i, x in enumerate((1, 2, 3)): c.line(4, 9, x, 3 + i * 3, "m")
+    return c.outline()
+
+def hungry_ghost():
+    c = C()
+    c.circle(7.5, 5, 3.6, "l"); c.rect(5, 5, 10, 13, "l"); c.circle(7.5, 11, 2.4, "l")
+    c.px(6, 4, "k"); c.px(9, 4, "k"); c.rect(6, 7, 9, 9, "R"); c.px(7, 7, "w"); c.px(8, 9, "w")
+    c.line(4, 8, 1, 12, "l"); c.line(11, 8, 14, 12, "l"); c.px(6, 14, "l"); c.px(9, 14, "l")
+    return c.outline()
+
+def shui_gui():
+    c = C()
+    c.circle(7.5, 6, 4.6, "B"); c.rect(3, 6, 12, 13, "B")
+    for x in (3, 6, 9, 12): c.px(x, 14, "B")
+    c.rect(3, 1, 12, 3, "N"); c.line(3, 3, 2, 10, "N"); c.line(12, 3, 13, 10, "N")
+    c.px(6, 6, "c"); c.px(9, 6, "c"); c.line(6, 9, 9, 9, "k")
+    c.px(10, 12, "w"); c.px(11, 11, "m")
+    return c.outline()
+
+def taotie():
+    # The bronze-vessel mask: a great face that is mostly mouth.
+    c = C()
+    c.rect(1, 3, 14, 12, "Y"); c.rect(3, 1, 5, 3, "Y"); c.rect(10, 1, 12, 3, "Y")
+    c.rect(3, 5, 5, 6, "k"); c.rect(10, 5, 12, 6, "k"); c.px(4, 5, "r"); c.px(11, 5, "r")
+    c.rect(3, 8, 12, 11, "R"); for_x = [4, 6, 9, 11]
+    for x in for_x: c.px(x, 8, "w"); c.px(x, 11, "w")
+    c.line(1, 7, 0, 10, "U"); c.line(14, 7, 15, 10, "U"); c.rect(5, 13, 10, 14, "U")
+    return c.outline()
+
+def jiangshi():
+    c = C()
+    c.circle(7.5, 3.5, 2.4, "l"); c.rect(5, 0, 10, 1, "k"); c.rect(6, 2, 9, 4, "y"); c.line(7, 2, 7, 4, "r")
+    c.tri([(4, 15), (7.5, 6), (11, 15)], "B"); c.rect(5, 6, 10, 10, "B"); c.rect(5, 10, 10, 10, "y")
+    c.rect(0, 7, 4, 8, "B"); c.rect(11, 7, 15, 8, "B"); c.px(0, 7, "l"); c.px(15, 7, "l")
+    return c.outline()
+
+def w_spear(c): c.line(13, 15, 13, 1, "u"); c.tri([(12, 2), (13, -1), (14, 2)], "G")
+
 ENEMIES = {
     "wild_boar": lambda: quad("u", "U", tusk="w", back="U"),
     "fang_wolf": lambda: quad("G", "d", eye="y", ears=True),
@@ -529,6 +588,18 @@ ENEMIES = {
     "bronze_sentinel": lambda: golem("Y", "U", "r"),
     "outer_disciple": lambda: figure("g", "G", weapon=w_sword),
     "inner_disciple": lambda: figure("w", "b", weapon=w_sword, sash="B"),
+    "kui": ox,
+    "nian": nian,
+    "fox_spirit": fox_spirit,
+    "hungry_ghost": hungry_ghost,
+    "shui_gui": shui_gui,
+    "yaksha": lambda: imp("b", "B", 1.1, "y"),
+    "rakshasa": lambda: imp("n", "N", 1.25, "w"),
+    "taotie": taotie,
+    "terracotta_soldier": lambda: figure("u", "U", hair="U", weapon=w_spear, sash="t"),
+    "jiangshi": jiangshi,
+    "core_disciple": lambda: figure("w", "y", weapon=w_sword, sash="y"),
+    "demonic_cultivator": lambda: figure("P", "R", hair="d", weapon=w_sword, sash="R"),
     "boss_tribulation": lambda: cloud(),
     "boss_jade_serpent": lambda: serpent(),
     "boss_mirror_sovereign": lambda: mirror(),

@@ -50,6 +50,8 @@ var finalOwned: [String: Int] = [:]
 var healthAfterRound: [Int: [Int]] = [:]
 var enemyLeftOnLoss: [Int: [Double]] = [:]
 var lossNotes: [String] = []
+var cellsBought = 0
+var lossesByEnemy: [String: Int] = [:]
 let start = Date()
 
 for i in 0..<runs {
@@ -72,6 +74,7 @@ for i in 0..<runs {
                 let left = zip(last.enemyHealth, report.enemies).map { Double($0) / Double($1.maxHealth) }
                 enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
                 lossNotes.append("R\(round): \(report.endNote)")
+                for id in Set(report.enemies.map(\.enemyID)) { lossesByEnemy[id, default: 0] += 1 }
             }
         case .breakthrough(let offers):
             try? run.chooseBoon(offers.max { AutoPlayer.boonValue(run, $0) < AutoPlayer.boonValue(run, $1) }!)
@@ -83,12 +86,14 @@ for i in 0..<runs {
     if run.hasWon { wins += 1 }
     endRound[run.state.round, default: 0] += 1
     battleSeconds += run.state.battleSeconds
+    cellsBought += run.state.cellsBought ?? 0
     for item in run.state.backpack.items { finalOwned[item.itemID, default: 0] += 1 }
 }
 
 let elapsed = Date().timeIntervalSince(start)
 print(String(format: "Win rate: %.1f%% (%d of %d)  [target 40-60%%]", 100 * Double(wins) / Double(runs), wins, runs))
 print(String(format: "Average battle time per Run: %.0fs at 1x", battleSeconds / Double(runs)))
+print(String(format: "Backpack cells bought per Run: %.1f", Double(cellsBought) / Double(runs)))
 print(String(format: "Simulated in %.1fs", elapsed))
 
 print(endless ? "\nRuns ending at each Round:" : "\nRuns ending at each Round (12 includes wins):")
@@ -100,6 +105,11 @@ for round in 1...max(content.balance.rounds, endRound.keys.max() ?? 0) {
     let leftText = left.isEmpty ? "" : String(format: "  enemy health left on loss %.0f%%", 100 * left.reduce(0, +) / Double(left.count))
     print(String(format: "  Round %2d: %4d  avg health after battle %3d", round, n, avg) + leftText + "  "
           + String(repeating: "#", count: n * 40 / max(1, runs)))
+}
+
+print("\nDefeats by enemy (each enemy in the losing group):")
+for (id, n) in lossesByEnemy.sorted(by: { ($1.value, $0.key) < ($0.value, $1.key) }) {
+    print("  " + (content.enemy(id)?.name ?? id).padding(toLength: 30, withPad: " ", startingAt: 0) + "\(n)")
 }
 
 print("\nSample defeat notes:")

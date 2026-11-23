@@ -29,22 +29,25 @@ final class EndlessTests: XCTestCase {
 
     // MARK: Rounds
 
-    func testEndlessBossEveryFourRoundsCyclingThroughTheList() {
-        let e = content.balance.endless
+    func testEndlessCyclesThroughTheRegionsWithTheirEndlessBosses() {
+        let regions = content.regions
         XCTAssertNil(content.endlessBoss(round: 12))
         XCTAssertNil(content.endlessBoss(round: 13))
-        XCTAssertEqual(content.endlessBoss(round: 16), e.bosses[0])
-        XCTAssertEqual(content.endlessBoss(round: 20), e.bosses[1])
-        XCTAssertEqual(content.endlessBoss(round: 24), e.bosses[2])
-        XCTAssertEqual(content.endlessBoss(round: 28), e.bosses[0])
-        XCTAssertEqual(content.encounterGroups(round: 16), [[e.bosses[0]]])
+        XCTAssertEqual(content.endlessBoss(round: 16), regions[0].endlessBoss)
+        XCTAssertEqual(content.endlessBoss(round: 20), regions[1].endlessBoss)
+        XCTAssertEqual(content.endlessBoss(round: 24), regions[2].endlessBoss)
+        XCTAssertEqual(content.endlessBoss(round: 28), regions[0].endlessBoss)
+        XCTAssertEqual(content.encounterGroups(round: 16), [[regions[0].endlessBoss]])
+        XCTAssertEqual(content.region(round: 13)?.id, regions[0].id)
+        XCTAssertEqual(content.region(round: 21)?.id, regions[2].id)
     }
 
-    func testOrdinaryEndlessRoundsReuseLateGroups() {
-        let late = content.encounters.filter { content.balance.endless.encounterRounds.contains($0.round) }.flatMap(\.groups)
-        XCTAssertEqual(content.encounterGroups(round: 13), late)
-        XCTAssertEqual(content.encounterGroups(round: 21), late)
-        XCTAssertEqual(content.encounterGroups(round: 5), content.encounters.first { $0.round == 5 }?.groups)
+    func testOrdinaryEndlessRoundsUseTheRegionsEndlessGroups() {
+        let regions = content.regions
+        XCTAssertEqual(content.encounterGroups(round: 13), regions[0].endlessGroups)
+        XCTAssertEqual(content.encounterGroups(round: 15), regions[0].endlessGroups)
+        XCTAssertEqual(content.encounterGroups(round: 21), regions[2].endlessGroups)
+        XCTAssertEqual(content.encounterGroups(round: 5), regions[1].rounds[0])
     }
 
     func testEndlessScalesFasterAndBossesStartScaling() {
@@ -60,7 +63,7 @@ final class EndlessTests: XCTestCase {
     }
 
     func testEndlessBossesCombineTwoMechanics() throws {
-        for id in content.balance.endless.bosses {
+        for id in content.regions.map(\.endlessBoss) {
             let boss = try XCTUnwrap(content.enemy(id))
             let mechanics = [boss.enragePercentPerSecond != nil, boss.reflect != nil,
                              boss.abilities.contains { $0.kind == .heal }].filter { $0 }.count

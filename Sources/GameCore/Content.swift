@@ -188,10 +188,35 @@ public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
     public var reflect: Reflect?
 }
 
-public struct RoundEncounters: Codable, Hashable, Sendable {
-    public var round: Int
-    /// Possible enemy groups for this Round. One is picked with the Run's generator.
-    public var groups: [[String]]
+/// A themed stretch of Rounds with its own enemies, Boss and shop weighting (GDD section 2
+/// and 14i). Regions fill slots in order; a slot may hold several Regions, and the Run's seed
+/// picks one per slot.
+public struct RegionDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var flavor: String
+    /// Which stretch of the Run it fills: slot 1 is Rounds 1 to 4, and so on.
+    public var slot: Int
+    /// The enemy families it features, besides its signature enemy and Bosses.
+    public var families: [String]
+    /// The shop weights Items of this Element up while the Run is in this Region.
+    public var favoredElement: Element
+    /// An enemy found in no other Region.
+    public var signatureEnemy: String
+    /// Fought on the Region's last Round.
+    public var boss: String
+    /// Fought on the Region's last Round in Endless.
+    public var endlessBoss: String
+    /// Enemy groups for each Round before the Boss, in order. One group is picked per Round
+    /// with the Run's generator.
+    public var rounds: [[[String]]]
+    /// Groups for ordinary Rounds of an Endless pass through the Region.
+    public var endlessGroups: [[String]]
+
+    /// Every enemy id it uses.
+    public var enemyIDs: Set<String> {
+        Set(rounds.flatMap { $0.flatMap { $0 } } + endlessGroups.flatMap { $0 } + [boss, endlessBoss])
+    }
 }
 
 // MARK: Boons and Paths
@@ -335,6 +360,15 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var checkInInsight: [Int]
     /// Day 7 Insight once every cosmetic is owned.
     public var checkInFallbackInsight: Int
+    /// Shop weight of the current Region's favored Element; other Elements weigh 1.
+    /// Optional so older content still loads.
+    public var regionFavoredWeight: Double?
+    /// Locked cells that can be bought in the shop, one at a time, each touching an
+    /// unlocked cell (GDD section 9).
+    public var buyableCells: [Cell]?
+    /// The first bought cell costs this; each later one costs `cellPriceStep` more.
+    public var cellBasePrice: Int?
+    public var cellPriceStep: Int?
     /// Rounds after the last one (GDD section 2).
     public var endless: EndlessConfig
     /// Storage Ring slots (GDD section 3). Optional so older content still loads.
@@ -343,12 +377,6 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
 
 /// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).
 public struct EndlessConfig: Codable, Hashable, Sendable {
-    /// Ordinary Endless Rounds draw a group from these Rounds' encounters.
-    public var encounterRounds: [Int]
-    /// An Endless Boss every this many Rounds after the last Round.
-    public var bossEvery: Int
-    /// Endless Bosses in order; the list repeats.
-    public var bosses: [String]
     /// Past the last Round, enemy scaling grows this many times faster per Round.
     public var scalingMultiplier: Double
     /// Percent of the Insight earned in Endless that a defeat or abandon keeps. Cash Out keeps all.
@@ -374,7 +402,7 @@ public struct ContentLibrary: Sendable {
     public let items: [ItemDefinition]
     public let recipes: [RecipeDefinition]
     public let enemies: [EnemyDefinition]
-    public let encounters: [RoundEncounters]
+    public let regions: [RegionDefinition]
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
@@ -384,14 +412,14 @@ public struct ContentLibrary: Sendable {
     private let itemsByID: [String: ItemDefinition]
     private let enemiesByID: [String: EnemyDefinition]
 
-    public init(items: [ItemDefinition], enemies: [EnemyDefinition], encounters: [RoundEncounters],
+    public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [], balance: BalanceConfig) {
         self.items = items
         self.recipes = recipes
         self.patterns = patterns
         self.enemies = enemies
-        self.encounters = encounters
+        self.regions = regions.sorted { ($0.slot, $0.id) < ($1.slot, $1.id) }
         self.boons = boons
         self.paths = paths
         self.cosmetics = cosmetics
@@ -407,6 +435,7 @@ public struct ContentLibrary: Sendable {
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
+    public func region(_ id: String) -> RegionDefinition? { regions.first { $0.id == id } }
 
     /// Items the shop can ever offer: every Item that is not evolved.
     public var shopItems: [ItemDefinition] { items.filter { !$0.isEvolved } }
@@ -440,20 +469,50 @@ public struct ContentLibrary: Sendable {
     /// True for Rounds after the last one.
     public func isEndless(round: Int) -> Bool { round > balance.rounds }
 
+    // MARK: Regions
+
+    /// The Region slots in order (slot 1 first), each with its Regions.
+    public var regionSlots: [[RegionDefinition]] {
+        Dictionary(grouping: regions, by: \.slot).sorted { $0.key < $1.key }.map(\.value)
+    }
+
+    /// Rounds in each Region: its ordinary Rounds and then its Boss.
+    public var roundsPerRegion: Int { max(1, balance.rounds / max(1, regionSlots.count)) }
+
+    /// The first Region of each slot, for Runs saved before Regions were picked.
+    public var defaultRegionIDs: [String] { regionSlots.compactMap { $0.first?.id } }
+
+    /// The Region a Round belongs to. Endless cycles through the Run's Regions again.
+    public func region(round: Int, regionIDs: [String]? = nil) -> RegionDefinition? {
+        let ids = regionIDs ?? defaultRegionIDs
+        guard !ids.isEmpty else { return nil }
+        return region(ids[((max(1, round) - 1) / roundsPerRegion) % ids.count])
+    }
+
+    /// The Round's place in its Region, from 1 to `roundsPerRegion`. The last is the Boss.
+    public func roundInRegion(_ round: Int) -> Int { (max(1, round) - 1) % roundsPerRegion + 1 }
+
+    /// True on a Region's last Round, where its Boss waits.
+    public func isBossRound(_ round: Int) -> Bool { roundInRegion(round) == roundsPerRegion }
+
     /// The Endless Boss fought this Round, or nil if it is not an Endless Boss Round.
-    public func endlessBoss(round: Int) -> String? {
-        let past = round - balance.rounds
-        let e = balance.endless
-        guard past > 0, e.bossEvery > 0, past % e.bossEvery == 0, !e.bosses.isEmpty else { return nil }
-        return e.bosses[(past / e.bossEvery - 1) % e.bosses.count]
+    public func endlessBoss(round: Int, regionIDs: [String]? = nil) -> String? {
+        guard isEndless(round: round), isBossRound(round) else { return nil }
+        return region(round: round, regionIDs: regionIDs)?.endlessBoss
     }
 
     /// The enemy groups one of which is fought this Round.
-    public func encounterGroups(round: Int) -> [[String]] {
-        if let boss = endlessBoss(round: round) { return [[boss]] }
-        let rounds = isEndless(round: round) ? balance.endless.encounterRounds : [round]
-        let groups = encounters.filter { rounds.contains($0.round) }.flatMap(\.groups)
-        return groups.isEmpty ? [[]] : groups
+    public func encounterGroups(round: Int, regionIDs: [String]? = nil) -> [[String]] {
+        guard let region = region(round: round, regionIDs: regionIDs) else { return [[]] }
+        if isBossRound(round) { return [[isEndless(round: round) ? region.endlessBoss : region.boss]] }
+        if isEndless(round: round) { return region.endlessGroups.isEmpty ? [[]] : region.endlessGroups }
+        let index = roundInRegion(round) - 1
+        return region.rounds.indices.contains(index) ? region.rounds[index] : [[]]
+    }
+
+    /// What the `index`th bought cell costs (0 for the first), rising across the Run.
+    public func cellPrice(bought index: Int) -> Int {
+        (balance.cellBasePrice ?? 4) + (balance.cellPriceStep ?? 2) * index
     }
 
     /// Rounds of enemy scaling applied in this Round: one per Round after the first, and
@@ -477,7 +536,7 @@ public struct ContentLibrary: Sendable {
 
     // MARK: Loading
 
-    /// Loads `items.json`, `recipes.json`, `enemies.json`, `encounters.json`, `boons.json`,
+    /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
     /// `paths.json`, `cosmetics.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
@@ -488,7 +547,7 @@ public struct ContentLibrary: Sendable {
         let library = ContentLibrary(
             items: try decode("items.json", as: [ItemDefinition].self),
             enemies: try decode("enemies.json", as: [EnemyDefinition].self),
-            encounters: try decode("encounters.json", as: [RoundEncounters].self),
+            regions: try decode("regions.json", as: [RegionDefinition].self),
             boons: try decode("boons.json", as: [BoonDefinition].self),
             paths: try decode("paths.json", as: [PathDefinition].self),
             cosmetics: try decode("cosmetics.json", as: [CosmeticDefinition].self),
@@ -572,29 +631,7 @@ public struct ContentLibrary: Sendable {
             if enemy.abilities.contains(where: { $0.cooldown <= 0 }) { problems.append("\(enemy.id): bad cooldown") }
         }
 
-        let roundsCovered = Set(encounters.map(\.round))
-        for round in 1...balance.rounds where !roundsCovered.contains(round) {
-            problems.append("No encounters for Round \(round)")
-        }
-        let endless = balance.endless
-        if endless.bossEvery < 1 { problems.append("Endless: bossEvery must be at least 1") }
-        if endless.bosses.isEmpty { problems.append("Endless: needs at least one Boss") }
-        for id in endless.bosses where enemy(id)?.boss != true {
-            problems.append("Endless: \(id) is not a Boss")
-        }
-        if endless.encounterRounds.isEmpty { problems.append("Endless: needs encounter Rounds") }
-        for round in endless.encounterRounds where !roundsCovered.contains(round) {
-            problems.append("Endless: no encounters for Round \(round)")
-        }
-        for entry in encounters {
-            if entry.groups.isEmpty { problems.append("Round \(entry.round): no groups") }
-            for group in entry.groups {
-                if group.isEmpty { problems.append("Round \(entry.round): empty group") }
-                for id in group where enemy(id) == nil {
-                    problems.append("Round \(entry.round): unknown enemy \(id)")
-                }
-            }
-        }
+        problems += validateRegions()
 
         if Set(patterns.map(\.kind)).count != patterns.count { problems.append("Duplicate pattern kinds") }
         if paths.contains(where: { $0.gridRule == .patterns && $0.playable }) && patterns.count != PatternKind.allCases.count {
@@ -634,6 +671,57 @@ public struct ContentLibrary: Sendable {
         let allCells = b.startingCells + b.breakthroughUnlocks.flatMap { $0 }
         if allCells.contains(where: { $0.column < 0 || $0.row < 0 || $0.column >= b.backpackColumns || $0.row >= b.backpackRows }) {
             problems.append("balance: unlocked cell outside the Backpack")
+        }
+        if (b.buyableCells ?? []).contains(where: { $0.column < 0 || $0.row < 0 || $0.column >= b.backpackColumns || $0.row >= b.backpackRows }) {
+            problems.append("balance: buyable cell outside the Backpack")
+        }
+        if Set(b.buyableCells ?? []).intersection(allCells).count > 0 {
+            problems.append("balance: a buyable cell is already unlocked by the start or a Breakthrough")
+        }
+        return problems
+    }
+
+    private func validateRegions() -> [String] {
+        var problems: [String] = []
+        if regions.isEmpty { return ["No Regions"] }
+        if Set(regions.map(\.id)).count != regions.count { problems.append("Duplicate Region ids") }
+        let slots = regionSlots
+        if slots.map({ $0[0].slot }) != Array(1...slots.count) { problems.append("Region slots must run 1, 2, 3...") }
+        if balance.rounds % slots.count != 0 { problems.append("Rounds must split evenly into Region slots") }
+        let bossRounds = (1...balance.rounds).filter(isBossRound)
+        if Array(balance.breakthroughRounds) != Array(bossRounds.dropLast()) {
+            problems.append("Breakthroughs must follow every Region Boss but the last")
+        }
+        for region in regions {
+            let id = region.id
+            if region.rounds.count != roundsPerRegion - 1 {
+                problems.append("\(id): needs groups for \(roundsPerRegion - 1) Rounds before its Boss")
+            }
+            for (i, groups) in region.rounds.enumerated() where groups.isEmpty || groups.contains(where: \.isEmpty) {
+                problems.append("\(id): Round \(i + 1) needs non-empty groups")
+            }
+            if region.endlessGroups.isEmpty || region.endlessGroups.contains(where: \.isEmpty) {
+                problems.append("\(id): needs non-empty Endless groups")
+            }
+            for bossID in [region.boss, region.endlessBoss] where enemy(bossID)?.boss != true {
+                problems.append("\(id): \(bossID) is not a Boss")
+            }
+            for enemyID in region.enemyIDs.sorted() {
+                guard let e = enemy(enemyID) else { problems.append("\(id): unknown enemy \(enemyID)"); continue }
+                if e.boss != true, enemyID != region.signatureEnemy, !region.families.contains(e.family) {
+                    problems.append("\(id): \(enemyID) is not of a featured family")
+                }
+            }
+            let ordinary = region.rounds.flatMap { $0 } + region.endlessGroups
+            if ordinary.contains(where: { $0.contains { enemy($0)?.boss == true } }) {
+                problems.append("\(id): only the last Round has a Boss")
+            }
+            if !region.enemyIDs.contains(region.signatureEnemy) {
+                problems.append("\(id): signature enemy \(region.signatureEnemy) never appears")
+            }
+            for other in regions where other.id != id && other.enemyIDs.contains(region.signatureEnemy) {
+                problems.append("\(id): signature enemy \(region.signatureEnemy) also appears in \(other.id)")
+            }
         }
         return problems
     }

@@ -34,6 +34,8 @@ public enum RunError: Error, Equatable {
     case storageFull
     /// Part of the Item would fall outside the grid.
     case offGrid
+    /// The cell is not for sale: already unlocked, not a buyable cell, or touching no unlocked cell.
+    case cellNotForSale
 }
 
 /// Everything about a Run in progress. Codable so it can be saved and resumed.
@@ -67,6 +69,11 @@ public struct RunState: Codable, Hashable, Sendable {
     public var roundsCleared: Int?
     /// Items in the Storage Ring (GDD section 3). Optional so saves from before M8 still load.
     public var storage: [PlacedItem]?
+    /// The Run's Region for each slot, picked when the Run starts (GDD section 2). Optional
+    /// so saves from before M9 still load; they get the first Region of each slot.
+    public var regionIDs: [String]?
+    /// Backpack cells bought in the shop this Run. Optional so saves from before M9 still load.
+    public var cellsBought: Int?
 }
 
 /// Refinement that happened as the result of an action.
@@ -107,6 +114,11 @@ public struct Run: Sendable {
             lastBattle: nil, battleSeconds: 0,
             itemPool: unlockedItemIDs.map { ids in content.shopItems.map(\.id).filter(ids.contains) },
             bossesDefeated: 0)
+        // One Region per slot. The generator is only used when a slot has a choice.
+        state.regionIDs = content.regionSlots.map { slot in
+            slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
+        }
+        state.cellsBought = 0
         startRound()
     }
 
@@ -126,6 +138,23 @@ public struct Run: Sendable {
     }
 
     public var maxHealth: Int { analysis.maxHealth }
+
+    /// The Run's Region for each slot.
+    public var regionIDs: [String] { state.regionIDs ?? content.defaultRegionIDs }
+
+    /// The Region this Round belongs to.
+    public var region: RegionDefinition? { content.region(round: state.round, regionIDs: regionIDs) }
+
+    /// What the next bought cell costs.
+    public var cellPrice: Int { content.cellPrice(bought: state.cellsBought ?? 0) }
+
+    /// Locked cells that can be bought now: buyable cells touching an unlocked cell.
+    public var buyableCells: [Cell] {
+        let backpack = state.backpack
+        return (content.balance.buyableCells ?? []).filter { cell in
+            !backpack.isUnlocked(cell) && cell.orthogonalNeighbors.contains(where: backpack.isUnlocked)
+        }.sorted()
+    }
 
     public var isBossRound: Bool {
         state.upcomingEnemies.contains { content.enemy($0)?.boss ?? false }
@@ -266,6 +295,18 @@ public struct Run: Sendable {
         return content.sellValue(of: item.itemID, tier: item.tier)
     }
 
+    /// Buys a locked cell of the Backpack (GDD section 9). It stays unlocked for the Run.
+    public mutating func buyCell(_ cell: Cell) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard buyableCells.contains(cell) else { throw RunError.cellNotForSale }
+        let price = cellPrice
+        guard state.spiritStones >= price else { throw RunError.notEnoughSpiritStones }
+        state.spiritStones -= price
+        state.cellsBought = (state.cellsBought ?? 0) + 1
+        state.backpack.unlock([cell])
+        _ = refineAll()
+    }
+
     // MARK: Arrange
 
     /// Moves an Item anywhere on the grid; the Backpack may become illegal (ADR 0005). An
@@ -339,7 +380,7 @@ public struct Run: Sendable {
 
         if state.round == content.balance.rounds && !isEndless {
             state.phase = .victory
-        } else if content.endlessBoss(round: state.round) != nil {
+        } else if content.endlessBoss(round: state.round, regionIDs: regionIDs) != nil {
             // An Endless Boss: a full heal and a Boon, but no cells are left to unlock.
             state.health = maxHealth
             let offers = rollBoons()
@@ -427,7 +468,7 @@ public struct Run: Sendable {
 
     private mutating func startRound() {
         state.rerollsThisRound = 0
-        let groups = content.encounterGroups(round: state.round)
+        let groups = content.encounterGroups(round: state.round, regionIDs: regionIDs)
         state.upcomingEnemies = groups[Int.random(in: 0..<groups.count, using: &state.rng)]
         rollShop()
     }
@@ -439,8 +480,17 @@ public struct Run: Sendable {
         }
         let odds = content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]
         let total = odds.weights.reduce(0, +)
+        // The Region's favored Element weighs more (GDD section 9). Whole-number weights in
+        // tenths keep the roll exact.
+        let favored = region?.favoredElement
+        let favoredWeight = Int(((content.balance.regionFavoredWeight ?? 1) * 10).rounded())
+        let weights = pool.map { $0.element == favored ? favoredWeight : 10 }
+        let weightTotal = weights.reduce(0, +)
         state.shop = (0..<content.balance.shopSize).map { _ in
-            let item = pool[Int.random(in: 0..<pool.count, using: &state.rng)]
+            var pick = Int.random(in: 0..<weightTotal, using: &state.rng)
+            var index = 0
+            while pick >= weights[index] { pick -= weights[index]; index += 1 }
+            let item = pool[index]
             var roll = Int.random(in: 0..<total, using: &state.rng)
             var tier = 1
             for (i, weight) in odds.weights.enumerated() {

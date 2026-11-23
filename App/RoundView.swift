@@ -52,6 +52,8 @@ struct RoundView: View {
 
     @State private var detail: Detail?
     @State private var selection: Detail?
+    /// A buyable locked cell the player tapped; shown in the info card with its price.
+    @State private var selectedCell: Cell?
     @State private var showHelp = false
     @State private var drag: DragInfo?
     @State private var grid: CGRect = .zero
@@ -99,6 +101,12 @@ struct RoundView: View {
             illegal: Set(run.state.backpack.illegalItemIDs),
             draggingID: { if case .placed(let id) = drag?.source { return id } else { return nil } }(),
             preview: preview,
+            buyable: Set(run.buyableCells), selectedCell: selectedCell,
+            onTapCell: { cell in
+                selection = nil
+                selectedCell = selectedCell == cell ? nil : cell
+                Haptics.light()
+            },
             onTap: { toggle(.placed($0)) },
             onDoubleTap: { model.rotate($0) },
             onDragChanged: { id, location, grab in
@@ -246,6 +254,7 @@ struct RoundView: View {
 
     private func toggle(_ target: Detail) {
         if selection?.id == target.id { selection = nil } else { selection = target }
+        selectedCell = nil
         Haptics.light()
     }
 
@@ -283,7 +292,28 @@ struct RoundView: View {
     @ViewBuilder
     private var infoContent: some View {
         Group {
-            if let (detail, def, tier) = selected {
+            if let cell = selectedCell, run.buyableCells.contains(cell) {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.dashed").font(.title2).foregroundStyle(Theme.stone)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Locked cell").font(.subheadline.bold())
+                        Text("Yours for the rest of the Run. Next one +\(run.content.balance.cellPriceStep ?? 2).")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        model.buyCell(cell)
+                        selectedCell = nil
+                    } label: {
+                        Label("Buy \(run.cellPrice)", systemImage: "diamond.fill").font(.subheadline.bold())
+                            .fixedSize()
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.stone.opacity(0.35)))
+                    .fixedSize()
+                    .disabled(run.state.spiritStones < run.cellPrice)
+                }
+            } else if let (detail, def, tier) = selected {
                 HStack(alignment: .top, spacing: 10) {
                     ItemIcon(def: def).frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 2) {
@@ -342,6 +372,14 @@ struct RoundView: View {
                 Label("\(run.state.spiritStones)", systemImage: "diamond.fill")
                     .font(.headline).foregroundStyle(Theme.stone)
                 Button { showHelp = true } label: { Image(systemName: "questionmark.circle") }
+            }
+            if let region = run.region {
+                HStack(spacing: 4) {
+                    Text(region.name).font(.caption.bold())
+                    Text("· \(region.favoredElement.rawValue.capitalized) Items more common")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                }
             }
             HStack {
                 Image(systemName: "heart.fill").foregroundStyle(.red)
@@ -602,6 +640,7 @@ struct HelpView: View {
                 Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects; double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
                 Text("The Storage Ring holds a few Items you own but are not using. They take no space and do nothing in battle, but still count toward Refinement. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
+                Text("Locked cells with a \u{201C}+\u{201D} on the top and bottom rows can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns.")
                 Text("Three identical Items of the same Tier Refine into one of the next Tier.")
                 Text("Recipes: some pairs of different Items Refine into an evolved Item when placed side by side. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
@@ -611,6 +650,11 @@ struct HelpView: View {
                         ForEach(run.content.patterns) { Text("• \($0.name): \($0.text)") }
                     }
                     Text("\(path.boostedType.rawValue.capitalized) Items gain +\(Int(run.content.balance.pathTypePowerPercent))% power.")
+                }
+                if let region = run.region {
+                    Text(region.name).font(.headline)
+                    Text(region.flavor)
+                    Text("\(region.favoredElement.rawValue.capitalized) Items show up \(String(format: "%g", run.content.balance.regionFavoredWeight ?? 1))x as often in the shop here. Every 4 Rounds ends with the Region's Boss.")
                 }
                 Text("Elements").font(.headline)
                 Text("An Item next to an Element that counters it gets only half its bonuses. Wood > Earth > Water > Fire > Metal > Wood. Lightning is neutral.")
