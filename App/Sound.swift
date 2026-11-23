@@ -2,7 +2,8 @@ import AVFoundation
 import GameCore
 
 /// Synthesizes the sound effects and music in `Content/sounds.json` (GDD section 12).
-/// Every effect and the music loop are rendered once into buffers when the app starts.
+/// Every effect and music track is rendered once into buffers when the app starts. One
+/// track plays at a time, crossfading into the next (GDD 14j).
 @MainActor
 final class Sound {
     static let shared = Sound()
@@ -14,9 +15,15 @@ final class Sound {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
     private var pool: [AVAudioPlayerNode] = []
     private var nextPlayer = 0
-    private let musicPlayer = AVAudioPlayerNode()
+    private var musicPlayers: [SoundBank.Track: AVAudioPlayerNode] = [:]
+    private var musicBuffers: [SoundBank.Track: AVAudioPCMBuffer] = [:]
+    /// Tracks with a loop scheduled on their player, playing or paused.
+    private var scheduled: Set<SoundBank.Track> = []
+    private var crossfadeSeconds = 0.6
+    private var fade: Task<Void, Never>?
+    /// The track the current screen wants; nil for silence.
+    private var wanted: SoundBank.Track?
     private var buffers: [String: AVAudioPCMBuffer] = [:]
-    private var musicBuffer: AVAudioPCMBuffer?
     private var lastPlayed: [SoundBank.Effect: Date] = [:]
     private var started = false
 
@@ -25,7 +32,10 @@ final class Sound {
     func configure(_ bank: SoundBank) {
         let rate = format.sampleRate
         buffers = bank.effects.mapValues { makeBuffer(Synth.effect($0, sampleRate: rate)) }
-        musicBuffer = makeBuffer(Synth.music(bank.music, sampleRate: rate))
+        for track in SoundBank.Track.allCases {
+            if let loop = bank.loop(track) { musicBuffers[track] = makeBuffer(Synth.music(loop, sampleRate: rate)) }
+        }
+        crossfadeSeconds = bank.crossfadeSeconds
         // Ambient: mixes with the player's own audio and respects the silent switch.
         try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
@@ -35,8 +45,13 @@ final class Sound {
             engine.connect(node, to: engine.mainMixerNode, format: format)
             pool.append(node)
         }
-        engine.attach(musicPlayer)
-        engine.connect(musicPlayer, to: engine.mainMixerNode, format: format)
+        for track in SoundBank.Track.allCases {
+            let node = AVAudioPlayerNode()
+            node.volume = 0
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: format)
+            musicPlayers[track] = node
+        }
         do {
             try engine.start()
             started = true
@@ -59,14 +74,53 @@ final class Sound {
         node.play()
     }
 
+    /// Asks for a track (nil for silence). The current one fades out as the new one fades in.
+    func setTrack(_ track: SoundBank.Track?) {
+        guard track != wanted else { return }
+        wanted = track
+        updateMusic()
+    }
+
     private func updateMusic() {
-        guard started, let musicBuffer else { return }
-        if musicOn {
-            guard !musicPlayer.isPlaying else { return }
-            musicPlayer.scheduleBuffer(musicBuffer, at: nil, options: .loops)
-            musicPlayer.play()
-        } else {
-            musicPlayer.stop()
+        guard started else { return }
+        let target = musicOn ? wanted : nil
+        fade?.cancel()
+        guard musicOn else {
+            // The toggle cuts the music at once.
+            for (track, node) in musicPlayers { node.stop(); node.volume = 0; scheduled.remove(track) }
+            return
+        }
+        if let target, let node = musicPlayers[target], let buffer = musicBuffers[target], !node.isPlaying {
+            // Shop and Battle start from the top; Menu picks up where it paused.
+            if !target.resumes || !scheduled.contains(target) {
+                node.stop()
+                node.scheduleBuffer(buffer, at: nil, options: .loops)
+                scheduled.insert(target)
+            }
+            node.play()
+        }
+        let start = musicPlayers.mapValues(\.volume)
+        let seconds = crossfadeSeconds
+        fade = Task { @MainActor [weak self] in
+            let steps = max(1, Int(seconds * 30))
+            for step in 1...steps {
+                if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds / Double(steps) * 1_000_000_000)) }
+                guard !Task.isCancelled, let self else { return }
+                let t = Float(step) / Float(steps)
+                for (track, node) in self.musicPlayers {
+                    let goal: Float = track == target ? 1 : 0
+                    node.volume = (start[track] ?? 0) + (goal - (start[track] ?? 0)) * t
+                }
+            }
+            guard let self else { return }
+            for (track, node) in self.musicPlayers where track != target && node.isPlaying {
+                if track.resumes {
+                    node.pause()
+                } else {
+                    node.stop()
+                    self.scheduled.remove(track)
+                }
+            }
         }
     }
 

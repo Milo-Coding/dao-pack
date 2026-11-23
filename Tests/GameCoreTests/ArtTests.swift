@@ -99,15 +99,56 @@ final class AudioTests: XCTestCase {
     }
 
     func testValidationCatchesBadSounds() {
-        let bank = SoundBank(effects: ["buy": [.init(wave: .square, from: -1, seconds: 0, volume: 2)]],
-                             music: .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4", "Z9"]),
-                                                                       .init(wave: .sine, volume: 0.1, steps: ["A4"])]))
+        let bank = SoundBank(version: 1, effects: ["buy": [.init(wave: .square, from: -1, seconds: 0, volume: 2)]],
+                             music: ["shop": .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4", "Z9"]),
+                                                                                 .init(wave: .sine, volume: 0.1, steps: ["A4"])]),
+                                     "boss": .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4"])])],
+                             crossfadeSeconds: -1)
         let problems = bank.validate()
         XCTAssertTrue(problems.contains("No sound for sell"))
         XCTAssertTrue(problems.contains("buy: tone length must be 0 to 2 seconds"))
         XCTAssertTrue(problems.contains("buy: frequencies must be positive"))
         XCTAssertTrue(problems.contains("buy: volume must be 0 to 1"))
-        XCTAssertTrue(problems.contains("Music voice 0: Z9 is not a note"))
-        XCTAssertTrue(problems.contains("Music: every voice needs the same number of steps"))
+        XCTAssertTrue(problems.contains("Music shop voice 0: Z9 is not a note"))
+        XCTAssertTrue(problems.contains("Music shop: every voice needs the same number of steps"))
+        XCTAssertTrue(problems.contains("sounds.json version 1 is not 2"))
+        XCTAssertTrue(problems.contains("No music for menu"))
+        XCTAssertTrue(problems.contains("No music for battle"))
+        XCTAssertTrue(problems.contains("Music: unknown track boss"))
+        XCTAssertTrue(problems.contains("Music: crossfadeSeconds must be 0 to 3"))
+    }
+
+    /// GDD 14j: the three tracks share one key so they crossfade cleanly. Melodies (the first
+    /// voice) stay in D minor pentatonic; bass lines may use any note of D minor.
+    func testEveryTrackIsInDMinor() throws {
+        let bank = try SoundBank.load(from: TestContent.directory)
+        let minor: Set<String> = ["D", "E", "F", "G", "A", "Bb", "C"]
+        let pentatonic: Set<String> = ["D", "F", "G", "A", "C"]
+        for track in SoundBank.Track.allCases {
+            let loop = try XCTUnwrap(bank.loop(track), track.rawValue)
+            for (i, voice) in loop.voices.enumerated() where voice.wave != .noise {
+                for step in voice.steps where step != "-" && step != "." {
+                    let name = String(step.filter { !$0.isNumber })
+                    XCTAssertTrue((i == 0 ? pentatonic : minor).contains(name), "\(track.rawValue) voice \(i): \(step)")
+                }
+            }
+        }
+        XCTAssertLessThan(bank.loop(.menu)!.beatsPerMinute, bank.loop(.shop)!.beatsPerMinute)
+        XCTAssertLessThan(bank.loop(.shop)!.beatsPerMinute, bank.loop(.battle)!.beatsPerMinute)
+    }
+
+    /// GDD 14j: which track plays during a Run.
+    func testTrackDuringARun() {
+        XCTAssertEqual(SoundBank.Track.during(.shop, battle: .none), .shop)
+        XCTAssertEqual(SoundBank.Track.during(.breakthrough(offers: []), battle: .none), .shop)
+        XCTAssertEqual(SoundBank.Track.during(.shop, battle: .playing), .battle)
+        XCTAssertNil(SoundBank.Track.during(.shop, battle: .finished), "the debrief is quiet")
+        XCTAssertNil(SoundBank.Track.during(.defeat, battle: .finished))
+        XCTAssertNil(SoundBank.Track.during(.defeat, battle: .none), "the Run Summary is quiet")
+        XCTAssertNil(SoundBank.Track.during(.victory, battle: .none))
+        XCTAssertNil(SoundBank.Track.during(.cashedOut, battle: .none))
+        XCTAssertTrue(SoundBank.Track.menu.resumes)
+        XCTAssertFalse(SoundBank.Track.shop.resumes)
+        XCTAssertFalse(SoundBank.Track.battle.resumes)
     }
 }
