@@ -151,11 +151,21 @@ public enum AutoPlayer {
         for _ in 0..<passes {
             var improved = false
             for item in run.state.backpack.readingOrder {
+                // An earlier move may have Refined this Item away.
+                guard run.state.backpack.item(item.id) != nil else { continue }
                 var bestScore = score(run)
                 var bestRun: Run?
+                // From a Legal Arrangement, a spot over another Item or a locked cell can only
+                // end illegal, so skip it before paying for a copy, a move and Refinement.
+                let current = run.state.backpack
+                let free: Set<Cell>? = current.isLegal
+                    ? current.unlocked.subtracting(current.items.filter { $0.id != item.id }.flatMap(\.cells))
+                    : nil
+                let rotations = distinctRotations(item.footprint).map { ($0, Footprint.rotate(item.footprint, quarterTurns: $0)) }
                 for row in 0..<backpack.rows {
                     for column in 0..<backpack.columns {
-                        for rotation in distinctRotations(item.footprint) {
+                        for (rotation, shape) in rotations {
+                            if let free, !shape.allSatisfy({ free.contains($0.offset(by: Cell(column, row))) }) { continue }
                             var copy = run
                             // Free moves may overlap; the AutoPlayer only keeps Legal Arrangements.
                             guard (try? copy.move(item.id, to: Cell(column, row), rotation: rotation)) != nil,
