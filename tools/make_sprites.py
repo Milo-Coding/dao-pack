@@ -950,6 +950,81 @@ CULTIVATORS = {
     "cultivator_formation": lambda: figure("t", "R", weapon=w_flag, sash="u"),
 }
 
+# ---------- Shared effect sprites (docs/SPRITES.md section 3) ----------
+
+def flame(c, cx, base, h, outer="r", mid="o", core="y"):
+    c.tri([(cx - 3, base), (cx, base - h), (cx + 3, base)], outer)
+    c.tri([(cx - 2, base), (cx, base - h + 3), (cx + 2, base)], mid)
+    c.tri([(cx - 1, base), (cx, base - h + 6), (cx + 1, base)], core)
+
+def status_burn():
+    """Drawn over a burning character: small flames licking up from its feet."""
+    c = C()
+    flame(c, 3, 15, 7); flame(c, 12, 15, 8); flame(c, 8, 15, 5)
+    c.px(5, 6, "o"); c.px(11, 4, "y")
+    return c
+
+def badge_burn():
+    c = C(); flame(c, 7.5, 14, 13); c.circle(7.5, 11, 2.2, "y")
+    return c.outline()
+
+def badge_shield():
+    c = C()
+    c.rect(3, 2, 12, 9, "b"); c.tri([(3, 9), (7.5, 15), (12, 9)], "b")
+    c.rect(5, 4, 10, 9, "c"); c.tri([(5, 9), (7.5, 13), (10, 9)], "c"); c.px(5, 4, "w"); c.px(6, 4, "w")
+    return c.outline()
+
+def badge_armor():
+    c = C()
+    c.rect(3, 4, 12, 13, "G"); c.rect(5, 2, 10, 4, "g"); c.rect(4, 5, 11, 12, "g")
+    c.line(4, 8, 11, 8, "G"); c.line(7, 5, 7, 12, "G"); c.px(5, 6, "w")
+    return c.outline()
+
+def fx_damage():
+    c = C()
+    c.line(2, 13, 13, 2, "w", 2); c.line(4, 13, 14, 3, "g"); c.px(14, 1, "w"); c.px(1, 14, "g")
+    return c
+
+def fx_damage_all():
+    c = C()
+    for off in (-4, 0, 4):
+        c.line(2 + off, 13, 13 + off, 2, "w"); c.line(3 + off, 13, 14 + off, 2, "g")
+    return c
+
+def fx_burn():
+    c = C(); flame(c, 7.5, 15, 14); flame(c, 3, 15, 6); flame(c, 12, 15, 7)
+    return c
+
+def fx_heal():
+    c = C()
+    c.rect(6, 2, 9, 13, "l"); c.rect(2, 6, 13, 9, "l"); c.rect(7, 3, 8, 12, "w"); c.rect(3, 7, 12, 8, "w")
+    for x, y in ((1, 1), (14, 2), (13, 13), (2, 14)):
+        c.px(x, y, "l")
+    return c
+
+def fx_shield():
+    c = C()
+    for i, (x, y) in enumerate([(7, 0), (12, 2), (15, 7), (12, 12), (7, 15), (2, 12), (0, 7), (2, 2)]):
+        nx, ny = [(7, 0), (12, 2), (15, 7), (12, 12), (7, 15), (2, 12), (0, 7), (2, 2)][(i + 1) % 8]
+        c.line(x, y, nx, ny, "c"); c.line(x + (1 if x < 7 else -1 if x > 7 else 0), y + (1 if y < 7 else -1 if y > 7 else 0),
+                                           nx + (1 if nx < 7 else -1 if nx > 7 else 0), ny + (1 if ny < 7 else -1 if ny > 7 else 0), "b")
+    c.px(5, 4, "w"); c.px(4, 5, "w")
+    return c
+
+def fx_trigger():
+    c = C()
+    c.line(9, 0, 5, 7, "y", 2); c.line(5, 7, 10, 8, "y", 2); c.line(10, 8, 6, 15, "y", 2)
+    c.line(10, 0, 6, 7, "w"); c.px(1, 4, "y"); c.px(14, 10, "y"); c.px(2, 12, "w"); c.px(13, 3, "w")
+    return c
+
+EFFECTS = {
+    "status_burn": status_burn,
+    "badge_burn": badge_burn, "badge_shield": badge_shield, "badge_armor": badge_armor,
+    "fx_damage": fx_damage, "fx_damage_all": fx_damage_all, "fx_burn": fx_burn,
+    "fx_heal": fx_heal, "fx_shield": fx_shield, "fx_trigger": fx_trigger,
+}
+
+
 # ---------- Body Types and Poses (docs/SPRITES.md section 1) ----------
 # Every character is drawn once, idle. Its other Poses come from transforms shared by its
 # Body Type. OVERRIDES replace single Poses with their own drawing.
@@ -1246,8 +1321,11 @@ def write_status(repo, sprites, characters):
             else:
                 cells.append("**missing**")
         lines.append(f"| `{cid}` | {BODY_OF[cid]} | " + " | ".join(cells) + " |")
+    lines += ["", "## Effect sprites", "", ", ".join(f"`{key}`" for key in EFFECTS)]
     sizes = {}
     for key, rows in sprites.items():
+        if key in EFFECTS:
+            continue
         sizes.setdefault(f"{len(rows[0])}x{len(rows)}", []).append(key)
     lines += ["", "## Items", "", "| Size | Count |", "|---|---|"]
     for size, keys in sorted(sizes.items()):
@@ -1276,6 +1354,7 @@ def write_preview(preview, sprites, characters):
 
 def main(repo, preview):
     sprites = {key: make().rows() for key, make in ITEMS.items()}
+    sprites.update({key: make().rows() for key, make in EFFECTS.items()})
     characters = {}
     for table, cultivator in ((ENEMIES, False), (CULTIVATORS, True)):
         for cid, make in table.items():
@@ -1287,7 +1366,7 @@ def main(repo, preview):
     write_status(repo, sprites, characters)
     write_preview(preview, sprites, characters)
     write_icon(repo)
-    print(len(sprites), "Item sprites,", len(characters), "characters and the app icon")
+    print(len(ITEMS), "Item sprites,", len(EFFECTS), "effect sprites,", len(characters), "characters and the app icon")
 
 
 if __name__ == "__main__":

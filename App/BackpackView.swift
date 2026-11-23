@@ -26,8 +26,12 @@ struct BackpackView: View {
     let backpack: Backpack
     let content: ContentLibrary
     var interactive = false
-    /// Item instance ids to flash (battle playback).
-    var flashing: Set<Int> = []
+    /// Battle playback: the effect sprite to play over each Item that just fired.
+    var effects: [Int: String] = [:]
+    /// Battle playback: how full each cooldown Item's cooldown is (0 to 1).
+    var cooldownFill: [Int: Double] = [:]
+    /// Battle playback: passive Items whose aura applies, drawn with a faint glow.
+    var glowing: Set<Int> = []
     /// Item instance ids that are Recipe ingredients with their partner owned: they glow,
     /// and show "?" when the Recipe is undiscovered (GDD section 5).
     var hinted: [Int: Bool] = [:]
@@ -103,11 +107,18 @@ struct BackpackView: View {
             let cells = item.cells
             let minC = cells.map(\.column).min()!, minR = cells.map(\.row).min()!
             let local = cells.map { Cell($0.column - minC, $0.row - minR) }
-            let flash = flashing.contains(item.id)
+            let effect = effects[item.id]
             let ring = ringColor(item.id)
+            let w = CGFloat(local.map(\.column).max()! + 1) * size, h = CGFloat(local.map(\.row).max()! + 1) * size
 
-            ItemTile(def: def, tier: item.tier, cells: local, size: size, rotation: item.rotation, flash: flash,
-                     tint: illegal.contains(item.id) ? .red : nil, outline: ring)
+            ItemTile(def: def, tier: item.tier, cells: local, size: size, rotation: item.rotation,
+                     cooldown: cooldownFill[item.id], tint: illegal.contains(item.id) ? .red : nil, outline: ring)
+                .overlay {
+                    if let effect {
+                        PixelSprite(id: effect).frame(width: min(w, h) * 0.8, height: min(w, h) * 0.8)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                }
                 .overlay(alignment: .topTrailing) {
                     if let known = hinted[item.id] {
                         Image(systemName: known ? "sparkles" : "questionmark.circle.fill")
@@ -117,6 +128,7 @@ struct BackpackView: View {
                     }
                 }
                 .shadow(color: hinted[item.id] != nil ? .yellow.opacity(0.6) : .clear, radius: 5)
+                .shadow(color: glowing.contains(item.id) ? Theme.incoming.opacity(0.55) : .clear, radius: 7)
                 // The touch area is the Item's own cells, not its bounding box, so the empty
                 // corner of an L-shape never blocks the Item sitting there (GDD 14i).
                 .contentShape(FootprintShape(cells: local, size: size))
@@ -125,9 +137,8 @@ struct BackpackView: View {
                     topLeft: CGPoint(x: gridOrigin.x + CGFloat(minC) * size, y: gridOrigin.y + CGFloat(minR) * size),
                     onTap: onTap, onDoubleTap: onDoubleTap, onDragChanged: onDragChanged, onDragEnded: onDragEnded))
                 .opacity(draggingID == item.id ? 0.3 : 1)
-                .scaleEffect(flash ? 1.08 : 1)
-                .shadow(color: flash ? .white.opacity(0.8) : .clear, radius: 8)
-                .animation(.easeOut(duration: 0.12), value: flash)
+                .scaleEffect(effect != nil ? 1.05 : 1)
+                .animation(.easeOut(duration: 0.12), value: effect)
                 .offset(x: CGFloat(minC) * size, y: CGFloat(minR) * size)
         }
     }
@@ -154,6 +165,8 @@ struct ItemTile: View {
     let size: CGFloat
     /// Clockwise quarter turns, so the sprite turns with the footprint.
     var rotation = 0
+    /// Battle playback: how full this Item's cooldown is (0 to 1), drawn as a bar.
+    var cooldown: Double?
     var flash = false
     var tint: Color?
     var outline: Color?
@@ -212,6 +225,17 @@ struct ItemTile: View {
                 .foregroundStyle(.white)
                 .frame(width: size - 6, height: size - 6)
                 .offset(x: CGFloat(label.column) * size + 3, y: CGFloat(label.row) * size + 3)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            if let cooldown {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.black.opacity(0.45))
+                    Capsule().fill(Color.white.opacity(0.85)).frame(width: (size - 14) * max(0, min(1, cooldown)))
+                }
+                // Along the top of the center cell, clear of the Element symbol and Tier stars.
+                .frame(width: size * 0.6, height: max(3, size * 0.05))
+                .offset(x: CGFloat(label.column) * size + size * 0.3, y: CGFloat(label.row) * size + size * 0.08)
             }
         }
         .frame(width: w, height: h, alignment: .topLeading)

@@ -63,6 +63,28 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
 
     public static let transparent: Character = "."
 
+    /// The effect sprite played over an Item when it fires an effect of this kind.
+    public static func effectSpriteID(_ kind: EffectKind) -> String {
+        switch kind {
+        case .damage: return "fx_damage"
+        case .damageAll: return "fx_damage_all"
+        case .heal: return "fx_heal"
+        case .shield: return "fx_shield"
+        case .burn: return "fx_burn"
+        case .triggerAdjacent: return "fx_trigger"
+        }
+    }
+
+    /// Statuses shown as a badge under a health bar.
+    public static let badgeStatuses = ["burn", "shield", "armor"]
+    /// Harmful Statuses, drawn as an overlay on a character in its afflicted Pose.
+    public static let harmfulStatuses = ["burn"]
+
+    /// The shared effect sprites a content test requires (docs/SPRITES.md section 3).
+    public static var requiredEffectSprites: [String] {
+        harmfulStatuses.map { "status_\($0)" } + badgeStatuses.map { "badge_\($0)" } + EffectKind.allCases.map(effectSpriteID)
+    }
+
     /// The sprite id for a Path's Cultivator.
     public static func cultivatorID(path: String) -> String { "cultivator_\(path)" }
 
@@ -96,7 +118,9 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
                 problems.append("Palette \(key): \(hex) is not rrggbb")
             }
         }
-        for id in content.items.map(\.id) where sprites[id] == nil { problems.append("No sprite for \(id)") }
+        for id in content.items.map(\.id) + Self.requiredEffectSprites where sprites[id] == nil {
+            problems.append("No sprite for \(id)")
+        }
         let cultivators = content.paths.map { Self.cultivatorID(path: $0.id) }
         for (id, cultivator) in content.enemies.map({ ($0.id, false) }) + cultivators.map({ ($0, true) }) {
             guard let poses = characters[id] else { problems.append("No sprite for \(id)"); continue }

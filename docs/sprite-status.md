@@ -42,6 +42,10 @@ Legend: **drawn** = its own drawing (idle or an override), **body** = from its B
 | `cultivator_mage` | figure | drawn | drawn | drawn | fallback | body | body | body | drawn |
 | `cultivator_formation` | figure | drawn | drawn | drawn | fallback | body | body | body | drawn |
 
+## Effect sprites
+
+`status_burn`, `badge_burn`, `badge_shield`, `badge_armor`, `fx_damage`, `fx_damage_all`, `fx_burn`, `fx_heal`, `fx_shield`, `fx_trigger`
+
 ## Items
 
 | Size | Count |

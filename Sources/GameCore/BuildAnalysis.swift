@@ -89,6 +89,8 @@ public struct BuildAnalysis: Sendable {
     /// For each Item, the Items its "adjacent" rules reach, in reading order: its neighbors,
     /// or every Item within range for a Scroll on the Mage Path.
     public let reach: [Int: [Int]]
+    /// For each Item with an aura, the Items its auras apply to, in reading order.
+    public let auraTargets: [Int: [Int]]
 
     public func item(_ id: Int) -> ResolvedItem? { items.first { $0.placed.id == id } }
 
@@ -160,6 +162,7 @@ public struct BuildAnalysis: Sendable {
         var baseBonuses: [Int: [BonusStat: Double]] = [:]
         var cultivatorMaxHealth = Double(balance.baseMaxHealth) + modifiers.maxHealth
         var income = modifiers.income
+        var auraTargets: [Int: [Int]] = [:]
 
         for item in placed {
             guard let def = defs[item.id] else { continue }
@@ -188,6 +191,7 @@ public struct BuildAnalysis: Sendable {
                 for other in placed where other.id != item.id && (defs[other.id]?.has(aura.tag) ?? false)
                     && matches(item, other, aura.relation) {
                     earned[other.id, default: [:]][aura.bonus.stat, default: 0] += aura.bonus.amount * mult
+                    if !(auraTargets[item.id]?.contains(other.id) ?? false) { auraTargets[item.id, default: []].append(other.id) }
                 }
             }
             if usesLines {
@@ -263,6 +267,7 @@ public struct BuildAnalysis: Sendable {
         self.patterns = patternMatch
         let order = Dictionary(uniqueKeysWithValues: placed.enumerated().map { ($1.id, $0) })
         self.reach = reachSets.mapValues { $0.sorted { order[$0]! < order[$1]! } }
+        self.auraTargets = auraTargets
     }
 
     /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that

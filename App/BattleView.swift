@@ -22,7 +22,8 @@ struct BattleView: View {
                 DebriefView(run: run, report: report)
             } else {
                 arena
-                BackpackView(backpack: backpack, content: run.content, flashing: flashing)
+                BackpackView(backpack: backpack, content: run.content, effects: itemEffects,
+                             cooldownFill: cooldownFill, glowing: Set(report.activeAuras ?? []))
                     .padding(.horizontal, 30)
                 controls
             }
@@ -39,10 +40,65 @@ struct BattleView: View {
 
     private var snapshot: BattleEvent? { report.events.isEmpty ? nil : report.events[currentIndex] }
 
-    private var flashing: Set<Int> {
-        Set(report.events.filter { Double($0.tick) <= tick && Double($0.tick) > tick - 3 }.compactMap { e in
-            if case .itemFired(let id) = e.kind { return id } else { return nil }
-        })
+    /// Ticks a floating number or effect sprite stays up. Game ticks, so it follows the speed.
+    private let numberLife = 8.0
+    private let effectLife = 3.0
+
+    private func events(within life: Double) -> [(index: Int, event: BattleEvent)] {
+        report.events.enumerated().filter { Double($0.element.tick) <= tick && Double($0.element.tick) > tick - life }
+            .map { ($0.offset, $0.element) }
+    }
+
+    /// The effect sprite to play over each Item that just fired, from its first effect.
+    private var itemEffects: [Int: String] {
+        var out: [Int: String] = [:]
+        for (_, e) in events(within: effectLife) {
+            if case .itemFired(let id) = e.kind, let kind = report.itemIDs[id].flatMap(run.content.item)?.effects.first?.kind {
+                out[id] = SpriteSheet.effectSpriteID(kind)
+            }
+        }
+        return out
+    }
+
+    /// Each cooldown fills at a steady rate between events, so it is drawn from the last one.
+    private var cooldownFill: [Int: Double] {
+        guard let s = snapshot, let progress = s.itemProgress, let rates = report.cooldownRates else { return [:] }
+        let since = tick - Double(s.tick)
+        return Dictionary(uniqueKeysWithValues: progress.map { id, fill in (id, min(1, fill + since * (rates[id] ?? 0))) })
+    }
+
+    /// Recent numbers for one target (nil is the Cultivator), newest last.
+    private func floatingNumbers(enemy: Int?) -> [FloatingNumber] {
+        var out: [FloatingNumber] = []
+        for (i, e) in events(within: numberLife) {
+            for (j, amount) in (e.amounts ?? []).enumerated() where amount.enemy == enemy {
+                out.append(FloatingNumber(id: "\(i)-\(j)", amount: amount, age: (tick - Double(e.tick)) / numberLife,
+                                          big: amount.kind == .damage && amount.amount >= bigHit))
+            }
+        }
+        return Array(out.suffix(4))
+    }
+
+    /// About twice the battle's median hit (tune): bigger hits get bigger numbers.
+    private var bigHit: Int {
+        let hits = report.events.flatMap { $0.amounts ?? [] }.filter { $0.kind == .damage }.map(\.amount).sorted()
+        guard !hits.isEmpty else { return .max }
+        return max(2, hits[hits.count / 2] * 2)
+    }
+
+    /// The effect sprite over a target for an enemy's action: its attack lands on the
+    /// Cultivator, its heal or shield on itself.
+    private func actionEffect(onEnemy target: Int?) -> String? {
+        for (_, e) in events(within: effectLife).reversed() {
+            guard case .enemyActed(let i, let ability, _) = e.kind else { continue }
+            switch ability {
+            case .attack where target == nil: return SpriteSheet.effectSpriteID(.damage)
+            case .heal where target == i: return SpriteSheet.effectSpriteID(.heal)
+            case .shield where target == i: return SpriteSheet.effectSpriteID(.shield)
+            default: continue
+            }
+        }
+        return nil
     }
 
     private func play() async {
@@ -154,11 +210,13 @@ struct BattleView: View {
             .offset(x: pose == .attack ? 6 : 0, y: !hasPoses && hp <= 0 ? 10 : 0)
             .rotationEffect(.degrees(!hasPoses && hp <= 0 ? -80 : 0))
             .animation(.easeOut(duration: 0.08), value: pose)
+            .overlay { if let fx = actionEffect(onEnemy: nil) { PixelSprite(id: fx).frame(width: 48, height: 48).opacity(0.9) } }
+            .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: nil)) }
             HStack {
                 Text("Cultivator").font(.caption.bold())
                 Spacer()
                 if let shield = s?.cultivatorShield, shield > 0 {
-                    Label("\(shield)", systemImage: "shield.fill").font(.caption2).foregroundStyle(.cyan)
+                    StatusBadge(status: "shield", count: shield)
                 }
             }
             HealthBar(value: hp, max: report.maxHealth, shield: s?.cultivatorShield ?? 0, color: .red)
@@ -179,8 +237,9 @@ struct BattleView: View {
         }.first
         let hasPoses = PixelArt.hasCharacter(info.enemyID)
         let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
-        // Burn on enemies becomes the afflicted Pose once battle events carry Status stacks (M10 step 4).
-        let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: false)
+        let burn = s?.enemyBurn?[safe: i] ?? 0
+        let armor = run.content.enemy(info.enemyID)?.armor ?? 0
+        let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: burn > 0)
         let size: CGFloat = report.enemies.count > 1 ? 52 : 84
         return HStack(spacing: 6) {
             Group {
@@ -193,13 +252,23 @@ struct BattleView: View {
             .frame(width: size, height: size)
             .colorMultiply(!hasPoses && hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
             .offset(x: pose == .hit ? 4 : (pose == .attack ? -6 : 0))
+            .overlay {
+                // A Status overlay sits on the afflicted Pose (SPRITES.md section 3).
+                if pose == .afflicted && burn > 0 { PixelSprite(id: "status_burn") }
+            }
             .opacity(alive ? 1 : 0.6)
             .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
             .animation(.easeOut(duration: 0.08), value: pose)
+            .overlay { if let fx = actionEffect(onEnemy: i) { PixelSprite(id: fx).frame(width: size * 0.6, height: size * 0.6).opacity(0.9) } }
+            .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: i)) }
             VStack(alignment: .leading, spacing: 3) {
                 Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive)
                 HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
-                Text("\(hp)").font(.caption2.monospacedDigit())
+                HStack(spacing: 6) {
+                    Text("\(hp)").font(.caption2.monospacedDigit())
+                    if alive && burn > 0 { StatusBadge(status: "burn", count: burn) }
+                    if alive && armor > 0 { StatusBadge(status: "armor", count: armor) }
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -235,6 +304,80 @@ struct BattleView: View {
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
                 .frame(width: 90)
         }
+    }
+}
+
+/// One number rising off a character in battle (GDD 14i).
+struct FloatingNumber: Identifiable {
+    let id: String
+    let amount: BattleAmount
+    /// 0 when it appears, 1 when it is gone.
+    let age: Double
+    let big: Bool
+}
+
+struct FloatingNumbersView: View {
+    let numbers: [FloatingNumber]
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(numbers.enumerated()), id: \.element.id) { index, number in
+                label(number)
+                    // Side by side, so numbers from the same moment never sit on each other.
+                    .offset(x: (CGFloat(index) - CGFloat(numbers.count - 1) / 2) * 30, y: -12 - CGFloat(number.age) * 30)
+                    .opacity(1 - number.age * number.age)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func label(_ n: FloatingNumber) -> some View {
+        let size: CGFloat = n.big ? 22 : 15
+        return HStack(spacing: 1) {
+            switch n.amount.kind {
+            case .burn: PixelSprite(id: "badge_burn").frame(width: size * 0.8, height: size * 0.8)
+            case .shield: PixelSprite(id: "badge_shield").frame(width: size * 0.8, height: size * 0.8)
+            default: EmptyView()
+            }
+            Text(text(n.amount)).font(.system(size: size, weight: .heavy, design: .rounded).monospacedDigit())
+                .foregroundStyle(color(n.amount.kind))
+        }
+        .shadow(color: .black, radius: 1.5)
+    }
+
+    private func text(_ a: BattleAmount) -> String {
+        switch a.kind {
+        case .heal: return "+\(a.amount)"
+        case .reflect: return "↩\(a.amount)"
+        default: return "\(a.amount)"
+        }
+    }
+
+    /// Colors follow GDD 14i; the glyph or prefix keeps each kind readable without color.
+    private func color(_ kind: BattleAmount.Kind) -> Color {
+        switch kind {
+        case .damage: return .white
+        case .burn: return .orange
+        case .heal: return .green
+        case .shield: return .cyan
+        case .reflect: return .purple
+        case .pressure: return .red
+        }
+    }
+}
+
+/// A Status badge under a health bar: its sprite and stack count.
+struct StatusBadge: View {
+    let status: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 2) {
+            PixelSprite(id: "badge_\(status)").frame(width: 13, height: 13)
+            Text("\(count)").font(.caption2.bold().monospacedDigit())
+        }
+        .accessibilityElement()
+        .accessibilityLabel("\(status) \(count)")
     }
 }
 

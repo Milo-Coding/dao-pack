@@ -17,6 +17,24 @@ public enum BattleOutcome: String, Codable, Sendable {
     case victory, defeat
 }
 
+/// One number shown in battle: who it landed on, what kind it is and how much (GDD 14i).
+public struct BattleAmount: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case damage, burn, heal, shield, reflect, pressure
+    }
+
+    /// The enemy's index, or nil for the Cultivator.
+    public var enemy: Int?
+    public var kind: Kind
+    public var amount: Int
+
+    public init(enemy: Int?, kind: Kind, amount: Int) {
+        self.enemy = enemy
+        self.kind = kind
+        self.amount = amount
+    }
+}
+
 /// What happened at one moment, with the state right after it.
 public struct BattleEvent: Codable, Hashable, Sendable {
     public enum Kind: Codable, Hashable, Sendable {
@@ -33,6 +51,12 @@ public struct BattleEvent: Codable, Hashable, Sendable {
     public var cultivatorShield: Int
     public var enemyHealth: [Int]
     public var enemyShield: [Int]
+    /// Burn stacks on each enemy. Optional so saves from before M10 still load.
+    public var enemyBurn: [Int]?
+    /// The numbers this moment produced, in the order they happened.
+    public var amounts: [BattleAmount]?
+    /// How full each cooldown Item's cooldown is (0 to 1), by instance id.
+    public var itemProgress: [Int: Double]?
 }
 
 public struct EnemySnapshot: Codable, Hashable, Sendable {
@@ -58,6 +82,11 @@ public struct BattleReport: Codable, Hashable, Sendable {
     /// One sentence on what ended the fight.
     public var endNote: String
     public var damageTaken: Int
+    /// How much of its cooldown each cooldown Item fills per tick (0 to 1), by instance id.
+    /// Between events a cooldown fills at this rate, so playback can draw it smoothly.
+    public var cooldownRates: [Int: Double]?
+    /// Passive Items whose aura applies to at least one Item.
+    public var activeAuras: [Int]?
 
     public var seconds: Double { Double(ticks) * BattleSimulator.tickSeconds }
 }
@@ -133,15 +162,27 @@ public enum BattleSimulator {
 
         var tick = 0
         func shieldTotal() -> Int { shields.reduce(0) { $0 + $1.amount } }
+        /// Numbers produced since the last event; the next event carries them.
+        var pending: [BattleAmount] = []
+        func note(_ enemy: Int?, _ kind: BattleAmount.Kind, _ amount: Int) {
+            if amount > 0 { pending.append(BattleAmount(enemy: enemy, kind: kind, amount: amount)) }
+        }
         func record(_ kind: BattleEvent.Kind) {
+            var fill: [Int: Double] = [:]
+            for (i, item) in items.enumerated() {
+                if let ticks = item.cooldownTicks { fill[item.placed.id] = min(1, Double(progress[i]) / Double(ticks * 100)) }
+            }
             events.append(BattleEvent(tick: tick, kind: kind, cultivatorHealth: hp, cultivatorShield: shieldTotal(),
-                                      enemyHealth: enemies.map { max(0, $0.health) }, enemyShield: enemies.map(\.shield)))
+                                      enemyHealth: enemies.map { max(0, $0.health) }, enemyShield: enemies.map(\.shield),
+                                      enemyBurn: enemies.map { $0.burns.reduce(0) { $0 + $1.stacks } },
+                                      amounts: pending, itemProgress: fill))
+            pending = []
         }
         func frontEnemy() -> Int? { enemies.firstIndex { $0.alive } }
         func allDead() -> Bool { !enemies.contains { $0.alive } }
 
         /// Damage from the Cultivator to an enemy, credited to `source`.
-        func hitEnemy(_ index: Int, _ amount: Int, source: Int, ignoresArmor: Bool = false) {
+        func hitEnemy(_ index: Int, _ amount: Int, source: Int, ignoresArmor: Bool = false, kind: BattleAmount.Kind = .damage) {
             guard enemies[index].alive, amount > 0 else { return }
             var dmg = amount
             if !ignoresArmor, let armor = enemies[index].def.armor { dmg = max(1, dmg - armor) }
@@ -150,11 +191,17 @@ public enum BattleSimulator {
             let dealt = min(enemies[index].health, dmg - absorbed)
             enemies[index].health -= dmg - absorbed
             contributions[source, default: .init()].damage += dealt + absorbed
+            note(index, kind, dmg)
             if let reflect = enemies[index].def.reflect, amount >= reflect.threshold {
                 let back = Int((Double(amount) * reflect.percent / 100).rounded())
                 hurtCultivator(back)
                 reflectTaken += back
+                // The reflect is its own event; the hit that caused it stays with the Item's.
+                let held = pending
+                pending = []
+                note(nil, .reflect, back)
                 record(.reflect(amount: back))
+                pending = held
             }
         }
 
@@ -176,6 +223,7 @@ public enum BattleSimulator {
 
         func healCultivator(_ amount: Int, source: Int) {
             let healed = min(amount, maxHealth - hp)
+            note(nil, .heal, healed)
             hp += healed
             contributions[source, default: .init()].healing += healed
         }
@@ -203,6 +251,7 @@ public enum BattleSimulator {
                     healCultivator(effect.amount, source: item.placed.id)
                 case .shield:
                     shields.append((item.placed.id, effect.amount))
+                    note(nil, .shield, effect.amount)
                 case .burn:
                     if let target = frontEnemy(), effect.amount > 0 {
                         enemies[target].burns.append((item.placed.id, effect.amount))
@@ -269,18 +318,23 @@ public enum BattleSimulator {
                     case .attack:
                         let dmg = Int((ability.amount * enemies[e].damageScale * enrage).rounded())
                         hurtCultivator(dmg)
+                        note(nil, .damage, dmg)
                         if dmg > biggestEnemyHit.amount { biggestEnemyHit = (enemies[e].def.name, dmg) }
                         if let selfDamage = ability.selfDamage {
                             enemies[e].health -= Int(selfDamage.rounded())
+                            note(e, .damage, Int(selfDamage.rounded()))
                         }
                         record(.enemyActed(index: e, ability: .attack, amount: dmg))
                     case .heal:
                         let amount = Int((ability.amount * enemies[e].damageScale).rounded())
-                        enemies[e].health = min(enemies[e].maxHealth, enemies[e].health + amount)
+                        let healed = min(amount, enemies[e].maxHealth - enemies[e].health)
+                        enemies[e].health += healed
+                        note(e, .heal, healed)
                         record(.enemyActed(index: e, ability: .heal, amount: amount))
                     case .shield:
                         let amount = Int((ability.amount * enemies[e].damageScale).rounded())
                         enemies[e].shield += amount
+                        note(e, .shield, amount)
                         record(.enemyActed(index: e, ability: .shield, amount: amount))
                     }
                     if hp <= 0 { break }
@@ -292,7 +346,7 @@ public enum BattleSimulator {
                 var burned = false
                 for e in enemies.indices where enemies[e].alive {
                     for b in enemies[e].burns.indices {
-                        hitEnemy(e, enemies[e].burns[b].stacks, source: enemies[e].burns[b].source, ignoresArmor: true)
+                        hitEnemy(e, enemies[e].burns[b].stacks, source: enemies[e].burns[b].source, ignoresArmor: true, kind: .burn)
                         enemies[e].burns[b].stacks -= 1
                         burned = true
                     }
@@ -305,7 +359,11 @@ public enum BattleSimulator {
                     let amount = Int((Double(second - balance.pressureStartSeconds) * balance.pressureDamagePerSecond).rounded())
                     hurtCultivator(amount, bypassShield: true)
                     pressureDamageTaken += amount
-                    for e in enemies.indices where enemies[e].alive { enemies[e].health -= amount }
+                    note(nil, .pressure, amount)
+                    for e in enemies.indices where enemies[e].alive {
+                        enemies[e].health -= amount
+                        note(e, .pressure, amount)
+                    }
                     record(.pressure(amount: amount))
                 }
             }
@@ -335,6 +393,10 @@ public enum BattleSimulator {
             outcome: outcome, ticks: tick, enemies: snapshots, startHealth: startHealth, maxHealth: maxHealth,
             endHealth: max(0, hp), events: events, contributions: contributions,
             itemIDs: Dictionary(uniqueKeysWithValues: items.map { ($0.placed.id, $0.definition.id) }),
-            consumed: consumed, endNote: endNote, damageTaken: damageTaken)
+            consumed: consumed, endNote: endNote, damageTaken: damageTaken,
+            cooldownRates: Dictionary(uniqueKeysWithValues: items.compactMap { item in
+                item.cooldownTicks.map { (item.placed.id, (100 + Double(Int(item.speedPercent.rounded()))) / Double($0 * 100)) }
+            }),
+            activeAuras: items.filter { $0.trigger == .passive && !(analysis.auraTargets[$0.placed.id] ?? []).isEmpty }.map(\.placed.id))
     }
 }
