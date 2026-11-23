@@ -76,6 +76,10 @@ _Avoid_: Category, class
 A lasting condition on a Cultivator or enemy during battle, such as burn, shield or armor, shown as a badge with its stack count.
 _Avoid_: Buff, debuff, condition, aura
 
+**Seal**:
+To mark a shop offer so it stays in the shop through rerolls and new Rounds, with its Tier and price, until it is bought or unsealed.
+_Avoid_: Lock, freeze, hold, reserve
+
 **Spirit Stones**:
 The in-run currency earned from fights and spent in the shop on Items, rerolls and Backpack cells.
 _Avoid_: Gold, coins
@@ -141,6 +145,10 @@ _Avoid_: Codex, bestiary
 **Daily Check-In**:
 A reward granted once per calendar day for opening the game, giving currency and cosmetics only, never power.
 _Avoid_: Login bonus, streak reward
+
+**Skin**:
+An alternate look for one Path's Cultivator, covering every Pose. Cosmetic only.
+_Avoid_: Outfit, costume
 
 ### Presentation
 

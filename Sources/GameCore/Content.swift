@@ -282,6 +282,8 @@ public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     public var unlockAfterBosses: Int
     /// False for Paths not built yet in this version.
     public var playable: Bool
+    /// The Path details sheet's text and example (GDD 14j). Required for playable Paths.
+    public var details: PathDetails?
 }
 
 /// A cosmetic Backpack theme. Colors are hex strings (RRGGBB). Changes looks only, never power.
@@ -632,6 +634,7 @@ public struct ContentLibrary: Sendable {
         }
 
         problems += validateRegions()
+        problems += validatePathDetails()
 
         if Set(patterns.map(\.kind)).count != patterns.count { problems.append("Duplicate pattern kinds") }
         if paths.contains(where: { $0.gridRule == .patterns && $0.playable }) && patterns.count != PatternKind.allCases.count {
