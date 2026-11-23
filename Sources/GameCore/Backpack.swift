@@ -75,19 +75,35 @@ public struct Backpack: Codable, Hashable, Sendable {
 
     /// Items that overlap another Item or cover a locked cell, in reading order.
     public var illegalItemIDs: [Int] {
+        let cellsByItem = items.map(\.cells)
         var count: [Cell: Int] = [:]
-        for item in items { for cell in item.cells { count[cell, default: 0] += 1 } }
-        return readingOrder.filter { item in
-            item.cells.contains { !unlocked.contains($0) || count[$0, default: 0] > 1 }
-        }.map(\.id)
+        for cells in cellsByItem { for cell in cells { count[cell, default: 0] += 1 } }
+        var illegal: Set<Int> = []
+        for (item, cells) in zip(items, cellsByItem)
+        where cells.contains(where: { !unlocked.contains($0) || count[$0, default: 0] > 1 }) {
+            illegal.insert(item.id)
+        }
+        guard !illegal.isEmpty else { return [] }
+        return readingOrder.filter { illegal.contains($0.id) }.map(\.id)
     }
 
     /// No Items overlap and every Item sits wholly on unlocked cells. A battle can only
     /// start from a Legal Arrangement.
-    public var isLegal: Bool { illegalItemIDs.isEmpty }
+    public var isLegal: Bool {
+        var taken: Set<Cell> = []
+        for item in items {
+            for cell in item.cells {
+                guard unlocked.contains(cell), taken.insert(cell).inserted else { return false }
+            }
+        }
+        return true
+    }
 
     /// Items in reading order of their top-left cell (GDD section 4).
-    public var readingOrder: [PlacedItem] { items.sorted { $0.anchor < $1.anchor } }
+    public var readingOrder: [PlacedItem] {
+        // Each anchor is worked out once, not on every comparison.
+        zip(items.map(\.anchor), items).sorted { $0.0 < $1.0 }.map(\.1)
+    }
 
     /// Orthogonal adjacency: any cells share an edge. Diagonals do not count.
     public func areAdjacent(_ a: PlacedItem, _ b: PlacedItem) -> Bool {
@@ -120,11 +136,14 @@ public struct Backpack: Codable, Hashable, Sendable {
 
     /// First origin and rotation where the footprint fits, scanning in reading order.
     public func firstFit(footprint: [Cell]) -> (origin: Cell, rotation: Int)? {
+        // Worked out once rather than for each of the many origins and rotations tried.
+        let free = unlocked.subtracting(items.flatMap(\.cells))
+        let shapes = (0..<4).map { Footprint.rotate(footprint, quarterTurns: $0) }
         for row in 0..<rows {
             for column in 0..<columns {
                 for rotation in 0..<4 {
-                    let cells = PlacedItem.cells(footprint: footprint, origin: Cell(column, row), rotation: rotation)
-                    if canOccupy(cells) { return (Cell(column, row), rotation) }
+                    let origin = Cell(column, row)
+                    if shapes[rotation].allSatisfy({ free.contains($0.offset(by: origin)) }) { return (origin, rotation) }
                 }
             }
         }
