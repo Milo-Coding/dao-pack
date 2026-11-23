@@ -242,6 +242,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 - **Region weighting:** the current Region's favored Element has **1.5x** shop weight (tune; planned at 2x, lowered in M9's Simulator pass, see 14i).
 - **Shop cards preview the footprint** as a small grid, and the dragged Item is drawn at real Backpack cell size, tinted red where it would break the Legal Arrangement.
 - **Buying cells:** a locked cell in the top or bottom row that touches an unlocked cell can be bought. Prices rise with each cell bought in the Run: **4, 6, 8, ...** (tune).
+- **Seal:** each shop offer can be Sealed for free, with no limit. A Sealed offer stays in its slot through rerolls, new Rounds, Breakthroughs and new Regions, keeping its Tier and price, until it is bought or unsealed. Rerolls and new Rounds redraw only the unsealed slots; with all 5 Sealed, reroll is disabled (see 14j).
 - **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
 - **Sell:** Items sell back for **half** their cost (rounded down).
 - **Prices** scale with Tier. Starting values: Tier 1 about 3, Tier 2 about 6 (tune).
@@ -262,7 +263,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 ### Daily Check-In
 
 - **7-day cycle** that resets after day 7. Missing a day does **not** break progress or reset the cycle.
-- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack skin or Cultivator outfit).
+- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack theme, or later a **Skin**).
 - Uses the device clock. Cheating it is accepted, since this is a single-player personal game.
 
 ---
@@ -270,6 +271,10 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 ## 11. UX and screen flow
 
 Screens: **Home, Path Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
+
+### Path Select
+
+Tapping a Path opens its **Path details** sheet; the Run starts from the sheet's **Begin Run** button. Locked Paths open too, showing unlock progress in place of Begin Run. The sheet has an **Info** tab (the grid rule explained, the boosted Type, tips, and a worked example Backpack) and a **Stats** tab (starting health, Spirit Stones, Storage Ring, rerolls and the Backpack's growth). See 14j.
 
 ### Round screen (portrait)
 
@@ -314,7 +319,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 - **Art:** pixel-art style. The first playable uses **placeholder art** (colored tiles, text labels, SF Symbols). M7 replaced it with original pixel sprites stored as data (see 14h). Art is data-driven so swapping does not require code changes.
 - **Item sprites fit their footprint** at 16 pixels per cell: a 1x2 sword is 16x32, an L-shape is 32x32 with its missing corner transparent. A rotated Item shows the same art turned 90 degrees, so there is no art per rotation.
 - **Cultivators and enemies** have a sprite for every required **Pose**, checked by a content test. `docs/SPRITES.md` is the sprite manager doc.
-- **Audio:** silent in the first playable. M7 added synthesized sound effects and one music loop, with sound and music toggles (see 14h).
+- **Audio:** silent in the first playable. M7 added synthesized sound effects and one music loop, with sound and music toggles (see 14h). M11 splits the music into three tracks, Menu, Shop and Battle (see 14j).
 - **Haptics:** included from the first playable (placement, Refinement, big hits).
 - **Language:** English only.
 
@@ -393,7 +398,8 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
 | M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (done, see 14i) |
 | M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (done, see 14i) |
-| M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (see 14i) |
+| M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (done, see 14i) |
+| M11 | Path details, music and Seal, in three steps: a Path details sheet on Path Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
 
 ---
 
@@ -775,6 +781,40 @@ Decided with the developer on 2026-11-22.
 - **Step 3, Poses:** `sprites.json` version 2 keeps Items in `sprites` and puts each character's Poses in `characters` (Pose name, then frames). `tools/make_sprites.py` draws each character once, idle, and builds the rest from its Body Type's transforms: `hit` shifts back and lightens, `afflicted` sags and darkens, `victory` rises with sparkles, `slain` lies down in grey (beasts roll onto their backs, spirits and clouds fade, mirrors shatter). The Cultivators' `attack` and `victory` and Jiangshi's `attack` (a hop) are their own drawings. `cast` is not drawn yet and falls back to `attack`. `GameCore` has `Pose` with its fallbacks and precedence, and validation requires every required Pose. In battle the arena picks the Pose by precedence; an Item firing a damaging effect is `attack`, any other is `cast`. The last moment of a fight stays up 1.2 s before the debrief, so `slain` and `victory` show. Enemies are not yet `afflicted` in battle: that needs burn stacks in battle events (step 4).
 - **Step 4, battle feedback:** each `BattleEvent` also carries the numbers it produced (`amounts`: target, kind, amount), burn stacks per enemy and each cooldown Item's fill. The report adds each Item's fill rate per tick, so playback draws cooldowns smoothly between events, and the passive Items whose aura has a target. All new fields are optional, so older saves still load, and a Simulator run gives identical results before and after. The arena shows floating numbers by kind (pixel badges for burn and shield, `+` for heal, `↩` for reflect), drawn larger for hits at least twice the battle's median (**tune**); burn and armor badges under enemy health bars and a shield badge for the Cultivator; burning enemies in the `afflicted` Pose with the `status_burn` overlay; the `fx_` sprite of an Item's first effect over it when it fires (replacing the white flash); enemy actions' `fx_` sprite over their target; a cooldown bar along the top of each Item's center cell; and a faint green glow on passive Items whose aura applies. Content validation requires every `status_`, `badge_` and `fx_` sprite.
 
+## 14j. M11 decisions: Path details, music and Seal
+
+Decided with the developer on 2026-11-22. Three independent steps, one PR each.
+
+### Step 1: Path details
+
+- **Flow.** Tapping a Path on Path Select opens a sheet instead of starting the Run. The sheet shows the Cultivator sprite large at the top, then **Info** and **Stats** tabs, and always opens on Info. A **Begin Run** button is pinned at the bottom.
+- **Locked Paths** open the sheet too. Info and Stats are visible; Begin Run is replaced by the unlock progress ("3/5 Bosses").
+- **Info** comes from a new `details` field in `paths.json`: how the grid rule works, what the boosted Type gets, and 2 or 3 tips. It also holds an **example Backpack**: real Items on real cells, drawn with their sprites, with the rule highlighted as the Backpack already does it (Line and Cluster glow, Pattern outline, Head Start as cooldown fill) and a one-line caption. The example is static; tapping it does nothing.
+- **Example Items** are ones available from the start where possible, so the example is a build a new player can make.
+- **Stats** come from `balance.json`, read the same way for every Path: max health, starting Spirit Stones, Storage Ring slots, free rerolls per Round, and a mini drawing of the starting Backpack against the full grid with the cells each Breakthrough adds. Every Path shows the same numbers today; per-Path stats are a section 16 idea.
+- **Content tests:** every Path has `details` and an example; the example uses real Items on legal cells; and running the real `BuildAnalysis` on it forms what the caption claims (a Line for Sword, a Cluster with a Pill echo for Alchemy, Head Start and a long-range Scroll for Mage, at least one Pattern for Formation).
+- **No Skins tab** until the first Skin exists. No save changes.
+- The `details` text and examples are drafted by Claude and edited by the developer in review.
+
+### Step 2: music
+
+- **Three tracks**, synthesized at runtime like the M7 loop: `sounds.json` `music` becomes a map of named tracks (BPM and voices), with a version bump.
+  - **Menu** (about 70 BPM, **tune**): slow and sparse, a melody over a soft drone. Plays on Home, Path Select, Collection Log, Themes and Settings.
+  - **Shop** (the current 84 BPM loop): the Round screen and Breakthrough.
+  - **Battle** (about 120 BPM, **tune**): a bass ostinato and a noise percussion voice. The Battle screen.
+  - All three are in D minor pentatonic, so they sound like one family and crossfade cleanly.
+- **Transitions:** a crossfade of about 0.6 s (**tune**). Battle and Shop restart from the top each time they come in; Menu picks up where it left off.
+- **After a fight** the Battle track fades out, so the victory or defeat sound plays alone. The debrief and the Run Summary stay quiet. The Shop track comes in with the next Round's screen.
+- The single **Music** toggle in Settings controls all three tracks.
+
+### Step 3: Seal
+
+- **Rule.** Each shop offer can be **Sealed** for free, with no limit. A Sealed offer keeps its slot, Tier and price through rerolls, new Rounds, Breakthroughs and new Regions, until it is bought or unsealed. Buying it empties the slot as usual. With all 5 offers Sealed, reroll is disabled.
+- **Determinism.** Rerolls and new Rounds redraw only the unsealed slots, from the Run's seeded generator. Tests cover a Sealed offer surviving a reroll and a new Round, and the same seed giving the same shop.
+- **Save.** `ShopOffer` gets an optional Sealed flag, so older saves still load.
+- **Interaction.** A seal icon in the corner of each shop card toggles the Seal with one tap; the Item details sheet also has a Seal / Unseal button. A Sealed card shows a pixel seal overlay (a sprite in `sprites.json`, checked by content tests) and Sealing plays a sound effect.
+- **Simulator.** The auto-player does not Seal in this step, so simulated results are identical before and after. Teaching it to Seal, and a balance pass, are a follow-up.
+
 ## 15. Success criteria
 
 **First playable**
@@ -794,6 +834,13 @@ Decided with the developer on 2026-11-22.
 ## 16. Post-launch ideas (not committed)
 
 Daily seed Run, achievements, additional Paths (beast tamer, body cultivation), Recipe chaining, more cosmetics, a light story layer beyond flavor text, Android port.
+
+From M11 (see 14j):
+
+- **Skins** per Path (first made as recolors with `tools/make_sprites.py`), and a **Skins** tab in the Path details sheet to equip them.
+- **Per-Path starting stats**, each Path overriding `balance.json`, decided with a Simulator pass.
+- A **Boss battle** music track, and a Shop track per Region.
+- Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
 
 ---
 
