@@ -7,23 +7,27 @@ A solo, offline, iOS-only roguelike auto-battler for personal enjoyment. The pla
 ### Run structure
 
 **Run**:
-One attempt from start to finish, about 10 minutes long, made of 12 Rounds. Ends in a win, a loss, or a cash-out.
+One attempt from start to finish, about 14 minutes long, made of 18 Rounds. Ends in a win, a loss, or a cash-out.
 _Avoid_: Game, session, match
 
 **Round**:
-One cycle of shop, arrange, then auto-battle within a Run.
+One cycle of shop, arrange, then auto-battle (or a Fortuitous Encounter) within a Run.
 _Avoid_: Turn, wave, level
 
 **Region**:
-A themed stretch of 4 Rounds with its own enemies, its own Boss and a shop that favors one Element. A Run crosses three Regions, and Endless keeps cycling through them.
+A themed stretch of 6 Rounds (four fights, one Fortuitous Encounter and its Boss) with its own enemies and a shop that favors one Element. A Run crosses three Regions, and Endless keeps cycling through them.
 _Avoid_: Area, zone, level, world, realm
+
+**Fortuitous Encounter**:
+The one Round in each Region that has no battle. The player faces a chance event instead, such as a hermit's gift or a spirit spring, and chooses how to respond.
+_Avoid_: Event, random event, mystery room
 
 **Signature Enemy**:
 An enemy found only in one Region, unique to its theme.
 _Avoid_: Elite, rare spawn
 
 **Boss**:
-The enemy that ends a Region: Rounds 4, 8 and 12, and every 4 Rounds in Endless.
+The enemy that ends a Region: Rounds 6, 12 and 18, and every 6 Rounds in Endless.
 _Avoid_: Elite, miniboss
 
 **Endless Boss**:
@@ -31,7 +35,7 @@ A Boss fought in Endless that combines two Boss mechanics and grows stronger eac
 _Avoid_: Super boss, raid boss
 
 **Endless**:
-The optional continuation after Round 12 with uncapped enemy scaling, where the player may cash out after any Round.
+The optional continuation after Round 18 with uncapped enemy scaling, where the player may cash out after any Round.
 _Avoid_: Infinite mode, survival
 
 **Cash Out**:
@@ -61,8 +65,12 @@ A Backpack in which no Items overlap and every Item sits wholly on unlocked cell
 _Avoid_: Valid layout, locked-in board
 
 **Tier**:
-An Item's power level. Three identical Items of the same Tier are Refined into one Item of the next Tier.
-_Avoid_: Rarity, level, grade
+An Item's fixed grade, from 1 (Mortal) to 6 (Immortal), shown as stars and a frame color. Base Items are Tier 1 to 3; a Recipe's result is one Tier above its higher ingredient.
+_Avoid_: Rarity, level, grade, star level
+
+**Base Item**:
+An Item that is not made by a Recipe. Only Base Items are sold in the ordinary shop.
+_Avoid_: Basic item, common item, raw item
 
 **Element**:
 A tag on an Item: Fire, Water, Wood, Metal, Earth or Lightning. Synergies and countering reference it.
@@ -89,16 +97,20 @@ The meta currency earned across Runs and spent on unlocks.
 _Avoid_: XP, gems
 
 **Refinement**:
-Combining Items into a stronger or evolved Item, either by Tier or by Recipe.
-_Avoid_: Merge, upgrade, fuse
+Combining two Items into a stronger or changed Item by following a Recipe.
+_Avoid_: Merge, upgrade, fuse, fusion
 
 **Recipe**:
-A specific combination of two different Items that Refines into an evolved Item when they are placed side by side. Discovered through play.
-_Avoid_: Combo, formula
+A specific pair of Items (two different Items, or two copies of one) that Refines into an Evolved Item when they are placed side by side. Recipes chain: an Evolved Item can be an ingredient of a further Recipe. Discovered through play.
+_Avoid_: Combo, formula, fusion
 
 **Evolved Item**:
-An Item made only by a Recipe. It is never sold in the shop and is never a Recipe ingredient.
-_Avoid_: Fused item, legendary
+An Item made by a Recipe. It is never sold in the ordinary shop, but can be offered in the Treasure Pavilion unless it is the last step of its Recipe chain.
+_Avoid_: Fused item, merged item, legendary
+
+**Treasure Pavilion**:
+A one-time shop of Evolved Items offered after defeating a Boss that does not end the Run.
+_Avoid_: Boss shop, special shop, reward shop
 
 ### Paths and progression
 
@@ -127,7 +139,7 @@ The Formation Path's grid rule: a named arrangement of Flags (Diagonal, Ring or 
 _Avoid_: Shape, formation bonus, array
 
 **Breakthrough**:
-A mid-Run moment after Rounds 4 and 8 where the player reshapes the Backpack grid.
+A mid-Run moment after Rounds 6 and 12 where the player reshapes the Backpack grid.
 _Avoid_: Level-up, evolution, ascension
 
 **Boon**:
@@ -139,7 +151,7 @@ A scripted opposing Cultivator fought at milestone Rounds, using a real build th
 _Avoid_: Ghost, PvP opponent
 
 **Collection Log**:
-The persistent record of every Item and Recipe the player has discovered.
+The persistent record of every Item and Recipe the player has discovered. A discovered Item reveals which Recipes it belongs to; undiscovered partners and results stay hidden as silhouettes.
 _Avoid_: Codex, bestiary
 
 **Daily Check-In**:

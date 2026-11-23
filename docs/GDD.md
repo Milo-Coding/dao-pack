@@ -400,6 +400,11 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (done, see 14i) |
 | M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (done, see 14i) |
 | M11 | Path details, music and Seal, in three steps: a Path details sheet on Path Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
+| M12 | Quick wins: the new app icon and a Random Path card on Path Select (done, see 14k) |
+| M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (see 14k, ADR 0006) |
+| M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (see 14k) |
+| M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (see 14k) |
+| M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (see 14k) |
 
 ---
 
@@ -818,6 +823,60 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **Simulator.** The auto-player does not Seal in this step, so simulated results are identical before and after. Teaching it to Seal, and a balance pass, are a follow-up.
 - **As built:** `ShopOffer.sealed` (optional), `Run.toggleSeal(slot:)`, `Run.canReroll` and `RunError.allSealed`; `rollShop` keeps Sealed slots and draws the others in order. A 200-Run Simulator pass for Sword and Alchemy gave identical results before and after. The seal is the `ui_seal` sprite (a paper talisman) with a red card border, plus a `seal` sound effect; an empty slot left by buying a Sealed offer is drawn again on the next reroll or Round.
 
+## 14k. M12 to M16 decisions: Recipes, Tiers and longer Regions
+
+Decided with the developer on 2026-11-23. M12 is built; M13 to M16 are planned. These supersede the parts of sections 2, 3, 5, 8, 9 and 14c they contradict once each milestone lands; those sections are updated as each one is built. Numbers are **(tune)**.
+
+### Tiers and Refinement (M13, ADR 0006)
+
+- **Tier is fixed per Item**, 1 to 6, shown as stars and a frame color, with grade names: **Mortal, Spirit, Earth, Heaven, Saint, Immortal**.
+- **Base Items** (not made by a Recipe) are Tier 1 to 3. Evolved Items are Tier 2 to 6.
+- **Copy Refinement is removed.** Three identical Items no longer combine. Duplicates matter only where a Recipe takes two copies of one Item.
+- **Item numbers are written by hand.** The Tier power multipliers (2.2, 4.5) go away; Tier sets a power budget for the Simulator report only.
+- **Prices come from Tier:** 3, 6, 10, 15, 21, (tune) for Tiers 1 to 5, with an optional override per Item. Selling gives back half.
+
+### Recipes (M13)
+
+- A Recipe is a pair of Items: two different Items, or **two copies of one Item**. Crafting stays automatic on adjacency (14c).
+- **Result Tier** = the higher ingredient's Tier + 1, at most 6. Content validation enforces it.
+- **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to 3 steps deep. The same pair of Items never makes two different results.
+- **Result size:** a result covers at least as many cells as its larger ingredient (content validation).
+- **Where the result goes:** the larger ingredient's cells if it fits there, else any legal spot, else the Storage Ring, else the Recipe waits and both ingredients show a "no room" hint.
+- **Shared Items:** neutral Items reach every Path, but each Path has its own Recipes for them (for example, Whetstone + a Sword Weapon and Whetstone + an Alchemy Pill make different results).
+- **Count:** about 8 to 10 Recipes per Path, about 40 in all (M16).
+- **Saves:** `run.json` gets a new schema version. An in-progress old Run is abandoned on load and pays partial rewards. Insight, unlocks, discoveries and cosmetics carry over. The Collection Log's "best Tier" becomes "times crafted" for Evolved Items.
+
+### Run structure (M14)
+
+- **A Region is 6 Rounds:** 4 fights, 1 **Fortuitous Encounter** at a seeded spot in Rounds 2 to 5, and the Boss. A Run is **18 Rounds**: Bosses at 6, 12 and 18, Breakthroughs after 6 and 12. Run target about **14 minutes**.
+- Fights are authored per Region as "fight 1 to 4", not by Round number. Each Region gains a 4th group list, built from existing enemies first.
+- **Enemy scaling** is stretched so Round 18 is about as hard as today's Round 12.
+- **Fortuitous Encounter:** replaces the battle; the shop still happens that Round. Kinds are JSON content; the seed picks one per Region. Every option is a choice with no hidden penalty. Starter set: **Hermit's Gift** (pick 1 of 3 free Items), **Spirit Spring** (full heal or +max health), **Ancient Tomb** (an optional hard fight for an Evolved Item), **Sect Library** (reveal one undiscovered Recipe), **Gambling Den** (stake Spirit Stones).
+- **Treasure Pavilion:** after Bosses 1 and 2 and every Endless Boss, before the Breakthrough or Boons: a one-time shop of **3** Evolved Items, priced by Tier, no rerolls. It offers any Evolved Item except the **last step of a Recipe chain**, which must always be crafted. Buying one discovers that Item; its Recipe stays hidden until crafted.
+- **Shop Tier odds** (Base Items): Region 1 Tier 1, with a little Tier 2 from Round 4; Region 2 mostly Tier 1 and 2; Region 3 Tier 2 and 3 with some Tier 1 (tune).
+- **Endless:** 6-Round passes, each with a Fortuitous Encounter, its Endless Boss and a Treasure Pavilion.
+- **Rivals** (still not built) move to Rounds 9 and 15.
+- **Backpack growth** is unchanged; the Simulator decides. If cells are too scarce, cheaper cells come before a bigger grid.
+
+### Item info overlay (M15)
+
+- Selecting an Item (in the shop, Backpack or Storage Ring) opens an **overlay over the Backpack**, closed by tapping outside it. It shows the Item's stats (effects, cooldown, synergies, Tier, tags) instead of its price and how to buy it.
+- Below the stats, a **Recipe strip** lists every Recipe the Item belongs to, once the Item is discovered. A partner Item that is undiscovered or locked is a **black silhouette** named "???". A result is a silhouette until that Recipe is crafted. The "something resonates" glow stays.
+- **Tapping through:** tapping a shown Item opens its info, with a back trail (as in the reference game). Tapping a silhouetted **result** shows that Item's own Recipe, with its ingredients revealed or silhouetted the same way. Tapping a silhouetted Base Item does nothing.
+
+### Quick wins (M12)
+
+- **App icon:** a bag with a jian (handle up) and a staff (crystal up) sticking out and Spirit Stones spilling from it, drawn in `tools/make_sprites.py` in the sprite palette at 32x32, scaled up. It replaces the M10 icon.
+- **Random Path:** a "Random" card on Path Select picks among unlocked Paths with the new Run's seed, shows the pick with a short flourish, then opens that Path's details sheet with Begin Run. No bonus.
+- **As built:** `app_icon()` in `tools/make_sprites.py` draws the pouch, jian, staff and Spirit Stones, keeping clear of the rounded corners. `MetaProgress.startablePaths` and `randomPath(seed:content:)` in `GameCore` pick the Path from the seed with their own generator, so the Run is the same as one started on that Path directly (tested). The Random Path card sits above the Paths, shuffles through the startable Cultivators and lands on the pick, and the details sheet shows "Random pick" and begins the Run with that seed. With only Sword unlocked, it always picks Sword.
+
+### Content and balance (M16)
+
+- **Drafting:** Claude drafts a Tier table for all Items and a Recipe table (chains, shared-Item Recipes, footprints) into this document; the developer edits them in review before any JSON is written. Today's 10 Recipes become Tier 1 + Tier 1 to Tier 2, and each grows into a chain.
+- **Item balance** weighs size (cells are scarce), effect (damage, speed, shield, healing, abilities) and cost (Spirit Stones and how hard the Item is to get). The Simulator reports each Item's **contribution per cell and per Spirit Stone**, against a band by Tier; Items outside the band are flagged, not failed.
+- **Enemy role table:** for every enemy, its strength, its weakness and which build gap it tests where it sits in the Run. Tuning works against that table.
+- **AutoPlayer** plays as an expert who knows every Recipe: it chases chains, buys from the Treasure Pavilion and takes the best expected-value option in Fortuitous Encounters.
+
 ## 15. Success criteria
 
 **First playable**
@@ -836,7 +895,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 
 ## 16. Post-launch ideas (not committed)
 
-Daily seed Run, achievements, additional Paths (beast tamer, body cultivation), Recipe chaining, more cosmetics, a light story layer beyond flavor text, Android port.
+Daily seed Run, achievements, additional Paths (beast tamer, body cultivation), more cosmetics, a light story layer beyond flavor text, Android port.
 
 From M11 (see 14j):
 
