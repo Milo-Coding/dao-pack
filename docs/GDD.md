@@ -894,6 +894,20 @@ Built on 2026-11-23. Provisional calls the plan above did not settle are marked 
 - **Saves:** new optional `run.json` fields (`encounterPlans`, `activeEncounter`, `pavilion`, `bonusMaxHealth`); the schema stays 2. A schema 2 Run saved mid-way by M13 carries on with 18 Rounds and its first Encounter in its next Region.
 - **AutoPlayer:** takes the Encounter option that leaves the Run best placed (Backpack score, health, Spirit Stones), never gambles, and buys Pavilion Items worth their price. The Simulator lists Encounter choices and Pavilion buys.
 
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | M13 (12 Rounds) | M14 (18 Rounds) |
+|---|---|---|
+| Sword | 62.3% | 76.0% |
+| Alchemy | 15.0% | 22.7% |
+| Mage | 7.7% | 21.0% |
+| Formation | 3.7% | 10.3% |
+
+- 18 Rounds with the stretched scaling are easier than 12: six more shops, more income and Spirit Stones for cells (Sword buys 8.5 of the 10 per Run, the others 5 to 7), and three Fortuitous Encounters.
+- Sword now falls mostly to the Mirror Sovereign. The other Paths fall mostly in Region 3's fights (Inner Disciple, Rakshasa, Demonic Cultivator, Jiangshi, Terracotta Soldier groups) and at Boss 2.
+- The AutoPlayer took Absorb over Drink about 3 to 1 at the Spirit Spring, always studied at the Library and never gambled. The Treasure Pavilion never opened and the Ancient Tomb was never planned, since today's Evolved Items are all last steps.
+- Not tuned: M16 re-grades Items and adds chains, then tunes against these numbers.
+
 ### Item info overlay (M15)
 
 - Selecting an Item (in the shop, Backpack or Storage Ring) opens an **overlay over the Backpack**, closed by tapping outside it. It shows the Item's stats (effects, cooldown, synergies, Tier, tags) instead of its price and how to buy it.
