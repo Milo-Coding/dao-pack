@@ -844,6 +844,29 @@ Decided with the developer on 2026-11-23. M12 is built; M13 to M16 are planned. 
 - **Count:** about 8 to 10 Recipes per Path, about 40 in all (M16).
 - **Saves:** `run.json` gets a new schema version. An in-progress old Run is abandoned on load and pays partial rewards. Insight, unlocks, discoveries and cosmetics carry over. The Collection Log's "best Tier" becomes "times crafted" for Evolved Items.
 
+### M13 as built
+
+Built on 2026-11-23.
+
+- **Content:** every Item in `items.json` has a `tier`. Today's Base Items are all Tier 1 and the 10 Evolved Items Tier 2, as the M16 plan expects. Evolved Items had their old Tier 2 multiplier (2.2) written into their numbers, rounded, so they keep their strength; their price overrides were dropped, so they cost the Tier 2 price (6). `balance.json` replaces `basePrice`, `tierPriceMultipliers` and `tierPowerMultipliers` with `tierPrices` (3, 6, 10, 15, 21, 28).
+- **Living Staff** became an L-shape (the same footprint as Vine Charm) with a new sprite, since the result-size rule no longer let a 2-cell result come from Vine Charm's 3 cells.
+- **Rules in `GameCore`:** `PlacedItem` and `ShopOffer` no longer carry a Tier; `ItemDefinition.tier` does. `Run.refineAll` crafts Recipes only, including copy Recipes and chains. A result with no room in the Backpack goes to the Storage Ring (`RefinementEvent.stored`); with no room there either, `recipeHints` reports the pair as `noRoom`, and selling or storing an Item retries waiting Recipes. Validation checks the result Tier, the result size, chain depth (3) and loops, and that Base Items are Tier 1 to 3.
+- **Shop:** Base Items are weighted by `tierOdds` for their Tier times the Region's Element weight. With only Tier 1 Base Items today, the odds change nothing yet.
+- **Saves:** `run.json` is schema 2 (`GameCore.runSchemaVersion`); `meta.json` and `settings.json` stay at 1. On launch, a schema 1 Run is read only far enough to pay partial rewards as an abandoned Run, then deleted, with a toast. Old Collection Log entries load with "best Tier" dropped and "times crafted" at 0.
+- **App:** Tier stars come from the Item, with frame colors for all six grades; Item details name the grade. Shop cards no longer show "1/3" and "Refine!"; they show "Recipe!" (or "?" when undiscovered) when buying the offer would complete a Recipe pair. A waiting Recipe shows a red "no room" mark on both ingredients. Help, the tutorial tip and the Collection Log ("Crafted N times") were reworded.
+
+**Balance (Simulator, 300 Runs, all Items, still 12 Rounds):**
+
+| Path | After M9 | After M13 |
+|---|---|---|
+| Sword | 57.0% | 62.3% |
+| Alchemy | 38.3% | 15.0% |
+| Mage | 32.3% | 7.7% |
+| Formation | 33.3% | 3.7% |
+
+- Without copy Refinement and the shop's Tier 2 offers (2.2x power), the other three Paths lost most of their late power: Mage and Alchemy now fall mostly at Boss 2 (Jade Serpent Matriarch) and Round 11. Sword gained a little, since it now meets fewer of its own big hits reflected by the Mirror Sovereign.
+- This is expected to be fixed by M16's re-graded Items (Tier 2 and 3 Base Items) and Recipe chains, which the developer reviews before any JSON is written. No numbers were tuned in M13.
+
 ### Run structure (M14)
 
 - **A Region is 6 Rounds:** 4 fights, 1 **Fortuitous Encounter** at a seeded spot in Rounds 2 to 5, and the Boss. A Run is **18 Rounds**: Bosses at 6, 12 and 18, Breakthroughs after 6 and 12. Run target about **14 minutes**.
