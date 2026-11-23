@@ -1,6 +1,6 @@
 # Dao Pack: Game Design Document
 
-Working title. Version 0.1. Terminology follows [`CONTEXT.md`](../CONTEXT.md); use those terms exactly.
+Working title. Version 0.2. Terminology follows [`CONTEXT.md`](../CONTEXT.md); use those terms exactly.
 
 Numbers marked **(tune)** are starting values chosen to get a first playable running. The battle simulator (see section 13) is the tool for replacing them with real ones.
 
@@ -36,20 +36,24 @@ Online features, PvP, monetization, accounts, achievements, localization, a narr
 
 A **Run** is 12 **Rounds**. Each Round has three phases:
 
-1. **Shop:** the shop offers Items. The player buys, sells and rerolls.
-2. **Arrange:** the player places, moves and rotates Items in the Backpack.
+1. **Shop:** the shop offers Items. The player buys, sells, rerolls, stores Items in the Storage Ring and buys Backpack cells.
+2. **Arrange:** the player places, moves and rotates Items freely. The battle can only start from a **Legal Arrangement** (section 3).
 3. **Battle:** the Cultivator fights an enemy automatically.
+
+### Regions
+
+Every 4 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). The Run crosses three Regions, and each ends with its Boss and a Breakthrough. Endless cycles through the Regions again, harder each time (see 14i).
 
 ### Beats
 
-| Rounds | Content |
-|---|---|
-| 1 to 3 | Warm-up fights against single weak enemies |
-| 4 | **Boss 1**, then **Breakthrough 1** |
-| 5 to 7 | Small groups; a **Rival** may appear at Round 6 |
-| 8 | **Boss 2**, then **Breakthrough 2** |
-| 9 to 11 | Tougher groups; a Rival may appear at Round 10 |
-| 12 | **Boss 3** (final) |
+| Rounds | Region | Content |
+|---|---|---|
+| 1 to 3 | Region 1 | Warm-up fights against single weak enemies |
+| 4 | Region 1 | **Boss 1**, then **Breakthrough 1** |
+| 5 to 7 | Region 2 | Small groups; a **Rival** may appear at Round 6 |
+| 8 | Region 2 | **Boss 2**, then **Breakthrough 2** |
+| 9 to 11 | Region 3 | Tougher groups; a Rival may appear at Round 10 |
+| 12 | Region 3 | **Boss 3** (final) |
 
 ### Ending a Run
 
@@ -70,15 +74,29 @@ A **Run** is 12 **Rounds**. Each Round has three phases:
 
 ### The Backpack
 
-- Full size **5 columns by 6 rows** (portrait). The Run starts with a **3 by 4** unlocked region. Each Breakthrough unlocks about **4 additional cells** (see section 7).
+- Full size **5 columns by 6 rows** (portrait). The Run starts with a **3 by 4** unlocked block. Each Breakthrough unlocks a side column (section 7).
+- The **top and bottom rows** are unlocked one cell at a time by **buying cells** in the shop with Spirit Stones (section 9). A bought cell must touch an unlocked cell.
 - Cells are either unlocked (usable) or locked (visible but unusable).
+
+### Storage Ring
+
+- The **Storage Ring** holds up to **3** Items (tune) of any footprint, one per slot, beside the Backpack.
+- Items in it take no Backpack space and **do nothing in battle**.
+- They **count toward Tier Refinement** (three owned copies Refine wherever they are) but **not toward Recipes**, which need adjacency.
+- They can be sold from the ring, stay across Rounds and are saved with the Run.
+- A bought Item that does not fit where it is dropped, or is dropped on the ring, goes to the ring if a slot is free.
 
 ### Items
 
 - An Item occupies a footprint of 1 to 4 cells: **1x1, 1x2, 2x2**, or a small **L-shape** (3 cells). Footprint is fixed per Item.
-- Items can be **rotated** with a single tap (90 degrees).
+- Items are **rotated** 90 degrees with a **double tap**, in the Backpack or in the shop before buying.
 - **Adjacency is orthogonal only.** Two Items are adjacent if any of their cells share an edge. Diagonals do not count.
-- Items cannot overlap. Dragging an Item onto another Item swaps them if both fit, otherwise the move is rejected.
+
+### Free arrangement and the Legal Arrangement
+
+- While arranging, an Item can be dropped **anywhere on the grid**, even over another Item or on locked cells. Dragging it off the grid sends it to the Storage Ring.
+- A **Legal Arrangement** has no overlapping Items and every Item wholly on unlocked cells. The **Fight button is disabled** until the Backpack is legal, and every Item breaking the rule is tinted red.
+- Refinement only looks at legally placed Items: an Item that overlaps another or touches a locked cell takes part in no Recipe. Tier sets still Refine, since they do not depend on position. (See ADR 0005.)
 
 ### Item anatomy
 
@@ -91,6 +109,7 @@ Every Item is data (JSON) and has:
 - **Tier** (1 to 3).
 - **Cooldown** in seconds, and an **effect** that fires when the cooldown completes (damage, heal, shield, buff, debuff, and so on).
 - Optional **synergy rule**: a modifier that references one tag and one relationship (adjacent, same row, same column, in range).
+- A **sprite** sized to its footprint (section 12).
 
 ### Tags and synergies
 
@@ -161,7 +180,7 @@ Design rules for Paths:
 
 A **Breakthrough** happens after Rounds 4 and 8 (after the Boss is beaten).
 
-1. The Backpack **unlocks about 4 more cells**.
+1. The Backpack **unlocks a side column** (4 cells): the left one at Breakthrough 1, the right one at Breakthrough 2.
 2. The Cultivator is **fully healed**.
 3. The player picks **1 of 3 random Boons**.
 
@@ -179,7 +198,7 @@ A **Breakthrough** happens after Rounds 4 and 8 (after the Boss is beaten).
 
 ### Enemy families
 
-Five families, about **4 enemies per family** at launch (20 total):
+Five families, **4 enemies per family** (20 total, from M9). Each Region draws its encounters from the families it features plus one **signature enemy** of its own (see 14i):
 
 | Family | Flavor |
 |---|---|
@@ -190,6 +209,10 @@ Five families, about **4 enemies per family** at launch (20 total):
 | Rival Disciples | Mixed, mirror simple player builds |
 
 Early Rounds use a single enemy. Later Rounds use small groups (2 to 3).
+
+### Bosses belong to Regions
+
+Each Region owns its Boss, and the Boss tests one part of the build. If a later version offers more than one Region per slot, every Region for a slot brings a Boss that tests the same thing (for example, the early slot's Boss always punishes slow damage).
 
 ### Bosses
 
@@ -215,7 +238,10 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 ## 9. In-run economy
 
 - **Spirit Stones** are the only in-run currency, earned after each fight. Starting amount about **10** (tune); income per Round grows with the Round number.
-- The **shop** shows **5 Items** per Round. Items are bought by dragging or tapping.
+- The **shop** shows **5 Items** per Round. Items are bought by **dragging** a shop card onto the Backpack or the Storage Ring. Tapping a card shows its details, and double-tapping rotates it. There is no tap-to-buy.
+- **Region weighting:** the current Region's favored Element has **2x** shop weight (tune).
+- **Shop cards preview the footprint** as a small grid, and the dragged Item is drawn at real Backpack cell size, tinted red where it would break the Legal Arrangement.
+- **Buying cells:** a locked cell in the top or bottom row that touches an unlocked cell can be bought. Prices rise with each cell bought in the Run: **4, 6, 8, ...** (tune).
 - **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
 - **Sell:** Items sell back for **half** their cost (rounded down).
 - **Prices** scale with Tier. Starting values: Tier 1 about 3, Tier 2 about 6 (tune).
@@ -250,11 +276,22 @@ Screens: **Home, Path Select, Round (shop and Backpack), Battle, Breakthrough, R
 - **Top:** Cultivator stats (health, Spirit Stones, Round number).
 - **Middle:** the Backpack grid.
 - **Bottom (thumb reach):** the shop strip, with buy, reroll and sell controls.
-- **Interactions:** drag to place, tap to rotate, long-press for Item details. Info screens exist for every Item, Path and Breakthrough Boon.
+- **Beside the Backpack:** the Storage Ring's slots.
+- **Interactions:** drag to move, **tap to select**, **double-tap to rotate**. The same gestures work on shop cards, and dragging a shop card buys it. Info screens exist for every Item, Path and Breakthrough Boon.
+- **Selection:** a selected Item shows its details in a fixed info card (not a modal sheet) and highlights its reach:
+  - **Outgoing** (one color): the Items and cells its rules reach (auras, synergies, Lines, Scroll Range, Rings). Empty cells in reach are lit more faintly, to show where a partner could go.
+  - **Incoming** (a second color): the Items whose rules boost it right now.
+  - **Countering:** a red outline on Items that counter it.
+  - The reach is computed in `GameCore`, not in the view.
+- **Fight button:** disabled, with a short reason, while the Backpack is not a Legal Arrangement.
 
 ### Battle screen
 
-- The Cultivator and enemy sprites face each other, with the Backpack visible so Items flash when they fire.
+- The Cultivator and enemy sprites face each other, with the Backpack visible.
+- **Items while active:** each Item shows a cooldown fill sweeping across its footprint. When it fires, a shared **effect sprite** for its effect kind (slash, flame, sparkle, shield, and so on) plays over it. Passive Items glow faintly while their aura applies.
+- **Numbers:** floating numbers above the sprite hit: damage white, burn orange, heal green, shield blue, reflected purple.
+- **Statuses:** a row of Status badges (pixel icons with stack counts) under each health bar: burn, shield, armor.
+- **Poses:** Cultivators and enemies switch Pose as they act, are hit, are afflicted, fall or win (see `docs/SPRITES.md`).
 - Controls: speed toggle (1x, 2x, 4x) and Skip.
 - After the fight: the damage breakdown.
 
@@ -264,7 +301,7 @@ Shows the result, rewards, the Backpack at the end of the Run, and the **Run see
 
 ### Tutorial
 
-A minimal guided first Run with 3 to 4 tooltips (drag an Item, rotate, start battle, Refinement). Everything else is reachable through in-game info screens.
+A minimal guided first Run with 3 to 4 tooltips (drag an Item from the shop, double-tap to rotate, start battle, Refinement). Everything else is reachable through in-game info screens.
 
 ### Settings
 
@@ -275,6 +312,8 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 ## 12. Art, audio and haptics
 
 - **Art:** pixel-art style. The first playable uses **placeholder art** (colored tiles, text labels, SF Symbols). M7 replaced it with original pixel sprites stored as data (see 14h). Art is data-driven so swapping does not require code changes.
+- **Item sprites fit their footprint** at 16 pixels per cell: a 1x2 sword is 16x32, an L-shape is 32x32 with its missing corner transparent. A rotated Item shows the same art turned 90 degrees, so there is no art per rotation.
+- **Cultivators and enemies** have a sprite for every required **Pose**, checked by a content test. `docs/SPRITES.md` is the sprite manager doc.
 - **Audio:** silent in the first playable. M7 added synthesized sound effects and one music loop, with sound and music toggles (see 14h).
 - **Haptics:** included from the first playable (placement, Refinement, big hits).
 - **Language:** English only.
@@ -352,6 +391,9 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M5 | Meta: Insight, unlocks, Collection Log, Daily Check-In |
 | M6 | Recipes, then Alchemy, Mage and Formation Paths |
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
+| M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (see 14i) |
+| M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (see 14i) |
+| M10 | Living sprites: Poses and `docs/SPRITES.md`, footprint-sized Item sprites, battle numbers and Status badges, Item effect visuals, app icon (see 14i) |
 
 ---
 
@@ -366,8 +408,8 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 - **Countering:** an Item next to an Item whose Element counters it gets **half** its earned bonuses (synergies, auras, Lines). Path and Boon bonuses are not reduced.
 - **Tiers:** Tier 2 and 3 multiply effects and bonuses by **2.2** and **4.5** (tune). Prices double per Tier (3, 6, 12).
 - **Refinement is automatic:** the moment three identical Items of the same Tier are owned, they Refine into the oldest copy's spot. Buying the third copy works even with no room.
-- **No holding area:** a bought Item goes to the first spot it fits; if none fits (and it does not complete a set), the purchase is refused.
-- **Breakthrough cells:** fixed, not chosen. Breakthrough 1 unlocks the left column (rows 1 to 4), Breakthrough 2 the right column.
+- **No holding area:** a bought Item goes to the first spot it fits; if none fits (and it does not complete a set), the purchase is refused. *(Superseded in M8 by the Storage Ring and drag to buy, see 14i.)*
+- **Breakthrough cells:** fixed, not chosen. Breakthrough 1 unlocks the left column (rows 1 to 4), Breakthrough 2 the right column. The top and bottom rows (rows 0 and 5) are bought in the shop from M9 (see 14i).
 - **Burn:** each second, every burn stack deals 1 damage (ignores armor), then one stack fades.
 - **Armor:** flat reduction per hit, minimum 1. **Reflect** (Boss 3): hits of 45 or more reflect 25% back (raised from 40 in M6, see 14c).
 - **Single-use Items** (pills) fire at battle start and are removed after that battle. (M6: most Alchemy Pills fire on a cooldown and stay; see 14d.)
@@ -547,6 +589,99 @@ Decided with the developer on 2026-11-22.
 - **Audio is synthesized at runtime** from `Content/sounds.json`: 15 short effects (buy, sell, reroll, place, rotate, Refinement, Recipe, refused, fight, hit, hurt, victory, defeat, Boon, Cash Out) described as tones (wave, pitch slide, length, delay, volume), and one 8-bar music loop in D minor pentatonic with a melody and a bass voice. The app uses the ambient audio session, so it mixes with other audio and respects the silent switch. Battle hits are rate-limited so fast builds do not turn into noise.
 - **Settings** (Home, gear icon): haptics, sound effects and music toggles, replay the tutorial tips, and reset all progress (with a confirmation). Saved as versioned `settings.json`; missing keys take defaults.
 - **Tutorial:** four tips in a banner above the Backpack, in order: buy and drag, rotate, fight, Refinement (from Round 2). Each goes away when the player does what it says or taps "Got it". Players who had already finished a Run before M7 start with the tips done.
+
+## 14i. M8 to M10 decisions: Backpack feel, Regions and living sprites
+
+Decided with the developer on 2026-11-22. Planned, not built. Numbers are **(tune)**.
+
+### M8: Backpack feel
+
+- **Legal Arrangement.** Items can be dropped anywhere on the grid while arranging, overlapping or on locked cells. The Fight button is disabled until no Items overlap and every Item is wholly on unlocked cells; breaking Items are tinted red. `GameCore`'s Backpack must hold an illegal arrangement and report whether it is legal and which Items break it (ADR 0005). Today `move` throws on a blocked move and swaps on a single overlap; both go away.
+- **Refinement during an illegal arrangement:** Tier sets Refine as usual. Recipes only count legally placed Items, so no Recipe fires through an overlap or from a locked cell.
+- **Storage Ring:** 3 slots (tune), any footprint, one Item per slot. No battle effect. Counts toward Tier sets, not Recipes. Items can be sold from it, persist across Rounds and are saved in `run.json` (an optional field, so older saves load). Dragging an Item off the grid stores it; if the ring is full, the Item returns to where it was.
+- **Gestures (Backpack and shop alike):** tap selects, double-tap rotates, drag moves. Long-press no longer opens details. A single tap waits about 0.3 seconds to rule out a double tap; this is accepted.
+- **Selection** shows a fixed info card and the reach highlight (outgoing, incoming, countering, faint empty cells in reach), computed by `GameCore` (`BuildAnalysis`) for every grid rule: adjacency synergies and auras, same row or column, Sword Lines, Alchemy Clusters, Scroll Range, Formation Patterns.
+- **Shop:** drag a card to buy; there is no tap-to-buy. Cards show the footprint as a mini grid and can be rotated before buying, and the rotation carries into the Backpack. The dragged ghost is drawn at Backpack cell size and tinted where it would break the Legal Arrangement. A buy dropped on the grid lands where it was dropped, even if illegal, like any other move; a buy dropped on the Storage Ring goes there. Buying still Refines a completed Tier set at once.
+- **Selling:** drag an Item from the Backpack or the Storage Ring onto the shop strip (replaces the sell control).
+- **Bug: L-shapes block their neighbors.** An Item's touch area is its whole bounding rectangle (`.contentShape(Rectangle())` in `App/BackpackView.swift`), so the empty corner of an L-shape takes touches meant for the Item in that cell. The touch area must be the union of the Item's own cells.
+- **Tutorial** tips change to match: drag from the shop, double-tap to rotate.
+- **AutoPlayer:** must only fight from a Legal Arrangement and may use the Storage Ring; the Simulator checks win rates do not move by more than noise.
+
+### M9: Regions
+
+- **Three fixed Regions**, one per 4 Rounds, each ending with its own Boss. The format allows more than one Region per slot later (the seed picks), with every Region in a slot bringing a Boss that tests the same thing.
+- **Enemies:** each Region features one or two existing families plus **one signature enemy** of its own. Encounters move from `encounters.json` per Round into each Region's content.
+- **Shop weighting:** each Region favors one Element at **2x** shop weight (tune). This is the only "drop rate" in the game, since the shop is the only source of Items.
+- **Endless** cycles through the Regions every 4 Rounds, which lines up with its Boss every 4 Rounds. An Endless pass through a Region uses that Region's enemies and shop weighting and ends with that Region's Endless Boss.
+- **Buying cells:** the top and bottom rows (10 cells) are bought one at a time in the shop, each touching an unlocked cell, for **4, 6, 8, ...** Spirit Stones (tune), rising across the Run. Breakthroughs still unlock the side columns. Bought cells stay for the Run and are saved. The AutoPlayer must learn when a cell is worth more than an Item; tune the prices with the Simulator.
+- **Endless encounters** in a Region are groups of 2 or 3 of that Region's enemies (listed per Region below), since Region 1's Rounds use single enemies.
+
+### M9 roster: Regions, enemies and groups
+
+Drafted on 2026-11-22 at the developer's request, from Chinese folklore and common cultivation-story figures. Every new enemy uses only the abilities that exist today (attack, heal, shield, self-damage, armor), so M9 needs no new battle code. Stats are in the same style as `Content/enemies.json` before Round scaling, and all are **(tune)**. This brings the families to **4 enemies each (20)**, plus **3 signature enemies**, one per Region.
+
+| Region | Rounds | Families | Favored Element | Signature enemy | Boss |
+|---|---|---|---|---|---|
+| **Thunder Peak Foothills** | 1 to 4 | Beasts, Rival Disciples | Lightning | Nian | Lesser Heavenly Tribulation |
+| **Jade Serpent Marsh** | 5 to 8 | Spirits, Demons | Water | Shui Gui, the Drowned Ghost | Jade Serpent Matriarch |
+| **Mirror Palace** | 9 to 12 | Constructs, Demons, Rival Disciples | Metal | Taotie | Mirror Sovereign |
+
+**New enemies** (existing enemies keep their stats and move to the Region shown):
+
+| Enemy | Family | Region | Lore | Health | Armor | Abilities | Flavor (draft) |
+|---|---|---|---|---|---|---|---|
+| Kui, Thunder Ox | Beasts | 1 | One-legged thunder ox of the *Classic of Mountains and Seas*, whose hide made war drums | 55 | | attack 9 every 3.0s | One leg, one drum, one bad temper. |
+| **Nian** (signature) | Beasts | 1 | New Year beast, scared off by red and firecrackers | 90 | 1 | attack 6 every 2.0s | Afraid of red and firecrackers. You brought neither. |
+| Fox Spirit (Huli Jing) | Spirits | 2 | Shape-shifting fox spirit | 40 | | attack 4 every 1.2s; heal 6 every 4.0s | Smiles first, bites second. |
+| Hungry Ghost (E Gui) | Spirits | 2 | Ghost cursed with endless hunger | 30 | | attack 2 every 0.6s; heal 3 every 3.0s | Has eaten nothing for 300 years. Has opinions about your snacks. |
+| **Shui Gui, the Drowned Ghost** (signature) | Spirits | 2 | Drowned spirit that waits for someone to take its place | 60 | | attack 5 every 1.8s; shield 10 every 4.0s | Waiting under the lily pads for a replacement. |
+| Yaksha | Demons | 2 | Fierce guardian demon of Buddhist lore | 50 | | attack 10 every 2.0s (self-damage 3) | Guards the marsh. Nobody asked it to. |
+| Rakshasa | Demons | 3 | Man-eating demon of Buddhist lore | 70 | | attack 13 every 2.2s (self-damage 4) | Eats cultivators. Prefers them well seasoned. |
+| **Taotie** (signature) | Demons | 3 | Gluttonous fiend cast on ancient bronze vessels | 110 | 2 | attack 9 every 2.0s; heal 8 every 3.0s | It ate its own body. It is still hungry. |
+| Terracotta Soldier | Constructs | 3 | Clay soldier of an emperor's tomb army | 75 | 2 | attack 6 every 2.2s; shield 6 every 5.0s | One of eight thousand. Took a wrong turn. |
+| Jiangshi, Hopping Corpse | Constructs | 3 | Stiff reanimated corpse that hops with its arms out | 90 | 1 | attack 10 every 3.0s | Hops. Will not stop hopping. |
+| Core Disciple | Rival Disciples | 3 | The sect's favored genius, a staple of cultivation stories | 85 | | attack 7 every 1.5s; shield 10 every 5.0s; heal 5 every 5.0s | Has trained since birth. Mentions it often. |
+| Demonic Cultivator | Rival Disciples | 3 | Cultivator of a forbidden art, another staple | 75 | | attack 11 every 1.8s (self-damage 2); heal 6 every 4.0s | Took the shortcut. Paid for it in blood, mostly yours. |
+
+**Where the existing enemies go:** Wild Boar, Fang Wolf, Iron-Back Ape and Outer Disciple to Region 1; Spirit Wisp, Weeping Ghost and Lesser Imp to Region 2; Stone Golem, Bronze Sentinel, Blood Demon and Inner Disciple to Region 3.
+
+**Encounter groups** (the seed picks one per Round):
+
+| Round | Option A | Option B | Option C |
+|---|---|---|---|
+| 1 | Wild Boar | Fang Wolf | Outer Disciple |
+| 2 | Kui | Outer Disciple | Fang Wolf |
+| 3 | Iron-Back Ape | Nian | Kui |
+| 4 | Lesser Heavenly Tribulation | | |
+| 5 | Spirit Wisp + Hungry Ghost | Lesser Imp + Lesser Imp | Fox Spirit |
+| 6 | Weeping Ghost + Lesser Imp | Fox Spirit + Spirit Wisp | Yaksha |
+| 7 | Shui Gui + Hungry Ghost | Yaksha + Lesser Imp | Weeping Ghost + Fox Spirit |
+| 8 | Jade Serpent Matriarch | | |
+| 9 | Terracotta Soldier + Blood Demon | Jiangshi + Inner Disciple | Bronze Sentinel + Core Disciple |
+| 10 | Stone Golem + Rakshasa | Demonic Cultivator + Terracotta Soldier | Taotie |
+| 11 | Taotie + Bronze Sentinel | Jiangshi + Rakshasa + Inner Disciple | Core Disciple + Demonic Cultivator + Terracotta Soldier |
+| 12 | Mirror Sovereign | | |
+
+**Endless groups** (each pass through a Region, scaled as in 14g):
+
+| Region | Option A | Option B | Option C |
+|---|---|---|---|
+| Thunder Peak Foothills | Kui + Nian | Iron-Back Ape + Outer Disciple + Fang Wolf | Nian + Wild Boar + Wild Boar |
+| Jade Serpent Marsh | Shui Gui + Yaksha | Fox Spirit + Hungry Ghost + Weeping Ghost | Yaksha + Yaksha + Spirit Wisp |
+| Mirror Palace | Taotie + Rakshasa | Jiangshi + Core Disciple + Demonic Cultivator | Terracotta Soldier + Terracotta Soldier + Blood Demon |
+
+- **Region identity:** Thunder Peak is fast Beasts and slow heavy hitters, ahead of a Boss that punishes slow damage. Jade Serpent Marsh is healing and shielding Spirits, ahead of a Boss that heals, so burst and anti-heal pay off. Mirror Palace is armored Constructs and big-hitting Demons, ahead of a Boss that reflects big hits.
+- **Round 3** now includes Nian, the toughest single enemy before Boss 1; check its health with the Simulator.
+- Region 1 encounters are a little harder than today's Rounds 1 to 3 (Iron-Back Ape and Kui are new there), and Region 3's groups are tougher overall. Re-tune with the Simulator before shipping M9.
+
+### M10: living sprites
+
+- **Poses.** Every Cultivator (one per Path) and every enemy and Boss has a sprite for each required Pose; `docs/SPRITES.md` lists them, their fallbacks and how to add one. A content test fails if any is missing.
+- **Afflicted** is one generic Pose per character with a shared overlay per Status drawn on top, so adding a Status adds one overlay, not one sprite per character.
+- **Item sprites fit their footprint** at 16 pixels per cell. A rotated Item shows the same art turned 90 degrees. `tools/make_sprites.py` redraws the existing sprites at their footprint size.
+- **Battle feedback:** floating numbers by kind, Status badges with stack counts under each health bar, a cooldown fill on each Item, a shared effect sprite per effect kind when an Item fires (replacing the white flash), and a faint glow on passive Items whose aura applies.
+- **Statuses on the Cultivator** (for example enemy poison) are not in scope; the Pose list already covers them.
+- **App icon.** The app has none today (no asset catalog). M10 adds one in the same pixel-art style and palette as the sprites, drawn as data by `tools/make_sprites.py` at a small size (32x32) and scaled up with hard pixel edges to the single 1024x1024 PNG iOS needs, in an asset catalog wired up in `project.yml`. No transparency, since iOS fills transparent icon pixels with black. It shows the Sword Cultivator's Backpack with a jian sticking out of it (decided with the developer on 2026-11-22).
 
 ## 15. Success criteria
 

@@ -14,8 +14,16 @@ _Avoid_: Game, session, match
 One cycle of shop, arrange, then auto-battle within a Run.
 _Avoid_: Turn, wave, level
 
+**Region**:
+A themed stretch of 4 Rounds with its own enemies, its own Boss and a shop that favors one Element. A Run crosses three Regions, and Endless keeps cycling through them.
+_Avoid_: Area, zone, level, world, realm
+
+**Signature Enemy**:
+An enemy found only in one Region, unique to its theme.
+_Avoid_: Elite, rare spawn
+
 **Boss**:
-The enemy at the end of Rounds 4, 8 and 12, and every few Rounds in Endless.
+The enemy that ends a Region: Rounds 4, 8 and 12, and every 4 Rounds in Endless.
 _Avoid_: Elite, miniboss
 
 **Endless Boss**:
@@ -44,6 +52,14 @@ _Avoid_: Inventory, board, grid
 A placeable object that occupies Backpack cells and triggers effects during battle on a cooldown.
 _Avoid_: Gear, equipment, card
 
+**Storage Ring**:
+A few slots beside the Backpack that hold Items the player owns but is not using. Items in it take no Backpack space and do nothing in battle.
+_Avoid_: Stash, bench, holding area, inventory
+
+**Legal Arrangement**:
+A Backpack in which no Items overlap and every Item sits wholly on unlocked cells. A battle can only start from one.
+_Avoid_: Valid layout, locked-in board
+
 **Tier**:
 An Item's power level. Three identical Items of the same Tier are Refined into one Item of the next Tier.
 _Avoid_: Rarity, level, grade
@@ -56,8 +72,12 @@ _Avoid_: Affinity, school
 A tag on an Item: Weapon, Charm, Pill, Beast, Flag or Scroll. Each Path favors one Type.
 _Avoid_: Category, class
 
+**Status**:
+A lasting condition on a Cultivator or enemy during battle, such as burn, shield or armor, shown as a badge with its stack count.
+_Avoid_: Buff, debuff, condition, aura
+
 **Spirit Stones**:
-The in-run currency earned from fights and spent in the shop.
+The in-run currency earned from fights and spent in the shop on Items, rerolls and Backpack cells.
 _Avoid_: Gold, coins
 
 **Insight**:
@@ -121,3 +141,9 @@ _Avoid_: Codex, bestiary
 **Daily Check-In**:
 A reward granted once per calendar day for opening the game, giving currency and cosmetics only, never power.
 _Avoid_: Login bonus, streak reward
+
+### Presentation
+
+**Pose**:
+One of the looks every Cultivator and enemy sprite must have, such as idle, attack, hit, slain, victory or afflicted.
+_Avoid_: Animation state, frame, sprite state
