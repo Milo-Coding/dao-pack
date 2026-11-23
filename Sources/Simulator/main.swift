@@ -51,6 +51,9 @@ var healthAfterRound: [Int: [Int]] = [:]
 var enemyLeftOnLoss: [Int: [Double]] = [:]
 var lossNotes: [String] = []
 var cellsBought = 0
+var encounterChoices: [String: Int] = [:]
+var pavilionBuys: [String: Int] = [:]
+var pavilionVisits = 0
 var lossesByEnemy: [String: Int] = [:]
 let start = Date()
 
@@ -59,8 +62,26 @@ for i in 0..<runs {
     var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
     while !run.isOver {
         switch run.state.phase {
+        case .encounter:
+            let before = run
+            AutoPlayer.resolveEncounter(&run)
+            let name = before.activeEncounter?.name ?? "?"
+            // Which option was taken: the one whose result matches.
+            let taken = before.encounterOptions().first { option in
+                var copy = before
+                return (try? copy.chooseEncounterOption(option.id)) != nil && copy.state == run.state
+            }
+            encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
+        case .pavilion:
+            pavilionVisits += 1
+            let before = Set(run.state.backpack.items.map(\.id) + run.storage.map(\.id))
+            AutoPlayer.shopPavilion(&run)
+            for item in run.state.backpack.items + run.storage where !before.contains(item.id) {
+                pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
+            }
         case .shop:
             AutoPlayer.shopAndArrange(&run)
+            if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round
             guard let report = try? run.fight() else { break }
             for (instance, c) in report.contributions {
@@ -96,7 +117,7 @@ print(String(format: "Average battle time per Run: %.0fs at 1x", battleSeconds /
 print(String(format: "Backpack cells bought per Run: %.1f", Double(cellsBought) / Double(runs)))
 print(String(format: "Simulated in %.1fs", elapsed))
 
-print(endless ? "\nRuns ending at each Round:" : "\nRuns ending at each Round (12 includes wins):")
+print(endless ? "\nRuns ending at each Round:" : "\nRuns ending at each Round (\(content.balance.rounds) includes wins):")
 for round in 1...max(content.balance.rounds, endRound.keys.max() ?? 0) {
     let n = endRound[round] ?? 0
     let healths = healthAfterRound[round] ?? []
@@ -111,6 +132,10 @@ print("\nDefeats by enemy (each enemy in the losing group):")
 for (id, n) in lossesByEnemy.sorted(by: { ($1.value, $0.key) < ($0.value, $1.key) }) {
     print("  " + (content.enemy(id)?.name ?? id).padding(toLength: 30, withPad: " ", startingAt: 0) + "\(n)")
 }
+
+print("\nFortuitous Encounter choices:")
+for (choice, n) in encounterChoices.sorted(by: { $0.key < $1.key }) { print("  " + choice.padding(toLength: 40, withPad: " ", startingAt: 0) + "\(n)") }
+print("Treasure Pavilion visits: \(pavilionVisits), Items bought: " + (pavilionBuys.isEmpty ? "none" : pavilionBuys.map { "\($0.key) \($0.value)" }.sorted().joined(separator: ", ")))
 
 print("\nSample defeat notes:")
 for note in lossNotes.prefix(5) { print("  " + note) }

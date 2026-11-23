@@ -271,6 +271,67 @@ final class AppModel: ObservableObject {
         recordIfOver()
     }
 
+    // MARK: Fortuitous Encounters and the Treasure Pavilion
+
+    /// Leaves the shop for this Round's Fortuitous Encounter (GDD 14k).
+    func enterEncounter() {
+        if perform({ try $0.enterEncounter() }) { Haptics.light(); Sound.shared.play(.boon) }
+    }
+
+    /// Encounter options, with the Recipes the player already knows.
+    var encounterOptions: [EncounterOption] { run?.encounterOptions(knownRecipes: knownRecipes) ?? [] }
+
+    private var knownRecipes: Set<String> {
+        guard let content else { return [] }
+        return Set(content.recipes.map(\.id).filter(meta.isDiscovered(recipe:)))
+    }
+
+    func chooseEncounterOption(_ id: String) {
+        guard let content, let before = run?.state.backpack else { return }
+        let known = knownRecipes
+        var outcome: EncounterOutcome?
+        guard perform({ outcome = try $0.chooseEncounterOption(id, knownRecipes: known) }), let outcome else { return }
+        var notes: [String] = []
+        if let item = outcome.itemID.flatMap(content.item) {
+            let insight = meta.recordFound(item.id, content: content)
+            notes.append(insight > 0 ? "Discovered \(item.name)! +\(insight) Insight" : "Got \(item.name)")
+        }
+        if let recipe = outcome.revealedRecipeID.flatMap({ content.recipe($0) }), let result = content.item(recipe.result) {
+            meta.reveal(recipe: recipe.id)
+            let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
+            notes.append("Learned a Recipe: \(names) make \(result.name)")
+        }
+        if outcome.spiritStones != 0 {
+            notes.append(outcome.spiritStones > 0 ? "+\(outcome.spiritStones) Spirit Stones" : "Lost \(-outcome.spiritStones) Spirit Stones")
+        }
+        if outcome.healed > 0 { notes.append("Healed \(outcome.healed)") }
+        if outcome.maxHealth > 0 { notes.append("+\(outcome.maxHealth) maximum health") }
+        saveMeta()
+        if !announce(outcome.refinements) {
+            if outcome.won == false { Haptics.warning(); Sound.shared.play(.refused) } else { Haptics.success(); Sound.shared.play(.boon) }
+            if !notes.isEmpty { toast = notes.joined(separator: ". ") }
+        }
+        if let report = outcome.battle {
+            Sound.shared.play(.fight)
+            battle = (report, before)
+        }
+    }
+
+    /// Buys an Evolved Item in the Treasure Pavilion (GDD 14k). Buying it discovers it.
+    func buyFromPavilion(slot: Int) {
+        guard let content, let offer = run?.pavilionOffers[safe: slot] ?? nil else { return }
+        var refinements: [RefinementEvent] = []
+        guard perform({ refinements = try $0.buyFromPavilion(slot: slot) }) else { return }
+        let insight = meta.recordPurchase(offer.itemID, content: content)
+        saveMeta()
+        if announce(refinements) { return }
+        Sound.shared.play(.buy)
+        Haptics.success()
+        if insight > 0, let item = content.item(offer.itemID) { toast = "Discovered \(item.name)! +\(insight) Insight" }
+    }
+
+    func leavePavilion() { if perform({ try $0.leavePavilion() }) { Haptics.light() } }
+
     /// Ends the Run keeping every reward: after Boss 3, or after any Endless Round.
     func cashOut() {
         if perform({ try $0.cashOut() }) { Haptics.success(); Sound.shared.play(.cashOut) }

@@ -210,7 +210,7 @@ public struct RegionDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var flavor: String
-    /// Which stretch of the Run it fills: slot 1 is Rounds 1 to 4, and so on.
+    /// Which stretch of the Run it fills: slot 1 is Rounds 1 to 6, and so on.
     public var slot: Int
     /// The enemy families it features, besides its signature enemy and Bosses.
     public var families: [String]
@@ -222,15 +222,53 @@ public struct RegionDefinition: Codable, Hashable, Identifiable, Sendable {
     public var boss: String
     /// Fought on the Region's last Round in Endless.
     public var endlessBoss: String
-    /// Enemy groups for each Round before the Boss, in order. One group is picked per Round
-    /// with the Run's generator.
-    public var rounds: [[[String]]]
+    /// Enemy groups for each of the Region's fights before its Boss, fight 1 first (GDD 14k).
+    /// The fights fill the Region's Rounds in order, skipping its Fortuitous Encounter. One
+    /// group is picked per fight with the Run's generator.
+    public var fights: [[[String]]]
     /// Groups for ordinary Rounds of an Endless pass through the Region.
     public var endlessGroups: [[String]]
 
     /// Every enemy id it uses.
     public var enemyIDs: Set<String> {
-        Set(rounds.flatMap { $0.flatMap { $0 } } + endlessGroups.flatMap { $0 } + [boss, endlessBoss])
+        Set(fights.flatMap { $0.flatMap { $0 } } + endlessGroups.flatMap { $0 } + [boss, endlessBoss])
+    }
+}
+
+// MARK: Fortuitous Encounters
+
+/// What a Fortuitous Encounter does (GDD 14k). Each kind's options are built by the Run.
+public enum EncounterKind: String, Codable, Sendable, CaseIterable {
+    /// Hermit's Gift: pick one of `amount` free Base Items.
+    case gift
+    /// Spirit Spring: a full heal, or `amount` more maximum health for the Run.
+    case spring
+    /// Ancient Tomb: an optional fight with the Region's signature enemy, its health and damage
+    /// at `amount` percent, for an Evolved Item.
+    case tomb
+    /// Sect Library: learn one undiscovered Recipe, or `amount` Spirit Stones when none is left.
+    case library
+    /// Gambling Den: stake Spirit Stones on a `winPercent` chance to double them.
+    case gamble
+}
+
+/// The one Round in each Region with no battle (GDD 14k). Every option is a choice shown
+/// with its odds and cost; none hides a penalty.
+public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var flavor: String
+    public var kind: EncounterKind
+    public var amount: Double?
+    /// Gambling Den: the stakes offered.
+    public var stakes: [Int]?
+    /// Gambling Den: the chance to win, in percent.
+    public var winPercent: Int?
+
+    public init(id: String, name: String, flavor: String, kind: EncounterKind, amount: Double? = nil,
+                stakes: [Int]? = nil, winPercent: Int? = nil) {
+        self.id = id; self.name = name; self.flavor = flavor; self.kind = kind; self.amount = amount
+        self.stakes = stakes; self.winPercent = winPercent
     }
 }
 
@@ -388,6 +426,8 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var endless: EndlessConfig
     /// Storage Ring slots (GDD section 3). Optional so older content still loads.
     public var storageRingSlots: Int?
+    /// Evolved Items offered in each Treasure Pavilion (GDD 14k).
+    public var pavilionSize: Int?
 }
 
 /// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).
@@ -422,6 +462,7 @@ public struct ContentLibrary: Sendable {
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
     public let patterns: [PatternDefinition]
+    public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
 
     private let itemsByID: [String: ItemDefinition]
@@ -429,8 +470,10 @@ public struct ContentLibrary: Sendable {
 
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
-                recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [], balance: BalanceConfig) {
+                recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
+                encounters: [EncounterDefinition] = [], balance: BalanceConfig) {
         self.items = items
+        self.encounters = encounters
         self.recipes = recipes
         self.patterns = patterns
         self.enemies = enemies
@@ -451,6 +494,7 @@ public struct ContentLibrary: Sendable {
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
     public func region(_ id: String) -> RegionDefinition? { regions.first { $0.id == id } }
+    public func encounter(_ id: String) -> EncounterDefinition? { encounters.first { $0.id == id } }
 
     /// Items the shop can ever offer: every Item that is not evolved.
     public var shopItems: [ItemDefinition] { items.filter { !$0.isEvolved } }
@@ -524,7 +568,7 @@ public struct ContentLibrary: Sendable {
         Dictionary(grouping: regions, by: \.slot).sorted { $0.key < $1.key }.map(\.value)
     }
 
-    /// Rounds in each Region: its ordinary Rounds and then its Boss.
+    /// Rounds in each Region: its fights and Fortuitous Encounter, then its Boss.
     public var roundsPerRegion: Int { max(1, balance.rounds / max(1, regionSlots.count)) }
 
     /// The first Region of each slot, for Runs saved before Regions were picked.
@@ -549,13 +593,21 @@ public struct ContentLibrary: Sendable {
         return region(round: round, regionIDs: regionIDs)?.endlessBoss
     }
 
-    /// The enemy groups one of which is fought this Round.
-    public func encounterGroups(round: Int, regionIDs: [String]? = nil) -> [[String]] {
+    /// Fortuitous Encounters fall on one of these places in a Region (GDD 14k): never the
+    /// first Round or the Boss.
+    public var encounterSpots: ClosedRange<Int> { 2...max(2, roundsPerRegion - 1) }
+
+    /// The enemy groups one of which is fought this Round. `encounterSpot` is the place in the
+    /// Region of its Fortuitous Encounter: that Round has no enemies (an empty list), and the
+    /// fights after it move up one. Without one, Rounds map to fights in order.
+    public func enemyGroups(round: Int, regionIDs: [String]? = nil, encounterSpot: Int? = nil) -> [[String]] {
         guard let region = region(round: round, regionIDs: regionIDs) else { return [[]] }
         if isBossRound(round) { return [[isEndless(round: round) ? region.endlessBoss : region.boss]] }
+        let place = roundInRegion(round)
+        if place == encounterSpot { return [] }
         if isEndless(round: round) { return region.endlessGroups.isEmpty ? [[]] : region.endlessGroups }
-        let index = roundInRegion(round) - 1
-        return region.rounds.indices.contains(index) ? region.rounds[index] : [[]]
+        let index = place - 1 - (encounterSpot.map { place > $0 ? 1 : 0 } ?? 0)
+        return region.fights.indices.contains(index) ? region.fights[index] : [[]]
     }
 
     /// What the `index`th bought cell costs (0 for the first), rising across the Run.
@@ -601,6 +653,7 @@ public struct ContentLibrary: Sendable {
             cosmetics: try decode("cosmetics.json", as: [CosmeticDefinition].self),
             recipes: try decode("recipes.json", as: [RecipeDefinition].self),
             patterns: try decode("patterns.json", as: [PatternDefinition].self),
+            encounters: try decode("encounters.json", as: [EncounterDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -700,6 +753,7 @@ public struct ContentLibrary: Sendable {
         }
 
         problems += validateRegions()
+        problems += validateEncounters()
         problems += validatePathDetails()
 
         if Set(patterns.map(\.kind)).count != patterns.count { problems.append("Duplicate pattern kinds") }
@@ -763,11 +817,12 @@ public struct ContentLibrary: Sendable {
         }
         for region in regions {
             let id = region.id
-            if region.rounds.count != roundsPerRegion - 1 {
-                problems.append("\(id): needs groups for \(roundsPerRegion - 1) Rounds before its Boss")
+            // One Round per Region is a Fortuitous Encounter, so there is one fight fewer.
+            if region.fights.count != roundsPerRegion - 2 {
+                problems.append("\(id): needs groups for \(roundsPerRegion - 2) fights before its Boss")
             }
-            for (i, groups) in region.rounds.enumerated() where groups.isEmpty || groups.contains(where: \.isEmpty) {
-                problems.append("\(id): Round \(i + 1) needs non-empty groups")
+            for (i, groups) in region.fights.enumerated() where groups.isEmpty || groups.contains(where: \.isEmpty) {
+                problems.append("\(id): fight \(i + 1) needs non-empty groups")
             }
             if region.endlessGroups.isEmpty || region.endlessGroups.contains(where: \.isEmpty) {
                 problems.append("\(id): needs non-empty Endless groups")
@@ -781,7 +836,7 @@ public struct ContentLibrary: Sendable {
                     problems.append("\(id): \(enemyID) is not of a featured family")
                 }
             }
-            let ordinary = region.rounds.flatMap { $0 } + region.endlessGroups
+            let ordinary = region.fights.flatMap { $0 } + region.endlessGroups
             if ordinary.contains(where: { $0.contains { enemy($0)?.boss == true } }) {
                 problems.append("\(id): only the last Round has a Boss")
             }
@@ -790,6 +845,25 @@ public struct ContentLibrary: Sendable {
             }
             for other in regions where other.id != id && other.enemyIDs.contains(region.signatureEnemy) {
                 problems.append("\(id): signature enemy \(region.signatureEnemy) also appears in \(other.id)")
+            }
+        }
+        return problems
+    }
+
+    private func validateEncounters() -> [String] {
+        var problems: [String] = []
+        if encounters.isEmpty { return ["No Fortuitous Encounters"] }
+        if Set(encounters.map(\.id)).count != encounters.count { problems.append("Duplicate Fortuitous Encounter ids") }
+        if !encounters.contains(where: { $0.kind == .gift }) { problems.append("Need a gift Fortuitous Encounter, which always has something to offer") }
+        for e in encounters {
+            switch e.kind {
+            case .gift, .spring, .tomb, .library:
+                if (e.amount ?? 0) <= 0 { problems.append("\(e.id): needs a positive amount") }
+            case .gamble:
+                if (e.stakes ?? []).isEmpty || (e.stakes ?? []).contains(where: { $0 <= 0 }) {
+                    problems.append("\(e.id): needs positive stakes")
+                }
+                if !(1...99).contains(e.winPercent ?? 0) { problems.append("\(e.id): winPercent must be 1 to 99") }
             }
         }
         return problems

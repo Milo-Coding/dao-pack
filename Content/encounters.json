@@ -1,0 +1,12 @@
+[
+  {"id": "hermits_gift", "name": "Hermit's Gift", "kind": "gift", "amount": 3,
+   "flavor": "An old hermit beckons from a cave mouth. He has more junk than he needs, and so, he says, do you."},
+  {"id": "spirit_spring", "name": "Spirit Spring", "kind": "spring", "amount": 12,
+   "flavor": "Warm water wells up from the rock, thick with qi. Drink deep or sit and absorb it."},
+  {"id": "ancient_tomb", "name": "Ancient Tomb", "kind": "tomb", "amount": 160,
+   "flavor": "A sealed tomb with a treasure inside and something stronger than usual guarding it."},
+  {"id": "sect_library", "name": "Sect Library", "kind": "library", "amount": 6,
+   "flavor": "A ruined sect's library. Most scrolls are mold, but one still remembers a Recipe."},
+  {"id": "gambling_den", "name": "Gambling Den", "kind": "gamble", "stakes": [5, 10, 20], "winPercent": 50,
+   "flavor": "Dice, cups and a dealer who never blinks. Double or nothing, and the odds are posted on the wall."}
+]

@@ -27,16 +27,15 @@ final class ContentTests: XCTestCase {
         for recipe in content.recipes {
             let result = content.item(recipe.result)!
             let ingredients = recipe.ingredients.map { content.item($0)! }
-            XCTAssertTrue(ingredients.allSatisfy { !$0.isEvolved }, recipe.id)
-            // The evolved Item fits where its ingredients were.
-            XCTAssertLessThanOrEqual(result.footprint.count, ingredients.map(\.footprint.count).max()!, recipe.id)
+            // The result covers at least as many cells as its larger ingredient (GDD 14k).
+            XCTAssertGreaterThanOrEqual(result.footprint.count, ingredients.map(\.footprint.count).max()!, recipe.id)
         }
     }
 
     func testEveryRoundHasEncountersAndBossRoundsHaveBosses() {
         let content = TestContent.library
-        for round in [4, 8, 12] {
-            let groups = content.encounterGroups(round: round)
+        for round in [6, 12, 18] {
+            let groups = content.enemyGroups(round: round)
             XCTAssertTrue(groups.allSatisfy { $0.contains { content.enemy($0)?.boss ?? false } }, "Round \(round)")
         }
     }
@@ -57,14 +56,15 @@ final class ContentTests: XCTestCase {
         noTag.synergies = [Synergy(relation: .adjacent, tag: nil, bonus: Bonus(stat: .damage, amount: 1), perMatch: nil)]
         let region = RegionDefinition(id: "r", name: "R", flavor: "", slot: 1, families: [], favoredElement: .fire,
                                       signatureEnemy: "nobody", boss: "ghost", endlessBoss: "ghost",
-                                      rounds: [[["ghost"]]], endlessGroups: [["ghost"]])
+                                      fights: [[["ghost"]]], endlessGroups: [["ghost"]])
         let content = ContentLibrary(items: [bad, noTag], enemies: [], regions: [region],
                                      boons: [], paths: [], balance: TestContent.library.balance)
         let problems = content.validate()
         XCTAssertTrue(problems.contains { $0.contains("bad: invalid footprint") })
         XCTAssertTrue(problems.contains { $0.contains("noTag: synergy needs exactly one tag") })
         XCTAssertTrue(problems.contains { $0.contains("unknown enemy ghost") })
-        XCTAssertTrue(problems.contains { $0.contains("r: needs groups for 11 Rounds before its Boss") })
+        XCTAssertTrue(problems.contains { $0.contains("r: needs groups for 16 fights before its Boss") })
+        XCTAssertTrue(problems.contains("No Fortuitous Encounters"))
         XCTAssertTrue(problems.contains { $0.contains("r: signature enemy nobody never appears") })
         XCTAssertTrue(problems.contains { $0.contains("r: ghost is not a Boss") })
     }

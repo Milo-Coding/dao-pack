@@ -34,32 +34,32 @@ Online features, PvP, monetization, accounts, achievements, localization, a narr
 
 ## 2. Run structure
 
-A **Run** is 12 **Rounds**. Each Round has three phases:
+A **Run** is 18 **Rounds** (from M14, see 14k). Each Round has three phases:
 
 1. **Shop:** the shop offers Items. The player buys, sells, rerolls, stores Items in the Storage Ring and buys Backpack cells.
 2. **Arrange:** the player places, moves and rotates Items freely. The battle can only start from a **Legal Arrangement** (section 3).
-3. **Battle:** the Cultivator fights an enemy automatically.
+3. **Battle:** the Cultivator fights an enemy automatically, or, once per Region, faces a **Fortuitous Encounter** instead.
 
 ### Regions
 
-Every 4 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). The Run crosses three Regions, and each ends with its Boss and a Breakthrough. Endless cycles through the Regions again, harder each time (see 14i).
+Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. The Run crosses three Regions; each Boss but the last opens the **Treasure Pavilion**, then the Breakthrough. Endless cycles through the Regions again, harder each time (see 14i and 14k).
 
 ### Beats
 
 | Rounds | Region | Content |
 |---|---|---|
-| 1 to 3 | Region 1 | Warm-up fights against single weak enemies |
-| 4 | Region 1 | **Boss 1**, then **Breakthrough 1** |
-| 5 to 7 | Region 2 | Small groups; a **Rival** may appear at Round 6 |
-| 8 | Region 2 | **Boss 2**, then **Breakthrough 2** |
-| 9 to 11 | Region 3 | Tougher groups; a Rival may appear at Round 10 |
-| 12 | Region 3 | **Boss 3** (final) |
+| 1 to 5 | Region 1 | Four warm-up fights (single enemies, a pair in fight 4) and a Fortuitous Encounter |
+| 6 | Region 1 | **Boss 1**, then the **Treasure Pavilion** and **Breakthrough 1** |
+| 7 to 11 | Region 2 | Four fights against small groups and a Fortuitous Encounter; a **Rival** may appear at Round 9 |
+| 12 | Region 2 | **Boss 2**, then the Treasure Pavilion and **Breakthrough 2** |
+| 13 to 17 | Region 3 | Four fights against tougher groups and a Fortuitous Encounter; a Rival may appear at Round 15 |
+| 18 | Region 3 | **Boss 3** (final) |
 
 ### Ending a Run
 
 - **Defeat:** the Cultivator reaches 0 health. The Run ends and pays partial rewards (see section 10).
 - **Victory:** beat Boss 3. The player chooses **Cash Out** (keep full rewards) or **Endless**.
-- **Endless:** Round 13 onward, uncapped scaling, a Boss every 4 Rounds. The player may Cash Out after any Round. Dying in Endless pays rewards based on the deepest Round reached.
+- **Endless:** Round 19 onward, uncapped scaling, in 6-Round passes, each with a Fortuitous Encounter, an Endless Boss and a Treasure Pavilion. The player may Cash Out after any Round. Dying in Endless pays rewards based on the deepest Round reached.
 - **Quit mid-Run:** the Run is saved and can be resumed. A Run can also be abandoned from the menu (pays partial rewards).
 
 ### Cultivator health
@@ -176,7 +176,7 @@ Design rules for Paths:
 
 ## 7. Breakthroughs and Boons
 
-A **Breakthrough** happens after Rounds 4 and 8 (after the Boss is beaten).
+A **Breakthrough** happens after Rounds 6 and 12 (after the Boss is beaten and the Treasure Pavilion).
 
 1. The Backpack **unlocks a side column** (4 cells): the left one at Breakthrough 1, the right one at Breakthrough 2.
 2. The Cultivator is **fully healed**.
@@ -224,12 +224,12 @@ Endless bosses reuse and combine these mechanics.
 
 ### Rivals
 
-A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and 10). A Rival's Backpack is a real build the player could have made, shown to the player after the fight. Rivals double as teaching: they demonstrate a synergy.
+A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and 15, from M14). A Rival's Backpack is a real build the player could have made, shown to the player after the fight. Rivals double as teaching: they demonstrate a synergy.
 
 ### Scaling
 
-- Enemy strength scales on a smooth curve tuned so that a **"decent" build clears Round 12 about 50% of the time** (tune with the simulator).
-- **Endless** continues the curve at a steeper rate, with a Boss every 4 Rounds after Round 12.
+- Enemy strength scales on a smooth curve tuned so that a **"decent" build clears Round 18 about 50% of the time** (tune with the simulator).
+- **Endless** continues the curve at a steeper rate, with a Boss every 6 Rounds after Round 18.
 
 ---
 
@@ -400,7 +400,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M11 | Path details, music and Seal, in three steps: a Path details sheet on Path Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
 | M12 | Quick wins: the new app icon and a Random Path card on Path Select (done, see 14k) |
 | M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
-| M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (see 14k) |
+| M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (see 14k) |
 
@@ -878,6 +878,21 @@ Built on 2026-11-23.
 - **Endless:** 6-Round passes, each with a Fortuitous Encounter, its Endless Boss and a Treasure Pavilion.
 - **Rivals** (still not built) move to Rounds 9 and 15.
 - **Backpack growth** is unchanged; the Simulator decides. If cells are too scarce, cheaper cells come before a bigger grid.
+
+### M14 as built
+
+Built on 2026-11-23. Provisional calls the plan above did not settle are marked **(provisional)**; numbers are **(tune)**.
+
+- **Content:** `balance.json` has 18 Rounds, Breakthroughs at 6 and 12 and `pavilionSize` 3. Each Region's `rounds` became `fights` (4 lists). The new 4th fight per Region, from existing enemies: Thunder Peak `Nian + Wild Boar`, `Kui + Fang Wolf`, `Iron-Back Ape + Outer Disciple`; Jade Serpent Marsh `Shui Gui + Fox Spirit`, `Yaksha + Hungry Ghost`, `Weeping Ghost + Spirit Wisp + Lesser Imp`; Mirror Palace `Taotie + Terracotta Soldier`, `Rakshasa + Jiangshi`, `Demonic Cultivator + Stone Golem + Inner Disciple`. It sits last, just before the Boss.
+- **Scaling:** `enemyHealthPerRound` 0.45 to 0.29 and `enemyDamagePerRound` 0.2 to 0.13 (both times 11/17), so Round 18 scales like the old Round 12. Endless still counts each Round as 2.
+- **Shop Tier odds:** Tier 1 only from Round 1; 90/10 Tier 1/2 from Round 4; 60/40 from Round 7; 20/50/30 Tier 1/2/3 from Round 13. Until M16 adds Tier 2 and 3 Base Items they change nothing.
+- **Fortuitous Encounters** are `Content/encounters.json`: an id, name, flavor, `kind` (gift, spring, tomb, library, gamble) and its numbers. The Run plans each Region pass's Encounter when the pass begins: a seeded place (Rounds 2 to 5 of the Region) and a seeded kind that does not repeat until every usable kind has come up.
+  - The shop happens first; the Fight button becomes **Go on**, which needs a Legal Arrangement like a fight. The Encounter Round counts as cleared and pays the usual income, but not the win heal **(provisional)**.
+  - **Hermit's Gift:** pick 1 of 3 Base Items, drawn like the shop. **Spirit Spring:** heal to full, or +12 maximum health for the Run. **Ancient Tomb:** fight the Region's signature enemy at 160% health and damage for one Evolved Item, drawn from the same pool as the Treasure Pavilion; losing never ends the Run, you flee with at least 1 health **(provisional)**. It is never planned when that pool is empty, which with today's content is always. **Sect Library:** learn one undiscovered Recipe the Path can craft (it counts as discovered in the Collection Log, and the first craft still pays Insight), or 6 Spirit Stones when none is left. **Gambling Den:** stake 5, 10 or 20 Spirit Stones on a 50% chance to win the same again.
+  - Every Encounter can be walked away from, and every option states its cost and odds.
+- **Treasure Pavilion:** after each Boss that does not end the Run. The Breakthrough's cells and full heal come first, so bought Items have room, then the Pavilion, then the Boon choice **(provisional)**. Bought Items go to the first free Backpack spot, else the Storage Ring. It is skipped when nothing can be offered; with today's content every Evolved Item is the last step of its chain, so it never opens until M16 adds chains.
+- **Saves:** new optional `run.json` fields (`encounterPlans`, `activeEncounter`, `pavilion`, `bonusMaxHealth`); the schema stays 2. A schema 2 Run saved mid-way by M13 carries on with 18 Rounds and its first Encounter in its next Region.
+- **AutoPlayer:** takes the Encounter option that leaves the Run best placed (Backpack score, health, Spirit Stones), never gambles, and buys Pavilion Items worth their price. The Simulator lists Encounter choices and Pavilion buys.
 
 ### Item info overlay (M15)
 

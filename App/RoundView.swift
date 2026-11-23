@@ -405,15 +405,28 @@ struct RoundView: View {
                 Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
             }
-            Button {
-                selection = nil
-                model.fight()
-            } label: {
-                Label(run.isBossRound ? "Fight Boss" : "Fight", systemImage: "figure.fencing")
+            if run.isEncounterRound {
+                // A Fortuitous Encounter replaces this Round's battle (GDD 14k).
+                Button {
+                    selection = nil
+                    model.enterEncounter()
+                } label: {
+                    Label("Go on", systemImage: "sparkles")
+                }
+                .buttonStyle(PrimaryButtonStyle(color: .purple))
+                .disabled(!run.canEnterEncounter)
+                .opacity(run.canEnterEncounter ? 1 : 0.4)
+            } else {
+                Button {
+                    selection = nil
+                    model.fight()
+                } label: {
+                    Label(run.isBossRound ? "Fight Boss" : "Fight", systemImage: "figure.fencing")
+                }
+                .buttonStyle(PrimaryButtonStyle(color: run.isBossRound ? .red : .orange))
+                .disabled(!run.canFight)
+                .opacity(run.canFight ? 1 : 0.4)
             }
-            .buttonStyle(PrimaryButtonStyle(color: run.isBossRound ? .red : .orange))
-            .disabled(!run.canFight)
-            .opacity(run.canFight ? 1 : 0.4)
         }
         .padding(.horizontal)
     }
@@ -432,7 +445,23 @@ struct RoundView: View {
         }
     }
 
+    @ViewBuilder
     private var nextEnemy: some View {
+        if let encounter = run.upcomingEncounter {
+            HStack {
+                Text("Next").font(.caption.bold())
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Color.purple, in: Capsule())
+                Image(systemName: EncounterView.symbol(encounter.kind)).foregroundStyle(.purple)
+                Text("Fortuitous Encounter: \(encounter.name)").font(.subheadline)
+                Spacer()
+            }
+        } else {
+            nextEnemies
+        }
+    }
+
+    private var nextEnemies: some View {
         let enemies = run.state.upcomingEnemies.compactMap(run.content.enemy)
         return VStack(alignment: .leading, spacing: 2) {
             HStack {
@@ -677,7 +706,7 @@ struct HelpView: View {
                 if let region = run.region {
                     Text(region.name).font(.headline)
                     Text(region.flavor)
-                    Text("\(region.favoredElement.rawValue.capitalized) Items show up \(String(format: "%g", run.content.balance.regionFavoredWeight ?? 1))x as often in the shop here. Every 4 Rounds ends with the Region's Boss.")
+                    Text("\(region.favoredElement.rawValue.capitalized) Items show up \(String(format: "%g", run.content.balance.regionFavoredWeight ?? 1))x as often in the shop here. Each Region is \(run.content.roundsPerRegion) Rounds: four fights, one Fortuitous Encounter in place of a battle, then the Region's Boss. Beating a Boss opens the Treasure Pavilion, a one-time shop of Evolved Items.")
                 }
                 Text("Elements").font(.headline)
                 Text("An Item next to an Element that counters it gets only half its bonuses. Wood > Earth > Water > Fire > Metal > Wood. Lightning is neutral.")

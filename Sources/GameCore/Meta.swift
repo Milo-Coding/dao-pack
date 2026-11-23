@@ -26,7 +26,7 @@ public struct CollectionEntry: Codable, Hashable, Sendable {
 
 /// How a Run ended, for rewards.
 public enum RunEnding: String, Codable, Sendable {
-    /// Cashed Out after beating Boss 3, at Round 12 or in Endless: keeps every reward.
+    /// Cashed Out after beating Boss 3, at the last Round or in Endless: keeps every reward.
     case cashOut
     case defeat, abandoned
 }
@@ -84,6 +84,9 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var collection: [String: CollectionEntry] = [:]
     /// Recipe ids crafted at least once.
     public var discoveredRecipes: Set<String> = []
+    /// Recipe ids learned without crafting them, at a Sect Library (GDD 14k). Optional so
+    /// saves from before M14 still load.
+    public var revealedRecipes: Set<String>?
 
     /// Day number of the last Check-In, or nil if never.
     public var lastCheckInDay: Int?
@@ -151,17 +154,33 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     /// first time the Item is discovered.
     @discardableResult
     public mutating func recordPurchase(_ itemID: String, content: ContentLibrary) -> Int {
+        let reward = recordFound(itemID, content: content)
+        collection[itemID]?.timesBought += 1
+        return reward
+    }
+
+    /// Records an Item gained without buying it (a Hermit's Gift, an Ancient Tomb). Returns
+    /// the Insight earned, which is non-zero only the first time the Item is discovered.
+    @discardableResult
+    public mutating func recordFound(_ itemID: String, content: ContentLibrary) -> Int {
         let isNew = collection[itemID] == nil
-        var entry = collection[itemID] ?? CollectionEntry()
-        entry.timesBought += 1
-        collection[itemID] = entry
+        collection[itemID] = collection[itemID] ?? CollectionEntry()
         guard isNew else { return 0 }
         let reward = content.balance.insightPerDiscovery
         earn(reward)
         return reward
     }
 
-    public func isDiscovered(recipe id: String) -> Bool { discoveredRecipes.contains(id) }
+    /// True once a Recipe is crafted or learned at a Sect Library.
+    public func isDiscovered(recipe id: String) -> Bool {
+        discoveredRecipes.contains(id) || (revealedRecipes ?? []).contains(id)
+    }
+
+    /// Learns a Recipe without crafting it (Sect Library). Crafting it later still pays the
+    /// first-craft Insight.
+    public mutating func reveal(recipe id: String) {
+        revealedRecipes = (revealedRecipes ?? []).union([id])
+    }
 
     /// Records a crafted Recipe and its evolved Item in the Collection Log. Returns the
     /// Insight earned, which is non-zero only the first time the Recipe is crafted.
