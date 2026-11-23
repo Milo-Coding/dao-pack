@@ -123,7 +123,7 @@ struct PathSelectView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            PixelSprite(id: SpriteSheet.cultivatorID(path: path.id)).frame(width: 36, height: 36)
+                            PixelSprite(character: SpriteSheet.cultivatorID(path: path.id), pose: .idleShop).frame(width: 36, height: 36)
                             Text(path.name).font(.headline)
                             Spacer()
                             if !unlocked {

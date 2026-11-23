@@ -9,11 +9,14 @@ final class ArtTests: XCTestCase {
 
     func testValidationCatchesBadSprites() {
         let sheet = SpriteSheet(size: 2, palette: ["a": "ff0000", "b": "red"],
-                                sprites: ["rusty_jian": ["a.", "aa", "..", ".a"], "wild_boar": ["a", "aa"], "fang_wolf": ["az", ".."]])
+                                sprites: ["rusty_jian": ["a.", "aa", "..", ".a"], "flame_edge": ["az", "..", "..", ".."]],
+                                characters: ["wild_boar": ["idle": [["a", "aa"]]], "fang_wolf": ["idle": [["az", ".."]], "dance": [["aa", "aa"]]]])
         let problems = sheet.validate(against: TestContent.library)
         XCTAssertTrue(problems.contains("Palette b: red is not rrggbb"))
-        XCTAssertTrue(problems.contains("wild_boar: must be 2x2"))
-        XCTAssertTrue(problems.contains("fang_wolf: unknown colors z"))
+        XCTAssertTrue(problems.contains("wild_boar idle: must be 2x2"))
+        XCTAssertTrue(problems.contains("fang_wolf idle: unknown colors z"))
+        XCTAssertTrue(problems.contains("flame_edge: unknown colors z"))
+        XCTAssertTrue(problems.contains("fang_wolf: unknown Pose dance"))
         XCTAssertTrue(problems.contains("No sprite for flying_dagger"))
         XCTAssertTrue(problems.contains("No sprite for cultivator_sword"))
         XCTAssertFalse(problems.contains("No sprite for rusty_jian"))
@@ -36,6 +39,43 @@ final class ArtTests: XCTestCase {
         XCTAssertTrue(problems.contains("rusty_jian: must be 2x4 to fit its footprint"))
         XCTAssertTrue(problems.contains("twin_hooks: pixels outside its footprint must be transparent"))
         XCTAssertFalse(problems.contains { $0.hasPrefix("iron_spear:") })
+    }
+}
+
+final class PoseTests: XCTestCase {
+    private let frame = ["aa", "aa"]
+
+    func testRequiredPosesAreCheckedEvenWithAFallback() {
+        let sheet = SpriteSheet(size: 2, palette: ["a": "ff0000"], sprites: [:],
+                                characters: ["wild_boar": ["idle": [frame]], "cultivator_sword": ["idle": [frame], "attack": [frame]]])
+        let problems = sheet.validate(against: TestContent.library)
+        XCTAssertTrue(problems.contains("wild_boar: no attack Pose"))
+        XCTAssertTrue(problems.contains("wild_boar: no slain Pose"))
+        XCTAssertFalse(problems.contains("wild_boar: no cast Pose"))          // optional
+        XCTAssertFalse(problems.contains("wild_boar: no idle_shop Pose"))     // Cultivators only
+        XCTAssertTrue(problems.contains("cultivator_sword: no idle_shop Pose"))
+        XCTAssertFalse(problems.contains("cultivator_sword: no attack Pose"))
+        XCTAssertTrue(problems.contains("No sprite for fang_wolf"))
+    }
+
+    func testFallbacks() {
+        let idle = ["a.", ".a"], attack = ["aa", ".."]
+        let sheet = SpriteSheet(size: 2, palette: ["a": "ff0000"], sprites: [:],
+                                characters: ["wild_boar": ["idle": [idle], "attack": [attack]]])
+        XCTAssertEqual(sheet.frames(character: "wild_boar", pose: .cast), [attack])
+        XCTAssertEqual(sheet.frames(character: "wild_boar", pose: .slain), [idle])
+        XCTAssertEqual(sheet.frames(character: "wild_boar", pose: .idleShop), [idle])
+        XCTAssertNil(sheet.frames(character: "nobody", pose: .idle))
+        XCTAssertNil(Pose.idle.fallback)
+    }
+
+    func testPrecedence() {
+        XCTAssertEqual(Pose.showing(slain: true, victory: true, hit: true, acting: .attack, afflicted: true), .slain)
+        XCTAssertEqual(Pose.showing(slain: false, victory: true, hit: true, acting: .attack, afflicted: true), .victory)
+        XCTAssertEqual(Pose.showing(slain: false, victory: false, hit: true, acting: .attack, afflicted: true), .hit)
+        XCTAssertEqual(Pose.showing(slain: false, victory: false, hit: false, acting: .cast, afflicted: true), .cast)
+        XCTAssertEqual(Pose.showing(slain: false, victory: false, hit: false, acting: nil, afflicted: true), .afflicted)
+        XCTAssertEqual(Pose.showing(slain: false, victory: false, hit: false, acting: nil, afflicted: false), .idle)
     }
 }
 

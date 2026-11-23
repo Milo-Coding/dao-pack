@@ -775,14 +775,24 @@ def golem(body, dark, eye):
     c.line(5, 9, 10, 10, dark)
     return c.outline()
 
-def figure(robe, trim, hair="U", weapon=None, sash=None):
+def figure(robe, trim, hair="U", weapon=None, sash=None, pose="idle"):
+    """A robed figure. `pose` redraws the arms and weapon for the Cultivators' own
+    attack and victory Poses; every other Pose comes from the figure Body Type."""
     c = C()
     c.circle(7.5, 3.5, 2.4, "s"); c.rect(5, 0, 10, 2, hair); c.px(7, 0, hair); c.px(8, -1, hair)
     c.px(6, 3, "k"); c.px(9, 3, "k")
     c.tri([(3, 15), (7.5, 6), (12, 15)], robe); c.rect(5, 6, 10, 10, robe); c.line(7, 6, 8, 11, trim)
-    c.rect(5, 10, 10, 10, sash or trim); c.rect(2, 7, 4, 11, robe); c.rect(11, 7, 13, 11, robe)
-    c.px(3, 12, "s"); c.px(12, 12, "s")
-    if weapon: weapon(c)
+    c.rect(5, 10, 10, 10, sash or trim)
+    if pose == "attack":      # back arm braced, weapon arm thrust forward
+        c.rect(2, 7, 4, 11, robe); c.px(3, 12, "s")
+        c.rect(10, 7, 13, 9, robe); c.px(14, 8, "s")
+    elif pose == "victory":   # both arms raised
+        c.rect(2, 3, 4, 7, robe); c.px(3, 2, "s")
+        c.rect(11, 3, 13, 7, robe); c.px(12, 2, "s")
+    else:
+        c.rect(2, 7, 4, 11, robe); c.rect(11, 7, 13, 11, robe)
+        c.px(3, 12, "s"); c.px(12, 12, "s")
+    if weapon: weapon(c, pose)
     return c.outline()
 
 def cloud(color="d", bolt="y", crown=False):
@@ -809,10 +819,38 @@ def mirror(frame="Y", glass="c", crown=False, angry=False):
     if crown: c.rect(5, 0, 10, 0, "y")
     return c.outline()
 
-def w_sword(c): c.line(13, 13, 15, 4, "g")
-def w_staff(c): c.line(13, 15, 14, 3, "u"); c.px(14, 2, "c")
-def w_gourd(c): c.circle(13.5, 12, 1.5, "t")
-def w_flag(c): c.line(13, 15, 13, 2, "u"); c.rect(14, 2, 15, 5, "r")
+def w_sword(c, pose="idle"):
+    if pose == "attack":
+        c.line(15, 6, 15, 10, "Y"); c.line(15, 8, 15, 8, "g")
+        c.line(14, 9, 15, 13, "g"); c.px(15, 14, "w"); c.px(15, 4, "w"); c.px(14, 3, "w")   # slash arc
+    elif pose == "victory":
+        c.line(12, 1, 12, -6, "g"); c.line(11, 1, 13, 1, "Y"); c.px(13, 0, "w")
+    else:
+        c.line(13, 13, 15, 4, "g")
+
+def w_staff(c, pose="idle"):
+    if pose == "attack":
+        c.line(10, 11, 15, 6, "u"); c.px(15, 5, "c"); c.px(14, 4, "w"); c.px(15, 3, "c")
+    elif pose == "victory":
+        c.line(13, 8, 13, 0, "u"); c.px(13, 0, "c"); c.px(14, 0, "w"); c.px(11, 0, "c")
+    else:
+        c.line(13, 15, 14, 3, "u"); c.px(14, 2, "c")
+
+def w_gourd(c, pose="idle"):
+    if pose == "attack":
+        c.circle(14.5, 9, 1.4, "t"); c.px(15, 6, "l"); c.px(14, 5, "l"); c.px(15, 4, "n")
+    elif pose == "victory":
+        c.circle(12.5, 0.5, 1.5, "t"); c.px(10, 0, "l"); c.px(15, 1, "l")
+    else:
+        c.circle(13.5, 12, 1.5, "t")
+
+def w_flag(c, pose="idle"):
+    if pose == "attack":
+        c.line(10, 14, 15, 4, "u"); c.rect(14, 1, 15, 3, "r"); c.px(13, 1, "r")
+    elif pose == "victory":
+        c.line(13, 10, 13, 0, "u"); c.rect(14, 0, 15, 3, "r")
+    else:
+        c.line(13, 15, 13, 2, "u"); c.rect(14, 2, 15, 5, "r")
 
 def ox():
     # Kui: a one-legged thunder ox with a drum-hide back.
@@ -871,7 +909,7 @@ def jiangshi():
     c.rect(0, 7, 4, 8, "B"); c.rect(11, 7, 15, 8, "B"); c.px(0, 7, "l"); c.px(15, 7, "l")
     return c.outline()
 
-def w_spear(c): c.line(13, 15, 13, 1, "u"); c.tri([(12, 2), (13, -1), (14, 2)], "G")
+def w_spear(c, pose="idle"): c.line(13, 15, 13, 1, "u"); c.tri([(12, 2), (13, -1), (14, 2)], "G")
 
 ENEMIES = {
     "wild_boar": lambda: quad("u", "U", tusk="w", back="U"),
@@ -911,6 +949,206 @@ CULTIVATORS = {
     "cultivator_mage": lambda: figure("p", "y", hair="d", weapon=w_staff),
     "cultivator_formation": lambda: figure("t", "R", weapon=w_flag, sash="u"),
 }
+
+# ---------- Body Types and Poses (docs/SPRITES.md section 1) ----------
+# Every character is drawn once, idle. Its other Poses come from transforms shared by its
+# Body Type. OVERRIDES replace single Poses with their own drawing.
+
+BODY_TYPES = {
+    "figure": ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation",
+               "outer_disciple", "inner_disciple", "core_disciple", "demonic_cultivator",
+               "terracotta_soldier", "jiangshi"],
+    "beast": ["wild_boar", "fang_wolf", "nian", "fox_spirit", "kui", "taotie"],
+    "brute": ["iron_back_ape", "stone_golem", "bronze_sentinel"],
+    "demon": ["lesser_imp", "blood_demon", "yaksha", "rakshasa"],
+    "spirit": ["spirit_wisp", "weeping_ghost", "hungry_ghost", "shui_gui"],
+    "cloud": ["boss_tribulation", "boss_endless_tribulation"],
+    "serpent": ["boss_jade_serpent", "boss_endless_serpent"],
+    "mirror": ["boss_mirror_sovereign", "boss_endless_mirror"],
+}
+BODY_OF = {cid: body for body, ids in BODY_TYPES.items() for cid in ids}
+
+CULTIVATOR_POSES = ["idle_shop", "idle", "attack", "cast", "hit", "afflicted", "slain", "victory"]
+ENEMY_POSES = ["idle", "attack", "cast", "hit", "afflicted", "slain", "victory"]
+
+LIGHTER = {"R": "r", "r": "m", "o": "y", "Y": "y", "y": "w", "U": "u", "u": "t", "t": "w", "B": "b", "b": "c",
+           "c": "w", "N": "n", "n": "l", "l": "w", "P": "p", "p": "m", "G": "g", "g": "w", "d": "G", "s": "w", "m": "w"}
+DARKER = {"r": "R", "m": "r", "o": "r", "y": "Y", "Y": "U", "t": "u", "u": "U", "w": "g", "g": "G", "G": "d", "c": "b",
+          "b": "B", "l": "n", "n": "N", "p": "P", "s": "t"}
+
+
+def _lum(ch):
+    h = PALETTE[ch]
+    return 0.3 * int(h[0:2], 16) + 0.59 * int(h[2:4], 16) + 0.11 * int(h[4:6], 16)
+
+
+def grid(canvas):
+    return [row[:] for row in canvas.g]
+
+
+def blank():
+    return [["."] * N for _ in range(N)]
+
+
+def recolor(g, table):
+    return [[table.get(ch, ch) for ch in row] for row in g]
+
+
+def grey(g):
+    out = blank()
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch in ".k":
+                out[y][x] = ch
+            else:
+                l = _lum(ch)
+                out[y][x] = "d" if l < 90 else "G" if l < 170 else "g"
+    return out
+
+
+def shift(g, dx, dy):
+    out = blank()
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch != "." and 0 <= x + dx < N and 0 <= y + dy < N:
+                out[y + dy][x + dx] = ch
+    return out
+
+
+def shear(g, rows, dx):
+    """Shifts rows above `rows` sideways by dx: a lean."""
+    out = [r[:] for r in g]
+    for y in range(rows):
+        out[y] = ["."] * N
+        for x, ch in enumerate(g[y]):
+            if ch != "." and 0 <= x + dx < N:
+                out[y][x + dx] = ch
+    return out
+
+
+def slump(g, rows=8):
+    """Drops the top part one pixel: a sag."""
+    out = [r[:] for r in g]
+    out[0] = ["."] * N
+    for y in range(1, rows + 1):
+        out[y] = g[y - 1][:]
+    return out
+
+
+def rot90(g):
+    return [[g[N - 1 - x][y] for x in range(N)] for y in range(N)]
+
+
+def flipv(g):
+    return [r[:] for r in reversed(g)]
+
+
+def ground(g):
+    """Moves the drawing down so it rests on the bottom row."""
+    rows = [y for y, r in enumerate(g) if any(ch != "." for ch in r)]
+    return shift(g, 0, N - 1 - max(rows)) if rows else g
+
+
+def dither(g, keep):
+    """Drops pixels in a fixed checker pattern, keeping about `keep` of them: fading."""
+    out = blank()
+    for y, row in enumerate(g):
+        for x, ch in enumerate(row):
+            if ch != "." and ((x * 7 + y * 13) % 10) < keep * 10:
+                out[y][x] = ch
+    return out
+
+
+def sparkle(g, color="y"):
+    out = [r[:] for r in g]
+    for x, y in ((1, 1), (14, 1), (0, 6), (15, 5), (2, 3)):
+        if out[y][x] == ".":
+            out[y][x] = color
+    return out
+
+
+def crack(g):
+    out = [r[:] for r in g]
+    for x, y in ((5, 2), (6, 3), (6, 4), (7, 5), (8, 6), (8, 7), (9, 8), (8, 9), (9, 10)):
+        if out[y][x] != ".":
+            out[y][x] = "w" if (x + y) % 2 else "k"
+    return out
+
+
+def bolt(g):
+    out = [r[:] for r in g]
+    for x, y in ((11, 10), (12, 11), (11, 12), (12, 13), (13, 14), (12, 15)):
+        out[y][x] = "y"
+    return out
+
+
+def pose_set(body, idle):
+    """The shared transforms of one Body Type. Characters face right, so forward is +x."""
+    hit = recolor(shift(idle, -1, 0), LIGHTER)
+    afflicted = recolor(slump(idle), DARKER)
+    victory = sparkle(shift(idle, 0, -1))
+    slain = grey(ground(rot90(idle)))
+    if body == "figure":
+        attack = shift(shear(idle, 9, 1), 1, 0)
+    elif body == "beast":
+        attack = shift(slump(idle, 7), 2, 0)
+        slain = grey(ground(flipv(idle)))
+    elif body == "brute":
+        attack = shear(idle, 8, 2)
+    elif body == "demon":
+        attack = shift(shear(idle, 10, 1), 1, 0)
+        victory = sparkle(shift(idle, 0, -1), "r")
+    elif body == "spirit":
+        attack = shift(idle, 2, 0)
+        hit = dither(hit, 0.75)
+        afflicted = recolor(shift(idle, 0, 2), DARKER)
+        slain = grey(dither(idle, 0.35))
+        victory = sparkle(shift(idle, 0, -2), "c")
+    elif body == "cloud":
+        attack = bolt(idle)
+        afflicted = recolor(shift(idle, 0, 1), DARKER)
+        slain = grey(dither(idle, 0.5))
+    elif body == "serpent":
+        attack = shear(idle, 8, 2)
+    elif body == "mirror":
+        attack = sparkle(recolor(idle, LIGHTER), "w")
+        hit = crack(recolor(idle, LIGHTER))
+        slain = grey(dither(crack(idle), 0.6))
+    else:
+        raise ValueError(f"Unknown Body Type {body}")
+    return {"idle": idle, "attack": attack, "hit": hit, "afflicted": afflicted, "slain": slain, "victory": victory}
+
+
+def jiangshi_attack():
+    """Jiangshi hops at its target instead of leaning."""
+    g = shift(grid(jiangshi()), 1, -3)
+    for x in (6, 7, 8, 9):
+        g[15][x] = "G"
+    return g
+
+
+OVERRIDES = {
+    "jiangshi": {"attack": jiangshi_attack},
+}
+for _cid, _args in {
+    "cultivator_sword": dict(robe="b", trim="w", weapon=w_sword),
+    "cultivator_alchemy": dict(robe="o", trim="y", weapon=w_gourd, sash="R"),
+    "cultivator_mage": dict(robe="p", trim="y", hair="d", weapon=w_staff),
+    "cultivator_formation": dict(robe="t", trim="R", weapon=w_flag, sash="u"),
+}.items():
+    OVERRIDES[_cid] = {pose: (lambda a=_args, p=pose: grid(figure(pose=p, **a))) for pose in ("attack", "victory")}
+
+
+def character_poses(cid, make, cultivator):
+    idle = grid(make())
+    poses = pose_set(BODY_OF[cid], idle)
+    for pose, draw in OVERRIDES.get(cid, {}).items():
+        poses[pose] = draw()
+    if cultivator:
+        poses["idle_shop"] = idle
+    order = CULTIVATOR_POSES if cultivator else ENEMY_POSES
+    return {pose: [["".join(r) for r in poses[pose]]] for pose in order if pose in poses}
+
 
 # ---------- App icon ----------
 ICON_N, ICON_PX = 32, 1024
@@ -956,38 +1194,100 @@ def write_icon(repo):
     img.resize((ICON_PX, ICON_PX), Image.NEAREST).save(f"{repo}/{ICON_PATH}")
 
 
-def main(repo, preview):
-    sprites = {}
-    for table in (ITEMS, ENEMIES, CULTIVATORS):
-        for key, make in table.items():
-            sprites[key] = make().rows()
-    data = {"size": N, "palette": PALETTE, "sprites": sprites}
-    with open(f"{repo}/Content/sprites.json", "w") as f:
-        f.write("{\n")
-        f.write(f'  "size": {N},\n')
-        f.write('  "palette": ' + json.dumps(PALETTE) + ",\n")
-        f.write('  "sprites": {\n')
-        keys = list(sprites)
-        for i, key in enumerate(keys):
-            rows = ",\n      ".join(json.dumps(r) for r in sprites[key])
-            f.write(f'    "{key}": [\n      {rows}\n    ]' + ("," if i < len(keys) - 1 else "") + "\n")
-        f.write("  }\n}\n")
+SHEET_VERSION = 2
 
+
+def write_sheet(repo, sprites, characters):
+    def rows_json(rows, indent):
+        pad = " " * indent
+        return "[\n" + ",\n".join(pad + "  " + json.dumps(r) for r in rows) + "\n" + pad + "]"
+
+    out = ["{", f'  "version": {SHEET_VERSION},', f'  "size": {N},', '  "palette": ' + json.dumps(PALETTE) + ","]
+    out.append('  "sprites": {')
+    keys = list(sprites)
+    for i, key in enumerate(keys):
+        out.append(f'    "{key}": ' + rows_json(sprites[key], 4) + ("," if i < len(keys) - 1 else ""))
+    out.append("  },")
+    out.append('  "characters": {')
+    cids = list(characters)
+    for i, cid in enumerate(cids):
+        out.append(f'    "{cid}": {{')
+        pose_names = list(characters[cid])
+        for j, pose in enumerate(pose_names):
+            frames = ",\n".join("        " + rows_json(f, 8) for f in characters[cid][pose])
+            out.append(f'      "{pose}": [\n{frames}\n      ]' + ("," if j < len(pose_names) - 1 else ""))
+        out.append("    }" + ("," if i < len(cids) - 1 else ""))
+    out.append("  }")
+    out.append("}")
+    with open(f"{repo}/Content/sprites.json", "w") as f:
+        f.write("\n".join(out) + "\n")
+
+
+def write_status(repo, sprites, characters):
+    """docs/sprite-status.md: which Poses each character has, and how they were made."""
+    lines = ["# Sprite status", "",
+             "Generated by `tools/make_sprites.py`; do not edit by hand. See [SPRITES.md](SPRITES.md) for the rules.", "",
+             "Legend: **drawn** = its own drawing (idle or an override), **body** = from its Body Type's transforms, "
+             "**fallback** = optional Pose not drawn, the app uses the fallback, **missing** = required and absent.", "",
+             "## Characters", "",
+             "| Character | Body Type | " + " | ".join(CULTIVATOR_POSES) + " |",
+             "|---|---|" + "---|" * len(CULTIVATOR_POSES)]
+    for cid, poses in characters.items():
+        cultivator = cid.startswith("cultivator_")
+        cells = []
+        for pose in CULTIVATOR_POSES:
+            if pose == "idle_shop" and not cultivator:
+                cells.append("not used")
+            elif pose in poses:
+                own = pose in ("idle", "idle_shop") or pose in OVERRIDES.get(cid, {})
+                cells.append("drawn" if own else "body")
+            elif pose == "cast":
+                cells.append("fallback")
+            else:
+                cells.append("**missing**")
+        lines.append(f"| `{cid}` | {BODY_OF[cid]} | " + " | ".join(cells) + " |")
+    sizes = {}
+    for key, rows in sprites.items():
+        sizes.setdefault(f"{len(rows[0])}x{len(rows)}", []).append(key)
+    lines += ["", "## Items", "", "| Size | Count |", "|---|---|"]
+    for size, keys in sorted(sizes.items()):
+        lines.append(f"| {size} | {len(keys)} |")
+    with open(f"{repo}/docs/sprite-status.md", "w") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def write_preview(preview, sprites, characters):
     from PIL import Image, ImageDraw
     scale, cols = 4, 12
     cell = 2 * N * scale + 8
-    keys = list(sprites)
-    img = Image.new("RGB", (cols * cell, ((len(keys) + cols - 1) // cols) * cell), "#2a2438")
+    tiles = list(sprites.values())
+    for cid, poses in characters.items():
+        tiles += [frames[0] for frames in poses.values()]
+    img = Image.new("RGB", (cols * cell, ((len(tiles) + cols - 1) // cols) * cell), "#2a2438")
     draw = ImageDraw.Draw(img)
-    for i, key in enumerate(keys):
+    for i, rows in enumerate(tiles):
         ox, oy = (i % cols) * cell + 4, (i // cols) * cell + 4
-        for y, row in enumerate(sprites[key]):
+        for y, row in enumerate(rows):
             for x, ch in enumerate(row):
                 if ch != ".":
                     draw.rectangle([ox + x * scale, oy + y * scale, ox + x * scale + scale - 1, oy + y * scale + scale - 1], fill="#" + PALETTE[ch])
     img.save(preview)
+
+
+def main(repo, preview):
+    sprites = {key: make().rows() for key, make in ITEMS.items()}
+    characters = {}
+    for table, cultivator in ((ENEMIES, False), (CULTIVATORS, True)):
+        for cid, make in table.items():
+            characters[cid] = character_poses(cid, make, cultivator)
+    missing = [cid for cid in characters if cid not in BODY_OF]
+    if missing:
+        raise SystemExit(f"No Body Type for {missing}")
+    write_sheet(repo, sprites, characters)
+    write_status(repo, sprites, characters)
+    write_preview(preview, sprites, characters)
     write_icon(repo)
-    print(len(sprites), "sprites and the app icon")
+    print(len(sprites), "Item sprites,", len(characters), "characters and the app icon")
 
 
 if __name__ == "__main__":
