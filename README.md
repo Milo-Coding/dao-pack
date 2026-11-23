@@ -6,7 +6,7 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 ## Where to start
 
-- [`docs/GDD.md`](docs/GDD.md): the full game design document, including the build order and milestones (M0 to M7)
+- [`docs/GDD.md`](docs/GDD.md): the full game design document, including the build order and milestones (M0 to M10)
 - [`CONTEXT.md`](CONTEXT.md): the glossary. Use these terms exactly, in docs and in code
 - [`docs/adr/`](docs/adr/): the decisions that are expensive to reverse
 - [`CLAUDE.md`](CLAUDE.md): working rules for Claude Code in this repo
@@ -28,4 +28,4 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 ## Status
 
-**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). **M6** has begun: Recipes (GDD section 14c), and all three later Paths: **Alchemy** (14d), **Mage** (14e) and **Formation** (14f). That completes M6. **M7** adds **Endless** (14g) and original pixel art, synthesized audio, Settings and a first-Run tutorial (14h). Sprites are drawn with `tools/make_sprites.py`.
+**First playable (M0 to M4) is built**: Sword Path, 12 Rounds, 25 Items, Tier Refinement, Boss mechanics, Breakthroughs and Boons, battle playback with debrief, save and resume, and the Simulator. Decisions the GDD did not cover are listed in GDD section 14a. **M5 (meta-progression)** adds Insight, Item unlocks, the Collection Log, the Daily Check-In and Backpack themes (GDD section 14b). **M6** has begun: Recipes (GDD section 14c), and all three later Paths: **Alchemy** (14d), **Mage** (14e) and **Formation** (14f). That completes M6. **M7** adds **Endless** (14g) and original pixel art, synthesized audio, Settings and a first-Run tutorial (14h). Sprites are drawn with `tools/make_sprites.py`. **M8 (Backpack feel)** adds free arrangement with the Legal Arrangement check, the Storage Ring, tap to select with a reach highlight, double-tap to rotate, and drag to buy, store and sell (GDD 14i). M9 (Regions) and M10 (living sprites) are planned.

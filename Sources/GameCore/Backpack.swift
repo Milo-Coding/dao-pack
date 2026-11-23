@@ -33,6 +33,8 @@ public struct PlacedItem: Codable, Hashable, Identifiable, Sendable {
 public enum BackpackError: Error, Equatable {
     case blocked
     case notFound
+    /// Part of the Item would fall outside the grid.
+    case offGrid
 }
 
 /// The grid of cells in which the player places Items (GDD section 3).
@@ -64,6 +66,25 @@ public struct Backpack: Codable, Hashable, Sendable {
         let taken = Set(items.filter { !ignoring.contains($0.id) }.flatMap(\.cells))
         return cells.allSatisfy { unlocked.contains($0) && !taken.contains($0) }
     }
+
+    public func isOnGrid(_ cell: Cell) -> Bool {
+        cell.column >= 0 && cell.column < columns && cell.row >= 0 && cell.row < rows
+    }
+
+    // MARK: Legal Arrangement (GDD section 3, ADR 0005)
+
+    /// Items that overlap another Item or cover a locked cell, in reading order.
+    public var illegalItemIDs: [Int] {
+        var count: [Cell: Int] = [:]
+        for item in items { for cell in item.cells { count[cell, default: 0] += 1 } }
+        return readingOrder.filter { item in
+            item.cells.contains { !unlocked.contains($0) || count[$0, default: 0] > 1 }
+        }.map(\.id)
+    }
+
+    /// No Items overlap and every Item sits wholly on unlocked cells. A battle can only
+    /// start from a Legal Arrangement.
+    public var isLegal: Bool { illegalItemIDs.isEmpty }
 
     /// Items in reading order of their top-left cell (GDD section 4).
     public var readingOrder: [PlacedItem] { items.sorted { $0.anchor < $1.anchor } }
@@ -123,40 +144,45 @@ public struct Backpack: Codable, Hashable, Sendable {
         return items.remove(at: index)
     }
 
-    /// Moves an Item. If the destination overlaps exactly one other Item, the two swap when
-    /// both fit; otherwise the move is rejected (GDD section 3).
+    /// Places an Item anywhere on the grid, even over another Item or on locked cells
+    /// (free arrangement, ADR 0005). Only cells off the grid are refused.
+    public mutating func placeFreely(_ item: PlacedItem) throws {
+        guard item.cells.allSatisfy(isOnGrid) else { throw BackpackError.offGrid }
+        items.append(item)
+    }
+
+    /// Moves an Item anywhere on the grid. The result may overlap other Items or cover
+    /// locked cells; `isLegal` says whether a battle can start (GDD section 3, ADR 0005).
     public mutating func move(_ id: Int, to origin: Cell, rotation: Int? = nil) throws {
         guard let index = items.firstIndex(where: { $0.id == id }) else { throw BackpackError.notFound }
         var moved = items[index]
-        let oldOrigin = moved.origin
         moved.origin = origin
         if let rotation { moved.rotation = (rotation % 4 + 4) % 4 }
-        let newCells = moved.cells
-        guard newCells.allSatisfy({ unlocked.contains($0) }) else { throw BackpackError.blocked }
-
-        let others = items.filter { $0.id != id && !Set($0.cells).isDisjoint(with: newCells) }
-        if others.isEmpty {
-            items[index] = moved
-            return
-        }
-        guard others.count == 1, var swapped = item(others[0].id) else { throw BackpackError.blocked }
-        swapped.origin = oldOrigin
-        let swappedCells = swapped.cells
-        let rest = Set(items.filter { $0.id != id && $0.id != swapped.id }.flatMap(\.cells))
-        guard swappedCells.allSatisfy({ unlocked.contains($0) && !rest.contains($0) }),
-              Set(swappedCells).isDisjoint(with: newCells),
-              rest.isDisjoint(with: newCells) else { throw BackpackError.blocked }
-        items[index] = moved
-        items[items.firstIndex { $0.id == swapped.id }!] = swapped
+        guard moved.cells.allSatisfy(isOnGrid) else { throw BackpackError.offGrid }
+        // The Item moved last is drawn on top when Items overlap. Rules use reading order,
+        // never this order.
+        items.remove(at: index)
+        items.append(moved)
     }
 
-    /// Rotates an Item 90 degrees clockwise in place, keeping its origin.
+    /// Rotates an Item 90 degrees clockwise, keeping its origin. If that would push it off
+    /// the grid, it shifts back inside. The result may be illegal, like any free move.
     public mutating func rotate(_ id: Int) throws {
         guard let index = items.firstIndex(where: { $0.id == id }) else { throw BackpackError.notFound }
         var rotated = items[index]
         rotated.rotation = (rotated.rotation + 1) % 4
-        guard canOccupy(rotated.cells, ignoring: [id]) else { throw BackpackError.blocked }
+        let cells = rotated.cells
+        let maxC = cells.map(\.column).max()!, maxR = cells.map(\.row).max()!
+        rotated.origin = Cell(rotated.origin.column - max(0, maxC - (columns - 1)),
+                              rotated.origin.row - max(0, maxR - (rows - 1)))
+        guard rotated.cells.allSatisfy(isOnGrid) else { throw BackpackError.offGrid }
         items[index] = rotated
+    }
+
+    /// Changes an Item's Tier where it stands (Tier Refinement).
+    public mutating func setTier(_ id: Int, _ tier: Int) throws {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { throw BackpackError.notFound }
+        items[index].tier = tier
     }
 
     public mutating func unlock(_ cells: [Cell]) {

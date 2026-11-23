@@ -100,6 +100,7 @@
   "incomeBase": 5,
   "incomePerRound": 1,
   "shopSize": 5,
+  "storageRingSlots": 3,
   "freeRerollsPerRound": 1,
   "basePrice": 3,
   "tierPriceMultipliers": [

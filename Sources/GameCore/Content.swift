@@ -337,6 +337,8 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var checkInFallbackInsight: Int
     /// Rounds after the last one (GDD section 2).
     public var endless: EndlessConfig
+    /// Storage Ring slots (GDD section 3). Optional so older content still loads.
+    public var storageRingSlots: Int?
 }
 
 /// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).

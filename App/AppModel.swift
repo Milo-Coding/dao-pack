@@ -134,14 +134,28 @@ final class AppModel: ObservableObject {
         case .noRoom: toast = "No room in the Backpack"
         case .blocked: toast = "It doesn't fit there"
         case .soldOut: toast = "Already bought"
+        case .storageFull: toast = "The Storage Ring is full"
+        case .offGrid: toast = "That would hang off the Backpack"
+        case .illegalArrangement: toast = "Move the red Items first"
         default: toast = "Can't do that now"
         }
     }
 
-    func buy(slot: Int) {
+    /// Buys a shop Item dropped on the Backpack, with the rotation chosen in the shop.
+    func buy(slot: Int, at origin: Cell, rotation: Int) {
+        purchase(slot: slot) { try $0.buy(slot: slot, at: origin, rotation: rotation) }
+    }
+
+    /// Buys a shop Item dropped on the Storage Ring.
+    func buyToStorage(slot: Int, rotation: Int) {
+        purchase(slot: slot) { try $0.buyToStorage(slot: slot, rotation: rotation) }
+    }
+
+    private func purchase(slot: Int, _ action: (inout Run) throws -> [RefinementEvent]) {
         guard let content, let offer = run?.state.shop[safe: slot] ?? nil else { return }
         var refinements: [RefinementEvent] = []
-        guard perform({ refinements = try $0.buy(slot: slot) }) else { return }
+        guard perform({ refinements = try action(&$0) }) else { return }
+        advanceTutorial(past: .move)
         let discovered = meta.recordPurchase(offer.itemID, tier: offer.tier, content: content)
         if announce(refinements) { return }
         saveMeta()
@@ -181,9 +195,20 @@ final class AppModel: ObservableObject {
         if !announce(refinements) { Haptics.light(); Sound.shared.play(.rotate) }
     }
 
-    func move(_ id: Int, to origin: Cell) {
+    /// The player turned a shop Item before buying it. The rotation itself lives in the view
+    /// until the Item is bought.
+    func rotatedOffer() {
+        advanceTutorial(past: .rotate)
+        Haptics.light()
+        Sound.shared.play(.rotate)
+    }
+
+    /// Moves an Item from the Backpack into the Storage Ring.
+    func store(_ id: Int) { if perform({ try $0.store(id) }) { Haptics.light(); Sound.shared.play(.place) } }
+
+    func move(_ id: Int, to origin: Cell, rotation: Int? = nil) {
         var refinements: [RefinementEvent] = []
-        guard perform({ refinements = try $0.move(id, to: origin) }) else { return }
+        guard perform({ refinements = try $0.move(id, to: origin, rotation: rotation) }) else { return }
         advanceTutorial(past: .move)
         if !announce(refinements) { Haptics.light(); Sound.shared.play(.place) }
     }

@@ -297,6 +297,14 @@ public struct BuildAnalysis: Sendable {
     /// Sword Path Lines: chains of Items that touch side by side along a row (or column)
     /// and share a tag with the neighbor they touch. Returns the chain size for each Item.
     static func lineSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition], horizontal: Bool) -> [Int: Int] {
+        let roots = lineRoots(items, defs: defs, horizontal: horizontal)
+        var sizes: [Int: Int] = [:]
+        for root in roots.values { sizes[root, default: 0] += 1 }
+        return roots.mapValues { sizes[$0]! }
+    }
+
+    /// Sword Path Lines: for each Item, an id shared by every Item in the same Line.
+    static func lineRoots(_ items: [PlacedItem], defs: [Int: ItemDefinition], horizontal: Bool) -> [Int: Int] {
         var parent = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.id) })
         func find(_ x: Int) -> Int {
             var x = x
@@ -314,8 +322,6 @@ public struct BuildAnalysis: Sendable {
                 }
             }
         }
-        var sizes: [Int: Int] = [:]
-        for item in items { sizes[find(item.id), default: 0] += 1 }
-        return Dictionary(uniqueKeysWithValues: items.map { ($0.id, sizes[find($0.id)]!) })
+        return Dictionary(uniqueKeysWithValues: items.map { ($0.id, find($0.id)) })
     }
 }

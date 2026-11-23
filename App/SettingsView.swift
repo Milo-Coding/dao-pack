@@ -88,10 +88,10 @@ struct TutorialBanner: View {
 
     private var text: String {
         switch tip {
-        case .move: return "Tap a shop Item to buy it, then drag it around your Backpack. Where it sits matters: Items boost their neighbors."
-        case .rotate: return "Tap an Item to rotate it, so longer Items fit where you want them."
+        case .move: return "Drag an Item from the shop onto your Backpack to buy it. Where it sits matters: Items boost their neighbors. Tap an Item to see which."
+        case .rotate: return "Double-tap an Item to rotate it, in the Backpack or in the shop before you buy, so longer Items fit where you want them."
         case .fight: return "Ready? Press Fight. The battle plays out on its own, so your arrangement is your whole strategy."
-        case .refine: return "Own three identical Items of the same Tier and they Refine into one stronger Item. Hold any Item for its details."
+        case .refine: return "Own three identical Items of the same Tier and they Refine into one stronger Item. Tap any Item for its details."
         }
     }
 }

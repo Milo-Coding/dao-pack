@@ -104,13 +104,16 @@ public enum AutoPlayer {
             guard let offer = run.state.shop[slot], offer.price <= run.state.spiritStones else { continue }
             var candidates: [Run] = []
             var direct = run
-            if (try? direct.buy(slot: slot)) != nil { candidates.append(direct) }
-            else {
+            let bought = (try? direct.buy(slot: slot)) != nil
+            if bought { candidates.append(direct) }
+            // A buy that only lands in the Storage Ring does nothing in battle, so also try
+            // making room in the Backpack, as when there was no ring.
+            if !bought || direct.storage.count > run.storage.count {
                 // Try selling each Tier 1 Item that is not part of a pair to make room.
                 for item in run.state.backpack.items where item.tier == 1 {
                     var copy = run
                     try? copy.sell(item.id)
-                    if (try? copy.buy(slot: slot)) != nil { candidates.append(copy) }
+                    if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count { candidates.append(copy) }
                 }
             }
             for candidate in candidates {
@@ -140,11 +143,23 @@ public enum AutoPlayer {
                     for column in 0..<backpack.columns {
                         for rotation in distinctRotations(item.footprint) {
                             var copy = run
-                            guard (try? copy.move(item.id, to: Cell(column, row), rotation: rotation)) != nil else { continue }
+                            // Free moves may overlap; the AutoPlayer only keeps Legal Arrangements.
+                            guard (try? copy.move(item.id, to: Cell(column, row), rotation: rotation)) != nil,
+                                  copy.state.backpack.isLegal else { continue }
                             let s = score(copy)
                             if s > bestScore + 0.001 { bestScore = s; bestRun = copy }
                         }
                     }
+                }
+                // Swapping with another Item, which free moves no longer do on their own.
+                for other in run.state.backpack.items where other.id != item.id {
+                    var copy = run
+                    guard let mine = copy.state.backpack.item(item.id),
+                          (try? copy.move(item.id, to: other.origin)) != nil,
+                          (try? copy.move(other.id, to: mine.origin)) != nil,
+                          copy.state.backpack.isLegal else { continue }
+                    let s = score(copy)
+                    if s > bestScore + 0.001 { bestScore = s; bestRun = copy }
                 }
                 if let bestRun { run = bestRun; improved = true }
             }
