@@ -1,7 +1,7 @@
 """Authoring tool for Content/sprites.json: original 16x16 pixel sprites drawn from shapes.
 
 Usage: python3 tools/make_sprites.py . preview.png   (needs Pillow for the preview sheet)
-It rewrites Content/sprites.json from the shapes below, so make lasting changes here,
+It rewrites Content/sprites.json and the app icon PNG from the shapes below, so make lasting changes here,
 not by hand in the JSON. To add an Item, add a line to ITEMS and run it.
 """
 import json, math, sys
@@ -19,11 +19,12 @@ EL = {"fire": "rRo", "water": "bBc", "wood": "nNl", "metal": "gGw", "earth": "uU
 
 
 class C:
-    def __init__(self):
-        self.g = [["."] * N for _ in range(N)]
+    def __init__(self, n=N):
+        self.n = n
+        self.g = [["."] * n for _ in range(n)]
 
     def px(self, x, y, c):
-        if 0 <= x < N and 0 <= y < N:
+        if 0 <= x < self.n and 0 <= y < self.n:
             self.g[y][x] = c
 
     def line(self, x0, y0, x1, y1, c, w=1):
@@ -41,14 +42,14 @@ class C:
                 self.px(x, y, c)
 
     def circle(self, cx, cy, r, c):
-        for y in range(N):
-            for x in range(N):
+        for y in range(self.n):
+            for x in range(self.n):
                 if (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * 0.6:
                     self.px(x, y, c)
 
     def ring(self, cx, cy, r, c):
-        for y in range(N):
-            for x in range(N):
+        for y in range(self.n):
+            for x in range(self.n):
                 d = math.hypot(x - cx, y - cy)
                 if r - 0.6 <= d <= r + 0.5:
                     self.px(x, y, c)
@@ -57,8 +58,8 @@ class C:
         (ax, ay), (bx, by), (cx, cy) = pts
         def s(px, py, qx, qy, rx, ry):
             return (px - rx) * (qy - ry) - (qx - rx) * (py - ry)
-        for y in range(N):
-            for x in range(N):
+        for y in range(self.n):
+            for x in range(self.n):
                 d1 = s(x, y, ax, ay, bx, by); d2 = s(x, y, bx, by, cx, cy); d3 = s(x, y, cx, cy, ax, ay)
                 neg = d1 < 0 or d2 < 0 or d3 < 0; pos = d1 > 0 or d2 > 0 or d3 > 0
                 if not (neg and pos):
@@ -66,13 +67,13 @@ class C:
 
     def outline(self):
         out = [row[:] for row in self.g]
-        for y in range(N):
-            for x in range(N):
+        for y in range(self.n):
+            for x in range(self.n):
                 if self.g[y][x] != ".":
                     continue
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     nx, ny = x + dx, y + dy
-                    if 0 <= nx < N and 0 <= ny < N and self.g[ny][nx] not in ".k":
+                    if 0 <= nx < self.n and 0 <= ny < self.n and self.g[ny][nx] not in ".k":
                         out[y][x] = "k"
                         break
         self.g = out
@@ -615,6 +616,49 @@ CULTIVATORS = {
     "cultivator_formation": lambda: figure("t", "R", weapon=w_flag, sash="u"),
 }
 
+# ---------- App icon ----------
+ICON_N, ICON_PX = 32, 1024
+ICON_PATH = "App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
+
+def app_icon():
+    """The Sword Cultivator's Backpack with a jian sticking out of it, fully opaque (SPRITES.md 4)."""
+    c = C(ICON_N)
+    # Jian, blade up out of the Backpack's mouth toward the top right.
+    for i in range(11):
+        x, y = 15 + i, 14 - i
+        c.px(x, y, "g"); c.px(x + 1, y, "w"); c.px(x, y - 1, "G")
+    c.px(26, 3, "w")                                    # point
+    # Backpack.
+    c.rect(6, 14, 24, 29, "u"); c.rect(22, 14, 24, 29, "U"); c.rect(6, 15, 7, 28, "t")
+    for x, y in ((6, 14), (24, 14), (6, 29), (24, 29)):
+        c.px(x, y, ".")
+    c.rect(7, 13, 23, 13, "u")                          # mouth
+    c.rect(6, 15, 24, 20, "U"); c.rect(7, 21, 23, 21, "U"); c.rect(6, 15, 24, 15, "u")   # flap
+    c.rect(14, 19, 16, 22, "y"); c.px(15, 20, "Y"); c.px(15, 21, "Y")                    # buckle
+    c.rect(9, 24, 21, 28, "U"); c.rect(10, 25, 20, 27, "u"); c.rect(10, 25, 20, 25, "t")  # pocket
+    c.line(9, 10, 13, 10, "U"); c.px(8, 11, "U"); c.px(8, 12, "U"); c.px(14, 11, "U"); c.px(14, 12, "U")  # carry loop
+    # Guard across the blade at the Backpack's mouth, with a tassel.
+    c.line(14, 10, 19, 15, "Y", w=2); c.px(16, 12, "y"); c.px(17, 13, "y")
+    c.line(20, 16, 21, 20, "r"); c.px(21, 21, "R")
+    c.outline()
+    # Opaque background with a soft halo behind the silhouette.
+    bg = C(ICON_N); bg.rect(0, 0, ICON_N - 1, ICON_N - 1, "B"); bg.circle(15.5, 16, 14, "b")
+    for y in range(ICON_N):
+        for x in range(ICON_N):
+            if c.g[y][x] == ".":
+                c.g[y][x] = bg.g[y][x]
+    return c
+
+
+def write_icon(repo):
+    from PIL import Image
+    rows = app_icon().rows()
+    img = Image.new("RGB", (ICON_N, ICON_N))
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            img.putpixel((x, y), tuple(int(PALETTE[ch][i:i + 2], 16) for i in (0, 2, 4)))
+    img.resize((ICON_PX, ICON_PX), Image.NEAREST).save(f"{repo}/{ICON_PATH}")
+
 
 def main(repo, preview):
     sprites = {}
@@ -645,7 +689,8 @@ def main(repo, preview):
                 if ch != ".":
                     ImageDraw.Draw(img).rectangle([ox + x * scale, oy + y * scale, ox + x * scale + scale - 1, oy + y * scale + scale - 1], fill="#" + PALETTE[ch])
     img.save(preview)
-    print(len(sprites), "sprites")
+    write_icon(repo)
+    print(len(sprites), "sprites and the app icon")
 
 
 if __name__ == "__main__":

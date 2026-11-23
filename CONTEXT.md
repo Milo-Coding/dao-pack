@@ -147,3 +147,7 @@ _Avoid_: Login bonus, streak reward
 **Pose**:
 One of the looks every Cultivator and enemy sprite must have, such as idle, attack, hit, slain, victory or afflicted.
 _Avoid_: Animation state, frame, sprite state
+
+**Body Type**:
+A shape that several characters share, such as a robed figure or a four-legged beast, so their Poses can be drawn the same way.
+_Avoid_: Rig, skeleton, archetype, template
