@@ -57,6 +57,9 @@ enum Theme {
     static var accent: Color { palette.map { Color(hex: $0.accent) } ?? .orange }
     static let lockedCell = Color.white.opacity(0.04)
     static let stone = Color(red: 0.4, green: 0.9, blue: 0.75)
+    /// Selection highlight: what the selected Item boosts, and what boosts it (GDD section 11).
+    static let outgoing = Color(red: 1.0, green: 0.4, blue: 0.85)
+    static let incoming = Color(red: 0.45, green: 0.95, blue: 0.45)
     static let insight = Color(red: 0.75, green: 0.6, blue: 1.0)
 }
 

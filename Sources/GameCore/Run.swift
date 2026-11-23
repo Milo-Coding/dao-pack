@@ -28,6 +28,12 @@ public enum RunError: Error, Equatable {
     case blocked
     case unknownBoon
     case cannotCashOut
+    /// The Backpack is not a Legal Arrangement, so the battle cannot start.
+    case illegalArrangement
+    /// Every Storage Ring slot is taken.
+    case storageFull
+    /// Part of the Item would fall outside the grid.
+    case offGrid
 }
 
 /// Everything about a Run in progress. Codable so it can be saved and resumed.
@@ -59,6 +65,8 @@ public struct RunState: Codable, Hashable, Sendable {
     public var endless: Bool?
     /// The last Round won. Optional so saves from before M7 still load.
     public var roundsCleared: Int?
+    /// Items in the Storage Ring (GDD section 3). Optional so saves from before M8 still load.
+    public var storage: [PlacedItem]?
 }
 
 /// Refinement that happened as the result of an action.
@@ -178,6 +186,19 @@ public struct Run: Sendable {
         }
     }
 
+    /// Items in the Storage Ring, oldest first.
+    public var storage: [PlacedItem] { state.storage ?? [] }
+
+    public var storageSlots: Int { content.balance.storageRingSlots ?? 3 }
+
+    public var storageHasRoom: Bool { storage.count < storageSlots }
+
+    /// True if the battle can start: the Backpack is a Legal Arrangement (GDD section 3).
+    public var canFight: Bool { state.phase == .shop && state.backpack.isLegal }
+
+    /// An owned Item, in the Backpack or the Storage Ring.
+    public func ownedItem(_ id: Int) -> PlacedItem? { state.backpack.item(id) ?? storage.first { $0.id == id } }
+
     // MARK: Shop
 
     public mutating func reroll() throws {
@@ -189,59 +210,103 @@ public struct Run: Sendable {
         rollShop()
     }
 
-    /// Buys a shop offer and places it in the first spot it fits. If it does not fit but
-    /// completes a set of three, it is Refined straight away. Returns any Refinements.
+    /// Buys a shop offer and places it in the first free spot it fits, else in the Storage
+    /// Ring. If neither has room but it completes a set of three, it is Refined straight away.
+    /// Used by the AutoPlayer; the app buys by dragging (`buy(slot:at:rotation:)`).
     @discardableResult
     public mutating func buy(slot: Int) throws -> [RefinementEvent] {
-        guard state.phase == .shop else { throw RunError.wrongPhase }
-        guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
-        guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
-        guard let def = content.item(offer.itemID) else { throw RunError.unknownItem }
-
-        let copies = state.backpack.items.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }
-        let completesSet = copies.count >= 2 && offer.tier < ContentLibrary.maxTier
-        let fit = state.backpack.firstFit(footprint: def.footprint)
-        guard fit != nil || completesSet else { throw RunError.noRoom }
-
-        state.spiritStones -= offer.price
-        state.shop[slot] = nil
-        let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, tier: offer.tier, footprint: def.footprint,
-                                  origin: fit?.origin ?? Cell(0, 0), rotation: fit?.rotation ?? 0)
-        if fit != nil {
-            try! state.backpack.place(instance)
-            return refineAll()
+        let (offer, def) = try checkOffer(slot)
+        if let fit = state.backpack.firstFit(footprint: def.footprint) {
+            return try buy(slot: slot, at: fit.origin, rotation: fit.rotation)
         }
-        // No room: Refine the two placed copies with the new one.
-        return [refine(keeping: copies[0], removing: [copies[1].id])] + refineAll()
+        if storageHasRoom || completesSet(offer) { return try buyToStorage(slot: slot) }
+        throw RunError.noRoom
     }
 
+    /// Buys a shop offer dropped on the Backpack at `origin` with `rotation`. Like any free
+    /// move it may land over another Item or on locked cells (GDD section 3, ADR 0005).
+    @discardableResult
+    public mutating func buy(slot: Int, at origin: Cell, rotation: Int = 0) throws -> [RefinementEvent] {
+        let (offer, def) = try checkOffer(slot)
+        let instance = PlacedItem(id: state.nextInstanceID, itemID: def.id, tier: offer.tier, footprint: def.footprint,
+                                  origin: origin, rotation: (rotation % 4 + 4) % 4)
+        do { try state.backpack.placeFreely(instance) } catch { throw RunError.offGrid }
+        state.nextInstanceID += 1
+        pay(offer, slot: slot)
+        return refineAll()
+    }
+
+    /// Buys a shop offer into the Storage Ring. If the ring is full but the offer completes
+    /// a set of three, it is Refined straight away.
+    @discardableResult
+    public mutating func buyToStorage(slot: Int, rotation: Int = 0) throws -> [RefinementEvent] {
+        let (offer, def) = try checkOffer(slot)
+        if !storageHasRoom {
+            guard completesSet(offer) else { throw RunError.storageFull }
+            pay(offer, slot: slot)
+            let copies = ownedItems.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.sorted { $0.id < $1.id }
+            return [refine(keeping: copies[0], removing: [copies[1].id])] + refineAll()
+        }
+        let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, tier: offer.tier, footprint: def.footprint,
+                                  origin: Cell(0, 0), rotation: (rotation % 4 + 4) % 4)
+        state.storage = storage + [instance]
+        pay(offer, slot: slot)
+        return refineAll()
+    }
+
+    /// Sells an Item from the Backpack or the Storage Ring for half its cost.
     public mutating func sell(_ instanceID: Int) throws {
         guard state.phase == .shop else { throw RunError.wrongPhase }
-        guard let item = state.backpack.item(instanceID) else { throw RunError.unknownItem }
-        try state.backpack.remove(instanceID)
+        guard let item = takeOwned(instanceID) else { throw RunError.unknownItem }
         state.spiritStones += content.sellValue(of: item.itemID, tier: item.tier)
     }
 
     public func sellValue(of instanceID: Int) -> Int {
-        guard let item = state.backpack.item(instanceID) else { return 0 }
+        guard let item = ownedItem(instanceID) else { return 0 }
         return content.sellValue(of: item.itemID, tier: item.tier)
     }
 
     // MARK: Arrange
 
-    /// Moves an Item. Returns any Refinements, since a move can make Recipe ingredients adjacent.
+    /// Moves an Item anywhere on the grid; the Backpack may become illegal (ADR 0005). An
+    /// Item in the Storage Ring moves out of it. Returns any Refinements, since a move can
+    /// make Recipe ingredients adjacent.
     @discardableResult
     public mutating func move(_ instanceID: Int, to origin: Cell, rotation: Int? = nil) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
-        do { try state.backpack.move(instanceID, to: origin, rotation: rotation) } catch { throw RunError.blocked }
+        if let stored = storage.first(where: { $0.id == instanceID }) {
+            var item = stored
+            item.origin = origin
+            if let rotation { item.rotation = (rotation % 4 + 4) % 4 }
+            do { try state.backpack.placeFreely(item) } catch { throw RunError.offGrid }
+            state.storage = storage.filter { $0.id != instanceID }
+            return refineAll()
+        }
+        do { try state.backpack.move(instanceID, to: origin, rotation: rotation) } catch BackpackError.offGrid {
+            throw RunError.offGrid
+        } catch { throw RunError.unknownItem }
         return refineAll()
     }
 
+    /// Rotates an Item 90 degrees clockwise, in the Backpack or the Storage Ring.
     @discardableResult
     public mutating func rotate(_ instanceID: Int) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
-        do { try state.backpack.rotate(instanceID) } catch { throw RunError.blocked }
+        if let index = storage.firstIndex(where: { $0.id == instanceID }) {
+            state.storage![index].rotation = (state.storage![index].rotation + 1) % 4
+            return []
+        }
+        do { try state.backpack.rotate(instanceID) } catch { throw RunError.unknownItem }
         return refineAll()
+    }
+
+    /// Moves an Item from the Backpack into a free Storage Ring slot.
+    public mutating func store(_ instanceID: Int) throws {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.backpack.item(instanceID) != nil else { throw RunError.unknownItem }
+        guard storageHasRoom else { throw RunError.storageFull }
+        let item = try! state.backpack.remove(instanceID)
+        state.storage = storage + [item]
     }
 
     // MARK: Battle
@@ -250,6 +315,7 @@ public struct Run: Sendable {
     @discardableResult
     public mutating func fight() throws -> BattleReport {
         guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.backpack.isLegal else { throw RunError.illegalArrangement }
         let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
                                          modifiers: modifiers, health: state.health,
                                          enemyIDs: state.upcomingEnemies, round: state.round)
@@ -324,6 +390,36 @@ public struct Run: Sendable {
 
     // MARK: Internals
 
+    /// Every Item the player owns: the Backpack's, then the Storage Ring's.
+    private var ownedItems: [PlacedItem] { state.backpack.items + storage }
+
+    private func checkOffer(_ slot: Int) throws -> (ShopOffer, ItemDefinition) {
+        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
+        guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
+        guard let def = content.item(offer.itemID) else { throw RunError.unknownItem }
+        return (offer, def)
+    }
+
+    /// Two owned copies of the offer at its Tier, so buying it Refines a set of three.
+    private func completesSet(_ offer: ShopOffer) -> Bool {
+        offer.tier < ContentLibrary.maxTier
+            && ownedItems.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.count >= 2
+    }
+
+    private mutating func pay(_ offer: ShopOffer, slot: Int) {
+        state.spiritStones -= offer.price
+        state.shop[slot] = nil
+    }
+
+    /// Removes an owned Item from wherever it is.
+    private mutating func takeOwned(_ id: Int) -> PlacedItem? {
+        if let item = try? state.backpack.remove(id) { return item }
+        guard let item = storage.first(where: { $0.id == id }) else { return nil }
+        state.storage = storage.filter { $0.id != id }
+        return item
+    }
+
     private mutating func takeInstanceID() -> Int {
         defer { state.nextInstanceID += 1 }
         return state.nextInstanceID
@@ -365,12 +461,12 @@ public struct Run: Sendable {
         return offers
     }
 
-    /// Refines every set of three identical Items of the same Tier, then every pair of adjacent
-    /// Recipe ingredients, repeating until nothing changes (GDD section 5).
+    /// Refines every set of three identical Items of the same Tier, wherever they are, then
+    /// every pair of adjacent Recipe ingredients, repeating until nothing changes (GDD section 5).
     private mutating func refineAll() -> [RefinementEvent] {
         var events: [RefinementEvent] = []
         while true {
-            let groups = Dictionary(grouping: state.backpack.items.filter { $0.tier < ContentLibrary.maxTier }) {
+            let groups = Dictionary(grouping: ownedItems.filter { $0.tier < ContentLibrary.maxTier }) {
                 "\($0.itemID)#\($0.tier)"
             }
             if let set = groups.values.filter({ $0.count >= 3 }).min(by: { $0[0].id < $1[0].id }) {
@@ -389,8 +485,10 @@ public struct Run: Sendable {
     /// oldest such pair. The evolved Item is one Tier above the higher ingredient, at least
     /// Tier 2 and at most Tier 3. It covers the older ingredient's cell if it can, else the
     /// other's, else the first spot it fits; with no room the ingredients stay as they are.
+    /// Only legally placed Items count: no Recipe fires through an overlap or a locked cell.
     private mutating func refineRecipe() -> RefinementEvent? {
-        let items = state.backpack.items.sorted { $0.id < $1.id }
+        let illegal = Set(state.backpack.illegalItemIDs)
+        let items = state.backpack.items.filter { !illegal.contains($0.id) }.sorted { $0.id < $1.id }
         for recipe in content.recipes {
             guard let result = content.item(recipe.result) else { continue }
             let firsts = items.filter { $0.itemID == recipe.ingredients[0] }
@@ -431,14 +529,17 @@ public struct Run: Sendable {
         return ordered.first { backpack.canOccupy(PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
     }
 
-    /// The kept Item moves up one Tier where it stands; the others are removed.
+    /// The kept Item moves up one Tier where it stands, in the Backpack or the Storage Ring;
+    /// the others are removed.
     private mutating func refine(keeping kept: PlacedItem, removing: [Int]) -> RefinementEvent {
-        for id in removing { _ = try? state.backpack.remove(id) }
-        _ = try? state.backpack.remove(kept.id)
-        var upgraded = kept
-        upgraded.tier += 1
-        try! state.backpack.place(upgraded)
-        return RefinementEvent(itemID: kept.itemID, newTier: upgraded.tier, instanceID: kept.id)
+        for id in removing { _ = takeOwned(id) }
+        let tier = kept.tier + 1
+        if let index = storage.firstIndex(where: { $0.id == kept.id }) {
+            state.storage![index].tier = tier
+        } else {
+            try? state.backpack.setTier(kept.id, tier)
+        }
+        return RefinementEvent(itemID: kept.itemID, newTier: tier, instanceID: kept.id)
     }
 }
 

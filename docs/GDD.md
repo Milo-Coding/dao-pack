@@ -391,7 +391,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M5 | Meta: Insight, unlocks, Collection Log, Daily Check-In |
 | M6 | Recipes, then Alchemy, Mage and Formation Paths |
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
-| M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (see 14i) |
+| M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (done, see 14i) |
 | M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (see 14i) |
 | M10 | Living sprites: Poses and `docs/SPRITES.md`, footprint-sized Item sprites, battle numbers and Status badges, Item effect visuals, app icon (see 14i) |
 
@@ -592,7 +592,7 @@ Decided with the developer on 2026-11-22.
 
 ## 14i. M8 to M10 decisions: Backpack feel, Regions and living sprites
 
-Decided with the developer on 2026-11-22. Planned, not built. Numbers are **(tune)**.
+Decided with the developer on 2026-11-22. M8 is built (see "M8 as built" below); M9 and M10 are planned. Numbers are **(tune)**.
 
 ### M8: Backpack feel
 
@@ -606,6 +606,31 @@ Decided with the developer on 2026-11-22. Planned, not built. Numbers are **(tun
 - **Bug: L-shapes block their neighbors.** An Item's touch area is its whole bounding rectangle (`.contentShape(Rectangle())` in `App/BackpackView.swift`), so the empty corner of an L-shape takes touches meant for the Item in that cell. The touch area must be the union of the Item's own cells.
 - **Tutorial** tips change to match: drag from the shop, double-tap to rotate.
 - **AutoPlayer:** must only fight from a Legal Arrangement and may use the Storage Ring; the Simulator checks win rates do not move by more than noise.
+
+**M8 as built** (2026-11-22):
+
+- **Rules in `GameCore`:** `Backpack.move` and `rotate` accept any spot on the grid and only refuse cells off the grid; a rotation that would hang off the edge shifts back on. `illegalItemIDs` and `isLegal` report the Legal Arrangement, and `Run.fight` refuses an illegal Backpack. When Items overlap, the one moved last is drawn on top (rules never use that order).
+- **Buying:** `buy(slot:at:rotation:)` for a drop on the Backpack, `buyToStorage(slot:rotation:)` for the ring. `buy(slot:)` (first free spot, else the ring) stays for the AutoPlayer and tests.
+- **Storage Ring:** `storageRingSlots` in `balance.json` (3). A Tier set Refines into the oldest copy where it is, in the ring or the Backpack. Rotating an Item in the ring is kept for when it comes out.
+- **Selection reach:** `SelectionReach` (`Sources/GameCore/Reach.swift`), from `Run.reach(of:)`. Outgoing Items are outlined magenta, incoming green, countering red; empty cells in reach are tinted magenta. Outgoing was first cyan, but that matched the Tier 2 frame.
+- **Info card:** below the Storage Ring. It shows the selected Item's current numbers (or price and how to buy for a shop Item); the "i" button opens the full details, which still has a Sell button for players who prefer tapping. When nothing is selected it shows the gesture hint, or a red warning while the Backpack is illegal.
+- **Dragging:** every drag (Backpack, ring or shop) draws the Item under the finger at Backpack cell size, lifted a little above the finger, with the cells it would cover tinted white or red. A drop off the grid that is not on the ring or the shop sends a Backpack Item to the ring.
+- **L-shape fix:** an Item's touch area is the union of its own cells (`FootprintShape`). Not yet checked by hand in the app, since no L-shape Item was in the test shop.
+- **AutoPlayer:** keeps only legal moves, tries swapping two Items (which free moves no longer do), and when a buy would only land in the ring it also tries selling a weak Item to make room.
+
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | Before M8 | After M8 |
+|---|---|---|
+| Sword | 48.7% | 55.7% |
+| Alchemy | 41.3% | 40.0% |
+| Mage | 41.0% | 40.0% |
+| Formation | 40.7% | 36.3% |
+| Sword, starting Items | 32.3% | 31.0% |
+
+- The rules for a fight did not change; the AutoPlayer did. Its new swap search helps Sword most, which pushes the spread between Paths to about 19 points, past the "within 10%" goal. Formation dipped below 40%. Re-tune in M9's Simulator pass rather than now, since Regions change every encounter.
+- A first version that let a buy land in the ring without trying to sell first dropped every Path to 13 to 24%: the AutoPlayer stopped making room and filled the ring instead.
+- The swap search makes the AutoPlayer slower: `swift test` now takes about 3 minutes, up from about 1.
 
 ### M9: Regions
 

@@ -1,63 +1,113 @@
 import GameCore
 import SwiftUI
 
-/// The Round screen: stats on top, Backpack in the middle, shop at the bottom (GDD section 11).
+/// Named screen regions a drag can end over.
+struct RegionFramesKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+extension View {
+    /// Reports this view's frame in `roundSpace` under `name`.
+    func reportFrame(_ name: String) -> some View {
+        background(GeometryReader { geo in
+            Color.clear.preference(key: RegionFramesKey.self, value: [name: geo.frame(in: .named(roundSpace))])
+        })
+    }
+}
+
+/// The Round screen: stats on top, Backpack in the middle, Storage Ring and shop at the
+/// bottom (GDD section 11). Tap selects, double-tap rotates, drag moves, buys, stores or sells.
 struct RoundView: View {
     @EnvironmentObject var model: AppModel
     let run: Run
 
     enum Detail: Identifiable {
         case placed(Int)
+        case stored(Int)
         case offer(Int)
         var id: String {
             switch self {
             case .placed(let id): return "p\(id)"
+            case .stored(let id): return "s\(id)"
             case .offer(let slot): return "o\(slot)"
             }
         }
     }
+
+    /// Something being dragged, drawn under the finger at Backpack cell size.
+    struct DragInfo {
+        var source: Detail
+        var def: ItemDefinition
+        var tier: Int
+        var rotation: Int
+        /// Rotated footprint with its bounding box at (0, 0).
+        var cells: [Cell]
+        var location: CGPoint
+        /// Finger offset from the footprint's top-left corner.
+        var grab: CGSize
+    }
+
     @State private var detail: Detail?
+    @State private var selection: Detail?
     @State private var showHelp = false
+    @State private var drag: DragInfo?
+    @State private var grid: CGRect = .zero
+    @State private var regions: [String: CGRect] = [:]
+    /// Rotation chosen for each shop slot before buying.
+    @State private var offerRotation: [Int: Int] = [:]
+
+    private var cellSize: CGFloat { grid.width / CGFloat(max(1, run.state.backpack.columns)) }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             header
             if let tip = model.tutorialTip { TutorialBanner(tip: tip) }
-            BackpackView(backpack: run.state.backpack, content: run.content, interactive: true,
-                         hinted: hints,
-                         onMove: { model.move($0, to: $1) },
-                         onRotate: { model.rotate($0) },
-                         onDetails: { detail = .placed($0) })
-                .padding(.horizontal, 8)
-            Text("Drag to move · Tap to rotate · Hold for details")
-                .font(.caption2).foregroundStyle(.secondary)
+            backpack
+            storageRing
+            infoCard
             shop
-            HStack(spacing: 10) {
-                Button {
-                    model.reroll()
-                } label: {
-                    Label(run.rerollCost == 0 ? "Reroll (free)" : "Reroll (\(run.rerollCost))", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                if run.canCashOut {
-                    Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
-                        .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                }
-                Button {
-                    model.fight()
-                } label: {
-                    Label(run.isBossRound ? "Fight Boss" : "Fight", systemImage: "figure.fencing")
-                }
-                .buttonStyle(PrimaryButtonStyle(color: run.isBossRound ? .red : .orange))
-            }
-            .padding(.horizontal)
+            buttons
         }
         .padding(.vertical, 8)
+        .overlay(alignment: .topLeading) { ghost }
+        .coordinateSpace(name: roundSpace)
+        .onPreferenceChange(GridFrameKey.self) { grid = $0 }
+        .onPreferenceChange(RegionFramesKey.self) { regions = $0 }
+        .onChange(of: run.state.shop) { _ in offerRotation = [:] }
         .sheet(item: $detail) { detail in
             ItemDetailView(run: run, detail: detail) { self.detail = nil }
                 .presentationDetents([.medium])
         }
         .sheet(isPresented: $showHelp) { HelpView(run: run).presentationDetents([.large]) }
+    }
+
+    // MARK: Backpack
+
+    private var selectedPlacedID: Int? {
+        if case .placed(let id) = selection, run.state.backpack.item(id) != nil { return id }
+        return nil
+    }
+
+    private var backpack: some View {
+        let selected = selectedPlacedID
+        return BackpackView(
+            backpack: run.state.backpack, content: run.content, interactive: true,
+            hinted: hints, selectedID: selected, reach: selected.map(run.reach(of:)),
+            illegal: Set(run.state.backpack.illegalItemIDs),
+            draggingID: { if case .placed(let id) = drag?.source { return id } else { return nil } }(),
+            preview: preview,
+            onTap: { toggle(.placed($0)) },
+            onDoubleTap: { model.rotate($0) },
+            onDragChanged: { id, location, grab in
+                guard let item = run.state.backpack.item(id), let def = run.content.item(item.itemID) else { return }
+                drag = DragInfo(source: .placed(id), def: def, tier: item.tier, rotation: item.rotation,
+                                cells: Footprint.normalize(item.cells), location: location, grab: grab)
+            },
+            onDragEnded: { _, location in endDrag(at: location) })
+            .padding(.horizontal, 8)
     }
 
     /// Ingredient instance id to whether its Recipe is already discovered.
@@ -69,6 +119,215 @@ struct RoundView: View {
         }
         return result
     }
+
+    // MARK: Dragging
+
+    /// The Backpack cell the dragged Item's top-left would land on, if the finger is over the grid.
+    private func dropOrigin(_ drag: DragInfo) -> Cell? {
+        guard cellSize > 0, grid.insetBy(dx: -cellSize / 2, dy: -cellSize / 2).contains(drag.location) else { return nil }
+        let x = drag.location.x - drag.grab.width - grid.minX
+        let y = drag.location.y - drag.grab.height - grid.minY
+        return Cell(Int((x / cellSize).rounded()), Int((y / cellSize).rounded()))
+    }
+
+    private var preview: DropPreview? {
+        guard let drag, let origin = dropOrigin(drag) else { return nil }
+        let pack = run.state.backpack
+        let cells = drag.cells.map { $0.offset(by: origin) }
+        let ignoring: Set<Int> = { if case .placed(let id) = drag.source { return [id] } else { return [] } }()
+        return DropPreview(cells: cells.filter(pack.isOnGrid), legal: pack.canOccupy(cells, ignoring: ignoring))
+    }
+
+    private func region(_ name: String, contains point: CGPoint) -> Bool {
+        regions[name]?.contains(point) ?? false
+    }
+
+    /// Ends a drag: over the Backpack it moves or buys; over the Storage Ring it stores or
+    /// buys into the ring; over the shop it sells. A Backpack Item dropped anywhere else goes
+    /// to the Storage Ring (GDD section 3).
+    private func endDrag(at location: CGPoint) {
+        guard var info = drag else { return }
+        info.location = location
+        drag = nil
+        if let origin = dropOrigin(info) {
+            switch info.source {
+            case .placed(let id): model.move(id, to: origin)
+            case .stored(let id): model.move(id, to: origin, rotation: info.rotation)
+            case .offer(let slot): model.buy(slot: slot, at: origin, rotation: info.rotation)
+            }
+        } else if region("storage", contains: location) {
+            switch info.source {
+            case .placed(let id): model.store(id)
+            case .offer(let slot): model.buyToStorage(slot: slot, rotation: info.rotation)
+            case .stored: break
+            }
+        } else if region("shop", contains: location) {
+            switch info.source {
+            case .placed(let id), .stored(let id): model.sell(id)
+            case .offer: break
+            }
+        } else if case .placed(let id) = info.source {
+            model.store(id)
+        }
+    }
+
+    private func startDrag(_ source: Detail, def: ItemDefinition, tier: Int, rotation: Int, location: CGPoint) {
+        let cells = Footprint.rotate(def.footprint, quarterTurns: rotation)
+        let w = CGFloat(cells.map(\.column).max()! + 1), h = CGFloat(cells.map(\.row).max()! + 1)
+        // Hold the Item by its center, lifted a little above the finger so it stays visible.
+        drag = DragInfo(source: source, def: def, tier: tier, rotation: rotation, cells: cells, location: location,
+                        grab: CGSize(width: w * cellSize / 2, height: h * cellSize / 2 + cellSize * 0.6))
+    }
+
+    @ViewBuilder
+    private var ghost: some View {
+        if let drag, cellSize > 0 {
+            ItemTile(def: drag.def, tier: drag.tier, cells: drag.cells, size: cellSize,
+                     tint: preview.map { $0.legal ? nil : .red } ?? nil)
+                .opacity(0.85)
+                .shadow(radius: 6)
+                .offset(x: drag.location.x - drag.grab.width, y: drag.location.y - drag.grab.height)
+                .allowsHitTesting(false)
+        }
+    }
+
+    // MARK: Storage Ring
+
+    private var storageRing: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "circle.circle").foregroundStyle(.secondary)
+            Text("Storage Ring").font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(0..<run.storageSlots, id: \.self) { index in
+                let stored = run.storage.indices.contains(index) ? run.storage[index] : nil
+                storageSlot(stored)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(6)
+        .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+        .reportFrame("storage")
+        .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder
+    private func storageSlot(_ stored: PlacedItem?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8)
+        if let stored, let def = run.content.item(stored.itemID) {
+            let isSelected: Bool = { if case .stored(let id) = selection { return id == stored.id } else { return false } }()
+            let dragged: Bool = { if case .stored(let id) = drag?.source { return id == stored.id } else { return false } }()
+            ZStack {
+                shape.fill(Theme.color(def.element).opacity(0.8))
+                ItemIcon(def: def).padding(5)
+                Text(Theme.stars(stored.tier)).font(.system(size: 8)).foregroundStyle(Theme.frame(max(2, stored.tier)))
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .overlay(shape.stroke(isSelected ? .white : Theme.frame(stored.tier), lineWidth: isSelected ? 3 : 1))
+            .frame(width: 44, height: 44)
+            .opacity(dragged ? 0.3 : 1)
+            .contentShape(shape)
+            .gesture(TapGesture(count: 2).onEnded { model.rotate(stored.id) }
+                .exclusively(before: TapGesture().onEnded { toggle(.stored(stored.id)) }))
+            .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
+                .onChanged { value in
+                    if drag == nil {
+                        startDrag(.stored(stored.id), def: def, tier: stored.tier, rotation: stored.rotation, location: value.location)
+                    } else {
+                        drag?.location = value.location
+                    }
+                }
+                .onEnded { endDrag(at: $0.location) })
+        } else {
+            shape.strokeBorder(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [4]))
+                .frame(width: 44, height: 44)
+        }
+    }
+
+    // MARK: Info card
+
+    private func toggle(_ target: Detail) {
+        if selection?.id == target.id { selection = nil } else { selection = target }
+        Haptics.light()
+    }
+
+    /// The selected Item, wherever it is, or nil if it has gone (sold, Refined away).
+    private var selected: (detail: Detail, def: ItemDefinition, tier: Int)? {
+        switch selection {
+        case .placed(let id):
+            guard let item = run.state.backpack.item(id), let def = run.content.item(item.itemID) else { return nil }
+            return (.placed(id), def, item.tier)
+        case .stored(let id):
+            guard let item = run.storage.first(where: { $0.id == id }), let def = run.content.item(item.itemID) else { return nil }
+            return (.stored(id), def, item.tier)
+        case .offer(let slot):
+            guard let offer = run.state.shop[safe: slot] ?? nil, let def = run.content.item(offer.itemID) else { return nil }
+            return (.offer(slot), def, offer.tier)
+        case nil:
+            return nil
+        }
+    }
+
+    private var infoCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !run.state.backpack.isLegal && selected != nil {
+                Label("Items in red overlap or sit on locked cells. Move them to fight.", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption.bold()).foregroundStyle(.red)
+            }
+            infoContent
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
+        .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder
+    private var infoContent: some View {
+        Group {
+            if let (detail, def, tier) = selected {
+                HStack(alignment: .top, spacing: 10) {
+                    ItemIcon(def: def).frame(width: 36, height: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(def.name).font(.subheadline.bold()).lineLimit(1)
+                            Text(Theme.stars(tier)).font(.caption).foregroundStyle(Theme.frame(max(2, tier)))
+                        }
+                        Text(summary(detail, def: def, tier: tier))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    }
+                    Spacer(minLength: 0)
+                    Button { self.detail = detail } label: { Image(systemName: "info.circle").font(.title3) }
+                }
+            } else {
+                HStack {
+                    Image(systemName: run.state.backpack.isLegal ? "hand.tap" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(run.state.backpack.isLegal ? Color.secondary : Color.red)
+                    Text(run.state.backpack.isLegal
+                         ? "Tap for details · Double-tap to rotate · Drag to move, buy or sell"
+                         : "Items in red overlap or sit on locked cells. Move them to fight.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    /// One short line for the info card: the Item's current numbers if it is in the
+    /// Backpack, else its first rule.
+    private func summary(_ detail: Detail, def: ItemDefinition, tier: Int) -> String {
+        let kind = "\(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized)"
+        switch detail {
+        case .placed(let id):
+            if let resolved = run.analysis.item(id) { return kind + " · " + Describe.current(resolved) }
+        case .stored:
+            return kind + " · In the Storage Ring: no effect in battle."
+        case .offer(let slot):
+            let price = run.state.shop[safe: slot]??.price ?? 0
+            return kind + " · \(price) Spirit Stones. Drag onto the Backpack to buy."
+        }
+        return kind + " · " + (Describe.rules(for: def, tier: tier, content: run.content).first ?? "")
+    }
+
+    // MARK: Header and buttons
 
     private var header: some View {
         VStack(spacing: 6) {
@@ -91,6 +350,31 @@ struct RoundView: View {
             }
             nextEnemy
             if run.path?.gridRule == .patterns { patternStrip }
+        }
+        .padding(.horizontal)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 10) {
+            Button {
+                model.reroll()
+            } label: {
+                Label(run.rerollCost == 0 ? "Reroll (free)" : "Reroll (\(run.rerollCost))", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+            if run.canCashOut {
+                Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+            }
+            Button {
+                selection = nil
+                model.fight()
+            } label: {
+                Label(run.isBossRound ? "Fight Boss" : "Fight", systemImage: "figure.fencing")
+            }
+            .buttonStyle(PrimaryButtonStyle(color: run.isBossRound ? .red : .orange))
+            .disabled(!run.canFight)
+            .opacity(run.canFight ? 1 : 0.4)
         }
         .padding(.horizontal)
     }
@@ -125,22 +409,46 @@ struct RoundView: View {
         }
     }
 
+    // MARK: Shop
+
     private var shop: some View {
         HStack(spacing: 6) {
             ForEach(run.state.shop.indices, id: \.self) { slot in
                 if let offer = run.state.shop[slot], let def = run.content.item(offer.itemID) {
-                    let owned = run.state.backpack.items.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.count
-                    ShopCard(def: def, offer: offer, owned: owned, affordable: offer.price <= run.state.spiritStones)
-                        .onTapGesture { model.buy(slot: slot) }
-                        .onLongPressGesture(minimumDuration: 0.4) { detail = .offer(slot) }
+                    let owned = (run.state.backpack.items + run.storage)
+                        .filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.count
+                    let rotation = offerRotation[slot] ?? 0
+                    let isSelected: Bool = { if case .offer(let s) = selection { return s == slot } else { return false } }()
+                    let dragged: Bool = { if case .offer(let s) = drag?.source { return s == slot } else { return false } }()
+                    ShopCard(def: def, offer: offer, owned: owned, affordable: offer.price <= run.state.spiritStones,
+                             rotation: rotation, selected: isSelected)
+                        .opacity(dragged ? 0.4 : 1)
+                        .contentShape(RoundedRectangle(cornerRadius: 10))
+                        .gesture(TapGesture(count: 2).onEnded { rotateOffer(slot) }
+                            .exclusively(before: TapGesture().onEnded { toggle(.offer(slot)) }))
+                        .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
+                            .onChanged { value in
+                                if drag == nil {
+                                    startDrag(.offer(slot), def: def, tier: offer.tier, rotation: rotation, location: value.location)
+                                } else {
+                                    drag?.location = value.location
+                                }
+                            }
+                            .onEnded { endDrag(at: $0.location) })
                 } else {
                     RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))
                         .overlay(Text("Sold").font(.caption2).foregroundStyle(.secondary))
-                        .frame(height: 96)
+                        .frame(height: 104)
                 }
             }
         }
+        .reportFrame("shop")
         .padding(.horizontal, 8)
+    }
+
+    private func rotateOffer(_ slot: Int) {
+        offerRotation[slot] = ((offerRotation[slot] ?? 0) + 1) % 4
+        model.rotatedOffer()
     }
 }
 
@@ -149,19 +457,23 @@ struct ShopCard: View {
     let offer: ShopOffer
     let owned: Int
     let affordable: Bool
+    var rotation = 0
+    var selected = false
 
     var body: some View {
         VStack(spacing: 3) {
-            ItemIcon(def: def).font(.caption2).frame(height: 30)
-            Text(def.name).font(.system(size: 11, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
+            ItemIcon(def: def).font(.caption2).frame(height: 26)
+            Text(def.name).font(.system(size: 10, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.7)
                 .multilineTextAlignment(.center)
+            FootprintPreview(cells: Footprint.rotate(def.footprint, quarterTurns: rotation), color: Theme.color(def.element))
             Text(Theme.stars(offer.tier)).font(.caption2).foregroundStyle(Theme.frame(max(2, offer.tier)))
             Label("\(offer.price)", systemImage: "diamond.fill").font(.caption.bold()).foregroundStyle(Theme.stone)
         }
         .foregroundStyle(.white)
         .padding(4)
-        .frame(maxWidth: .infinity, minHeight: 96)
+        .frame(maxWidth: .infinity, minHeight: 104)
         .background(Theme.color(def.element).opacity(affordable ? 0.75 : 0.3), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(selected ? .white : .clear, lineWidth: 2))
         .overlay(alignment: .topTrailing) {
             if owned >= 2 && offer.tier < ContentLibrary.maxTier {
                 Text("Refine!").font(.system(size: 9, weight: .heavy))
@@ -173,6 +485,28 @@ struct ShopCard: View {
                     .offset(x: 4, y: -6)
             }
         }
+    }
+}
+
+/// An Item's footprint as a small grid, so its size and shape show before buying.
+struct FootprintPreview: View {
+    let cells: [Cell]
+    let color: Color
+    var cell: CGFloat = 7
+
+    var body: some View {
+        let columns = (cells.map(\.column).max() ?? 0) + 1, rows = (cells.map(\.row).max() ?? 0) + 1
+        ZStack(alignment: .topLeading) {
+            ForEach(cells, id: \.self) { c in
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(Color.white.opacity(0.9))
+                    .frame(width: cell - 1.5, height: cell - 1.5)
+                    .offset(x: CGFloat(c.column) * cell, y: CGFloat(c.row) * cell)
+            }
+        }
+        .frame(width: CGFloat(columns) * cell, height: CGFloat(rows) * cell, alignment: .topLeading)
+        .frame(height: 2 * cell)
+        .accessibilityLabel("\(cells.count) cells")
     }
 }
 
@@ -205,12 +539,15 @@ struct ItemDetailView: View {
                     Label(line, systemImage: "sparkles").font(.callout).foregroundStyle(.yellow)
                 }
                 Spacer()
-                if case .placed(let id) = detail {
+                switch detail {
+                case .placed(let id), .stored(let id):
                     Button("Sell for \(run.sellValue(of: id)) Spirit Stones") { model.sell(id); dismiss() }
                         .buttonStyle(PrimaryButtonStyle(color: .red.opacity(0.8)))
-                } else if case .offer(let slot) = detail, let offer = run.state.shop[slot] {
-                    Button("Buy for \(offer.price) Spirit Stones") { model.buy(slot: slot); dismiss() }
-                        .buttonStyle(PrimaryButtonStyle())
+                case .offer(let slot):
+                    if let offer = run.state.shop[safe: slot] ?? nil {
+                        Text("\(offer.price) Spirit Stones. Drag it onto your Backpack or Storage Ring to buy.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -226,7 +563,7 @@ struct ItemDetailView: View {
             let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
             lines.append("Evolved from \(names).")
         }
-        let owned = Set(run.state.backpack.items.map(\.itemID))
+        let owned = Set((run.state.backpack.items + run.storage).map(\.itemID))
         for recipe in content.recipes(using: def.id) {
             guard let partnerID = recipe.ingredients.first(where: { $0 != def.id }),
                   let partner = content.item(partnerID), let result = content.item(recipe.result) else { continue }
@@ -244,6 +581,9 @@ struct ItemDetailView: View {
         case .placed(let id):
             guard let placed = run.state.backpack.item(id), let def = run.content.item(placed.itemID) else { return (nil, nil) }
             return ((def, placed.tier), run.analysis.item(id))
+        case .stored(let id):
+            guard let stored = run.storage.first(where: { $0.id == id }), let def = run.content.item(stored.itemID) else { return (nil, nil) }
+            return ((def, stored.tier), nil)
         case .offer(let slot):
             guard run.state.shop.indices.contains(slot), let offer = run.state.shop[slot],
                   let def = run.content.item(offer.itemID) else { return (nil, nil) }
@@ -259,7 +599,9 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to play").font(.title2.bold())
-                Text("Buy Items from the shop, arrange them in your Backpack, then Fight. Your Cultivator fights on their own: every Item fires when its cooldown completes.")
+                Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects; double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
+                Text("The Storage Ring holds a few Items you own but are not using. They take no space and do nothing in battle, but still count toward Refinement. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
+                Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Three identical Items of the same Tier Refine into one of the next Tier.")
                 Text("Recipes: some pairs of different Items Refine into an evolved Item when placed side by side. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {

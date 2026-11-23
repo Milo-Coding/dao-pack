@@ -59,31 +59,44 @@ final class BackpackTests: XCTestCase {
         XCTAssertEqual(pack.item(1)?.cells, [Cell(3, 3), Cell(3, 4)])
     }
 
-    func testMoveOntoAnotherItemSwapsWhenBothFit() throws {
+    func testMoveOntoAnotherItemOverlapsAndIsIllegal() throws {
         var pack = open()
         try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 0)))
         try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: [Cell(0, 0)], origin: Cell(4, 5)))
+        XCTAssertTrue(pack.isLegal)
         try pack.move(1, to: Cell(4, 5))
-        XCTAssertEqual(pack.item(1)?.origin, Cell(4, 5))
-        XCTAssertEqual(pack.item(2)?.origin, Cell(0, 0))
+        XCTAssertEqual(pack.item(1)?.origin, Cell(4, 5), "free arrangement: no swap, no rejection")
+        XCTAssertEqual(pack.item(2)?.origin, Cell(4, 5))
+        XCTAssertFalse(pack.isLegal)
+        XCTAssertEqual(Set(pack.illegalItemIDs), [1, 2])
+        try pack.move(1, to: Cell(0, 0))
+        XCTAssertTrue(pack.isLegal)
     }
 
-    func testSwapRejectedWhenDisplacedItemCannotFit() throws {
-        var pack = open(2, 2)
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(1, 1)))
-        try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: bar, origin: Cell(0, 0)))
-        // Moving the 1x1 onto the bar would put the bar at (1,1)-(1,2), off the grid.
-        XCTAssertThrowsError(try pack.move(1, to: Cell(0, 0)))
-        XCTAssertEqual(pack.item(1)?.origin, Cell(1, 1))
+    func testItemOnLockedCellIsIllegal() throws {
+        var pack = Backpack(columns: 3, rows: 3, unlocked: [Cell(0, 0), Cell(1, 0)])
+        try pack.placeFreely(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
+        XCTAssertEqual(pack.illegalItemIDs, [1], "cell (0,1) is locked")
+        try pack.rotate(1)
+        XCTAssertTrue(pack.isLegal, "rotated flat it sits on the two unlocked cells")
     }
 
-    func testRotateInPlaceAndBlockedRotation() throws {
+    func testMovesOffTheGridAreRefused() throws {
         var pack = open(2, 2)
         try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
+        XCTAssertThrowsError(try pack.move(1, to: Cell(0, 1))) { XCTAssertEqual($0 as? BackpackError, .offGrid) }
+        XCTAssertThrowsError(try pack.move(1, to: Cell(-1, 0)))
+        XCTAssertEqual(pack.item(1)?.origin, Cell(0, 0))
+    }
+
+    func testRotateShiftsBackOntoTheGrid() throws {
+        var pack = open(2, 2)
+        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(1, 0)))
         try pack.rotate(1)
-        XCTAssertEqual(pack.item(1)?.cells, [Cell(0, 0), Cell(1, 0)])
+        XCTAssertEqual(pack.item(1)?.cells, [Cell(0, 0), Cell(1, 0)], "shifted left to stay on the grid")
         try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 1)))
-        XCTAssertThrowsError(try pack.rotate(1))
+        try pack.rotate(1)
+        XCTAssertFalse(pack.isLegal, "rotating onto another Item is allowed but illegal")
     }
 
     func testReadingOrderIsTopToBottomThenLeftToRight() throws {
