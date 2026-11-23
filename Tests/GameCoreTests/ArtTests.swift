@@ -9,7 +9,7 @@ final class ArtTests: XCTestCase {
 
     func testValidationCatchesBadSprites() {
         let sheet = SpriteSheet(size: 2, palette: ["a": "ff0000", "b": "red"],
-                                sprites: ["rusty_jian": ["a.", "aa"], "wild_boar": ["a", "aa"], "fang_wolf": ["az", ".."]])
+                                sprites: ["rusty_jian": ["a.", "aa", "..", ".a"], "wild_boar": ["a", "aa"], "fang_wolf": ["az", ".."]])
         let problems = sheet.validate(against: TestContent.library)
         XCTAssertTrue(problems.contains("Palette b: red is not rrggbb"))
         XCTAssertTrue(problems.contains("wild_boar: must be 2x2"))
@@ -17,6 +17,25 @@ final class ArtTests: XCTestCase {
         XCTAssertTrue(problems.contains("No sprite for flying_dagger"))
         XCTAssertTrue(problems.contains("No sprite for cultivator_sword"))
         XCTAssertFalse(problems.contains("No sprite for rusty_jian"))
+    }
+
+    func testItemSpritesFitTheirFootprint() throws {
+        let library = TestContent.library
+        let jian = try XCTUnwrap(library.item("rusty_jian"))        // 1x2
+        let hooks = try XCTUnwrap(library.item("twin_hooks"))       // L: (0,0), (0,1), (1,1)
+        let spear = try XCTUnwrap(library.item("iron_spear"))       // 2x1
+        let sheet = SpriteSheet(size: 2, palette: ["a": "ff0000"], sprites: [
+            "rusty_jian": ["aa", "aa"],                              // too short
+            "twin_hooks": ["a..a", "aa..", "aaaa", "aaaa"],          // paints the missing corner
+            "iron_spear": ["aaaa", "a..a"],
+        ])
+        XCTAssertTrue(sheet.pixelSize(of: jian.footprint) == (2, 4))
+        XCTAssertTrue(sheet.pixelSize(of: spear.footprint) == (4, 2))
+        XCTAssertTrue(sheet.pixelSize(of: hooks.footprint) == (4, 4))
+        let problems = sheet.validate(against: library)
+        XCTAssertTrue(problems.contains("rusty_jian: must be 2x4 to fit its footprint"))
+        XCTAssertTrue(problems.contains("twin_hooks: pixels outside its footprint must be transparent"))
+        XCTAssertFalse(problems.contains { $0.hasPrefix("iron_spear:") })
     }
 }
 
