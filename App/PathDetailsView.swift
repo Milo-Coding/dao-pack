@@ -7,6 +7,8 @@ struct PathDetailsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let path: PathDefinition
+    /// Set when the Random Path card picked this Path: the Run begins with the seed that picked it.
+    var randomSeed: UInt64? = nil
 
     enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
     @State private var tab: Tab = .info
@@ -17,6 +19,9 @@ struct PathDetailsView: View {
                 PixelSprite(character: SpriteSheet.cultivatorID(path: path.id), pose: .idleShop)
                     .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
+                    if randomSeed != nil {
+                        Label("Random pick", systemImage: "dice.fill").font(.caption.bold()).foregroundStyle(Theme.insight)
+                    }
                     Text("\(path.name) Path").font(.title2.bold())
                     Label("Boosts \(path.boostedType.rawValue.capitalized) Items", systemImage: Theme.symbol(path.boostedType))
                         .font(.caption).foregroundStyle(Theme.accent)
@@ -56,7 +61,7 @@ struct PathDetailsView: View {
         } else {
             Button("Begin Run") {
                 dismiss()
-                model.startRun(pathID: path.id)
+                model.startRun(pathID: path.id, seed: randomSeed)
             }
             .buttonStyle(PrimaryButtonStyle())
         }

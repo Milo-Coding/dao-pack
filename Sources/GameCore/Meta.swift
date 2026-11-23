@@ -115,6 +115,21 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         bossesDefeated >= path.unlockAfterBosses
     }
 
+    /// Paths a new Run can begin on: unlocked and playable, in content order.
+    public func startablePaths(_ content: ContentLibrary) -> [PathDefinition] {
+        content.paths.filter { isUnlocked($0) && $0.playable }
+    }
+
+    /// The Random Path pick (GDD 14k): one startable Path, chosen from the new Run's seed, so the
+    /// same seed and unlocks always pick the same Path. It draws from its own generator, so the
+    /// Run itself is the same as one started on that Path directly. Nil if no Path can begin.
+    public func randomPath(seed: UInt64, content: ContentLibrary) -> PathDefinition? {
+        let paths = startablePaths(content)
+        guard !paths.isEmpty else { return nil }
+        var generator = SeededGenerator(seed: seed ^ 0x5241_4E44_5041_5448)
+        return paths[Int(generator.next() % UInt64(paths.count))]
+    }
+
     // MARK: Collection Log
 
     public func isDiscovered(_ itemID: String) -> Bool { collection[itemID] != nil }

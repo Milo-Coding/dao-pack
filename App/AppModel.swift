@@ -106,15 +106,18 @@ final class AppModel: ObservableObject {
         screen = .run
     }
 
-    func startRun(pathID: String) {
+    /// A new Run's seed. Picking it is the only system randomness; everything after uses the Run's generator.
+    func newRunSeed() -> UInt64 { UInt64.random(in: 1...999_999_999) }
+
+    /// Starts a Run. The Random Path card passes the seed it picked the Path with (GDD 14k).
+    func startRun(pathID: String, seed: UInt64? = nil) {
         guard let content else { return }
         // A saved Run that is replaced counts as abandoned and pays partial rewards (GDD section 2).
         if let old = loadSave(), !Run(content: content, state: old).isOver {
             let rewards = meta.recordRun(old, ending: .abandoned, content: content)
             if rewards.total > 0 { toast = "Abandoned Run paid \(rewards.total) Insight" }
         }
-        // Picking the seed is the only system randomness; everything after uses the Run's generator.
-        run = Run(content: content, seed: UInt64.random(in: 1...999_999_999), pathID: pathID,
+        run = Run(content: content, seed: seed ?? newRunSeed(), pathID: pathID,
                   unlockedItemIDs: meta.availableItemIDs(content))
         lastRewards = nil
         save()

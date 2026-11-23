@@ -73,7 +73,8 @@ Adding a Status means adding its `status_` overlay and `badge_` sprite. Adding a
 - Drawn as data like every other sprite, at **32x32** with the shared palette, and scaled up with hard pixel edges to a **1024x1024 PNG** by `tools/make_sprites.py`.
 - **Fully opaque:** iOS fills transparent icon pixels with black, so the icon has its own background color.
 - Must still read at the smallest home-screen size (about 60 pixels), so keep it to one bold silhouette.
-- **Subject:** the Sword Cultivator's Backpack with a jian sticking out of it (GDD 14i).
+- **Subject:** a spirit pouch with a jian (handle up) and a staff (crystal up) sticking out of it and Spirit Stones spilling from its mouth (GDD 14k; replaced the M10 Backpack-and-jian icon).
+- Keep anything important out of the corners: iOS rounds them off (about 7 pixels at 32x32).
 - The icon is not in `sprites.json`, since the app never draws it. `tools/make_sprites.py` writes it straight to `App/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
 
 ## 5. Checklist

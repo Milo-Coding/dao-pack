@@ -6,6 +6,38 @@ final class MetaTests: XCTestCase {
 
     // MARK: Unlocks
 
+    // MARK: Random Path (GDD 14k)
+
+    func testRandomPathPicksOnlyStartablePaths() {
+        var meta = MetaProgress()
+        XCTAssertEqual(meta.startablePaths(content).map(\.id), ["sword"])
+        for seed in UInt64(1)...50 {
+            XCTAssertEqual(meta.randomPath(seed: seed, content: content)?.id, "sword")
+        }
+        meta.bossesDefeated = 1_000
+        let startable = Set(meta.startablePaths(content).map(\.id))
+        XCTAssertEqual(startable, Set(content.paths.filter(\.playable).map(\.id)))
+        let picked = Set((UInt64(1)...200).compactMap { meta.randomPath(seed: $0, content: content)?.id })
+        XCTAssertEqual(picked, startable, "every startable Path comes up across 200 seeds")
+    }
+
+    func testRandomPathIsDeterministicPerSeed() {
+        var meta = MetaProgress()
+        meta.bossesDefeated = 1_000
+        for seed in UInt64(1)...50 {
+            XCTAssertEqual(meta.randomPath(seed: seed, content: content)?.id,
+                           meta.randomPath(seed: seed, content: content)?.id)
+        }
+    }
+
+    func testRandomPathIsNilWhenNoPathCanBegin() {
+        let library = TestContent.library
+        let content = ContentLibrary(items: library.items, enemies: library.enemies, regions: library.regions,
+                                     boons: library.boons, paths: [], cosmetics: library.cosmetics,
+                                     recipes: library.recipes, patterns: library.patterns, balance: library.balance)
+        XCTAssertNil(MetaProgress().randomPath(seed: 7, content: content))
+    }
+
     func testStartingItemsAreTheOnesWithoutACost() {
         let meta = MetaProgress()
         let available = meta.availableItemIDs(content)
