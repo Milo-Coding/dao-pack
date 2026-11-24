@@ -49,7 +49,8 @@ struct RoundView: View {
         var grab: CGSize
     }
 
-    @State private var detail: Detail?
+    /// The Item info overlay's back trail; empty while it is closed (GDD 14k).
+    @State private var trail: [CodexPage] = []
     @State private var selection: Detail?
     /// A buyable locked cell the player tapped; shown in the info card with its price.
     @State private var selectedCell: Cell?
@@ -73,15 +74,13 @@ struct RoundView: View {
             buttons
         }
         .padding(.vertical, 8)
+        .overlay { if overlayOpen { overlayDim } }
+        .overlay(alignment: .topLeading) { if overlayOpen { itemOverlay } }
         .overlay(alignment: .topLeading) { ghost }
         .coordinateSpace(name: roundSpace)
         .onPreferenceChange(GridFrameKey.self) { grid = $0 }
         .onPreferenceChange(RegionFramesKey.self) { regions = $0 }
         .onChange(of: run.state.shop) { offerRotation = [:] }
-        .sheet(item: $detail) { detail in
-            ItemDetailView(run: run, detail: detail) { self.detail = nil }
-                .presentationDetents([.medium])
-        }
         .sheet(isPresented: $showHelp) { HelpView(run: run).presentationDetents([.large]) }
     }
 
@@ -251,10 +250,41 @@ struct RoundView: View {
 
     // MARK: Info card
 
+    /// Selecting an Item opens its info overlay; selecting it again deselects it. Closing the
+    /// overlay keeps the Item selected, so its reach highlight shows on the Backpack.
     private func toggle(_ target: Detail) {
-        if selection?.id == target.id { selection = nil } else { selection = target }
+        if selection?.id == target.id {
+            selection = nil
+            trail = []
+        } else {
+            selection = target
+            trail = selected.map { [.item($0.def.id)] } ?? []
+        }
         selectedCell = nil
         Haptics.light()
+    }
+
+    // MARK: Item info overlay
+
+    private var overlayOpen: Bool { !trail.isEmpty && selected != nil }
+
+    /// Tapping outside the overlay closes it.
+    private var overlayDim: some View {
+        Color.black.opacity(0.35)
+            .contentShape(Rectangle())
+            .onTapGesture { trail = [] }
+    }
+
+    @ViewBuilder
+    private var itemOverlay: some View {
+        if let (detail, _, _) = selected {
+            // Over the Backpack and the Storage Ring, the full width of the screen.
+            ItemOverlay(run: run, root: detail, trail: $trail)
+                .frame(maxWidth: .infinity)
+                .frame(height: max(grid.height + 110, 420))
+                .padding(.horizontal, 8)
+                .offset(y: grid.minY - 12)
+        }
     }
 
     /// The selected Item, wherever it is, or nil if it has gone (sold, Refined away).
@@ -324,7 +354,7 @@ struct RoundView: View {
                             .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                     }
                     Spacer(minLength: 0)
-                    Button { self.detail = detail } label: { Image(systemName: "info.circle").font(.title3) }
+                    Button { trail = [.item(def.id)] } label: { Image(systemName: "info.circle").font(.title3) }
                 }
             } else {
                 HStack {
@@ -349,9 +379,8 @@ struct RoundView: View {
             if let resolved = run.analysis.item(id) { return kind + " · " + Describe.current(resolved) }
         case .stored:
             return kind + " · In the Storage Ring: no effect in battle."
-        case .offer(let slot):
-            let price = run.state.shop[safe: slot]??.price ?? 0
-            return kind + " · \(price) Spirit Stones. Drag onto the Backpack to buy."
+        case .offer:
+            break
         }
         return kind + " · " + (Describe.rules(for: def, content: run.content).first ?? "")
     }
@@ -592,94 +621,6 @@ struct FootprintPreview: View {
         .frame(width: CGFloat(columns) * cell, height: CGFloat(rows) * cell, alignment: .topLeading)
         .frame(height: 2 * cell)
         .accessibilityLabel("\(cells.count) cells")
-    }
-}
-
-struct ItemDetailView: View {
-    @EnvironmentObject var model: AppModel
-    let run: Run
-    let detail: RoundView.Detail
-    let dismiss: () -> Void
-
-    var body: some View {
-        let info = resolve()
-        VStack(alignment: .leading, spacing: 10) {
-            if let (def, tier) = info.item {
-                HStack {
-                    ItemIcon(def: def).frame(width: 40, height: 40)
-                    Image(systemName: Theme.symbol(def.element)).foregroundStyle(Theme.color(def.element))
-                    Text(def.name).font(.title2.bold())
-                    Text(Theme.stars(tier)).foregroundStyle(Theme.frame(max(2, tier)))
-                }
-                Text("\(ContentLibrary.tierName(def.tier)) · \(def.element.rawValue.capitalized) · \(def.type.rawValue.capitalized)")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text(def.flavor).italic().foregroundStyle(.secondary)
-                ForEach(Describe.rules(for: def, content: run.content), id: \.self) { line in
-                    Text("• " + line)
-                }
-                if let resolved = info.resolved {
-                    Text(Describe.current(resolved)).font(.callout.bold()).foregroundStyle(.orange)
-                }
-                ForEach(recipeLines(def), id: \.self) { line in
-                    Label(line, systemImage: "sparkles").font(.callout).foregroundStyle(.yellow)
-                }
-                Spacer()
-                switch detail {
-                case .placed(let id), .stored(let id):
-                    Button("Sell for \(run.sellValue(of: id)) Spirit Stones") { model.sell(id); dismiss() }
-                        .buttonStyle(PrimaryButtonStyle(color: .red.opacity(0.8)))
-                case .offer(let slot):
-                    if let offer = run.state.shop[safe: slot] ?? nil {
-                        Text("\(offer.price) Spirit Stones. Drag it onto your Backpack or Storage Ring to buy.")
-                            .font(.callout).foregroundStyle(.secondary)
-                        Text(offer.isSealed ? "Sealed: it stays in the shop through rerolls and new Rounds."
-                                            : "Seal it to keep it through rerolls and new Rounds.")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Button(offer.isSealed ? "Unseal" : "Seal") { model.toggleSeal(slot: slot) }
-                            .buttonStyle(PrimaryButtonStyle(color: offer.isSealed ? Theme.panel : Color.red.opacity(0.7)))
-                    }
-                }
-            }
-        }
-        .padding(20)
-        .presentationBackground(Theme.panel)
-    }
-
-    /// Known Recipes for this Item, and a nudge when an undiscovered partner is owned.
-    private func recipeLines(_ def: ItemDefinition) -> [String] {
-        let content = run.content
-        var lines: [String] = []
-        if let recipe = content.recipe(making: def.id) {
-            let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
-            lines.append("Evolved from \(names).")
-        }
-        let owned = Set((run.state.backpack.items + run.storage).map(\.itemID))
-        for recipe in content.recipes(using: def.id) {
-            // The other ingredient: for a Recipe that takes two copies, the same Item.
-            guard let partnerID = recipe.ingredients.first(where: { $0 != def.id }) ?? recipe.ingredients.first,
-                  let partner = content.item(partnerID), let result = content.item(recipe.result) else { continue }
-            if model.meta.isDiscovered(recipe: recipe.id) {
-                lines.append("Place next to \(partner.name) to craft \(result.name).")
-            } else if owned.contains(partnerID) {
-                lines.append("Something you own resonates with this Item. Try placing them side by side.")
-            }
-        }
-        return lines
-    }
-
-    private func resolve() -> (item: (ItemDefinition, Int)?, resolved: ResolvedItem?) {
-        switch detail {
-        case .placed(let id):
-            guard let placed = run.state.backpack.item(id), let def = run.content.item(placed.itemID) else { return (nil, nil) }
-            return ((def, def.tier), run.analysis.item(id))
-        case .stored(let id):
-            guard let stored = run.storage.first(where: { $0.id == id }), let def = run.content.item(stored.itemID) else { return (nil, nil) }
-            return ((def, def.tier), nil)
-        case .offer(let slot):
-            guard run.state.shop.indices.contains(slot), let offer = run.state.shop[slot],
-                  let def = run.content.item(offer.itemID) else { return (nil, nil) }
-            return ((def, def.tier), nil)
-        }
     }
 }
 

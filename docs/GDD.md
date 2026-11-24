@@ -401,7 +401,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M12 | Quick wins: the new app icon and a Random Path card on Path Select (done, see 14k) |
 | M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
-| M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (see 14k) |
+| M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (see 14k) |
 
 ---
@@ -913,6 +913,14 @@ Built on 2026-11-23. Provisional calls the plan above did not settle are marked 
 - Selecting an Item (in the shop, Backpack or Storage Ring) opens an **overlay over the Backpack**, closed by tapping outside it. It shows the Item's stats (effects, cooldown, synergies, Tier, tags) instead of its price and how to buy it.
 - Below the stats, a **Recipe strip** lists every Recipe the Item belongs to, once the Item is discovered. A partner Item that is undiscovered or locked is a **black silhouette** named "???". A result is a silhouette until that Recipe is crafted. The "something resonates" glow stays.
 - **Tapping through:** tapping a shown Item opens its info, with a back trail (as in the reference game). Tapping a silhouetted **result** shows that Item's own Recipe, with its ingredients revealed or silhouetted the same way. Tapping a silhouetted Base Item does nothing.
+
+### M15 as built
+
+Built on 2026-11-23.
+
+- **Rules in `GameCore`:** `ItemCodex` (`Sources/GameCore/Codex.swift`) builds the Recipe strip from the content and the Collection Log, so the view only draws it. An Item is shown once discovered and, if it costs Insight, unlocked; a result once its Recipe is crafted or learned at a Sect Library. A silhouetted Evolved Item opens its own Recipe; a silhouetted Base Item does nothing. An Evolved Item's strip starts with the Recipe that makes it.
+- **Overlay:** selecting an Item opens it over the Backpack and the Storage Ring, the full width of the screen, with the rest of the screen dimmed. Tapping outside closes it but keeps the Item selected, so its reach highlight shows; selecting the Item again deselects it, and the info card's "i" reopens the overlay **(provisional)**. The first page has the Item's live numbers and its Sell (owned) or Seal (shop) button, which used to be in the details sheet; the sheet is gone. The back button names the page it returns to.
+- The info card for a shop offer now shows its first rule instead of its price and how to buy it. The "something resonates" line shows under any undiscovered Recipe whose ingredients are both in the Backpack.
 
 ### Quick wins (M12)
 
