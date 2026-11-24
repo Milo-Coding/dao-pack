@@ -179,10 +179,12 @@ public struct EnemyAbility: Codable, Hashable, Sendable {
     public var selfDamage: Double?
 }
 
-/// Hits at or above `threshold` reflect `percent` of their damage back at the Cultivator.
+/// Mirror Skin (GDD 14n): each burn the Cultivator applies to this enemy has a `burnPercent`
+/// chance to bounce, landing on the Cultivator instead.
 public struct Reflect: Codable, Hashable, Sendable {
-    public var threshold: Int
-    public var percent: Double
+    public var burnPercent: Int
+
+    public init(burnPercent: Int) { self.burnPercent = burnPercent }
 }
 
 public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {

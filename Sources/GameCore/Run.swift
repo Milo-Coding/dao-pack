@@ -509,7 +509,7 @@ public struct Run: Sendable {
         guard state.backpack.isLegal else { throw RunError.illegalArrangement }
         let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
                                          modifiers: modifiers, health: state.health,
-                                         enemyIDs: state.upcomingEnemies, round: state.round)
+                                         enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed)
         state.lastBattle = report
         state.battleSeconds += report.seconds
         for id in report.consumed { _ = try? state.backpack.remove(id) }
@@ -548,6 +548,10 @@ public struct Run: Sendable {
         }
         return report
     }
+
+    /// Seeds a battle's own generator from the Run's seed and the Round, so the Run's generator
+    /// is untouched and the same Backpack, enemy and seed give the same result (GDD 14n).
+    var battleSeed: UInt64 { state.seed &+ UInt64(state.round) &* 0x9E37_79B9_7F4A_7C15 }
 
     // MARK: Fortuitous Encounters
 
@@ -701,7 +705,7 @@ public struct Run: Sendable {
             guard let guardian = tombGuardian, let reward = active.itemIDs.first else { throw RunError.unavailableOption }
             let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
                                              modifiers: modifiers, health: state.health, enemyIDs: [guardian.id],
-                                             round: state.round, strength: Double(amount) / 100)
+                                             round: state.round, strength: Double(amount) / 100, seed: battleSeed)
             state.lastBattle = report
             state.battleSeconds += report.seconds
             for id in report.consumed { _ = try? state.backpack.remove(id) }

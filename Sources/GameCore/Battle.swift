@@ -53,6 +53,8 @@ public struct BattleEvent: Codable, Hashable, Sendable {
     public var enemyShield: [Int]
     /// Burn stacks on each enemy. Optional so saves from before M10 still load.
     public var enemyBurn: [Int]?
+    /// Burn stacks on the Cultivator, from Mirror Skin (GDD 14n). Optional so older saves load.
+    public var cultivatorBurn: Int?
     /// The numbers this moment produced, in the order they happened.
     public var amounts: [BattleAmount]?
     /// How full each cooldown Item's cooldown is (0 to 1), by instance id.
@@ -131,7 +133,7 @@ public enum BattleSimulator {
 
     public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
                            modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int,
-                           strength: Double = 1) -> BattleReport {
+                           strength: Double = 1, seed: UInt64 = 0) -> BattleReport {
         let balance = content.balance
         let analysis = BuildAnalysis(backpack: backpack, content: content, pathID: pathID, modifiers: modifiers)
         let items = analysis.items
@@ -149,6 +151,11 @@ public enum BattleSimulator {
         var biggestEnemyHit = (name: "", amount: 0)
         var pressureDamageTaken = 0
         var reflectTaken = 0
+        // The only chance in a battle (Mirror Skin), seeded so the same battle always plays the
+        // same way (GDD 14n, ADR 0004).
+        var rng = SeededGenerator(seed: seed)
+        /// Burns bounced onto the Cultivator: the Item that applied each, and its stacks.
+        var cultivatorBurns: [(source: Int, stacks: Int)] = []
         let pillChains = content.path(pathID)?.gridRule == .clusters ? Self.pillGroups(items, backpack: backpack) : [:]
         /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
         var lastEcho: [Int: Int] = [:]
@@ -177,6 +184,7 @@ public enum BattleSimulator {
             events.append(BattleEvent(tick: tick, kind: kind, cultivatorHealth: hp, cultivatorShield: shieldTotal(),
                                       enemyHealth: enemies.map { max(0, $0.health) }, enemyShield: enemies.map(\.shield),
                                       enemyBurn: enemies.map { $0.burns.reduce(0) { $0 + $1.stacks } },
+                                      cultivatorBurn: cultivatorBurns.isEmpty ? nil : cultivatorBurns.reduce(0) { $0 + $1.stacks },
                                       amounts: pending, itemProgress: fill))
             pending = []
         }
@@ -194,16 +202,21 @@ public enum BattleSimulator {
             enemies[index].health -= dmg - absorbed
             contributions[source, default: .init()].damage += dealt + absorbed
             note(index, kind, dmg)
-            if let reflect = enemies[index].def.reflect, amount >= reflect.threshold {
-                let back = Int((Double(amount) * reflect.percent / 100).rounded())
-                hurtCultivator(back)
-                reflectTaken += back
-                // The reflect is its own event; the hit that caused it stays with the Item's.
+        }
+
+        /// A burn from the Cultivator's Item. Against Mirror Skin it may bounce onto the
+        /// Cultivator instead (GDD 14n).
+        func burnEnemy(_ index: Int, _ stacks: Int, source: Int) {
+            if let mirror = enemies[index].def.reflect, Int.random(in: 0..<100, using: &rng) < mirror.burnPercent {
+                cultivatorBurns.append((source, stacks))
+                // The bounce is its own event; the Item's firing stays separate.
                 let held = pending
                 pending = []
-                note(nil, .reflect, back)
-                record(.reflect(amount: back))
+                note(nil, .reflect, stacks)
+                record(.reflect(amount: stacks))
                 pending = held
+            } else {
+                enemies[index].burns.append((source, stacks))
             }
         }
 
@@ -256,7 +269,7 @@ public enum BattleSimulator {
                     note(nil, .shield, effect.amount)
                 case .burn:
                     if let target = frontEnemy(), effect.amount > 0 {
-                        enemies[target].burns.append((item.placed.id, effect.amount))
+                        burnEnemy(target, effect.amount, source: item.placed.id)
                     }
                 case .triggerAdjacent:
                     guard allowTrigger, let tag = effect.tag else { continue }
@@ -354,6 +367,15 @@ public enum BattleSimulator {
                     }
                     enemies[e].burns.removeAll { $0.stacks <= 0 }
                 }
+                // A bounced burn works the same on the Cultivator: shields absorb it.
+                for b in cultivatorBurns.indices where hp > 0 {
+                    hurtCultivator(cultivatorBurns[b].stacks)
+                    reflectTaken += cultivatorBurns[b].stacks
+                    note(nil, .burn, cultivatorBurns[b].stacks)
+                    cultivatorBurns[b].stacks -= 1
+                    burned = true
+                }
+                cultivatorBurns.removeAll { $0.stacks <= 0 }
                 if burned { record(.burn) }
 
                 let second = tick / ticksPerSecond
@@ -385,7 +407,7 @@ public enum BattleSimulator {
         } else if pressureDamageTaken > damageTaken / 2 {
             endNote = "Tribulation Pressure finished you after \(seconds)s. You need more damage to end fights sooner."
         } else if reflectTaken > damageTaken / 3 {
-            endNote = "Reflected damage finished you. Spread damage over many smaller hits."
+            endNote = "Your own burn, bounced back by Mirror Skin, finished you. Lean on direct damage, not burn."
         } else {
             endNote = "Defeated after \(seconds)s. \(biggestEnemyHit.name) hit hardest (\(biggestEnemyHit.amount))."
         }
