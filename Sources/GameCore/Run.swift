@@ -116,8 +116,13 @@ public struct ActiveEncounter: Codable, Hashable, Sendable {
     public var encounterID: String
     /// Hermit's Gift: the Base Items to pick from. Ancient Tomb: the Evolved Item inside.
     public var itemIDs: [String]
+    /// Hermit's Gift: Base Items one Tier higher, chosen for a health cost (GDD 14n).
+    /// Optional so saves from before M17 still load.
+    public var costlyItemIDs: [String]?
 
-    public init(encounterID: String, itemIDs: [String] = []) { self.encounterID = encounterID; self.itemIDs = itemIDs }
+    public init(encounterID: String, itemIDs: [String] = [], costlyItemIDs: [String]? = nil) {
+        self.encounterID = encounterID; self.itemIDs = itemIDs; self.costlyItemIDs = costlyItemIDs
+    }
 }
 
 /// One choice in a Fortuitous Encounter, with its cost and odds in plain words.
@@ -127,6 +132,10 @@ public struct EncounterOption: Hashable, Sendable, Identifiable {
     public var detail: String
     /// Why it cannot be chosen now, or nil if it can.
     public var unavailable: String?
+    /// Health it costs, taken from current health (GDD 14n).
+    public var healthCost: Int = 0
+    /// True if choosing it ends the Run: it costs all the health left. It can still be chosen.
+    public var lethal: Bool = false
 }
 
 /// What a Fortuitous Encounter choice did.
@@ -136,8 +145,10 @@ public struct EncounterOutcome: Hashable, Sendable {
     /// An Item gained (Hermit's Gift, or the tomb's Evolved Item on a win).
     public var itemID: String?
     public var refinements: [RefinementEvent] = []
-    /// Sect Library: the Recipe learned.
-    public var revealedRecipeID: String?
+    /// Sect Library: the Recipes learned.
+    public var revealedRecipeIDs: [String] = []
+    /// Health paid for the option (GDD 14n).
+    public var healthLost = 0
     /// Spirit Stones gained (negative when lost).
     public var spiritStones = 0
     public var healed = 0
@@ -564,11 +575,11 @@ public struct Run: Sendable {
         case .gift:
             // Different Items when the pool allows, drawn like the shop.
             let count = Int(encounter.amount ?? 3)
-            var attempts = 0
-            while active.itemIDs.count < count && attempts < count * 10 {
-                attempts += 1
-                let id = drawShopItem()
-                if !active.itemIDs.contains(id) || attempts >= count * 5 { active.itemIDs.append(id) }
+            active.itemIDs = drawDistinct(count) { $0.drawShopItem() }
+            // For a health cost: Items one Tier above the best free one (GDD 14n).
+            let tier = active.itemIDs.compactMap { content.item($0)?.tier }.max() ?? 1
+            if encounter.healthCostPercent != nil, shopPool.contains(where: { $0.tier == tier + 1 }) {
+                active.costlyItemIDs = drawDistinct(count) { $0.drawShopItem(tier: tier + 1) }
             }
         case .tomb:
             let pool = evolvedForSale
@@ -597,6 +608,15 @@ public struct Run: Sendable {
                     detail: "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized), free",
                     unavailable: hasRoom(for: def) ? nil : noRoom))
             }
+            let cost = Int((Double(maxHealth) * Double(encounter.healthCostPercent ?? 0) / 100).rounded())
+            for (index, id) in (active.costlyItemIDs ?? []).enumerated() {
+                guard let def = content.item(id) else { continue }
+                options.append(costly(EncounterOption(
+                    id: "dear:\(index)", title: "Take \(def.name) for \(cost) health",
+                    detail: "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized): "
+                        + "pay \(encounter.healthCostPercent ?? 0)% of your maximum health",
+                    unavailable: hasRoom(for: def) ? nil : noRoom), cost: cost))
+            }
         case .spring:
             let missing = maxHealth - state.health
             options.append(EncounterOption(id: "heal", title: "Drink",
@@ -608,15 +628,20 @@ public struct Run: Sendable {
                 options.append(EncounterOption(
                     id: "enter", title: "Open the tomb",
                     detail: "Fight a \(guardian.name) at \(amount)% strength to win \(def.name) (\(ContentLibrary.tierName(def.tier))). "
-                        + "If you lose, you flee with the health you have left, at least 1.",
+                        + "Losing ends the Run, like any lost battle.",
                     unavailable: hasRoom(for: def) ? nil : noRoom))
             }
         case .library:
-            let left = !recipesToLearn(knownRecipes: knownRecipes).isEmpty
+            let left = recipesToLearn(knownRecipes: knownRecipes).count
             options.append(EncounterOption(
                 id: "study", title: "Study",
-                detail: left ? "Learn a Recipe you have not discovered" : "Nothing new here: sell the scraps for \(amount) Spirit Stones",
+                detail: left > 0 ? "Learn a Recipe you have not discovered" : "Nothing new here: sell the scraps for \(amount) Spirit Stones",
                 unavailable: nil))
+            if let cost = encounter.healthCost, left >= 2 {
+                options.append(costly(EncounterOption(
+                    id: "study2", title: "Study through the night",
+                    detail: "Learn two Recipes you have not discovered, for \(cost) health"), cost: cost))
+            }
         case .gamble:
             let chance = encounter.winPercent ?? 50
             for stake in encounter.stakes ?? [] {
@@ -631,8 +656,17 @@ public struct Run: Sendable {
         return options
     }
 
+    /// Marks an option's health cost, and whether paying it ends the Run.
+    private func costly(_ option: EncounterOption, cost: Int) -> EncounterOption {
+        var option = option
+        option.healthCost = cost
+        option.lethal = cost >= state.health
+        return option
+    }
+
     /// Resolves a Fortuitous Encounter choice, pays the Round's income and starts the next
-    /// Round. An encounter Round counts as cleared.
+    /// Round. An encounter Round counts as cleared. Losing the Ancient Tomb, or paying all the
+    /// health left, ends the Run instead (GDD 14n).
     @discardableResult
     public mutating func chooseEncounterOption(_ optionID: String, knownRecipes: Set<String> = []) throws -> EncounterOutcome {
         guard state.phase == .encounter, let active = state.activeEncounter,
@@ -642,9 +676,18 @@ public struct Run: Sendable {
         var outcome = EncounterOutcome()
         let amount = Int(encounter.amount ?? 0)
         let parts = optionID.split(separator: ":")
+        if option.healthCost > 0 {
+            outcome.healthLost = min(state.health, option.healthCost)
+            state.health -= outcome.healthLost
+            if state.health <= 0 {
+                state.activeEncounter = nil
+                state.phase = .defeat
+                return outcome
+            }
+        }
         switch (encounter.kind, String(parts[0])) {
-        case (.gift, "item"):
-            let id = active.itemIDs[Int(parts[1])!]
+        case (.gift, "item"), (.gift, "dear"):
+            let id = (parts[0] == "dear" ? active.costlyItemIDs ?? [] : active.itemIDs)[Int(parts[1])!]
             outcome.refinements = gain(id) ?? []
             outcome.itemID = id
         case (.spring, "heal"):
@@ -662,20 +705,26 @@ public struct Run: Sendable {
             state.lastBattle = report
             state.battleSeconds += report.seconds
             for id in report.consumed { _ = try? state.backpack.remove(id) }
-            state.health = max(1, report.endHealth)
+            state.health = report.endHealth
             outcome.battle = report
             outcome.won = report.outcome == .victory
-            if report.outcome == .victory {
-                outcome.refinements = gain(reward) ?? []
-                outcome.itemID = reward
+            guard report.outcome == .victory else {
+                // Losing the tomb ends the Run like any lost battle (GDD 14n).
+                state.activeEncounter = nil
+                state.phase = .defeat
+                return outcome
             }
-        case (.library, "study"):
-            let left = recipesToLearn(knownRecipes: knownRecipes)
+            outcome.refinements = gain(reward) ?? []
+            outcome.itemID = reward
+        case (.library, "study"), (.library, "study2"):
+            var left = recipesToLearn(knownRecipes: knownRecipes)
             if left.isEmpty {
                 state.spiritStones += amount
                 outcome.spiritStones = amount
             } else {
-                outcome.revealedRecipeID = left[Int.random(in: 0..<left.count, using: &state.rng)].id
+                for _ in 0..<(parts[0] == "study2" ? 2 : 1) where !left.isEmpty {
+                    outcome.revealedRecipeIDs.append(left.remove(at: Int.random(in: 0..<left.count, using: &state.rng)).id)
+                }
             }
         case (.gamble, "stake"):
             let stake = Int(parts[1])!
@@ -820,6 +869,12 @@ public struct Run: Sendable {
     private mutating func startRound() {
         state.rerollsThisRound = 0
         if content.roundInRegion(state.round) == 1 { planEncounter() }
+        if isEncounterRound {
+            // An Encounter Round has no shop: it opens straight into the Encounter (GDD 14n).
+            state.upcomingEnemies = []
+            try? enterEncounter()
+            return
+        }
         let groups = content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
         state.upcomingEnemies = groups.isEmpty ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
         if state.pavilion != nil {
@@ -881,9 +936,27 @@ public struct Run: Sendable {
         return weights.allSatisfy { $0 == 0 } ? pool.map { $0.element == favored ? favoredWeight : 10 } : weights
     }
 
-    /// Draws one Base Item the way the shop does.
-    private mutating func drawShopItem() -> String {
-        let pool = shopPool, weights = shopWeights
+    /// Draws `count` Items with `draw`, different ones when the pool allows.
+    private mutating func drawDistinct(_ count: Int, _ draw: (inout Run) -> String) -> [String] {
+        var ids: [String] = []
+        var attempts = 0
+        while ids.count < count && attempts < count * 10 {
+            attempts += 1
+            let id = draw(&self)
+            if !ids.contains(id) || attempts >= count * 5 { ids.append(id) }
+        }
+        return ids
+    }
+
+    /// Draws one Base Item the way the shop does, or one of `tier` only, weighted by Element.
+    private mutating func drawShopItem(tier: Int? = nil) -> String {
+        var pool = shopPool, weights = shopWeights
+        if let tier {
+            let keep = pool.indices.filter { pool[$0].tier == tier }
+            let favored = Int(((content.balance.regionFavoredWeight ?? 1) * 10).rounded())
+            pool = keep.map { pool[$0] }
+            weights = pool.map { $0.element == region?.favoredElement ? favored : 10 }
+        }
         var pick = Int.random(in: 0..<weights.reduce(0, +), using: &state.rng)
         var index = 0
         while pick >= weights[index] { pick -= weights[index]; index += 1 }

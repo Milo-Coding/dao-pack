@@ -66,7 +66,24 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(real.enemyGroups(round: 6, encounterSpot: 3), [[region.boss]])
     }
 
-    func testAnEncounterReplacesTheBattleButNotTheShop() throws {
+    func testAnEncounterRoundOpensStraightIntoTheEncounterWithNoShop() throws {
+        var state = Run(content: content, seed: 5).state
+        state.round = 2
+        state.encounterPlans = [EncounterPlan(round: 3, encounterID: "gambling_den")]
+        state.upcomingEnemies = ["wild_boar"]
+        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+        var r = Run(content: content, state: state)
+        let shop = r.state.shop
+        try r.fight()
+        XCTAssertEqual(r.state.round, 3)
+        XCTAssertEqual(r.state.phase, .encounter, "no shop on an Encounter Round (GDD 14n)")
+        XCTAssertEqual(r.state.shop, shop, "the shop was not drawn")
+        try r.chooseEncounterOption("leave")
+        XCTAssertEqual(r.state.round, 4)
+        XCTAssertEqual(r.state.phase, .shop)
+    }
+
+    func testAnOldSaveInAnEncounterRoundShopCanStillGoOn() throws {
         var r = run(facing: "gambling_den")
         XCTAssertTrue(r.isEncounterRound)
         XCTAssertFalse(r.canFight)
@@ -133,7 +150,8 @@ final class EncounterTests: XCTestCase {
         var r = try entered("sect_library")
         let known: Set<String> = ["honed_jian", "phoenix_edge"]
         let out = try r.chooseEncounterOption("study", knownRecipes: known)
-        let learned = try XCTUnwrap(out.revealedRecipeID)
+        XCTAssertEqual(out.revealedRecipeIDs.count, 1)
+        let learned = try XCTUnwrap(out.revealedRecipeIDs.first)
         XCTAssertFalse(known.contains(learned))
         XCTAssertTrue(r.isReachable(content.recipe(learned)!.result), "a Recipe the Sword Path can craft")
 
@@ -143,7 +161,7 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(try all.chooseEncounterOption("study", knownRecipes: everything).spiritStones, 6)
     }
 
-    func testAncientTombWinsAnEvolvedItemOrFleesAlive() throws {
+    func testAncientTombWinsAnEvolvedItemOrEndsTheRun() throws {
         var strong = try entered("ancient_tomb", armed: true)
         let reward = try XCTUnwrap(strong.state.activeEncounter?.itemIDs.first)
         XCTAssertTrue(content.item(reward)!.isEvolved)
@@ -158,8 +176,57 @@ final class EncounterTests: XCTestCase {
         let loss = try weak.chooseEncounterOption("enter")
         XCTAssertEqual(loss.won, false)
         XCTAssertNil(loss.itemID)
-        XCTAssertGreaterThanOrEqual(weak.state.health, 1)
-        XCTAssertFalse(weak.isOver, "losing the tomb fight never ends the Run")
+        XCTAssertEqual(weak.state.phase, .defeat, "losing the tomb ends the Run (GDD 14n)")
+        XCTAssertTrue(weak.isOver)
+        XCTAssertTrue(weak.encounterOptions().isEmpty)
+    }
+
+    // MARK: Drawbacks (GDD 14n)
+
+    func testHermitsGiftSellsBetterItemsForHealth() throws {
+        var r = try entered("hermits_gift")
+        let freeTier = r.state.activeEncounter!.itemIDs.compactMap { content.item($0)?.tier }.max()!
+        let dear = r.encounterOptions().filter { $0.id.hasPrefix("dear:") }
+        XCTAssertEqual(dear.count, 3)
+        let cost = Int((Double(r.maxHealth) * 0.2).rounded())
+        XCTAssertTrue(dear.allSatisfy { $0.healthCost == cost && !$0.lethal })
+        let ids = r.state.activeEncounter!.costlyItemIDs!
+        XCTAssertTrue(ids.allSatisfy { content.item($0)!.tier == freeTier + 1 && !content.item($0)!.isEvolved })
+        let health = r.state.health
+        let out = try r.chooseEncounterOption("dear:0")
+        XCTAssertEqual(out.healthLost, cost)
+        XCTAssertEqual(r.state.health, health - cost)
+        XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == ids[0] })
+        XCTAssertEqual(r.state.round, 4)
+    }
+
+    func testAHealthCostCanEndTheRunButIsWarnedAndStillAllowed() throws {
+        var low = run(facing: "hermits_gift")
+        var state = low.state
+        state.health = 10
+        low = Run(content: content, state: state)
+        try low.enterEncounter()
+        let option = try XCTUnwrap(low.encounterOptions().first { $0.id == "dear:0" })
+        XCTAssertTrue(option.lethal, "the option warns it will kill")
+        XCTAssertNil(option.unavailable, "but it can still be chosen")
+        try low.chooseEncounterOption("dear:0")
+        XCTAssertEqual(low.state.phase, .defeat)
+        XCTAssertEqual(low.state.health, 0)
+    }
+
+    func testSectLibraryTeachesTwoRecipesForHealth() throws {
+        var r = try entered("sect_library")
+        let option = try XCTUnwrap(r.encounterOptions().first { $0.id == "study2" })
+        XCTAssertEqual(option.healthCost, 15)
+        let health = r.state.health
+        let out = try r.chooseEncounterOption("study2")
+        XCTAssertEqual(out.revealedRecipeIDs.count, 2)
+        XCTAssertEqual(Set(out.revealedRecipeIDs).count, 2)
+        XCTAssertEqual(r.state.health, health - 15)
+
+        let almostAll = Set(content.recipes.map(\.id)).subtracting([out.revealedRecipeIDs[0]])
+        let one = try entered("sect_library")
+        XCTAssertNil(one.encounterOptions(knownRecipes: almostAll).first { $0.id == "study2" }, "needs two Recipes left")
     }
 
     func testTheTombIsNeverPlannedWithNothingToOffer() {

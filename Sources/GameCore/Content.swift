@@ -264,11 +264,17 @@ public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
     public var stakes: [Int]?
     /// Gambling Den: the chance to win, in percent.
     public var winPercent: Int?
+    /// Hermit's Gift: percent of maximum health paid to choose from Items one Tier higher
+    /// (GDD 14n). Nil means no such option.
+    public var healthCostPercent: Int?
+    /// Sect Library: health lost to learn two Recipes instead of one (GDD 14n).
+    public var healthCost: Int?
 
     public init(id: String, name: String, flavor: String, kind: EncounterKind, amount: Double? = nil,
-                stakes: [Int]? = nil, winPercent: Int? = nil) {
+                stakes: [Int]? = nil, winPercent: Int? = nil, healthCostPercent: Int? = nil, healthCost: Int? = nil) {
         self.id = id; self.name = name; self.flavor = flavor; self.kind = kind; self.amount = amount
         self.stakes = stakes; self.winPercent = winPercent
+        self.healthCostPercent = healthCostPercent; self.healthCost = healthCost
     }
 }
 

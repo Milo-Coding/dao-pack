@@ -9,7 +9,8 @@ struct EncounterView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Spacer()
+          ScrollView {
+           VStack(spacing: 16) {
             if let encounter = run.activeEncounter {
                 Image(systemName: Self.symbol(encounter.kind)).font(.system(size: 50)).foregroundStyle(Theme.accent)
                 Text("Fortuitous Encounter").font(.caption.bold()).foregroundStyle(.secondary)
@@ -28,6 +29,14 @@ struct EncounterView: View {
                             Text(option.title).font(.headline)
                             Text(option.detail).font(.subheadline).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                            if option.healthCost > 0 {
+                                Label("Costs \(option.healthCost) health", systemImage: "heart.slash.fill")
+                                    .font(.caption.bold()).foregroundStyle(.red)
+                            }
+                            if option.lethal {
+                                Label("This will kill you: the Run ends", systemImage: "exclamationmark.triangle.fill")
+                                    .font(.caption.bold()).foregroundStyle(.red)
+                            }
                             if let reason = option.unavailable {
                                 Text(reason).font(.caption.bold()).foregroundStyle(.red)
                             }
@@ -35,13 +44,16 @@ struct EncounterView: View {
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(option.lethal ? Color.red : .clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .disabled(option.unavailable != nil)
                     .opacity(option.unavailable == nil ? 1 : 0.5)
                 }
             }
-            Spacer()
+           }
+           .padding(.top, 24)
+          }
             HStack {
                 Label("\(run.state.spiritStones)", systemImage: "diamond.fill").foregroundStyle(Theme.stone)
                 Spacer()
@@ -52,10 +64,11 @@ struct EncounterView: View {
         .padding()
     }
 
-    /// Hermit's Gift: the Items on offer.
+    /// Hermit's Gift: the Items on offer, free ones first.
     private var giftItems: [ItemDefinition] {
         guard run.activeEncounter?.kind == .gift else { return [] }
-        return (run.state.activeEncounter?.itemIDs ?? []).compactMap(run.content.item)
+        let active = run.state.activeEncounter
+        return ((active?.itemIDs ?? []) + (active?.costlyItemIDs ?? [])).compactMap(run.content.item)
     }
 
     static func symbol(_ kind: EncounterKind) -> String {
