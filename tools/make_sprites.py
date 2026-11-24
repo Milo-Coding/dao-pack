@@ -1240,25 +1240,42 @@ ICON_N, ICON_PX = 32, 1024
 ICON_PATH = "App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
 
 def app_icon():
-    """The Sword Cultivator's Backpack with a jian sticking out of it, fully opaque (SPRITES.md 4)."""
+    """A spirit pouch with a jian (handle up) and a staff (crystal up) sticking out of it and
+    Spirit Stones spilling from its mouth, fully opaque (SPRITES.md 4, GDD 14k)."""
     c = C(ICON_N)
-    # Jian, blade up out of the Backpack's mouth toward the top right.
-    for i in range(11):
-        x, y = 15 + i, 14 - i
-        c.px(x, y, "g"); c.px(x + 1, y, "w"); c.px(x, y - 1, "G")
-    c.px(26, 3, "w")                                    # point
-    # Backpack.
-    c.rect(6, 14, 24, 29, "u"); c.rect(22, 14, 24, 29, "U"); c.rect(6, 15, 7, 28, "t")
-    for x, y in ((6, 14), (24, 14), (6, 29), (24, 29)):
-        c.px(x, y, ".")
-    c.rect(7, 13, 23, 13, "u")                          # mouth
-    c.rect(6, 15, 24, 20, "U"); c.rect(7, 21, 23, 21, "U"); c.rect(6, 15, 24, 15, "u")   # flap
-    c.rect(14, 19, 16, 22, "y"); c.px(15, 20, "Y"); c.px(15, 21, "Y")                    # buckle
-    c.rect(9, 24, 21, 28, "U"); c.rect(10, 25, 20, 27, "u"); c.rect(10, 25, 20, 25, "t")  # pocket
-    c.line(9, 10, 13, 10, "U"); c.px(8, 11, "U"); c.px(8, 12, "U"); c.px(14, 11, "U"); c.px(14, 12, "U")  # carry loop
-    # Guard across the blade at the Backpack's mouth, with a tassel.
-    c.line(14, 10, 19, 15, "Y", w=2); c.px(16, 12, "y"); c.px(17, 13, "y")
-    c.line(20, 16, 21, 20, "r"); c.px(21, 21, "R")
+
+    def stone_at(x, y, big=False):
+        # A Spirit Stone: a small green diamond with a white glint.
+        if big:
+            c.rect(x - 1, y - 1, x + 1, y + 1, "l"); c.px(x, y - 2, "l"); c.px(x, y + 2, "n")
+            c.px(x - 2, y, "l"); c.px(x + 2, y, "n"); c.px(x + 1, y + 1, "n"); c.px(x - 1, y - 1, "w")
+        else:
+            c.px(x, y - 1, "l"); c.px(x - 1, y, "l"); c.px(x, y, "l"); c.px(x + 1, y, "n"); c.px(x, y + 1, "n")
+            c.px(x, y - 1, "w")
+
+    # Staff, leaning right, crystal up.
+    c.line(17, 15, 24, 5, "u"); c.line(18, 15, 25, 5, "U"); c.line(16, 15, 23, 5, "t")
+    c.line(22, 6, 26, 6, "y")                            # gold band under the crystal
+    c.rect(24, 2, 26, 4, "p"); c.px(25, 1, "c"); c.px(23, 3, "p"); c.px(27, 3, "P")
+    c.px(24, 2, "w"); c.px(26, 4, "P"); c.px(25, 5, "P")
+    # Jian, leaning left, handle up.
+    c.line(12, 15, 9, 10, "g"); c.line(13, 15, 10, 10, "w"); c.line(11, 15, 8, 10, "G")
+    c.line(6, 11, 11, 8, "y"); c.line(6, 10, 11, 7, "Y")  # guard
+    c.line(8, 8, 5, 3, "U"); c.line(9, 8, 6, 3, "u"); c.px(7, 6, "t")  # wrapped grip
+    c.rect(4, 1, 6, 2, "y"); c.px(4, 1, "Y")             # pommel
+    c.line(4, 3, 2, 6, "r"); c.px(2, 7, "R")             # tassel
+    # The pouch.
+    c.ellipse(14, 24, 8.5, 7, "u")
+    c.ellipse(17, 25, 5.5, 5.5, "U"); c.ellipse(13.5, 23.5, 6.5, 5.5, "u")
+    c.ellipse(9, 22, 1.6, 2.6, "t")                      # highlight
+    c.rect(10, 14, 18, 17, "u"); c.rect(9, 13, 19, 13, "t"); c.rect(17, 14, 18, 17, "U")  # neck and lip
+    c.rect(10, 17, 18, 17, "r"); c.px(14, 18, "R"); c.px(13, 19, "r"); c.px(15, 19, "r")  # drawstring
+    c.rect(12, 24, 16, 27, "Y"); c.rect(13, 25, 15, 26, "y")                              # gold clasp
+    # Spirit Stones tumbling out of the mouth and piling up on the right.
+    stone_at(21, 11); stone_at(25, 15)
+    stone_at(27, 20, big=True)
+    stone_at(24, 28, big=True); stone_at(28, 26, big=True)
+    stone_at(20, 30); stone_at(7, 30)
     c.outline()
     # Opaque background with a soft halo behind the silhouette.
     bg = C(ICON_N); bg.rect(0, 0, ICON_N - 1, ICON_N - 1, "B"); bg.circle(15.5, 16, 14, "b")

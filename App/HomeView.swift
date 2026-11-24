@@ -110,6 +110,11 @@ struct PathSelectView: View {
     @EnvironmentObject var model: AppModel
     /// The Path whose details sheet is open (GDD 14j).
     @State private var detailsPath: PathDefinition?
+    /// The seed the Random Path card picked `detailsPath` with, or nil for a Path tapped directly.
+    @State private var randomSeed: UInt64?
+    /// The Cultivator shown on the Random Path card while it shuffles.
+    @State private var shuffleIndex = 0
+    @State private var shuffling = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -117,10 +122,12 @@ struct PathSelectView: View {
                 Button { model.screen = .home } label: { Image(systemName: "chevron.left") }
                 Text("Choose a Path").font(.title2.bold())
             }
+            randomCard
             ForEach(model.content?.paths ?? []) { path in
                 let unlocked = model.meta.isUnlocked(path)
                 let selectable = unlocked && path.playable
                 Button {
+                    randomSeed = nil
                     detailsPath = path
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
@@ -152,6 +159,65 @@ struct PathSelectView: View {
             Spacer()
         }
         .padding()
-        .sheet(item: $detailsPath) { path in PathDetailsView(path: path) }
+        .sheet(item: $detailsPath) { path in PathDetailsView(path: path, randomSeed: randomSeed) }
+    }
+
+    /// The Random Path card (GDD 14k): picks among unlocked Paths with the new Run's seed, shuffles
+    /// through the Cultivators for a moment, then opens the picked Path's details sheet.
+    private var randomCard: some View {
+        let startable = model.content.map { model.meta.startablePaths($0) } ?? []
+        let shown = startable.isEmpty ? nil : startable[shuffleIndex % startable.count]
+        return Button(action: pickRandomPath) {
+            HStack(spacing: 12) {
+                ZStack {
+                    if let shown {
+                        PixelSprite(character: SpriteSheet.cultivatorID(path: shown.id), pose: .idleShop)
+                    }
+                    if !shuffling {
+                        Image(systemName: "questionmark").font(.title3.bold()).foregroundStyle(.white)
+                            .shadow(color: .black, radius: 2)
+                    }
+                }
+                .frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(shuffling ? (shown?.name ?? "") : "Random Path").font(.headline)
+                    Text(startable.count == 1 ? "Only 1 Path is unlocked so far"
+                                              : "Any of your \(startable.count) unlocked Paths")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "dice.fill").font(.title2).foregroundStyle(Theme.insight)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.insight.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+        }
+        .buttonStyle(.plain)
+        .disabled(startable.isEmpty || shuffling)
+    }
+
+    private func pickRandomPath() {
+        guard let content = model.content else { return }
+        let seed = model.newRunSeed()
+        guard let picked = model.meta.randomPath(seed: seed, content: content) else { return }
+        let startable = model.meta.startablePaths(content)
+        let target = startable.firstIndex(of: picked) ?? 0
+        shuffling = true
+        Task { @MainActor in
+            // A short shuffle that slows down and lands on the pick.
+            let steps = startable.count > 1 ? 2 * startable.count + target : 1
+            for step in 0..<steps {
+                shuffleIndex = step
+                Sound.shared.play(.rotate)
+                try? await Task.sleep(for: .milliseconds(70 + step * 18))
+            }
+            shuffleIndex = target
+            Haptics.light()
+            try? await Task.sleep(for: .milliseconds(250))
+            shuffling = false
+            randomSeed = seed
+            detailsPath = picked
+        }
     }
 }
