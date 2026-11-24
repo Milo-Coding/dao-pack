@@ -142,7 +142,7 @@
   "cellBasePrice": 4,
   "cellPriceStep": 2,
   "endless": {
-    "scalingMultiplier": 2.0,
+    "scalingMultiplier": 4.0,
     "defeatKeepsPercent": 50
   }
 }

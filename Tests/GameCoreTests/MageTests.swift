@@ -54,7 +54,7 @@ final class MageTests: XCTestCase {
         XCTAssertEqual(a.item(3)!.powerPercent, 50)
     }
 
-    func testScrollFiresItemsWithinRangeInBattle() {
+    func testAScrollThatFiresItemsKeepsPlainAdjacency() {
         let caller = item("caller", type: .scroll, cooldown: 1.0, effects: [.init(kind: .triggerAdjacent, tag: .type(.weapon))])
         let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 1)])
         let dummy = enemy("dummy", health: 100_000, attack: 0)
@@ -66,7 +66,14 @@ final class MageTests: XCTestCase {
         let report = BattleSimulator.run(backpack: pack, content: content, pathID: "mage", modifiers: RunModifiers(),
                                          health: 100, enemyIDs: ["dummy"], round: 1)
         let fired = report.events.filter { if case .itemFired(2) = $0.kind { return true } else { return false } }
-        XCTAssertEqual(fired.count, 3, "set off by the Scroll every second from 2 cells away")
+        XCTAssertEqual(fired.count, 0, "2 cells away is out of reach: firing Items ignores Range (GDD 14n)")
+        try! pack.remove(2)
+        try! pack.place(placed(2, slow, at: Cell(3, 5)))
+        let near = BattleSimulator.run(backpack: pack, content: content, pathID: "mage", modifiers: RunModifiers(),
+                                       health: 100, enemyIDs: ["dummy"], round: 1)
+        let nearFired = near.events.filter { if case .itemFired(2) = $0.kind { return true } else { return false } }
+        XCTAssertEqual(nearFired.count, 3, "set off by the Scroll every second when adjacent")
+        XCTAssertEqual(analysis([caller, slow], [placed(1, caller, at: Cell(0, 0))]).item(1)!.range, 1)
     }
 
     // MARK: Head start
