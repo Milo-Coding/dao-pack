@@ -251,7 +251,12 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 ## 10. Meta-progression
 
-**Unlocks only. No permanent power.** This preserves fairness and keeps the loop skill-based.
+**Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Paths **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
+
+- A **new player** (starting Items only) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
+- With **every Item unlocked**, each Path stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
+
+The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
 - **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), and cosmetics.
@@ -439,7 +444,7 @@ Decided with the developer on 2026-11-21. Numbers live in `Content/balance.json`
 - **Daily Check-In:** days 1 to 6 give 5, 5, 8, 8, 10 and 12 Insight; day 7 gives the next Backpack theme not yet owned (20 Insight once all are owned). One claim per calendar day on the device clock.
 - **Cosmetics are Backpack color themes** until real art (M7): background, panel, cell and accent colors, chosen on the Themes screen. 1 starting theme, 4 to earn.
 - **Collection Log** shows every Item: undiscovered locked ones as "???" with their cost, discovered ones with times bought and best Tier. Recipes are listed below the Items (see 14c).
-- **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. Worth revisiting against the "no permanent power" pillar.
+- **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. *(Accepted in M16: section 10 now allows some power from unlocks, within two bounds.)*
 
 ## 14c. M6 decisions: Recipes
 
@@ -1119,7 +1124,7 @@ Built on 2026-11-23, after the developer approved the drafts.
 - All four Paths are inside the 40 to 60% target and within 7 points of each other, meeting both success criteria in section 15 for the first time.
 - Runs now end mostly in Region 3's fights (Inner Disciple, Demonic Cultivator and Stone Golem groups), which the enemy role table expects: armor and healing test builds of small hits. Sword no longer falls mostly to the Mirror Sovereign.
 - The Treasure Pavilion opens after nearly every Boss 1 and 2 and the AutoPlayer buys one or two Items there; the Ancient Tomb now comes up, and the AutoPlayer opens it about a fifth of the time.
-- **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. This widens the gap 14b flagged against the "no permanent power" pillar; worth a decision.
+- **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. The developer then loosened the pillar (section 10): unlocks may add some power, as long as a new player stays at about 25% or more and the full collection inside 40 to 60%. Both hold now (24.0%, within noise of 25%, and 52.7 to 59.7%).
 - Battle time per Run at 1x is about 55 seconds for Sword and 95 to 125 for the others.
 
 ## 15. Success criteria
