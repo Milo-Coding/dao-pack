@@ -1127,6 +1127,19 @@ Built on 2026-11-23, after the developer approved the drafts.
 - **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. The developer then loosened the pillar (section 10): unlocks may add some power, as long as a new player stays at about 25% or more and the full collection inside 40 to 60%. Both hold now (24.0%, within noise of 25%, and 52.7 to 59.7%).
 - Battle time per Run at 1x is about 55 seconds for Sword and 95 to 125 for the others.
 
+## 14m. What to work on next
+
+Written on 2026-11-23, after M12 to M16 (PRs #19 to #23, stacked: merge them in order). In rough priority order:
+
+1. **Review the provisional calls** from M14 and M15 (marked **(provisional)** in 14k): an Encounter Round pays income but not the win heal; losing the Ancient Tomb leaves at least 1 health; after a Boss the Breakthrough's cells and heal come before the Treasure Pavilion, then the Boons; a Sect Library Recipe counts as discovered but its first craft still pays Insight; tapping outside the Item overlay keeps the Item selected.
+2. **Play full Runs on the device.** Nothing in M13 to M16 was played start to finish by hand, only in the Simulator and short iOS Simulator checks. Time a Run against the 14-minute target (14k); the Simulator only counts battle time (about 1 to 2 minutes per Run at 1x).
+3. **Rivals** (section 8), the one roadmap feature still unbuilt, now planned for Rounds 9 and 15.
+4. **Battle features the M16 drafts wanted:** "fires twice per battle" (Thunderclap Saber) and a second trigger on one Item (Golden Body Pill, Black Tortoise Shell, a shield at battle start plus one on a cooldown). Each was simplified in the JSON (14l, M16 as built).
+5. **Re-grade the 10 older Evolved Items to the Tier budget** instead of the flat cuts of M16's tuning: they still sit 2 to 5 times over their Tier 2 budget in the per-cell report, and the tuning leans on steeper enemy scaling to hold them.
+6. **Watch the unlock bounds** (section 10): a new player wins 24.0%, at the edge of the about-25% floor. Rerun `--starting-items` after any content change.
+7. **Endless** has not been retuned since M7. Run `--endless` with the M16 content.
+8. **Post-launch ideas** (section 16): Skins, per-Path starting stats, a Boss music track, teaching the AutoPlayer to Seal.
+
 ## 15. Success criteria
 
 **First playable**

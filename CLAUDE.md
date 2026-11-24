@@ -21,6 +21,7 @@ Use the terms in `CONTEXT.md` exactly, in code, comments, content and docs. For 
 - Add a determinism test: the same seed gives the same Run.
 - Validate content in tests: Recipes reference real Items, footprints and tags are valid.
 - Use the Simulator, not guesses, to change balance numbers. Numbers marked "(tune)" in the GDD are starting values.
+- Test the app in the iOS Simulator on an **iPhone 15 Pro Max**. (This is the iOS Simulator, not the `Simulator` command-line target.)
 
 ## Process
 
