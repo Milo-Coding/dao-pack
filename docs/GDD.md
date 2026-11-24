@@ -408,7 +408,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
-| M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (see 14n) |
+| M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (done, see 14n) |
 
 ---
 
