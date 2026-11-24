@@ -111,7 +111,6 @@ final class RunTests: XCTestCase {
         for slot in 0..<5 { try? r.buy(slot: slot) }
         let report = try r.fight()
         XCTAssertEqual(report.outcome, .victory)
-        if r.state.phase == .pavilion { try r.leavePavilion() }
         guard case .breakthrough(let offers) = r.state.phase else { return XCTFail("expected Breakthrough") }
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(r.state.backpack.unlocked.count, 16)

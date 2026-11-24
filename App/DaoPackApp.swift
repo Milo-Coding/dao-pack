@@ -67,7 +67,7 @@ struct RunView: View {
                 case .shop: RoundView(run: run)
                 case .breakthrough(let offers): BreakthroughView(run: run, offers: offers)
                 case .encounter: EncounterView(run: run)
-                case .pavilion: PavilionView(run: run)
+                case .pavilion: RoundView(run: run) // only old saves, moved on when loaded
                 case .victory: VictoryView(run: run)
                 case .defeat, .cashedOut: SummaryView(run: run)
                 }

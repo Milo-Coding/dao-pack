@@ -121,7 +121,7 @@ struct ItemOverlay: View {
             Text("In the Storage Ring: no effect in battle.").font(.callout).foregroundStyle(.secondary)
             sellButton(instance)
         case .offer(let slot):
-            if let offer = run.state.shop[safe: slot] ?? nil {
+            if !run.isPavilionOpen, let offer = run.offers[safe: slot] ?? nil {
                 Button(offer.isSealed ? "Unseal" : "Seal: keep it through rerolls and new Rounds") {
                     model.toggleSeal(slot: slot)
                 }
