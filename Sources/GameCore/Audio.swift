@@ -152,7 +152,7 @@ extension SoundBank {
             case .none: break
             }
             switch phase {
-            case .shop, .breakthrough: return .shop
+            case .shop, .breakthrough, .encounter, .pavilion: return .shop
             case .victory, .defeat, .cashedOut: return nil
             }
         }

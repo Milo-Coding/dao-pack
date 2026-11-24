@@ -102,7 +102,7 @@ final class RunTests: XCTestCase {
 
     func testBreakthroughUnlocksCellsHealsAndOffersBoons() throws {
         var state = Run(content: content, seed: 9).state
-        state.round = 4
+        state.round = 6
         state.health = 30
         state.upcomingEnemies = ["fang_wolf"]
         state.spiritStones = 100
@@ -115,7 +115,7 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(r.state.backpack.unlocked.count, 16)
         XCTAssertEqual(r.state.health, r.maxHealth)
         try r.chooseBoon(offers[0])
-        XCTAssertEqual(r.state.round, 5)
+        XCTAssertEqual(r.state.round, 7)
         XCTAssertEqual(r.state.boonIDs, [offers[0]])
         XCTAssertEqual(r.state.phase, .shop)
     }

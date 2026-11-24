@@ -6,16 +6,19 @@ final class RegionTests: XCTestCase {
 
     // MARK: Content
 
-    func testThreeRegionsOfFourRoundsEachEndingWithTheirBoss() {
+    func testThreeRegionsOfSixRoundsEachEndingWithTheirBoss() {
         XCTAssertEqual(content.regions.map(\.id), ["thunder_peak_foothills", "jade_serpent_marsh", "mirror_palace"])
-        XCTAssertEqual(content.roundsPerRegion, 4)
-        for round in 1...12 {
+        XCTAssertEqual(content.balance.rounds, 18)
+        XCTAssertEqual(content.roundsPerRegion, 6)
+        XCTAssertEqual(content.balance.breakthroughRounds, [6, 12])
+        XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 4 }, "4 fights, 1 Fortuitous Encounter and the Boss")
+        for round in 1...18 {
             let region = content.region(round: round)!
-            XCTAssertEqual(region.id, content.regions[(round - 1) / 4].id, "Round \(round)")
-            if round % 4 == 0 {
-                XCTAssertEqual(content.encounterGroups(round: round), [[region.boss]])
+            XCTAssertEqual(region.id, content.regions[(round - 1) / 6].id, "Round \(round)")
+            if round % 6 == 0 {
+                XCTAssertEqual(content.enemyGroups(round: round), [[region.boss]])
             } else {
-                XCTAssertFalse(content.encounterGroups(round: round).flatMap { $0 }.contains { content.enemy($0)!.boss ?? false })
+                XCTAssertFalse(content.enemyGroups(round: round).flatMap { $0 }.contains { content.enemy($0)!.boss ?? false })
             }
         }
         XCTAssertEqual(content.regions.map(\.boss), ["boss_tribulation", "boss_jade_serpent", "boss_mirror_sovereign"])
@@ -44,7 +47,7 @@ final class RegionTests: XCTestCase {
         let run = Run(content: content, seed: 7)
         XCTAssertEqual(run.regionIDs, content.defaultRegionIDs)
         XCTAssertEqual(run.region?.id, "thunder_peak_foothills")
-        XCTAssertTrue(content.regions[0].rounds[0].contains(run.state.upcomingEnemies))
+        XCTAssertTrue(content.regions[0].fights[0].contains(run.state.upcomingEnemies))
     }
 
     func testSavesFromBeforeRegionsGetTheDefaultRegions() throws {
@@ -72,7 +75,7 @@ final class RegionTests: XCTestCase {
         }
         // Lightning in Thunder Peak, Water in the Marsh.
         XCTAssertGreaterThan(Double(count(.lightning, round: 2, weight: 2)), Double(count(.lightning, round: 2, weight: 1)) * 1.4)
-        XCTAssertGreaterThan(Double(count(.water, round: 6, weight: 2)), Double(count(.water, round: 6, weight: 1)) * 1.4)
+        XCTAssertGreaterThan(Double(count(.water, round: 8, weight: 2)), Double(count(.water, round: 8, weight: 1)) * 1.4)
     }
 
     // MARK: Buying cells

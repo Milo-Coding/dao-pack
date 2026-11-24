@@ -89,11 +89,8 @@
       ]
     ]
   ],
-  "rounds": 12,
-  "breakthroughRounds": [
-    4,
-    8
-  ],
+  "rounds": 18,
+  "breakthroughRounds": [6, 12],
   "baseMaxHealth": 100,
   "winHealPercent": 15,
   "startingSpiritStones": 10,
@@ -101,30 +98,14 @@
   "incomePerRound": 1,
   "shopSize": 5,
   "storageRingSlots": 3,
+  "pavilionSize": 3,
   "freeRerollsPerRound": 1,
   "tierPrices": [3, 6, 10, 15, 21, 28],
   "tierOdds": [
-    {
-      "fromRound": 1,
-      "weights": [
-        100,
-        0
-      ]
-    },
-    {
-      "fromRound": 5,
-      "weights": [
-        85,
-        15
-      ]
-    },
-    {
-      "fromRound": 9,
-      "weights": [
-        70,
-        30
-      ]
-    }
+    {"fromRound": 1, "weights": [100, 0, 0]},
+    {"fromRound": 4, "weights": [90, 10, 0]},
+    {"fromRound": 7, "weights": [60, 40, 0]},
+    {"fromRound": 13, "weights": [20, 50, 30]}
   ],
   "pathTypePowerPercent": 15,
   "pathTypeSpeedPercent": 0,
@@ -139,8 +120,8 @@
   "pressureStartSeconds": 40,
   "pressureDamagePerSecond": 2,
   "maxBattleSeconds": 120,
-  "enemyHealthPerRound": 0.45,
-  "enemyDamagePerRound": 0.2,
+  "enemyHealthPerRound": 0.29,
+  "enemyDamagePerRound": 0.13,
   "insightPerRoundCleared": 2,
   "insightPerBoss": 5,
   "insightForVictory": 15,

@@ -63,7 +63,11 @@ public enum AutoPlayer {
             switch run.state.phase {
             case .shop:
                 shopAndArrange(&run)
-                _ = try? run.fight()
+                if run.isEncounterRound { try? run.enterEncounter() } else { _ = try? run.fight() }
+            case .encounter:
+                resolveEncounter(&run)
+            case .pavilion:
+                shopPavilion(&run)
             case .breakthrough(let offers):
                 let best = offers.max { a, b in boonValue(run, a) < boonValue(run, b) } ?? offers[0]
                 try? run.chooseBoon(best)
@@ -74,6 +78,45 @@ public enum AutoPlayer {
             }
         }
         return run
+    }
+
+    /// A rough value for where the Run stands: the Backpack's score, plus health and Spirit
+    /// Stones in hand.
+    static func standing(_ run: Run) -> Double {
+        score(run) + Double(run.state.health) * 0.08 + Double(run.state.spiritStones) * 0.3
+    }
+
+    /// Takes the Fortuitous Encounter option that leaves the Run standing best. It never
+    /// gambles: a fair stake is worth nothing on average, and trying it here would peek at the
+    /// Run's generator.
+    public static func resolveEncounter(_ run: inout Run, knownRecipes: Set<String> = []) {
+        var best: (run: Run, value: Double)?
+        for option in run.encounterOptions(knownRecipes: knownRecipes)
+        where option.unavailable == nil && !option.id.hasPrefix("stake:") {
+            var copy = run
+            guard (try? copy.chooseEncounterOption(option.id, knownRecipes: knownRecipes)) != nil else { continue }
+            let value = copy.isOver ? -1_000 : standing(copy)
+            if value > (best?.value ?? -.infinity) { best = (copy, value) }
+        }
+        if let best { run = best.run } else { _ = try? run.chooseEncounterOption("leave") }
+    }
+
+    /// Buys the Treasure Pavilion's Items worth their price, best first, then leaves.
+    public static func shopPavilion(_ run: inout Run) {
+        while true {
+            let base = score(run)
+            var best: (run: Run, gain: Double)?
+            for (slot, offer) in run.pavilionOffers.enumerated() {
+                guard let offer, offer.price <= run.state.spiritStones else { continue }
+                var copy = run
+                guard (try? copy.buyFromPavilion(slot: slot)) != nil else { continue }
+                let gain = (score(copy) - base) / Double(max(1, offer.price))
+                if gain > 0.05, gain > (best?.gain ?? 0) { best = (copy, gain) }
+            }
+            guard let best else { break }
+            run = best.run
+        }
+        try? run.leavePavilion()
     }
 
     public static func boonValue(_ run: Run, _ id: String) -> Double {

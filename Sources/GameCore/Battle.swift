@@ -130,7 +130,8 @@ public enum BattleSimulator {
     }
 
     public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
-                           modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int) -> BattleReport {
+                           modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int,
+                           strength: Double = 1) -> BattleReport {
         let balance = content.balance
         let analysis = BuildAnalysis(backpack: backpack, content: content, pathID: pathID, modifiers: modifiers)
         let items = analysis.items
@@ -153,9 +154,10 @@ public enum BattleSimulator {
         var lastEcho: [Int: Int] = [:]
 
         var enemies = enemyIDs.compactMap(content.enemy).map { def -> EnemyState in
+            // `strength` scales a stronger than usual enemy, such as an Ancient Tomb's guardian.
             let scale = content.enemyScale(boss: def.boss ?? false, round: round)
-            let maxHP = max(1, Int((def.health * scale.health).rounded()))
-            return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: scale.damage,
+            let maxHP = max(1, Int((def.health * scale.health * strength).rounded()))
+            return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: scale.damage * strength,
                               progress: Array(repeating: 0, count: def.abilities.count))
         }
         let snapshots = enemies.map { EnemySnapshot(enemyID: $0.def.id, name: $0.def.name, maxHealth: $0.maxHealth) }
