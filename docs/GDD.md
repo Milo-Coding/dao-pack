@@ -402,7 +402,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
-| M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (begun: drafts for review, report and AutoPlayer built, see 14k and 14l) |
+| M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
 
 ---
 
@@ -937,7 +937,7 @@ Built on 2026-11-23.
 
 ## 14l. M16 drafts for review: Tiers, Recipes and enemy roles
 
-Drafted by Claude on 2026-11-23, as 14k's M16 plan asks. **Nothing here is in the JSON yet.** Edit these tables in review; the JSON, sprites and tuning pass follow from the reviewed version. Every result follows the M13 rules (one Tier above its higher ingredient, at least as many cells as its larger ingredient, chains at most 3 steps), and every effect uses only effect kinds the battle already has (damage, damage to all, heal, shield, burn, firing adjacent Items), so no new battle code is needed. All numbers are **(tune)**.
+Drafted by Claude on 2026-11-23, as 14k's M16 plan asks. The developer approved the drafts as written ("go ahead with writing and tuning"), so the open questions below were settled as drafted: copy Recipes may make last steps, and the three neutral Recipes stay. The tables are now in the JSON; the effect sketches became the numbers listed in "M16 as built" below, which wins where they differ. Every result follows the M13 rules (one Tier above its higher ingredient, at least as many cells as its larger ingredient, chains at most 3 steps), and every effect uses only effect kinds the battle already has (damage, damage to all, heal, shield, burn, firing adjacent Items), so no new battle code is needed. All numbers are **(tune)**.
 
 ### Base Item Tiers
 
@@ -1070,7 +1070,57 @@ What each enemy is strong at, what beats it, and which gap in a build it tests w
 - **Simulator:** after the per-battle table, a **per cell and per Spirit Stone** report against `tierPowerBudget` in `balance.json` (report only). The reference is the median per-cell contribution of Tier 1 Items that fire; Items outside 0.6x to 1.6x of their Tier's budget are flagged LOW or HIGH. Passive Items are left out, since their value shows in the Items they boost. On today's content (Sword, 20 Runs) every Evolved Item and several Tier 1 Sword Weapons (Ghost Needle, Rusty Jian, Flying Dagger) are flagged HIGH, which is what the re-grade should fix.
 - **AutoPlayer:** plays as an expert who knows every Recipe. After shopping it moves an ingredient next to its partner when the craft raises the Backpack's score, and always when the result leads on to a further Recipe (a chain). An offer that would complete a Recipe pair is valued after the craft. It already buys from the Treasure Pavilion and takes the best Fortuitous Encounter option (M14).
 - **Balance with the new AutoPlayer** (Simulator, 300 Runs, all Items, today's content): Sword 74.3%, Alchemy 24.0%, Mage 20.0%, Formation 10.0%, against 76.0, 22.7, 21.0 and 10.3 in M14, so within noise. It crafts more (Living Staff and Thousand Cuts Canon now show up), but today's Recipes are single steps, so there are no chains to chase yet.
-- **Still to do after review:** write the reviewed Tiers and Recipes into `items.json` and `recipes.json`, re-number re-graded Items, draw the 31 sprites, then the tuning pass with the Simulator against the 40 to 60% target and the 10-point spread between Paths.
+### M16 as built
+
+Built on 2026-11-23, after the developer approved the drafts.
+
+- **Content:** `items.json` has the 21 re-graded Base Items (their price overrides dropped, so they cost their Tier's price) and 31 new Evolved Items, 102 Items in all; `recipes.json` has the 41 Recipes. `ContentTests` checks the count and that the deepest chain is 3 steps.
+- **Re-graded numbers** (Tier 2 about 1.6 to 1.7 times, Tier 3 about 2 to 2.6 times their old numbers): Heavy Broadsword 22 to 36 damage; Twin Hooks 5 to 8 damage, +12% speed per Weapon; Sword Intent Scroll cooldown 6 to 4 seconds; Turtle Shell 30 to 50 shield; Lucky Coin +2 income; Spirit Fox 6 damage and 2 burn; Cauldron Toad 7 damage, +12% speed; Thousand Herbs Manual +25% power; Cinnabar Pill 10 damage, +2 per Pill; Alchemy Furnace 14 to all, +20% Pill speed; Nine-Turn Elixir 10 heal and 10 shield; Chain Lightning Scroll 10 to all; Star Chart +32% power; Paper Crane 6 damage, +12% speed; Meteor Scroll 30 to 55 damage; Thunder Flag 7 damage; Tiger Banner +32% Beast speed; Guardian Lion 12 damage; Five-Element Array 26 damage and 4 burn.
+- **Where the JSON differs from the sketches:** Thunderclap Saber and Heaven-Splitting Sword fire adjacent Weapons every time they fire (the battle has no "twice per battle"). Golden Body Pill is a shield on a cooldown plus +5 maximum health, and Black Tortoise Shell a large shield on a slow cooldown (an Item has one trigger). Greater Healing Pill is used up after one battle, like Minor Healing Pill.
+- **Sprites:** 31 new Item sprites in `tools/make_sprites.py`, most from existing shapes in new colors; `repaint` recolors a finished sprite so Bronze Lion, Black Tortoise Shell and Steel Crane do not look like their ingredients.
+- **Speed:** with 41 Recipes the AutoPlayer's trial moves got much slower, since every move rechecked every Recipe. `Run` now finds the legally placed Items once per pass and skips Recipes whose ingredients are not present, and the AutoPlayer prices an offer by trying only the Recipes it completes, on free cells only. `swift test` went from about 22 minutes to about 5.
+
+**Tuning (Simulator, all Items).** With the new content as first written, every Path overshot (150 to 300 Runs): Sword 71.7%, Alchemy 86.7%, Mage 85.3%, Formation 94.0%. The 10 Evolved Items from before M13 carry M13's 2.2x bake and were 3 to 15 times their Tier 2 budget, and the Treasure Pavilion now sells them for 6 Spirit Stones about twice a Run. Changes, all **(tune)**:
+
+| What | Before | After |
+|---|---|---|
+| Enemy health per Round | 0.29 | 0.36 |
+| Enemy damage per Round | 0.13 | 0.15 |
+| Honed Jian | 15 damage | 11 |
+| Phoenix Edge | 11 damage, 4 burn | 9, 3 |
+| Storm Saber | 15 to all | 12 |
+| Phantom Dagger | 7 damage, +55% speed by Metal | 6, +40% |
+| Steam Burst Scroll | 11 to all, 4 burn | 8, 2 |
+| Thunderfire Pill | 4 to all | 3 |
+| General's Standard | 9 damage, 7 shield | 7, 5 |
+| Nine Heavens Thunder Pill | 8 to all, 3 burn, +2 per Pill | 5, 2, +1 |
+| Toad Venom Pill | 6 damage, 5 burn | 4, 3 |
+| Marshal's Standard | 12 damage, 8 shield, +20% Beast speed | 9, 6, +15% |
+| Heavenly Gate Banner | 20 damage, 4 burn, 12 shield | 15, 3, 9 |
+| Tempest Scroll | 14 to all, 4 burn | 11, 3 |
+| Lightning Array Core | 10 to all | 7 |
+| Bronze Lion | 18 damage | 14 |
+| Vermilion Bird Blade | 14 damage, 6 burn | 12, 5 |
+| Twin Flame Scroll | 10 damage | 8 |
+| Beacon Banner | +20% Beast power | +10% |
+| War Banner | +18% Beast power | +12% |
+| Tiger Banner | +40% Beast speed (drafted) | +32% |
+| Guardian Lion | 15 damage (drafted) | 12 |
+
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | M14 | M16 untuned | M16 tuned |
+|---|---|---|---|
+| Sword | 76.0% | 71.7% | 59.7% |
+| Alchemy | 22.7% | 86.7% | 55.3% |
+| Mage | 21.0% | 85.3% | 52.7% |
+| Formation | 10.3% | 94.0% | 58.7% |
+
+- All four Paths are inside the 40 to 60% target and within 7 points of each other, meeting both success criteria in section 15 for the first time.
+- Runs now end mostly in Region 3's fights (Inner Disciple, Demonic Cultivator and Stone Golem groups), which the enemy role table expects: armor and healing test builds of small hits. Sword no longer falls mostly to the Mirror Sovereign.
+- The Treasure Pavilion opens after nearly every Boss 1 and 2 and the AutoPlayer buys one or two Items there; the Ancient Tomb now comes up, and the AutoPlayer opens it about a fifth of the time.
+- **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. This widens the gap 14b flagged against the "no permanent power" pillar; worth a decision.
+- Battle time per Run at 1x is about 55 seconds for Sword and 95 to 125 for the others.
 
 ## 15. Success criteria
 

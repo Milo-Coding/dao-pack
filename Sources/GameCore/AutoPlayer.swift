@@ -140,23 +140,30 @@ public enum AutoPlayer {
     /// An expert who knows every Recipe (GDD 14k): moves one ingredient next to its partner
     /// when the craft raises the score, and always when the result leads on to a further
     /// Recipe, so chains get built.
-    public static func craftRecipes(_ run: inout Run) {
-        for _ in 0..<4 {
+    /// `only` limits the search to those Recipes, for pricing a single offer.
+    public static func craftRecipes(_ run: inout Run, only: Set<String>? = nil, rounds: Int = 4) {
+        for _ in 0..<rounds {
             guard run.state.phase == .shop else { return }
             var best: (run: Run, value: Double)?
             let floor = score(run) - 0.01
-            for hint in run.recipeHints where !hint.noRoom {
+            for hint in run.recipeHints where !hint.noRoom && (only?.contains(hint.recipeID) ?? true) {
                 guard let recipe = run.content.recipe(hint.recipeID) else { continue }
                 let chainBonus = run.content.isLastStep(recipe.result) ? 0 : 5.0
                 for (mover, anchor) in [(hint.instanceIDs[1], hint.instanceIDs[0]), (hint.instanceIDs[0], hint.instanceIDs[1])] {
                     guard let still = run.state.backpack.item(anchor), let moving = run.state.backpack.item(mover) else { continue }
                     let targets = Set(still.cells.flatMap(\.orthogonalNeighbors)).filter(run.state.backpack.isOnGrid)
+                    // Free cells only: a spot over another Item could only end illegal.
+                    let backpack = run.state.backpack
+                    let free = backpack.unlocked.subtracting(backpack.items.filter { $0.id != mover }.flatMap(\.cells))
                     for rotation in distinctRotations(moving.footprint) {
                         let shape = Footprint.rotate(moving.footprint, quarterTurns: rotation)
+                        var tried: Set<Cell> = []
                         for target in targets {
                             for offset in shape {
-                                var copy = run
                                 let origin = Cell(target.column - offset.column, target.row - offset.row)
+                                guard tried.insert(origin).inserted,
+                                      shape.allSatisfy({ free.contains($0.offset(by: origin)) }) else { continue }
+                                var copy = run
                                 guard let events = try? copy.move(mover, to: origin, rotation: rotation),
                                       events.contains(where: { $0.recipeID == recipe.id }),
                                       copy.state.backpack.isLegal else { continue }
@@ -186,7 +193,8 @@ public enum AutoPlayer {
             var direct = run
             let bought = (try? direct.buy(slot: slot)) != nil
             // An offer that completes a Recipe pair is worth what the craft makes.
-            if bought, !run.recipesCompleted(byBuying: offer.itemID).isEmpty { craftRecipes(&direct) }
+            let completes = Set(run.recipesCompleted(byBuying: offer.itemID))
+            if bought, !completes.isEmpty { craftRecipes(&direct, only: completes, rounds: 1) }
             if bought { candidates.append((direct, offer.price)) }
             // A buy that only lands in the Storage Ring does nothing in battle, so also try
             // making room in the Backpack.
