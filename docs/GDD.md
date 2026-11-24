@@ -1217,10 +1217,27 @@ Built on 2026-11-24.
 | Mage | 52.7% | 43.5% (200 Runs) | 40.0% |
 | Formation | 58.7% | 33.5% (200 Runs) | 47.0% |
 
-- All four Paths are inside 40 to 60%, but the spread is 19 points, past the "within 10%" goal; Mage sits at the floor. Next tuning pass: lift Mage and Alchemy, or trim Sword.
+- All four Paths are inside 40 to 60%, but the spread is 19 points, past the "within 10%" goal; Mage sits at the floor. M17f tunes it.
 - **New player** (Sword, starting Items): **41.0%**, above the about-25% floor.
 - **Frozen at Round 6** (40 Runs): Sword's Runs end at median Round 14 (latest 17), Mage's at Round 11 (latest 18, one win). Inside the Region 2 to 3 target.
 - **Endless** (40 Runs, `--endless`): with multiplier 2, the Runs that reached Endless ended by Round 29 (Sword) and 40 (Mage) at the 75th percentile, the deepest at 33 and 66. With 4: Sword 22 (deepest 27), Mage 33 (deepest 48). Mage's long tail is still a little past the about-Round-30 target.
+
+### M17f: Path spread tuning
+
+Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, from Simulator sweeps (200 Runs each, then 300 to confirm):
+
+| What | Before | After | Swept |
+|---|---|---|---|
+| Sword Line bonus (`linePercent`) | 8% | **7%** | 7%: 53.5%, 6%: 49.5% |
+| Mage Head Start (`headStartPercent`) | 55% | **75%** | 65%: 46.0%, 70%: 44.3% (300), 75%: 46.7% (300); Range 4: 49.0% |
+| Endless `scalingMultiplier` | 4 | **6** | Head Start 75% made Mage's Endless tail longer (75th percentile Round 45) |
+
+**Balance (Simulator, 300 Runs, all Items):** Sword **54.7%**, Alchemy **46.7%**, Mage **46.7%**, Formation **47.3%**. All inside 40 to 60% and **8 points** apart, meeting both section 15 criteria again.
+
+- **New player** (Sword, starting Items): **40.3%**.
+- **Frozen at Round 6** (40 Runs, Head Start 70%): Sword's Runs end at median Round 14, Mage's at 11; none past 18.
+- **Endless** (40 Runs): Runs that reach Endless end by Round 21 (Sword) and 31 (Mage) at the 75th percentile; the deepest are 27 and 45.
+- Head Start only touches Mage, and the Endless multiplier only Endless, so the other Paths' numbers are from the Head Start 70% pass.
 
 ---
 
