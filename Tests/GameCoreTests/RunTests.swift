@@ -41,11 +41,11 @@ final class RunTests: XCTestCase {
     }
 
     func testSellReturnsHalfRoundedDown() throws {
-        var r = run(offers: [offer("heavy_broadsword")], stones: 5)
+        var r = run(offers: [offer("thunder_saber")], stones: 4)
         try r.buy(slot: 0)
         let id = r.state.backpack.items[0].id
         try r.sell(id)
-        XCTAssertEqual(r.state.spiritStones, 2, "price 5 sells for 2")
+        XCTAssertEqual(r.state.spiritStones, 2, "price 4 sells for 2")
         XCTAssertTrue(r.state.backpack.items.isEmpty)
     }
 
@@ -61,9 +61,10 @@ final class RunTests: XCTestCase {
     func testPricesComeFromTierWithOverrides() {
         XCTAssertEqual(content.balance.tierPrices, [3, 6, 10, 15, 21, 28])
         XCTAssertEqual(content.price(of: "rusty_jian"), 3, "Tier 1, no override")
-        XCTAssertEqual(content.price(of: "heavy_broadsword"), 5, "its own price")
+        XCTAssertEqual(content.price(of: "thunder_saber"), 4, "its own price")
         XCTAssertEqual(content.price(of: "honed_jian"), 6, "Tier 2")
-        XCTAssertEqual(content.sellValue(of: "heavy_broadsword"), 2, "half, rounded down")
+        XCTAssertEqual(content.price(of: "heaven_splitting_sword"), 15, "Tier 4")
+        XCTAssertEqual(content.sellValue(of: "minor_healing_pill"), 1, "half, rounded down")
     }
 
     func testRerollCostsRiseAfterTheFreeOne() throws {
@@ -110,6 +111,7 @@ final class RunTests: XCTestCase {
         for slot in 0..<5 { try? r.buy(slot: slot) }
         let report = try r.fight()
         XCTAssertEqual(report.outcome, .victory)
+        if r.state.phase == .pavilion { try r.leavePavilion() }
         guard case .breakthrough(let offers) = r.state.phase else { return XCTFail("expected Breakthrough") }
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(r.state.backpack.unlocked.count, 16)

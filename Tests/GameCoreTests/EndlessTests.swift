@@ -129,6 +129,8 @@ final class EndlessTests: XCTestCase {
         let cells = state.backpack.unlocked
         run = Run(content: content, state: armed(state))
         try run.fight()
+        XCTAssertEqual(run.state.phase, .pavilion, "the Treasure Pavilion comes first (GDD 14k)")
+        try run.leavePavilion()
         guard case .breakthrough(let offers) = run.state.phase else { return XCTFail("expected a Boon choice") }
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(run.state.backpack.unlocked, cells)
@@ -147,6 +149,7 @@ final class EndlessTests: XCTestCase {
         state.boonIDs = content.boons.map(\.id)
         run = Run(content: content, state: armed(state))
         try run.fight()
+        try run.leavePavilion()
         XCTAssertEqual(run.state.phase, .shop)
         XCTAssertEqual(run.state.round, 25)
     }

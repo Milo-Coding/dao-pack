@@ -238,6 +238,20 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(content.items.filter { !$0.isEvolved }.allSatisfy { (1...3).contains($0.tier) })
     }
 
+    func testTheAutoPlayerMovesIngredientsTogether() throws {
+        // An expert knows every Recipe (GDD 14k): Rusty Jian and Whetstone apart get crafted.
+        let content = TestContent.library
+        var state = Run(content: content, seed: 1).state
+        state.shop = []
+        var r = Run(content: content, state: state)
+        r = { var s = r.state; s.shop = [ShopOffer(itemID: "rusty_jian", price: 3), ShopOffer(itemID: "whetstone", price: 3)]; s.spiritStones = 10; return Run(content: content, state: s) }()
+        try r.buy(slot: 0, at: Cell(1, 1))
+        try r.buy(slot: 1, at: Cell(3, 4))
+        XCTAssertEqual(r.recipeHints.map(\.recipeID), ["honed_jian"])
+        AutoPlayer.craftRecipes(&r)
+        XCTAssertEqual(r.state.backpack.items.map(\.itemID), ["honed_jian"])
+    }
+
     func testAdjacentWeaponsThatFireEachOtherCanBeScored() {
         // Two Storm Sabers fire each other's Weapons; scoring them once looped forever.
         let content = TestContent.library

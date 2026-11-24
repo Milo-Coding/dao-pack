@@ -383,6 +383,12 @@ def broadsword_sq(el):
     return fit(c, SQUARE)
 
 
+def repaint(c, mapping):
+    """Swaps palette keys in a finished sprite, for an Evolved Item drawn like its ingredient."""
+    c.g = [[mapping.get(ch, ch) for ch in row] for row in c.g]
+    return c
+
+
 def scaled(make, k=2):
     """Redraws a 16x16 motif at k times the size, with a finer outline."""
     global SCALE
@@ -739,6 +745,38 @@ ITEMS = {
     "guardian_lion": lambda: lion_v("earth"),
     "five_element_array": lambda: array_disc("earth", colors=["r", "b", "n", "g", "y"]),
     "generals_standard": lambda: flag("metal", shape="banner", cloth="R", pole="Y", emblem=lambda c, m, d, l: (c.rect(5, 4, 9, 8, "y"), c.rect(6, 5, 8, 7, "R"))),
+    # M16: Evolved Items from the reviewed Recipe table (GDD 14l).
+    "twin_dragon_jian": lambda: hooks_l("lightning"),
+    "heaven_splitting_sword": lambda: broadsword_sq("lightning"),
+    "vermilion_bird_blade": lambda: jian_v("fire", blade="R", edge="o", tassel="y", curve=-2.2, width=2, tip=1),
+    "thunderclap_saber": lambda: jian_v("lightning", blade="w", edge="y", tassel="p", curve=-2.8, width=2, tip=1),
+    "thousand_phantom_blades": lambda: jian_v("water", blade="c", edge="w", tassel="p", tip=1),
+    "nine_heavens_thunder_pill": lambda: pill("lightning", main="y", light="w", glow=True),
+    "heaven_fire_cauldron": lambda: scaled(lambda: furnace("lightning")),
+    "rebirth_elixir": lambda: elixir_v("wood"),
+    "foundation_pill": lambda: pill("wood", main="n", light="l", glow=True),
+    "toad_venom_pill": lambda: pill("water", main="N", light="n", glow=True),
+    "bone_forging_pill": lambda: capsule("metal", "w", "g"),
+    "golden_body_pill": lambda: pill("earth", main="Y", light="y", glow=True, size=4.6),
+    "tempest_scroll": lambda: scroll_v("lightning", em_spiral, "c"),
+    "starfall_scripture": lambda: scaled(lambda: book("fire", em_star)),
+    "twin_flame_scroll": lambda: scroll("fire", lambda c, m, d, l: (c.circle(6, 6, 1.4, "o"), c.circle(9, 6, 1.4, "y")), "R"),
+    "mirror_ward_scroll": lambda: scroll_v("earth", em_shield, "c"),
+    "lotus_sutra": lambda: book_v("wood", em_leaf),
+    "steel_crane": lambda: repaint(crane("lightning"), {"w": "c", "g": "b"}),
+    "resonance_focus": lambda: orb("lightning", glow="y"),
+    "celestial_orrery": lambda: book_v("metal", em_star),
+    "marshals_standard": lambda: flag("metal", shape="banner", cloth="B", pole="Y", emblem=em_tiger),
+    "heavenly_gate_banner": lambda: flag("earth", shape="banner", cloth="Y", pole="Y", emblem=em_star),
+    "gale_banner": lambda: flag("lightning", shape="swallow", cloth="c", emblem=em_spiral),
+    "beacon_banner": lambda: flag("fire", shape="banner", cloth="r", emblem=em_flame),
+    "sanctuary_flag": lambda: flag("wood", cloth="l", emblem=em_shield),
+    "bronze_lion": lambda: repaint(lion_v("metal"), {"y": "o", "Y": "R", "t": "Y"}),
+    "steel_command_flag": lambda: flag("metal", cloth="g", emblem=em_sword),
+    "lightning_array_core": lambda: array_disc("lightning"),
+    "greater_healing_pill": lambda: pill("wood", main="l", light="w", glow=True, size=4.8),
+    "black_tortoise_shell": lambda: repaint(scaled(lambda: shell("metal")), {"n": "d", "l": "G", "N": "k"}),
+    "jade_fortune_charm": lambda: pendant("wood", gem="y"),
 }
 
 

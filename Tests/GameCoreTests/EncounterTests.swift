@@ -3,18 +3,24 @@ import XCTest
 
 /// M14 (GDD 14k): 6-Round Regions with a Fortuitous Encounter each, and the Treasure Pavilion.
 final class EncounterTests: XCTestCase {
-    /// The real content plus a Recipe chain (Honed Jian + Whetstone make Sky Jian), so Honed
-    /// Jian is not the last step of its chain and can be offered, and an overwhelming blade.
+    /// The real content, with its Recipe chains, plus an overwhelming blade.
     let content: ContentLibrary = {
         let real = TestContent.library
-        var sky = item("sky_jian", footprint: [Cell(0, 0), Cell(0, 1)])
-        sky.evolved = true
-        sky.tier = 3
+        return TestContent.custom(items: real.items + [blade], enemies: real.enemies, recipes: real.recipes)
+    }()
+
+    /// The same with no Recipes, so no Evolved Item can be had.
+    let chainless: ContentLibrary = {
+        let real = TestContent.library
+        return TestContent.custom(items: real.items + [blade], enemies: real.enemies, recipes: [])
+    }()
+
+    static var blade: ItemDefinition {
         var blade = item("test_blade", effects: [.init(kind: .damage, amount: 100_000)])
         blade.paths = ["formation"] // never in a Sword shop
-        return TestContent.custom(items: real.items + [sky, blade], enemies: real.enemies,
-                                  recipes: real.recipes + [RecipeDefinition(id: "sky_jian", ingredients: ["honed_jian", "whetstone"], result: "sky_jian")])
-    }()
+        return blade
+    }
+    var blade: ItemDefinition { Self.blade }
 
     /// A Sword Run in the shop phase of `round`, facing the given Fortuitous Encounter.
     func run(facing encounterID: String, round: Int = 3, stones: Int = 50, armed: Bool = false) -> Run {
@@ -139,11 +145,14 @@ final class EncounterTests: XCTestCase {
 
     func testAncientTombWinsAnEvolvedItemOrFleesAlive() throws {
         var strong = try entered("ancient_tomb", armed: true)
-        XCTAssertEqual(strong.state.activeEncounter?.itemIDs, ["honed_jian"], "the only Evolved Item not at the end of its chain")
+        let reward = try XCTUnwrap(strong.state.activeEncounter?.itemIDs.first)
+        XCTAssertTrue(content.item(reward)!.isEvolved)
+        XCTAssertFalse(content.isLastStep(reward), "never the last step of a chain")
+        XCTAssertTrue(strong.isReachable(reward), "one the Sword Path can craft")
         let win = try strong.chooseEncounterOption("enter")
         XCTAssertEqual(win.won, true)
         XCTAssertEqual(win.battle?.enemies.first?.enemyID, content.regions[0].signatureEnemy)
-        XCTAssertTrue(strong.state.backpack.items.contains { $0.itemID == "honed_jian" })
+        XCTAssertTrue((strong.state.backpack.items + strong.storage).contains { $0.itemID == reward })
 
         var weak = try entered("ancient_tomb")
         let loss = try weak.chooseEncounterOption("enter")
@@ -154,10 +163,8 @@ final class EncounterTests: XCTestCase {
     }
 
     func testTheTombIsNeverPlannedWithNothingToOffer() {
-        // With today's content every Evolved Item is the last step of its chain.
-        let real = TestContent.library
-        for seed in UInt64(1)...15 {
-            let r = AutoPlayer.play(content: real, seed: seed)
+        for seed in UInt64(1)...8 {
+            let r = AutoPlayer.play(content: chainless, seed: seed)
             XCTAssertFalse((r.state.encounterPlans ?? []).contains { $0.encounterID == "ancient_tomb" })
         }
     }
@@ -180,23 +187,26 @@ final class EncounterTests: XCTestCase {
         var r = try bossBeaten(content)
         XCTAssertEqual(r.state.phase, .pavilion)
         XCTAssertTrue(r.state.backpack.isUnlocked(Cell(0, 2)), "the Breakthrough's column comes first")
-        XCTAssertEqual(r.pavilionOffers.compactMap { $0?.itemID }, ["honed_jian"])
-        XCTAssertEqual(r.pavilionOffers[0]?.price, content.price(of: "honed_jian"))
+        let offers = r.pavilionOffers.compactMap { $0?.itemID }
+        XCTAssertEqual(offers.count, 3)
+        XCTAssertEqual(Set(offers).count, 3)
+        for id in offers {
+            XCTAssertTrue(content.item(id)!.isEvolved, id)
+            XCTAssertFalse(content.isLastStep(id), "\(id): last steps must be crafted")
+        }
+        let first = offers[0]
+        XCTAssertEqual(r.pavilionOffers[0]?.price, content.price(of: first))
         let stones = r.state.spiritStones
         try r.buyFromPavilion(slot: 0)
-        XCTAssertEqual(r.state.spiritStones, stones - 6)
-        XCTAssertTrue(r.state.backpack.items.contains { $0.itemID == "honed_jian" })
+        XCTAssertEqual(r.state.spiritStones, stones - content.price(of: first))
+        XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == first })
         XCTAssertThrowsError(try r.buyFromPavilion(slot: 0)) { XCTAssertEqual($0 as? RunError, .soldOut) }
         try r.leavePavilion()
         guard case .breakthrough = r.state.phase else { return XCTFail("the Boons follow the Pavilion") }
     }
 
     func testNoPavilionWhenNothingCanBeOffered() throws {
-        let real = TestContent.library
-        var blade = item("test_blade", effects: [.init(kind: .damage, amount: 100_000)])
-        blade.paths = ["formation"]
-        let library = TestContent.custom(items: real.items + [blade], enemies: real.enemies, recipes: real.recipes)
-        let r = try bossBeaten(library)
+        let r = try bossBeaten(chainless)
         guard case .breakthrough = r.state.phase else { return XCTFail("straight to the Boons") }
     }
 

@@ -294,8 +294,9 @@ public struct Run: Sendable {
     /// A pair waiting side by side for room comes first, as a "no room" hint.
     public var recipeHints: [RecipeHint] {
         let items = state.backpack.items.sorted { $0.id < $1.id }
-        return content.recipes.compactMap { recipe in
-            if let (a, b) = adjacentPairs(recipe).first {
+        let legal = legalItems
+        return recipes(within: Set(items.map(\.itemID))).compactMap { recipe in
+            if let (a, b) = adjacentPairs(recipe, among: legal).first {
                 return RecipeHint(recipeID: recipe.id, instanceIDs: [a.id, b.id], noRoom: true)
             }
             guard let (a, b) = Self.pairs(recipe, among: items).first else { return nil }
@@ -913,12 +914,21 @@ public struct Run: Sendable {
             .sorted { (min($0.0.id, $0.1.id), max($0.0.id, $0.1.id)) < (min($1.0.id, $1.1.id), max($1.0.id, $1.1.id)) }
     }
 
-    /// Adjacent pairs of a Recipe's ingredients among legally placed Backpack Items: no Recipe
-    /// fires through an overlap or from a locked cell, or from the Storage Ring.
-    private func adjacentPairs(_ recipe: RecipeDefinition) -> [(PlacedItem, PlacedItem)] {
+    /// Legally placed Backpack Items, oldest first: no Recipe fires through an overlap or from a
+    /// locked cell, or from the Storage Ring.
+    private var legalItems: [PlacedItem] {
         let illegal = Set(state.backpack.illegalItemIDs)
-        let items = state.backpack.items.filter { !illegal.contains($0.id) }.sorted { $0.id < $1.id }
-        return Self.pairs(recipe, among: items).filter { state.backpack.areAdjacent($0.0, $0.1) }
+        return state.backpack.items.filter { !illegal.contains($0.id) }.sorted { $0.id < $1.id }
+    }
+
+    /// Adjacent pairs of a Recipe's ingredients among `items`.
+    private func adjacentPairs(_ recipe: RecipeDefinition, among items: [PlacedItem]) -> [(PlacedItem, PlacedItem)] {
+        Self.pairs(recipe, among: items).filter { state.backpack.areAdjacent($0.0, $0.1) }
+    }
+
+    /// Recipes whose ingredients are all among `itemIDs`, in content order.
+    private func recipes(within itemIDs: Set<String>) -> [RecipeDefinition] {
+        content.recipes.filter { itemIDs.contains($0.ingredients[0]) && itemIDs.contains($0.ingredients[1]) }
     }
 
     /// Crafts the first Recipe (in content order) whose ingredients sit adjacent, using the
@@ -926,9 +936,10 @@ public struct Run: Sendable {
     /// else the other's, else any free spot, else the Storage Ring; with no room anywhere the
     /// Recipe waits and the pair shows a "no room" hint (GDD 14k).
     private mutating func refineRecipe() -> RefinementEvent? {
-        for recipe in content.recipes {
+        let items = legalItems
+        for recipe in recipes(within: Set(items.map(\.itemID))) {
             guard let result = content.item(recipe.result) else { continue }
-            for (a, b) in adjacentPairs(recipe) {
+            for (a, b) in adjacentPairs(recipe, among: items) {
                 let older = a.id < b.id ? a : b
                 // Larger first; the older one on a tie.
                 let (larger, smaller) = a.cells.count != b.cells.count

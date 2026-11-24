@@ -428,6 +428,9 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var storageRingSlots: Int?
     /// Evolved Items offered in each Treasure Pavilion (GDD 14k).
     public var pavilionSize: Int?
+    /// Expected contribution per cell at Tier 1, 2, ... 6, relative to Tier 1 (GDD 14k). Used
+    /// only by the Simulator's report, never by the rules.
+    public var tierPowerBudget: [Double]?
 }
 
 /// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).

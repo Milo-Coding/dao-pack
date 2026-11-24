@@ -251,7 +251,12 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 ## 10. Meta-progression
 
-**Unlocks only. No permanent power.** This preserves fairness and keeps the loop skill-based.
+**Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Paths **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
+
+- A **new player** (starting Items only) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
+- With **every Item unlocked**, each Path stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
+
+The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
 - **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), and cosmetics.
@@ -402,7 +407,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
-| M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (see 14k) |
+| M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
 
 ---
 
@@ -439,7 +444,7 @@ Decided with the developer on 2026-11-21. Numbers live in `Content/balance.json`
 - **Daily Check-In:** days 1 to 6 give 5, 5, 8, 8, 10 and 12 Insight; day 7 gives the next Backpack theme not yet owned (20 Insight once all are owned). One claim per calendar day on the device clock.
 - **Cosmetics are Backpack color themes** until real art (M7): background, panel, cell and accent colors, chosen on the Themes screen. 1 starting theme, 4 to earn.
 - **Collection Log** shows every Item: undiscovered locked ones as "???" with their cost, discovered ones with times bought and best Tier. Recipes are listed below the Items (see 14c).
-- **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. Worth revisiting against the "no permanent power" pillar.
+- **Balance note:** a new player (13 starting Items) wins about **25%** of simulated Runs against 38% with all 25 Items, so unlocking Items currently adds some power through variety. *(Accepted in M16: section 10 now allows some power from unlocks, within two bounds.)*
 
 ## 14c. M6 decisions: Recipes
 
@@ -934,6 +939,206 @@ Built on 2026-11-23.
 - **Item balance** weighs size (cells are scarce), effect (damage, speed, shield, healing, abilities) and cost (Spirit Stones and how hard the Item is to get). The Simulator reports each Item's **contribution per cell and per Spirit Stone**, against a band by Tier; Items outside the band are flagged, not failed.
 - **Enemy role table:** for every enemy, its strength, its weakness and which build gap it tests where it sits in the Run. Tuning works against that table.
 - **AutoPlayer** plays as an expert who knows every Recipe: it chases chains, buys from the Treasure Pavilion and takes the best expected-value option in Fortuitous Encounters.
+
+## 14l. M16 drafts for review: Tiers, Recipes and enemy roles
+
+Drafted by Claude on 2026-11-23, as 14k's M16 plan asks. The developer approved the drafts as written ("go ahead with writing and tuning"), so the open questions below were settled as drafted: copy Recipes may make last steps, and the three neutral Recipes stay. The tables are now in the JSON; the effect sketches became the numbers listed in "M16 as built" below, which wins where they differ. Every result follows the M13 rules (one Tier above its higher ingredient, at least as many cells as its larger ingredient, chains at most 3 steps), and every effect uses only effect kinds the battle already has (damage, damage to all, heal, shield, burn, firing adjacent Items), so no new battle code is needed. All numbers are **(tune)**.
+
+### Base Item Tiers
+
+Today every Base Item is Tier 1. The draft moves a few up. A Base Item that is an ingredient of one of today's 10 Recipes stays Tier 1, so those Recipes stay Tier 1 + Tier 1 to Tier 2. A re-graded Item is re-numbered to its Tier's power budget (`tierPowerBudget`: 1.0, 1.9, 3.0 per cell for Tiers 1 to 3) with the Simulator's per-cell report, and its price override is dropped so it costs its Tier's price.
+
+| Path | Tier 2 | Tier 3 |
+|---|---|---|
+| Sword | Heavy Broadsword, Twin Hooks | Sword Intent Scroll |
+| Neutral | Turtle Shell, Lucky Coin, Spirit Fox | |
+| Alchemy | Cauldron Toad, Thousand Herbs Manual, Cinnabar Pill | Alchemy Furnace, Nine-Turn Elixir |
+| Mage | Chain Lightning Scroll, Star Chart, Paper Crane | Meteor Scroll |
+| Formation | Thunder Flag, Tiger Banner, Guardian Lion | Five-Element Array |
+
+Every other Base Item stays Tier 1. Each Path keeps at least 6 Tier 1 Items that need no unlock, so Region 1's shop (Tier 1 only) still has enough to offer. Tier 3 Base Items only appear from Round 13 (30% weight), which makes the big 2x2 Items late finds.
+
+### Recipes
+
+41 Recipes: 10 today (marked **now**), 31 new. A chain's middle steps can be offered in the Treasure Pavilion and the Ancient Tomb; its last step (marked **last**) is always crafted. Effects are sketches; the JSON numbers come from the Tier budget and the Simulator.
+
+**Sword (11)**
+
+| # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
+|---|---|---|---|---|
+| S1 | Rusty Jian (1) + Whetstone (1) | Honed Jian (2, 1x2) | now | 1 of 3 |
+| S2 | Honed Jian (2) + Twin Hooks (2) | Twin Dragon Jian (3, L) | Metal Weapon: fast hits, faster per Weapon in its row and column | 2 of 3 |
+| S3 | Twin Dragon Jian (3) + Sword Intent Scroll (3) | Heaven-Splitting Sword (4, 2x2) | Metal Weapon: damage to all, fires adjacent Weapons each time | last |
+| S4 | Flame Edge (1) + Fire Crow (1) | Phoenix Edge (2, 1x2) | now | 1 of 2 |
+| S5 | Phoenix Edge (2) + Spirit Fox (2) | Vermilion Bird Blade (3, 1x2) | Fire Weapon: damage and heavy burn, more burn per adjacent Fire or Beast | last |
+| S6 | Thunder Saber (1) + Wind Slash Talisman (1) | Storm Saber (2, 1x2) | now | 1 of 2 |
+| S7 | Storm Saber (2) + Thunder Hawk (1) | Thunderclap Saber (3, 1x2) | Lightning Weapon: damage to all, fires adjacent Weapons twice per battle | last |
+| S8 | Bamboo Staff (1) + Vine Charm (1) | Living Staff (2, L) | now | last |
+| S9 | Flying Dagger (1) + Ghost Needle (1) | Phantom Dagger (2, 1x1) | now | 1 of 2 |
+| S10 | Phantom Dagger (2) + Phantom Dagger (2) | Thousand Phantom Blades (3, 1x2) | Metal Weapon: very fast small hits (two copies) | last |
+| S11 | Sword Scripture (1) + Hundred Cuts Manual (1) | Thousand Cuts Canon (2, 1x2) | now | last |
+
+**Alchemy (9)**
+
+| # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
+|---|---|---|---|---|
+| A1 | Fire Pill (1) + Thunder Pellet (1) | Thunderfire Pill (2, 1x1) | now | 1 of 3 |
+| A2 | Thunderfire Pill (2) + Cinnabar Pill (2) | Nine Heavens Thunder Pill (3, 1x1) | Lightning Pill: damage to all and burn, more per connected Pill | 2 of 3 |
+| A3 | Nine Heavens Thunder Pill (3) + Alchemy Furnace (3) | Heaven-Fire Cauldron (4, 2x2) | Fire Charm: big damage to all; adjacent Pills fire faster | last |
+| A4 | Qi Condensing Pill (1) + Herb Basket (1) | Spirit Spring Pill (2, 1x2) | now | 1 of 2 |
+| A5 | Spirit Spring Pill (2) + Nine-Turn Elixir (3) | Rebirth Elixir (4, 1x2) | Wood Pill: large heal and shield on a slow cooldown | last |
+| A6 | Qi Condensing Pill (1) + Qi Condensing Pill (1) | Foundation Pill (2, 1x1) | Wood Pill: heal, +10 maximum health (two copies) | last |
+| A7 | Venom Pill (1) + Cauldron Toad (2) | Toad Venom Pill (3, 1x1) | Water Pill: damage and heavy burn | last |
+| A8 | Whetstone (1) + Iron Bone Pill (1) | Bone-Forging Pill (2, 1x1) | Metal Pill: shield; adjacent Pills +damage (shared Whetstone) | last |
+| A9 | Golden Core Pill (1) + Iron Bone Pill (1) | Golden Body Pill (2, 1x1) | Earth Pill: big shield at battle start and a small one on a cooldown | last |
+
+**Mage (9)**
+
+| # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
+|---|---|---|---|---|
+| M1 | Fireball Scroll (1) + Ice Lance Scroll (1) | Steam Burst Scroll (2, 1x1) | now | 1 of 3 |
+| M2 | Steam Burst Scroll (2) + Chain Lightning Scroll (2) | Tempest Scroll (3, 1x2) | Lightning Scroll: damage to all and burn | 2 of 3 |
+| M3 | Tempest Scroll (3) + Meteor Scroll (3) | Starfall Scripture (4, 2x2) | Fire Scroll: one huge hit and damage to all, slow | last |
+| M4 | Fireball Scroll (1) + Fireball Scroll (1) | Twin Flame Scroll (2, 1x1) | Fire Scroll: two fast hits' worth of damage (two copies) | last |
+| M5 | Barrier Scroll (1) + Mana Spring (1) | Mirror Ward Scroll (2, 1x2) | Earth Scroll: shield, more per adjacent Scroll | last |
+| M6 | Healing Sutra (1) + Spirit Ink Scroll (1) | Lotus Sutra (2, 1x2) | Wood Scroll: heal; adjacent Scrolls fire faster | last |
+| M7 | Whetstone (1) + Paper Crane (2) | Steel Crane (3, 1x1) | Metal Beast: fast hits, faster next to Scrolls (shared Whetstone) | last |
+| M8 | Echo Scroll (1) + Arcane Focus (1) | Resonance Focus (2, 1x1) | Lightning Charm: fires adjacent Scrolls; adjacent Scrolls +power | 1 of 2 |
+| M9 | Star Chart (2) + Resonance Focus (2) | Celestial Orrery (3, 1x2) | Metal Scroll: adjacent Scrolls and Lightning Items +power | last |
+
+**Formation (9)**
+
+| # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
+|---|---|---|---|---|
+| F1 | Command Flag (1) + Ward Flag (1) | General's Standard (2, 1x1) | now | 1 of 3 |
+| F2 | General's Standard (2) + Tiger Banner (2) | Marshal's Standard (3, 1x1) | Metal Flag: damage and shield; adjacent Beasts faster | 2 of 3 |
+| F3 | Marshal's Standard (3) + Five-Element Array (3) | Heavenly Gate Banner (4, 1x1) | Earth Flag: damage, burn and shield; still a 1x1 Flag, so it counts for Patterns | last |
+| F4 | Wind Pennant (1) + Wind Pennant (1) | Gale Banner (2, 1x1) | Lightning Flag: damage to all (two copies) | last |
+| F5 | Signal Fire Flag (1) + War Banner (1) | Beacon Banner (2, 1x1) | Fire Flag: burn; adjacent Beasts +power | last |
+| F6 | Healing Flag (1) + Ward Flag (1) | Sanctuary Flag (2, 1x1) | Wood Flag: heal and shield | last |
+| F7 | Guardian Lion (2) + Bronze Gong (1) | Bronze Lion (3, 1x2) | Metal Beast: heavy hits, faster per adjacent Flag | last |
+| F8 | Whetstone (1) + Command Flag (1) | Steel Command Flag (2, 1x1) | Metal Flag: damage; adjacent Flags +damage (shared Whetstone) | last |
+| F9 | Array Core (1) + Thunder Flag (2) | Lightning Array Core (3, 1x1) | Lightning Charm: damage to all, more per adjacent Flag | last |
+
+**Neutral, every Path (3)**
+
+| # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
+|---|---|---|---|---|
+| N1 | Minor Healing Pill (1) + Minor Healing Pill (1) | Greater Healing Pill (2, 1x1) | Wood Pill: big heal at battle start, used up (two copies) | last |
+| N2 | Qi Gourd (1) + Turtle Shell (2) | Black Tortoise Shell (3, 2x2) | Water Charm: big shield at battle start and on a slow cooldown | last |
+| N3 | Jade Pendant (1) + Lucky Coin (2) | Jade Fortune Charm (3, 1x1) | Earth Charm: +maximum health, +1 Spirit Stone per won Round | last |
+
+- **Counts:** Sword 11, Alchemy 9, Mage 9, Formation 9, Neutral 3. Four chains of 3 steps (S1 to S3, A1 to A3, M1 to M3, F1 to F3), seven of 2 steps, and 6 Recipes that take two copies.
+- **Shared Whetstone:** S1, A8, M7 and F8 make four different results, one per Path.
+- **Treasure Pavilion pool** (middle steps): Honed Jian, Twin Dragon Jian, Phoenix Edge, Storm Saber, Phantom Dagger, Thunderfire Pill, Nine Heavens Thunder Pill, Spirit Spring Pill, Steam Burst Scroll, Tempest Scroll, Resonance Focus, General's Standard, Marshal's Standard. Sword gets 5, Alchemy 3, Mage 3, Formation 2; a Path with fewer than 3 shows fewer offers.
+- **Sprites:** 31 new Evolved Item sprites, sized to their shapes.
+- **Open questions for review:** should a copy Recipe (S10, A6, M4, F4, N1) be allowed to make a last step, or should copies only start chains? Should neutral Recipes (N1 to N3) exist at all, or should every Recipe belong to a Path?
+
+### Enemy role table
+
+What each enemy is strong at, what beats it, and which gap in a build it tests where it stands in the Run. Tuning works against this table: if an enemy beats builds for a reason not listed here, its numbers are off.
+
+| Enemy | Where | Strength | Weakness | Tests |
+|---|---|---|---|---|
+| Wild Boar | Region 1, fights 1 and 4 | steady hits | low health | any damage at all |
+| Fang Wolf | Region 1, fights 1 to 2 and 4 | very fast small hits | low health | early shield or healing |
+| Outer Disciple | Region 1, fights 1 to 2 and 4 | heals | modest damage | damage that outpaces small heals |
+| Kui, Thunder Ox | Region 1, fights 2 to 4 | big slow hits | slow | burst before the second hit |
+| Iron-Back Ape | Region 1, fights 3 to 4 | armor 1, big hits | slow | damage that gets through armor (each hit loses 1) |
+| Nian (signature) | Region 1, fights 3 to 4 | most health in Region 1, armor 1 | average damage | sustained damage, ahead of Boss 1 |
+| Lesser Heavenly Tribulation (Boss 1) | Round 6 | damage rises every second | no defenses | killing fast (slow damage loses) |
+| Spirit Wisp | Region 2, fights 1, 2 and 4 | shields itself | tiny health | damage over shields (burn ignores them) |
+| Hungry Ghost | Region 2, fights 1, 3 and 4 | fast hits, heals | low health | burst over healing |
+| Lesser Imp | Region 2, fights 1 to 4 | hits hard, hurts itself | fragile | shield to outlast it |
+| Weeping Ghost | Region 2, fights 2 to 4 | heals | slow hits | damage over healing |
+| Fox Spirit | Region 2, fights 1 to 4 | heals often | low damage | burst or burn over healing |
+| Yaksha | Region 2, fights 2 to 4 | big hits, hurts itself | fragile | shield or healing for one heavy blow |
+| Shui Gui (signature) | Region 2, fights 3 to 4 | shields and decent hits | no healing | sustained damage through shields, ahead of Boss 2 |
+| Jade Serpent Matriarch (Boss 2) | Round 12 | heals 70 every 5 seconds | no armor | burst: about 70 damage in 5 seconds, or burn |
+| Terracotta Soldier | Region 3, fights 1 to 4 | armor 1, shields | modest damage | big hits through armor and shields |
+| Jiangshi | Region 3, fights 1, 3 and 4 | armor 1, big hits | slow | a fast kill before the hits stack up |
+| Bronze Sentinel | Region 3, fights 1 and 3 | armor 1, shields | low damage | damage through shields over time |
+| Stone Golem | Region 3, fights 2 and 4 | armor 2, most health | slow | hits big enough to beat armor 2 |
+| Blood Demon | Region 3, fight 1 | big hits, hurts itself | self-damage | shield and healing |
+| Rakshasa | Region 3, fights 2 to 4 | big hits, hurts itself | self-damage | shield and healing in a group |
+| Inner Disciple | Region 3, fights 1, 3 and 4 | shields, fast hits | modest health | steady damage |
+| Core Disciple | Region 3, fights 1 and 3 | shields and heals | modest damage | damage that outpaces shields and heals |
+| Demonic Cultivator | Region 3, fights 2 to 4 | hits hard and heals | hurts itself | burst |
+| Taotie (signature) | Region 3, fights 2 to 4 | armor 2, heals | average damage | big hits through armor plus burst over healing, ahead of Boss 3 |
+| Mirror Sovereign (Boss 3) | Round 18 | reflects hits of 45 or more | no armor or healing | spread damage: many hits under 45 |
+| Endless Bosses | every 6 Rounds in Endless | two Boss mechanics each | as their parts | a build with no single weakness |
+
+- **Gaps the table shows:** nothing before Region 3 tests armor hard, so Region 3's armor (Stone Golem, Taotie) can surprise builds made of many small hits, which is also what Boss 3 rewards. That tension is intended, but worth checking with the per-enemy defeat counts. Region 2's healers all test burst, which Alchemy and Formation lack most (14k's M13 numbers): their Tier 2 and 3 Items and chains should add burst.
+
+### What is built in M16 so far
+
+- **Simulator:** after the per-battle table, a **per cell and per Spirit Stone** report against `tierPowerBudget` in `balance.json` (report only). The reference is the median per-cell contribution of Tier 1 Items that fire; Items outside 0.6x to 1.6x of their Tier's budget are flagged LOW or HIGH. Passive Items are left out, since their value shows in the Items they boost. On today's content (Sword, 20 Runs) every Evolved Item and several Tier 1 Sword Weapons (Ghost Needle, Rusty Jian, Flying Dagger) are flagged HIGH, which is what the re-grade should fix.
+- **AutoPlayer:** plays as an expert who knows every Recipe. After shopping it moves an ingredient next to its partner when the craft raises the Backpack's score, and always when the result leads on to a further Recipe (a chain). An offer that would complete a Recipe pair is valued after the craft. It already buys from the Treasure Pavilion and takes the best Fortuitous Encounter option (M14).
+- **Balance with the new AutoPlayer** (Simulator, 300 Runs, all Items, today's content): Sword 74.3%, Alchemy 24.0%, Mage 20.0%, Formation 10.0%, against 76.0, 22.7, 21.0 and 10.3 in M14, so within noise. It crafts more (Living Staff and Thousand Cuts Canon now show up), but today's Recipes are single steps, so there are no chains to chase yet.
+### M16 as built
+
+Built on 2026-11-23, after the developer approved the drafts.
+
+- **Content:** `items.json` has the 21 re-graded Base Items (their price overrides dropped, so they cost their Tier's price) and 31 new Evolved Items, 102 Items in all; `recipes.json` has the 41 Recipes. `ContentTests` checks the count and that the deepest chain is 3 steps.
+- **Re-graded numbers** (Tier 2 about 1.6 to 1.7 times, Tier 3 about 2 to 2.6 times their old numbers): Heavy Broadsword 22 to 36 damage; Twin Hooks 5 to 8 damage, +12% speed per Weapon; Sword Intent Scroll cooldown 6 to 4 seconds; Turtle Shell 30 to 50 shield; Lucky Coin +2 income; Spirit Fox 6 damage and 2 burn; Cauldron Toad 7 damage, +12% speed; Thousand Herbs Manual +25% power; Cinnabar Pill 10 damage, +2 per Pill; Alchemy Furnace 14 to all, +20% Pill speed; Nine-Turn Elixir 10 heal and 10 shield; Chain Lightning Scroll 10 to all; Star Chart +32% power; Paper Crane 6 damage, +12% speed; Meteor Scroll 30 to 55 damage; Thunder Flag 7 damage; Tiger Banner +32% Beast speed; Guardian Lion 12 damage; Five-Element Array 26 damage and 4 burn.
+- **Where the JSON differs from the sketches:** Thunderclap Saber and Heaven-Splitting Sword fire adjacent Weapons every time they fire (the battle has no "twice per battle"). Golden Body Pill is a shield on a cooldown plus +5 maximum health, and Black Tortoise Shell a large shield on a slow cooldown (an Item has one trigger). Greater Healing Pill is used up after one battle, like Minor Healing Pill.
+- **Sprites:** 31 new Item sprites in `tools/make_sprites.py`, most from existing shapes in new colors; `repaint` recolors a finished sprite so Bronze Lion, Black Tortoise Shell and Steel Crane do not look like their ingredients.
+- **Speed:** with 41 Recipes the AutoPlayer's trial moves got much slower, since every move rechecked every Recipe. `Run` now finds the legally placed Items once per pass and skips Recipes whose ingredients are not present, and the AutoPlayer prices an offer by trying only the Recipes it completes, on free cells only. `swift test` went from about 22 minutes to about 5.
+
+**Tuning (Simulator, all Items).** With the new content as first written, every Path overshot (150 to 300 Runs): Sword 71.7%, Alchemy 86.7%, Mage 85.3%, Formation 94.0%. The 10 Evolved Items from before M13 carry M13's 2.2x bake and were 3 to 15 times their Tier 2 budget, and the Treasure Pavilion now sells them for 6 Spirit Stones about twice a Run. Changes, all **(tune)**:
+
+| What | Before | After |
+|---|---|---|
+| Enemy health per Round | 0.29 | 0.36 |
+| Enemy damage per Round | 0.13 | 0.15 |
+| Honed Jian | 15 damage | 11 |
+| Phoenix Edge | 11 damage, 4 burn | 9, 3 |
+| Storm Saber | 15 to all | 12 |
+| Phantom Dagger | 7 damage, +55% speed by Metal | 6, +40% |
+| Steam Burst Scroll | 11 to all, 4 burn | 8, 2 |
+| Thunderfire Pill | 4 to all | 3 |
+| General's Standard | 9 damage, 7 shield | 7, 5 |
+| Nine Heavens Thunder Pill | 8 to all, 3 burn, +2 per Pill | 5, 2, +1 |
+| Toad Venom Pill | 6 damage, 5 burn | 4, 3 |
+| Marshal's Standard | 12 damage, 8 shield, +20% Beast speed | 9, 6, +15% |
+| Heavenly Gate Banner | 20 damage, 4 burn, 12 shield | 15, 3, 9 |
+| Tempest Scroll | 14 to all, 4 burn | 11, 3 |
+| Lightning Array Core | 10 to all | 7 |
+| Bronze Lion | 18 damage | 14 |
+| Vermilion Bird Blade | 14 damage, 6 burn | 12, 5 |
+| Twin Flame Scroll | 10 damage | 8 |
+| Beacon Banner | +20% Beast power | +10% |
+| War Banner | +18% Beast power | +12% |
+| Tiger Banner | +40% Beast speed (drafted) | +32% |
+| Guardian Lion | 15 damage (drafted) | 12 |
+
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | M14 | M16 untuned | M16 tuned |
+|---|---|---|---|
+| Sword | 76.0% | 71.7% | 59.7% |
+| Alchemy | 22.7% | 86.7% | 55.3% |
+| Mage | 21.0% | 85.3% | 52.7% |
+| Formation | 10.3% | 94.0% | 58.7% |
+
+- All four Paths are inside the 40 to 60% target and within 7 points of each other, meeting both success criteria in section 15 for the first time.
+- Runs now end mostly in Region 3's fights (Inner Disciple, Demonic Cultivator and Stone Golem groups), which the enemy role table expects: armor and healing test builds of small hits. Sword no longer falls mostly to the Mirror Sovereign.
+- The Treasure Pavilion opens after nearly every Boss 1 and 2 and the AutoPlayer buys one or two Items there; the Ancient Tomb now comes up, and the AutoPlayer opens it about a fifth of the time.
+- **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. The developer then loosened the pillar (section 10): unlocks may add some power, as long as a new player stays at about 25% or more and the full collection inside 40 to 60%. Both hold now (24.0%, within noise of 25%, and 52.7 to 59.7%).
+- Battle time per Run at 1x is about 55 seconds for Sword and 95 to 125 for the others.
+
+## 14m. What to work on next
+
+Written on 2026-11-23, after M12 to M16 (PRs #19 to #23, stacked: merge them in order). In rough priority order:
+
+1. **Review the provisional calls** from M14 and M15 (marked **(provisional)** in 14k): an Encounter Round pays income but not the win heal; losing the Ancient Tomb leaves at least 1 health; after a Boss the Breakthrough's cells and heal come before the Treasure Pavilion, then the Boons; a Sect Library Recipe counts as discovered but its first craft still pays Insight; tapping outside the Item overlay keeps the Item selected.
+2. **Play full Runs on the device.** Nothing in M13 to M16 was played start to finish by hand, only in the Simulator and short iOS Simulator checks. Time a Run against the 14-minute target (14k); the Simulator only counts battle time (about 1 to 2 minutes per Run at 1x).
+3. **Rivals** (section 8), the one roadmap feature still unbuilt, now planned for Rounds 9 and 15.
+4. **Battle features the M16 drafts wanted:** "fires twice per battle" (Thunderclap Saber) and a second trigger on one Item (Golden Body Pill, Black Tortoise Shell, a shield at battle start plus one on a cooldown). Each was simplified in the JSON (14l, M16 as built).
+5. **Re-grade the 10 older Evolved Items to the Tier budget** instead of the flat cuts of M16's tuning: before M16's cuts they were 3 to 15 times over their Tier 2 budget in the per-cell report (not re-measured after the cuts), and the tuning leans on steeper enemy scaling to hold them.
+6. **Watch the unlock bounds** (section 10): a new player wins 24.0%, at the edge of the about-25% floor. Rerun `--starting-items` after any content change.
+7. **Endless** has not been retuned since M7. Run `--endless` with the M16 content.
+8. **Post-launch ideas** (section 16): Skins, per-Path starting stats, a Boss music track, teaching the AutoPlayer to Seal.
 
 ## 15. Success criteria
 
