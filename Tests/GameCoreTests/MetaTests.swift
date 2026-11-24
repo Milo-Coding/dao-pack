@@ -83,11 +83,9 @@ final class MetaTests: XCTestCase {
 
     func testFirstPurchaseDiscoversAndPaysOnce() {
         var meta = MetaProgress()
-        XCTAssertEqual(meta.recordPurchase("rusty_jian", tier: 1, content: content), content.balance.insightPerDiscovery)
-        XCTAssertEqual(meta.recordPurchase("rusty_jian", tier: 2, content: content), 0)
-        XCTAssertEqual(meta.collection["rusty_jian"], CollectionEntry(timesBought: 2, bestTier: 2))
-        meta.recordTier("rusty_jian", tier: 3)
-        XCTAssertEqual(meta.collection["rusty_jian"]?.bestTier, 3)
+        XCTAssertEqual(meta.recordPurchase("rusty_jian", content: content), content.balance.insightPerDiscovery)
+        XCTAssertEqual(meta.recordPurchase("rusty_jian", content: content), 0)
+        XCTAssertEqual(meta.collection["rusty_jian"], CollectionEntry(timesBought: 2))
         XCTAssertFalse(meta.isDiscovered("flying_dagger"))
     }
 
@@ -201,9 +199,15 @@ final class MetaTests: XCTestCase {
     func testMetaSaveRoundTrips() throws {
         var meta = MetaProgress()
         meta.insight = 42
-        meta.recordPurchase("whetstone", tier: 1, content: content)
+        meta.recordPurchase("whetstone", content: content)
         _ = meta.checkIn(today: 5, content: content)
         XCTAssertEqual(try MetaSave.decode(try MetaSave.encode(meta)), meta)
+    }
+
+    func testCollectionFromBeforeM13Loads() throws {
+        // "best Tier" became "times crafted" (GDD 14k).
+        let data = Data(#"{"timesBought": 3, "bestTier": 2}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(CollectionEntry.self, from: data), CollectionEntry(timesBought: 3))
     }
 
     func testRunSaveFromBeforeM5StillLoads() throws {

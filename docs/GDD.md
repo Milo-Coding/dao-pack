@@ -82,7 +82,7 @@ Every 4 Rounds form a **Region**: a themed place with its own enemies, its own B
 
 - The **Storage Ring** holds up to **3** Items (tune) of any footprint, one per slot, beside the Backpack.
 - Items in it take no Backpack space and **do nothing in battle**.
-- They **count toward Tier Refinement** (three owned copies Refine wherever they are) but **not toward Recipes**, which need adjacency.
+- They take part in **no Recipe**, since Recipes need adjacency. A Recipe's result goes to the ring when the Backpack has no room for it (section 5).
 - They can be sold from the ring, stay across Rounds and are saved with the Run.
 - A bought Item that does not fit where it is dropped, or is dropped on the ring, goes to the ring if a slot is free.
 
@@ -96,7 +96,7 @@ Every 4 Rounds form a **Region**: a themed place with its own enemies, its own B
 
 - While arranging, an Item can be dropped **anywhere on the grid**, even over another Item or on locked cells. Dragging it off the grid sends it to the Storage Ring.
 - A **Legal Arrangement** has no overlapping Items and every Item wholly on unlocked cells. The **Fight button is disabled** until the Backpack is legal, and every Item breaking the rule is tinted red.
-- Refinement only looks at legally placed Items: an Item that overlaps another or touches a locked cell takes part in no Recipe. Tier sets still Refine, since they do not depend on position. (See ADR 0005.)
+- Refinement only looks at legally placed Items: an Item that overlaps another or touches a locked cell takes part in no Recipe. (See ADR 0005.)
 
 ### Item anatomy
 
@@ -106,7 +106,7 @@ Every Item is data (JSON) and has:
 - **Element** tag: Fire, Water, Wood, Metal, Earth or Lightning.
 - **Type** tag: Weapon, Charm, Pill, Beast, Flag or Scroll.
 - **Footprint** (cells).
-- **Tier** (1 to 3).
+- **Tier** (1 to 6), fixed per Item (section 3, Tiers).
 - **Cooldown** in seconds, and an **effect** that fires when the cooldown completes (damage, heal, shield, buff, debuff, and so on).
 - Optional **synergy rule**: a modifier that references one tag and one relationship (adjacent, same row, same column, in range).
 - A **sprite** sized to its footprint (section 12).
@@ -119,8 +119,9 @@ Every Item is data (JSON) and has:
 
 ### Tiers
 
-- Every Item has **3 Tiers**, shown by a star count and frame color. Higher Tiers are stronger and keep the same footprint.
-- Any Item can reach Tier 3 through Refinement. There is no rarity gating.
+- Every Item has one **fixed Tier** from 1 to 6, shown by a star count and frame color, with grade names **Mortal, Spirit, Earth, Heaven, Saint, Immortal** (ADR 0006).
+- **Base Items** (sold in the shop) are Tier 1 to 3. **Evolved Items** (made by a Recipe) are Tier 2 to 6.
+- Tier does not multiply anything: every Item's numbers are written by hand. Tier sets the price (section 9) and, from M16, a power budget for the Simulator report.
 
 ---
 
@@ -140,19 +141,16 @@ Combat is deterministic, automatic and real-time-simulated on a fixed tick.
 
 ## 5. Refinement and Recipes
 
-### Tier Refinement
-
-- **Three identical Items of the same Tier** (same Item, wherever they are) combine into one Item of the next Tier. Tier 3 is the maximum.
-- Refinement can be done in the Arrange phase. The refined Item is placed where the player chooses, within the Backpack, subject to its footprint.
-- Shop Tier odds shift by Round: mostly Tier 1 early, with a chance of Tier 2 from about Round 5. **Tier 3 never appears in the shop**; it is earned.
+Refinement is **by Recipe only** (from M13, ADR 0006). Three identical Items no longer combine.
 
 ### Recipes
 
-- A **Recipe** combines **two specific, different Items** into one **evolved Item**.
-- Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player first owns both ingredients of an undiscovered Recipe, a subtle glow and "?" marker hints that something is possible.
-- Evolved Items **start at Tier 2** and can still be Refined to Tier 3.
-- **No Recipe chaining at launch.** An evolved Item is never an ingredient. This keeps the combinatorics testable.
-- Target: about **10 Recipes** in the full game.
+- A **Recipe** combines a pair of Items, **two different Items or two copies of one**, into one **Evolved Item**. It is crafted automatically the moment the two sit **adjacent** in the Backpack (14c).
+- The result is exactly **one Tier above the higher ingredient**, at most Tier 6, and covers **at least as many cells** as the larger ingredient. Content validation enforces both.
+- **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to **3 steps** from Base Items. A chain crafts in one go when its pieces already sit together. The same pair of Items never makes two different results.
+- **Where the result goes:** the larger ingredient's cells if it fits there, else the other ingredient's, else any free legal spot, else the **Storage Ring**; with no room anywhere the Recipe **waits**, and both ingredients show a "no room" mark until something is moved, stored or sold.
+- Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player owns both ingredients of a Recipe, both glow, with a "?" while it is undiscovered; a shop offer that would complete a pair is marked too.
+- Target: about **40 Recipes**, 8 to 10 per Path (M16).
 
 ---
 
@@ -245,7 +243,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (6 and
 - **Seal:** each shop offer can be Sealed for free, with no limit. A Sealed offer stays in its slot through rerolls, new Rounds, Breakthroughs and new Regions, keeping its Tier and price, until it is bought or unsealed. Rerolls and new Rounds redraw only the unsealed slots; with all 5 Sealed, reroll is disabled (see 14j).
 - **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
 - **Sell:** Items sell back for **half** their cost (rounded down).
-- **Prices** scale with Tier. Starting values: Tier 1 about 3, Tier 2 about 6 (tune).
+- **Prices** come from Tier: **3, 6, 10, 15, 21, 28** for Tiers 1 to 6 (tune), with an optional override per Item (`tierPrices` in `balance.json`). The shop offers only **Base Items**, weighted by a Tier odds table by Round (14k).
 - **No hero XP.** All power comes from Items. The Backpack is the whole build.
 - Healing Items (potions) are sold in the shop alongside other Items.
 
@@ -401,7 +399,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (done, see 14i) |
 | M11 | Path details, music and Seal, in three steps: a Path details sheet on Path Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
 | M12 | Quick wins: the new app icon and a Random Path card on Path Select (done, see 14k) |
-| M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (see 14k, ADR 0006) |
+| M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (see 14k) |
@@ -845,6 +843,29 @@ Decided with the developer on 2026-11-23. M12 is built; M13 to M16 are planned. 
 - **Shared Items:** neutral Items reach every Path, but each Path has its own Recipes for them (for example, Whetstone + a Sword Weapon and Whetstone + an Alchemy Pill make different results).
 - **Count:** about 8 to 10 Recipes per Path, about 40 in all (M16).
 - **Saves:** `run.json` gets a new schema version. An in-progress old Run is abandoned on load and pays partial rewards. Insight, unlocks, discoveries and cosmetics carry over. The Collection Log's "best Tier" becomes "times crafted" for Evolved Items.
+
+### M13 as built
+
+Built on 2026-11-23.
+
+- **Content:** every Item in `items.json` has a `tier`. Today's Base Items are all Tier 1 and the 10 Evolved Items Tier 2, as the M16 plan expects. Evolved Items had their old Tier 2 multiplier (2.2) written into their numbers, rounded, so they keep their strength; their price overrides were dropped, so they cost the Tier 2 price (6). `balance.json` replaces `basePrice`, `tierPriceMultipliers` and `tierPowerMultipliers` with `tierPrices` (3, 6, 10, 15, 21, 28).
+- **Living Staff** became an L-shape (the same footprint as Vine Charm) with a new sprite, since the result-size rule no longer let a 2-cell result come from Vine Charm's 3 cells.
+- **Rules in `GameCore`:** `PlacedItem` and `ShopOffer` no longer carry a Tier; `ItemDefinition.tier` does. `Run.refineAll` crafts Recipes only, including copy Recipes and chains. A result with no room in the Backpack goes to the Storage Ring (`RefinementEvent.stored`); with no room there either, `recipeHints` reports the pair as `noRoom`, and selling or storing an Item retries waiting Recipes. Validation checks the result Tier, the result size, chain depth (3) and loops, and that Base Items are Tier 1 to 3.
+- **Shop:** Base Items are weighted by `tierOdds` for their Tier times the Region's Element weight. With only Tier 1 Base Items today, the odds change nothing yet.
+- **Saves:** `run.json` is schema 2 (`GameCore.runSchemaVersion`); `meta.json` and `settings.json` stay at 1. On launch, a schema 1 Run is read only far enough to pay partial rewards as an abandoned Run, then deleted, with a toast. Old Collection Log entries load with "best Tier" dropped and "times crafted" at 0.
+- **App:** Tier stars come from the Item, with frame colors for all six grades; Item details name the grade. Shop cards no longer show "1/3" and "Refine!"; they show "Recipe!" (or "?" when undiscovered) when buying the offer would complete a Recipe pair. A waiting Recipe shows a red "no room" mark on both ingredients. Help, the tutorial tip and the Collection Log ("Crafted N times") were reworded.
+
+**Balance (Simulator, 300 Runs, all Items, still 12 Rounds):**
+
+| Path | After M9 | After M13 |
+|---|---|---|
+| Sword | 57.0% | 62.3% |
+| Alchemy | 38.3% | 15.0% |
+| Mage | 32.3% | 7.7% |
+| Formation | 33.3% | 3.7% |
+
+- Without copy Refinement and the shop's Tier 2 offers (2.2x power), the other three Paths lost most of their late power: Mage and Alchemy now fall mostly at Boss 2 (Jade Serpent Matriarch) and Round 11. Sword gained a little, since it now meets fewer of its own big hits reflected by the Mirror Sovereign.
+- This is expected to be fixed by M16's re-graded Items (Tier 2 and 3 Base Items) and Recipe chains, which the developer reviews before any JSON is written. No numbers were tuned in M13.
 
 ### Run structure (M14)
 

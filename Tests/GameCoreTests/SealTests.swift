@@ -11,8 +11,8 @@ final class SealTests: XCTestCase {
         state.spiritStones = 100
         let sword = content.item("heavy_broadsword")!
         state.backpack = Backpack(columns: state.backpack.columns, rows: state.backpack.rows, unlocked: state.backpack.unlocked,
-                                  items: [PlacedItem(id: 900, itemID: sword.id, tier: 2, footprint: sword.footprint, origin: Cell(1, 1)),
-                                          PlacedItem(id: 901, itemID: sword.id, tier: 2, footprint: sword.footprint, origin: Cell(1, 3))])
+                                  items: [PlacedItem(id: 900, itemID: sword.id, footprint: sword.footprint, origin: Cell(1, 1)),
+                                          PlacedItem(id: 901, itemID: sword.id, footprint: sword.footprint, origin: Cell(1, 3))])
         return Run(content: content, state: state)
     }
 
@@ -30,7 +30,6 @@ final class SealTests: XCTestCase {
         try run.toggleSeal(slot: 1)
         try run.reroll()
         XCTAssertEqual(run.state.shop[1]?.itemID, kept.itemID)
-        XCTAssertEqual(run.state.shop[1]?.tier, kept.tier)
         XCTAssertEqual(run.state.shop[1]?.price, kept.price)
         XCTAssertTrue(run.state.shop[1]!.isSealed)
         XCTAssertEqual(run.state.shop.count, content.balance.shopSize)

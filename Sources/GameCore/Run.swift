@@ -3,14 +3,13 @@ import Foundation
 /// One Item offered in the shop.
 public struct ShopOffer: Codable, Hashable, Sendable {
     public var itemID: String
-    public var tier: Int
     public var price: Int
     /// Sealed by the player: kept through rerolls and new Rounds (GDD 14j). Optional so saves
     /// from before M11 still load.
     public var sealed: Bool?
 
-    public init(itemID: String, tier: Int, price: Int, sealed: Bool? = nil) {
-        self.itemID = itemID; self.tier = tier; self.price = price; self.sealed = sealed
+    public init(itemID: String, price: Int, sealed: Bool? = nil) {
+        self.itemID = itemID; self.price = price; self.sealed = sealed
     }
 
     public var isSealed: Bool { sealed ?? false }
@@ -87,22 +86,34 @@ public struct RunState: Codable, Hashable, Sendable {
     public var cellsBought: Int?
 }
 
-/// Refinement that happened as the result of an action.
+/// A Recipe crafted as the result of an action (GDD section 5).
 public struct RefinementEvent: Hashable, Sendable {
-    /// The Item that resulted: the same Item one Tier up, or a Recipe's evolved Item.
+    /// The Evolved Item made.
     public var itemID: String
-    public var newTier: Int
     public var instanceID: Int
-    /// Set when a Recipe made the Item.
-    public var recipeID: String?
+    public var recipeID: String
+    /// True if there was no room in the Backpack, so the Evolved Item went to the Storage Ring.
+    public var stored: Bool
+
+    public init(itemID: String, instanceID: Int, recipeID: String, stored: Bool = false) {
+        self.itemID = itemID; self.instanceID = instanceID; self.recipeID = recipeID; self.stored = stored
+    }
 }
 
-/// A Recipe whose two ingredients are both in the Backpack but not yet adjacent.
-/// The app shows it as a hint (a "?" for undiscovered Recipes, GDD section 5).
+/// A Recipe whose two ingredients are both in the Backpack but not crafted: apart, or side by
+/// side with no room anywhere for the result. The app shows it as a hint (a "?" for
+/// undiscovered Recipes, or "no room", GDD section 5 and 14k).
 public struct RecipeHint: Hashable, Sendable {
     public var recipeID: String
     /// One instance of each ingredient.
     public var instanceIDs: [Int]
+    /// The ingredients sit side by side, but the result fits neither the Backpack nor the
+    /// Storage Ring, so the Recipe waits.
+    public var noRoom: Bool
+
+    public init(recipeID: String, instanceIDs: [Int], noRoom: Bool = false) {
+        self.recipeID = recipeID; self.instanceIDs = instanceIDs; self.noRoom = noRoom
+    }
 }
 
 /// The Run rules (GDD sections 2, 5, 7 and 9). The app and Simulator drive a Run only
@@ -216,14 +227,29 @@ public struct Run: Sendable {
         }
     }
 
-    /// Recipes whose ingredients are both owned but not adjacent, in content order.
+    /// Recipes whose ingredients are both in the Backpack but not crafted, in content order.
+    /// A pair waiting side by side for room comes first, as a "no room" hint.
     public var recipeHints: [RecipeHint] {
         let items = state.backpack.items.sorted { $0.id < $1.id }
         return content.recipes.compactMap { recipe in
-            guard let a = items.first(where: { $0.itemID == recipe.ingredients[0] }),
-                  let b = items.first(where: { $0.itemID == recipe.ingredients[1] }) else { return nil }
+            if let (a, b) = adjacentPairs(recipe).first {
+                return RecipeHint(recipeID: recipe.id, instanceIDs: [a.id, b.id], noRoom: true)
+            }
+            guard let (a, b) = Self.pairs(recipe, among: items).first else { return nil }
             return RecipeHint(recipeID: recipe.id, instanceIDs: [a.id, b.id])
         }
+    }
+
+    /// Recipes whose ingredients the player would own both of after buying `itemID`: the
+    /// other ingredient is in the Backpack or the Storage Ring (one copy already owned, for a
+    /// Recipe that takes two copies). The shop marks such offers.
+    public func recipesCompleted(byBuying itemID: String) -> [String] {
+        let owned = (state.backpack.items + storage).map(\.itemID)
+        return content.recipes(using: itemID).filter { recipe in
+            var other = recipe.ingredients
+            other.remove(at: other.firstIndex(of: itemID)!)
+            return owned.contains(other[0])
+        }.map(\.id)
     }
 
     /// Items in the Storage Ring, oldest first.
@@ -264,15 +290,14 @@ public struct Run: Sendable {
     }
 
     /// Buys a shop offer and places it in the first free spot it fits, else in the Storage
-    /// Ring. If neither has room but it completes a set of three, it is Refined straight away.
-    /// Used by the AutoPlayer; the app buys by dragging (`buy(slot:at:rotation:)`).
+    /// Ring. Used by the AutoPlayer; the app buys by dragging (`buy(slot:at:rotation:)`).
     @discardableResult
     public mutating func buy(slot: Int) throws -> [RefinementEvent] {
-        let (offer, def) = try checkOffer(slot)
+        let (_, def) = try checkOffer(slot)
         if let fit = state.backpack.firstFit(footprint: def.footprint) {
             return try buy(slot: slot, at: fit.origin, rotation: fit.rotation)
         }
-        if storageHasRoom || completesSet(offer) { return try buyToStorage(slot: slot) }
+        if storageHasRoom { return try buyToStorage(slot: slot) }
         throw RunError.noRoom
     }
 
@@ -281,7 +306,7 @@ public struct Run: Sendable {
     @discardableResult
     public mutating func buy(slot: Int, at origin: Cell, rotation: Int = 0) throws -> [RefinementEvent] {
         let (offer, def) = try checkOffer(slot)
-        let instance = PlacedItem(id: state.nextInstanceID, itemID: def.id, tier: offer.tier, footprint: def.footprint,
+        let instance = PlacedItem(id: state.nextInstanceID, itemID: def.id, footprint: def.footprint,
                                   origin: origin, rotation: (rotation % 4 + 4) % 4)
         do { try state.backpack.placeFreely(instance) } catch { throw RunError.offGrid }
         state.nextInstanceID += 1
@@ -289,18 +314,12 @@ public struct Run: Sendable {
         return refineAll()
     }
 
-    /// Buys a shop offer into the Storage Ring. If the ring is full but the offer completes
-    /// a set of three, it is Refined straight away.
+    /// Buys a shop offer into the Storage Ring.
     @discardableResult
     public mutating func buyToStorage(slot: Int, rotation: Int = 0) throws -> [RefinementEvent] {
         let (offer, def) = try checkOffer(slot)
-        if !storageHasRoom {
-            guard completesSet(offer) else { throw RunError.storageFull }
-            pay(offer, slot: slot)
-            let copies = ownedItems.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.sorted { $0.id < $1.id }
-            return [refine(keeping: copies[0], removing: [copies[1].id])] + refineAll()
-        }
-        let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, tier: offer.tier, footprint: def.footprint,
+        guard storageHasRoom else { throw RunError.storageFull }
+        let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, footprint: def.footprint,
                                   origin: Cell(0, 0), rotation: (rotation % 4 + 4) % 4)
         state.storage = storage + [instance]
         pay(offer, slot: slot)
@@ -311,12 +330,14 @@ public struct Run: Sendable {
     public mutating func sell(_ instanceID: Int) throws {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         guard let item = takeOwned(instanceID) else { throw RunError.unknownItem }
-        state.spiritStones += content.sellValue(of: item.itemID, tier: item.tier)
+        state.spiritStones += content.sellValue(of: item.itemID)
+        // Selling can free room for a waiting Recipe's result.
+        _ = refineAll()
     }
 
     public func sellValue(of instanceID: Int) -> Int {
         guard let item = ownedItem(instanceID) else { return 0 }
-        return content.sellValue(of: item.itemID, tier: item.tier)
+        return content.sellValue(of: item.itemID)
     }
 
     /// Buys a locked cell of the Backpack (GDD section 9). It stays unlocked for the Run.
@@ -365,13 +386,16 @@ public struct Run: Sendable {
         return refineAll()
     }
 
-    /// Moves an Item from the Backpack into a free Storage Ring slot.
-    public mutating func store(_ instanceID: Int) throws {
+    /// Moves an Item from the Backpack into a free Storage Ring slot. Returns any Refinements,
+    /// since the freed cells may make room for a waiting Recipe's result.
+    @discardableResult
+    public mutating func store(_ instanceID: Int) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         guard state.backpack.item(instanceID) != nil else { throw RunError.unknownItem }
         guard storageHasRoom else { throw RunError.storageFull }
         let item = try! state.backpack.remove(instanceID)
         state.storage = storage + [item]
+        return refineAll()
     }
 
     // MARK: Battle
@@ -455,21 +479,12 @@ public struct Run: Sendable {
 
     // MARK: Internals
 
-    /// Every Item the player owns: the Backpack's, then the Storage Ring's.
-    private var ownedItems: [PlacedItem] { state.backpack.items + storage }
-
     private func checkOffer(_ slot: Int) throws -> (ShopOffer, ItemDefinition) {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
         guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
         guard let def = content.item(offer.itemID) else { throw RunError.unknownItem }
         return (offer, def)
-    }
-
-    /// Two owned copies of the offer at its Tier, so buying it Refines a set of three.
-    private func completesSet(_ offer: ShopOffer) -> Bool {
-        offer.tier < ContentLibrary.maxTier
-            && ownedItems.filter { $0.itemID == offer.itemID && $0.tier == offer.tier }.count >= 2
     }
 
     private mutating func pay(_ offer: ShopOffer, slot: Int) {
@@ -502,16 +517,20 @@ public struct Run: Sendable {
         let pool = content.shopItems.filter {
             ($0.paths == nil || $0.paths!.contains(state.pathID)) && (allowed?.contains($0.id) ?? true)
         }
-        let odds = content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]
-        let total = odds.weights.reduce(0, +)
-        // The Region's favored Element weighs more (GDD section 9). Whole-number weights in
+        // Each Base Item weighs its Tier's odds this Round (GDD 14k) times its Element's weight:
+        // the Region's favored Element weighs more (GDD section 9). Whole-number weights in
         // tenths keep the roll exact.
+        let odds = (content.balance.tierOdds.last { $0.fromRound <= state.round } ?? content.balance.tierOdds[0]).weights
         let favored = region?.favoredElement
         let favoredWeight = Int(((content.balance.regionFavoredWeight ?? 1) * 10).rounded())
-        let weights = pool.map { $0.element == favored ? favoredWeight : 10 }
+        var weights = pool.map { item -> Int in
+            let tierWeight = odds.indices.contains(item.tier - 1) ? odds[item.tier - 1] : 0
+            return tierWeight * (item.element == favored ? favoredWeight : 10)
+        }
+        // With no Item of a favored Tier in the pool, fall back to every Item equally.
+        if weights.allSatisfy({ $0 == 0 }) { weights = pool.map { $0.element == favored ? favoredWeight : 10 } }
         let weightTotal = weights.reduce(0, +)
-        // Sealed offers keep their slot, Tier and price; only the other slots are drawn, in
-        // order, so a Run with no Seals draws exactly as before.
+        // Sealed offers keep their slot and price; only the other slots are drawn, in order.
         let previous = state.shop
         state.shop = (0..<content.balance.shopSize).map { slot in
             if slot < previous.count, let kept = previous[slot], kept.isSealed { return kept }
@@ -519,14 +538,7 @@ public struct Run: Sendable {
             var index = 0
             while pick >= weights[index] { pick -= weights[index]; index += 1 }
             let item = pool[index]
-            var roll = Int.random(in: 0..<total, using: &state.rng)
-            var tier = 1
-            for (i, weight) in odds.weights.enumerated() {
-                if roll < weight { tier = i + 1; break }
-                roll -= weight
-            }
-            tier = min(tier, ContentLibrary.maxTier - 1) // Tier 3 never appears in the shop.
-            return ShopOffer(itemID: item.id, tier: tier, price: content.price(of: item.id, tier: tier))
+            return ShopOffer(itemID: item.id, price: content.price(of: item.id))
         }
     }
 
@@ -539,55 +551,63 @@ public struct Run: Sendable {
         return offers
     }
 
-    /// Refines every set of three identical Items of the same Tier, wherever they are, then
-    /// every pair of adjacent Recipe ingredients, repeating until nothing changes (GDD section 5).
+    /// Crafts every Recipe whose ingredients sit adjacent, repeating until nothing changes, so
+    /// chains craft in one go (GDD section 5 and 14k). There is no copy Refinement (ADR 0006).
     private mutating func refineAll() -> [RefinementEvent] {
         var events: [RefinementEvent] = []
-        while true {
-            let groups = Dictionary(grouping: ownedItems.filter { $0.tier < ContentLibrary.maxTier }) {
-                "\($0.itemID)#\($0.tier)"
-            }
-            if let set = groups.values.filter({ $0.count >= 3 }).min(by: { $0[0].id < $1[0].id }) {
-                let sorted = set.sorted { $0.id < $1.id }
-                events.append(refine(keeping: sorted[0], removing: [sorted[1].id, sorted[2].id]))
-            } else if let event = refineRecipe() {
-                events.append(event)
-            } else {
-                break
-            }
-        }
+        while let event = refineRecipe() { events.append(event) }
         return events
     }
 
-    /// Crafts the first Recipe (in content order) whose ingredients sit adjacent, using the
-    /// oldest such pair. The evolved Item is one Tier above the higher ingredient, at least
-    /// Tier 2 and at most Tier 3. It covers the older ingredient's cell if it can, else the
-    /// other's, else the first spot it fits; with no room the ingredients stay as they are.
-    /// Only legally placed Items count: no Recipe fires through an overlap or a locked cell.
-    private mutating func refineRecipe() -> RefinementEvent? {
+    /// Pairs of distinct instances that match a Recipe's two ingredients, oldest pair first.
+    /// For a Recipe that takes two copies of one Item, each pair is listed once.
+    static func pairs(_ recipe: RecipeDefinition, among items: [PlacedItem]) -> [(PlacedItem, PlacedItem)] {
+        let same = recipe.ingredients[0] == recipe.ingredients[1]
+        let firsts = items.filter { $0.itemID == recipe.ingredients[0] }
+        let seconds = items.filter { $0.itemID == recipe.ingredients[1] }
+        return firsts.flatMap { a in seconds.map { (a, $0) } }
+            .filter { $0.0.id != $0.1.id && (!same || $0.0.id < $0.1.id) }
+            .sorted { (min($0.0.id, $0.1.id), max($0.0.id, $0.1.id)) < (min($1.0.id, $1.1.id), max($1.0.id, $1.1.id)) }
+    }
+
+    /// Adjacent pairs of a Recipe's ingredients among legally placed Backpack Items: no Recipe
+    /// fires through an overlap or from a locked cell, or from the Storage Ring.
+    private func adjacentPairs(_ recipe: RecipeDefinition) -> [(PlacedItem, PlacedItem)] {
         let illegal = Set(state.backpack.illegalItemIDs)
         let items = state.backpack.items.filter { !illegal.contains($0.id) }.sorted { $0.id < $1.id }
+        return Self.pairs(recipe, among: items).filter { state.backpack.areAdjacent($0.0, $0.1) }
+    }
+
+    /// Crafts the first Recipe (in content order) whose ingredients sit adjacent, using the
+    /// oldest such pair. The result goes on the larger ingredient's cells if it fits there,
+    /// else the other's, else any free spot, else the Storage Ring; with no room anywhere the
+    /// Recipe waits and the pair shows a "no room" hint (GDD 14k).
+    private mutating func refineRecipe() -> RefinementEvent? {
         for recipe in content.recipes {
             guard let result = content.item(recipe.result) else { continue }
-            let firsts = items.filter { $0.itemID == recipe.ingredients[0] }
-            let seconds = items.filter { $0.itemID == recipe.ingredients[1] }
-            let pairs = firsts.flatMap { a in seconds.map { (a, $0) } }
-                .filter { state.backpack.areAdjacent($0.0, $0.1) }
-                .sorted { (min($0.0.id, $0.1.id), max($0.0.id, $0.1.id)) < (min($1.0.id, $1.1.id), max($1.0.id, $1.1.id)) }
-            for (a, b) in pairs {
-                let (older, newer) = a.id < b.id ? (a, b) : (b, a)
+            for (a, b) in adjacentPairs(recipe) {
+                let older = a.id < b.id ? a : b
+                // Larger first; the older one on a tie.
+                let (larger, smaller) = a.cells.count != b.cells.count
+                    ? (a.cells.count > b.cells.count ? (a, b) : (b, a))
+                    : (older.id == a.id ? (a, b) : (b, a))
                 var trial = state.backpack
-                _ = try? trial.remove(older.id)
-                _ = try? trial.remove(newer.id)
-                guard let spot = Self.spot(for: result.footprint, covering: older, in: trial)
-                        ?? Self.spot(for: result.footprint, covering: newer, in: trial)
-                        ?? trial.firstFit(footprint: result.footprint).map({ ($0.origin, $0.rotation) }) else { continue }
-                let tier = min(ContentLibrary.maxTier, max(2, max(a.tier, b.tier) + 1))
-                let evolved = PlacedItem(id: older.id, itemID: result.id, tier: tier, footprint: result.footprint,
-                                         origin: spot.0, rotation: spot.1)
-                try! trial.place(evolved)
+                _ = try? trial.remove(a.id)
+                _ = try? trial.remove(b.id)
+                if let spot = Self.spot(for: result.footprint, covering: larger, in: trial)
+                    ?? Self.spot(for: result.footprint, covering: smaller, in: trial)
+                    ?? trial.firstFit(footprint: result.footprint).map({ ($0.origin, $0.rotation) }) {
+                    let evolved = PlacedItem(id: older.id, itemID: result.id, footprint: result.footprint,
+                                             origin: spot.0, rotation: spot.1)
+                    try! trial.place(evolved)
+                    state.backpack = trial
+                    return RefinementEvent(itemID: result.id, instanceID: older.id, recipeID: recipe.id)
+                }
+                guard storageHasRoom else { continue }
                 state.backpack = trial
-                return RefinementEvent(itemID: result.id, newTier: tier, instanceID: older.id, recipeID: recipe.id)
+                state.storage = storage + [PlacedItem(id: older.id, itemID: result.id, footprint: result.footprint,
+                                                      origin: Cell(0, 0))]
+                return RefinementEvent(itemID: result.id, instanceID: older.id, recipeID: recipe.id, stored: true)
             }
         }
         return nil
@@ -606,19 +626,6 @@ public struct Run: Sendable {
         let ordered = [candidates[0]] + candidates.dropFirst().sorted { ($0.0, $0.1) < ($1.0, $1.1) }
         return ordered.first { backpack.canOccupy(PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
     }
-
-    /// The kept Item moves up one Tier where it stands, in the Backpack or the Storage Ring;
-    /// the others are removed.
-    private mutating func refine(keeping kept: PlacedItem, removing: [Int]) -> RefinementEvent {
-        for id in removing { _ = takeOwned(id) }
-        let tier = kept.tier + 1
-        if let index = storage.firstIndex(where: { $0.id == kept.id }) {
-            state.storage![index].tier = tier
-        } else {
-            try? state.backpack.setTier(kept.id, tier)
-        }
-        return RefinementEvent(itemID: kept.itemID, newTier: tier, instanceID: kept.id)
-    }
 }
 
 // MARK: Saving
@@ -630,17 +637,39 @@ public struct RunSave: Codable {
 
     public enum SaveError: Error { case unsupportedVersion(Int) }
 
+    /// What a saved file holds.
+    public enum Loaded {
+        /// A Run that can carry on.
+        case current(RunState)
+        /// A Run saved under an older schema that cannot carry on. Its state is read only as far
+        /// as rewards need (Rounds cleared, Bosses beaten), so it can be abandoned for partial
+        /// rewards; nil if even that could not be read.
+        case outdated(RunState?)
+    }
+
     public static func encode(_ state: RunState) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(RunSave(schemaVersion: GameCore.saveSchemaVersion, state: state))
+        return try encoder.encode(RunSave(schemaVersion: GameCore.runSchemaVersion, state: state))
     }
 
+    /// Reads a save of the current schema only.
     public static func decode(_ data: Data) throws -> RunState {
-        let save = try JSONDecoder().decode(RunSave.self, from: data)
-        guard save.schemaVersion == GameCore.saveSchemaVersion else {
-            throw SaveError.unsupportedVersion(save.schemaVersion)
+        guard case .current(let state) = try load(data) else {
+            throw SaveError.unsupportedVersion((try? JSONDecoder().decode(Version.self, from: data))?.schemaVersion ?? 0)
         }
-        return save.state
+        return state
     }
+
+    /// Reads a save of any schema. A newer schema than this build knows throws.
+    public static func load(_ data: Data) throws -> Loaded {
+        let version = try JSONDecoder().decode(Version.self, from: data).schemaVersion
+        if version == GameCore.runSchemaVersion {
+            return .current(try JSONDecoder().decode(RunSave.self, from: data).state)
+        }
+        guard version < GameCore.runSchemaVersion else { throw SaveError.unsupportedVersion(version) }
+        return .outdated(try? JSONDecoder().decode(RunSave.self, from: data).state)
+    }
+
+    private struct Version: Codable { var schemaVersion: Int }
 }

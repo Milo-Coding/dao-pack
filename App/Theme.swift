@@ -41,10 +41,14 @@ enum Theme {
     static func stars(_ tier: Int) -> String { String(repeating: "★", count: tier) }
 
     static func frame(_ tier: Int) -> Color {
+        // Mortal, Spirit, Earth, Heaven, Saint, Immortal (GDD 14k).
         switch tier {
         case 1: return .white.opacity(0.35)
         case 2: return Color(red: 0.45, green: 0.85, blue: 1.0)
-        default: return Color(red: 1.0, green: 0.82, blue: 0.3)
+        case 3: return Color(red: 1.0, green: 0.82, blue: 0.3)
+        case 4: return Color(red: 0.72, green: 0.55, blue: 1.0)
+        case 5: return Color(red: 1.0, green: 0.42, blue: 0.35)
+        default: return Color(red: 1.0, green: 0.95, blue: 0.85)
         }
     }
 

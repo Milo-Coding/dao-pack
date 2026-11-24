@@ -102,17 +102,7 @@
   "shopSize": 5,
   "storageRingSlots": 3,
   "freeRerollsPerRound": 1,
-  "basePrice": 3,
-  "tierPriceMultipliers": [
-    1,
-    2,
-    4
-  ],
-  "tierPowerMultipliers": [
-    1.0,
-    2.2,
-    4.5
-  ],
+  "tierPrices": [3, 6, 10, 15, 21, 28],
   "tierOdds": [
     {
       "fromRound": 1,

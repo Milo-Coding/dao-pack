@@ -35,6 +35,8 @@ struct BackpackView: View {
     /// Item instance ids that are Recipe ingredients with their partner owned: they glow,
     /// and show "?" when the Recipe is undiscovered (GDD section 5).
     var hinted: [Int: Bool] = [:]
+    /// Ingredients side by side whose Recipe waits for room for its result (GDD 14k).
+    var noRoom: Set<Int> = []
     var selectedID: Int?
     var reach: SelectionReach?
     /// Items breaking the Legal Arrangement, tinted red.
@@ -111,7 +113,7 @@ struct BackpackView: View {
             let ring = ringColor(item.id)
             let w = CGFloat(local.map(\.column).max()! + 1) * size, h = CGFloat(local.map(\.row).max()! + 1) * size
 
-            ItemTile(def: def, tier: item.tier, cells: local, size: size, rotation: item.rotation,
+            ItemTile(def: def, cells: local, size: size, rotation: item.rotation,
                      cooldown: cooldownFill[item.id], tint: illegal.contains(item.id) ? .red : nil, outline: ring)
                 .overlay {
                     if let effect {
@@ -120,7 +122,13 @@ struct BackpackView: View {
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if let known = hinted[item.id] {
+                    if noRoom.contains(item.id) {
+                        Image(systemName: "tray.full.fill")
+                            .font(.system(size: size * 0.2, weight: .bold))
+                            .foregroundStyle(.red)
+                            .padding(3)
+                            .accessibilityLabel("No room for the Recipe's result")
+                    } else if let known = hinted[item.id] {
                         Image(systemName: known ? "sparkles" : "questionmark.circle.fill")
                             .font(.system(size: size * 0.2, weight: .bold))
                             .foregroundStyle(.yellow)
@@ -159,7 +167,8 @@ struct BackpackView: View {
 /// stars. Used in the Backpack and for the Item being dragged.
 struct ItemTile: View {
     let def: ItemDefinition
-    let tier: Int
+    /// The Item's fixed Tier (GDD 14k).
+    var tier: Int { def.tier }
     /// Footprint cells with the bounding box starting at (0, 0).
     let cells: [Cell]
     let size: CGFloat

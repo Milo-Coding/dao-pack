@@ -24,17 +24,17 @@ final class BackpackTests: XCTestCase {
 
     func testPlacementRejectsOverlapAndLockedCells() throws {
         var pack = Backpack(columns: 3, rows: 3, unlocked: [Cell(0, 0), Cell(0, 1), Cell(1, 0)])
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
-        XCTAssertThrowsError(try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 1))))
-        XCTAssertThrowsError(try pack.place(PlacedItem(id: 3, itemID: "b", tier: 1, footprint: bar, origin: Cell(1, 0))),
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(0, 0)))
+        XCTAssertThrowsError(try pack.place(PlacedItem(id: 2, itemID: "b", footprint: [Cell(0, 0)], origin: Cell(0, 1))))
+        XCTAssertThrowsError(try pack.place(PlacedItem(id: 3, itemID: "b", footprint: bar, origin: Cell(1, 0))),
                              "cell (1,1) is locked")
     }
 
     func testAdjacencyIsOrthogonalOnly() throws {
         var pack = open()
-        let a = PlacedItem(id: 1, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(1, 1))
-        let right = PlacedItem(id: 2, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(2, 1))
-        let diagonal = PlacedItem(id: 3, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(2, 2))
+        let a = PlacedItem(id: 1, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(1, 1))
+        let right = PlacedItem(id: 2, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(2, 1))
+        let diagonal = PlacedItem(id: 3, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(2, 2))
         for p in [a, right, diagonal] { try pack.place(p) }
         XCTAssertTrue(pack.areAdjacent(a, right))
         XCTAssertFalse(pack.areAdjacent(a, diagonal))
@@ -43,8 +43,8 @@ final class BackpackTests: XCTestCase {
 
     func testRowsColumnsAndCorners() throws {
         var pack = open(3, 3)
-        let tall = PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0))
-        let other = PlacedItem(id: 2, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(2, 1))
+        let tall = PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(0, 0))
+        let other = PlacedItem(id: 2, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(2, 1))
         try pack.place(tall); try pack.place(other)
         XCTAssertTrue(pack.shareRow(tall, other), "tall covers row 1")
         XCTAssertFalse(pack.shareColumn(tall, other))
@@ -54,15 +54,15 @@ final class BackpackTests: XCTestCase {
 
     func testMoveIntoEmptySpace() throws {
         var pack = open()
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(0, 0)))
         try pack.move(1, to: Cell(3, 3))
         XCTAssertEqual(pack.item(1)?.cells, [Cell(3, 3), Cell(3, 4)])
     }
 
     func testMoveOntoAnotherItemOverlapsAndIsIllegal() throws {
         var pack = open()
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 0)))
-        try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: [Cell(0, 0)], origin: Cell(4, 5)))
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(0, 0)))
+        try pack.place(PlacedItem(id: 2, itemID: "b", footprint: [Cell(0, 0)], origin: Cell(4, 5)))
         XCTAssertTrue(pack.isLegal)
         try pack.move(1, to: Cell(4, 5))
         XCTAssertEqual(pack.item(1)?.origin, Cell(4, 5), "free arrangement: no swap, no rejection")
@@ -75,7 +75,7 @@ final class BackpackTests: XCTestCase {
 
     func testItemOnLockedCellIsIllegal() throws {
         var pack = Backpack(columns: 3, rows: 3, unlocked: [Cell(0, 0), Cell(1, 0)])
-        try pack.placeFreely(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
+        try pack.placeFreely(PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(0, 0)))
         XCTAssertEqual(pack.illegalItemIDs, [1], "cell (0,1) is locked")
         try pack.rotate(1)
         XCTAssertTrue(pack.isLegal, "rotated flat it sits on the two unlocked cells")
@@ -83,7 +83,7 @@ final class BackpackTests: XCTestCase {
 
     func testMovesOffTheGridAreRefused() throws {
         var pack = open(2, 2)
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(0, 0)))
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(0, 0)))
         XCTAssertThrowsError(try pack.move(1, to: Cell(0, 1))) { XCTAssertEqual($0 as? BackpackError, .offGrid) }
         XCTAssertThrowsError(try pack.move(1, to: Cell(-1, 0)))
         XCTAssertEqual(pack.item(1)?.origin, Cell(0, 0))
@@ -91,19 +91,19 @@ final class BackpackTests: XCTestCase {
 
     func testRotateShiftsBackOntoTheGrid() throws {
         var pack = open(2, 2)
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: bar, origin: Cell(1, 0)))
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: bar, origin: Cell(1, 0)))
         try pack.rotate(1)
         XCTAssertEqual(pack.item(1)?.cells, [Cell(0, 0), Cell(1, 0)], "shifted left to stay on the grid")
-        try pack.place(PlacedItem(id: 2, itemID: "b", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 1)))
+        try pack.place(PlacedItem(id: 2, itemID: "b", footprint: [Cell(0, 0)], origin: Cell(0, 1)))
         try pack.rotate(1)
         XCTAssertFalse(pack.isLegal, "rotating onto another Item is allowed but illegal")
     }
 
     func testReadingOrderIsTopToBottomThenLeftToRight() throws {
         var pack = open()
-        try pack.place(PlacedItem(id: 1, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(0, 2)))
-        try pack.place(PlacedItem(id: 2, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(3, 0)))
-        try pack.place(PlacedItem(id: 3, itemID: "a", tier: 1, footprint: [Cell(0, 0)], origin: Cell(1, 0)))
+        try pack.place(PlacedItem(id: 1, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(0, 2)))
+        try pack.place(PlacedItem(id: 2, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(3, 0)))
+        try pack.place(PlacedItem(id: 3, itemID: "a", footprint: [Cell(0, 0)], origin: Cell(1, 0)))
         XCTAssertEqual(pack.readingOrder.map(\.id), [3, 2, 1])
     }
 }

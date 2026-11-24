@@ -3,7 +3,6 @@ public struct PlacedItem: Codable, Hashable, Identifiable, Sendable {
     /// Unique within a Run.
     public let id: Int
     public let itemID: String
-    public var tier: Int
     /// The Item's unrotated footprint, copied from content when placed.
     public let footprint: [Cell]
     /// Top-left corner of the rotated footprint's bounding box.
@@ -11,10 +10,9 @@ public struct PlacedItem: Codable, Hashable, Identifiable, Sendable {
     /// Clockwise quarter turns, 0 to 3.
     public var rotation: Int
 
-    public init(id: Int, itemID: String, tier: Int, footprint: [Cell], origin: Cell, rotation: Int = 0) {
+    public init(id: Int, itemID: String, footprint: [Cell], origin: Cell, rotation: Int = 0) {
         self.id = id
         self.itemID = itemID
-        self.tier = tier
         self.footprint = Footprint.normalize(footprint)
         self.origin = origin
         self.rotation = rotation
@@ -196,12 +194,6 @@ public struct Backpack: Codable, Hashable, Sendable {
                               rotated.origin.row - max(0, maxR - (rows - 1)))
         guard rotated.cells.allSatisfy(isOnGrid) else { throw BackpackError.offGrid }
         items[index] = rotated
-    }
-
-    /// Changes an Item's Tier where it stands (Tier Refinement).
-    public mutating func setTier(_ id: Int, _ tier: Int) throws {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { throw BackpackError.notFound }
-        items[index].tier = tier
     }
 
     public mutating func unlock(_ cells: [Cell]) {

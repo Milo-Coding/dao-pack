@@ -12,8 +12,8 @@ final class RunTests: XCTestCase {
         return Run(content: content, state: state)
     }
 
-    func offer(_ id: String, tier: Int = 1) -> ShopOffer {
-        ShopOffer(itemID: id, tier: tier, price: content.price(of: id, tier: tier))
+    func offer(_ id: String) -> ShopOffer {
+        ShopOffer(itemID: id, price: content.price(of: id))
     }
 
     func testNewRunStartsPerBalance() {
@@ -23,7 +23,7 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(r.state.shop.count, content.balance.shopSize)
         XCTAssertEqual(r.state.backpack.unlocked.count, 12)
         XCTAssertFalse(r.state.upcomingEnemies.isEmpty)
-        XCTAssertTrue(r.state.shop.allSatisfy { $0!.tier == 1 }, "Round 1 is Tier 1 only")
+        XCTAssertTrue(r.state.shop.allSatisfy { content.tier(of: $0!.itemID) == 1 }, "Round 1 is Tier 1 only")
     }
 
     func testBuyPlacesItemAndCharges() throws {
@@ -49,42 +49,21 @@ final class RunTests: XCTestCase {
         XCTAssertTrue(r.state.backpack.items.isEmpty)
     }
 
-    func testThreeIdenticalItemsRefineToNextTier() throws {
-        var r = run(offers: [offer("flying_dagger"), offer("flying_dagger"), offer("flying_dagger")])
-        try r.buy(slot: 0)
-        try r.buy(slot: 1)
-        let events = try r.buy(slot: 2)
-        XCTAssertEqual(events.count, 1)
-        XCTAssertEqual(r.state.backpack.items.count, 1)
-        XCTAssertEqual(r.state.backpack.items[0].tier, 2)
+    func testNoRoomAnywhereRejectsPurchase() throws {
+        var r = run(offers: Array(repeating: offer("heavy_broadsword"), count: 6), stones: 200)
+        // Two 2x2 fill 8 of 12 starting cells; the next three go to the Storage Ring.
+        for slot in 0..<5 { try r.buy(slot: slot) }
+        XCTAssertEqual(r.state.backpack.items.count, 2)
+        XCTAssertEqual(r.storage.count, 3)
+        XCTAssertThrowsError(try r.buy(slot: 5)) { XCTAssertEqual($0 as? RunError, .noRoom) }
     }
 
-    func testDifferentTiersDoNotRefineTogether() throws {
-        var r = run(offers: [offer("flying_dagger"), offer("flying_dagger"), offer("flying_dagger", tier: 2)])
-        for slot in 0..<3 { try r.buy(slot: slot) }
-        XCTAssertEqual(r.state.backpack.items.count, 3)
-    }
-
-    func testRefinementWorksWhenBackpackIsFull() throws {
-        // Fill the 12 starting cells with 2 daggers plus 10 other 1x1 Items (no set of three,
-        // and no Recipe partner for the dagger), then buy a third dagger with no room.
-        let fillers = ["whetstone", "lucky_coin", "lucky_coin", "jade_pendant", "fire_crow", "thunder_hawk",
-                       "hundred_cuts_manual", "wind_slash_talisman", "iron_skin_pill", "minor_healing_pill"]
-        var r = run(offers: [offer("flying_dagger"), offer("flying_dagger")] + fillers.map { offer($0) }
-                    + [offer("flying_dagger")], stones: 200)
-        for slot in 0..<12 { try r.buy(slot: slot) }
-        XCTAssertNil(r.state.backpack.firstFit(footprint: [Cell(0, 0)]))
-        try r.buy(slot: 12)
-        let daggers = r.state.backpack.items.filter { $0.itemID == "flying_dagger" }
-        XCTAssertEqual(daggers.map(\.tier), [2])
-    }
-
-    func testNoRoomRejectsPurchase() throws {
-        var r = run(offers: Array(repeating: offer("heavy_broadsword"), count: 3) + [offer("rusty_jian")], stones: 200)
-        try r.buy(slot: 0); try r.buy(slot: 1)
-        // Two 2x2 fill 8 of 12 cells in the 3x4 region; a third does not fit but would refine.
-        try r.buy(slot: 2)
-        XCTAssertEqual(r.state.backpack.items.map(\.tier), [2])
+    func testPricesComeFromTierWithOverrides() {
+        XCTAssertEqual(content.balance.tierPrices, [3, 6, 10, 15, 21, 28])
+        XCTAssertEqual(content.price(of: "rusty_jian"), 3, "Tier 1, no override")
+        XCTAssertEqual(content.price(of: "heavy_broadsword"), 5, "its own price")
+        XCTAssertEqual(content.price(of: "honed_jian"), 6, "Tier 2")
+        XCTAssertEqual(content.sellValue(of: "heavy_broadsword"), 2, "half, rounded down")
     }
 
     func testRerollCostsRiseAfterTheFreeOne() throws {
@@ -148,7 +127,7 @@ final class RunTests: XCTestCase {
         let restored = try RunSave.decode(data)
         XCTAssertEqual(restored, r.state)
         let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        XCTAssertEqual(json["schemaVersion"] as? Int, GameCore.saveSchemaVersion)
+        XCTAssertEqual(json["schemaVersion"] as? Int, GameCore.runSchemaVersion)
     }
 
     func testSaveRejectsUnknownSchemaVersion() throws {
@@ -156,5 +135,27 @@ final class RunTests: XCTestCase {
         var json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         json["schemaVersion"] = 999
         XCTAssertThrowsError(try RunSave.decode(try JSONSerialization.data(withJSONObject: json)))
+        XCTAssertThrowsError(try RunSave.load(try JSONSerialization.data(withJSONObject: json)), "newer than this build")
+    }
+
+    /// A Run saved before M13 (schema 1, with Tiers on Items and offers) cannot carry on, but
+    /// is read far enough to pay partial rewards (GDD 14k).
+    func testOldSchemaRunIsOutdatedButReadableForRewards() throws {
+        var state = Run(content: content, seed: 4).state
+        state.round = 6
+        state.bossesDefeated = 1
+        var json = try JSONSerialization.jsonObject(with: try RunSave.encode(state)) as! [String: Any]
+        json["schemaVersion"] = 1
+        var saved = json["state"] as! [String: Any]
+        saved["shop"] = [["itemID": "rusty_jian", "tier": 2, "price": 6]]
+        json["state"] = saved
+        let data = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertThrowsError(try RunSave.decode(data))
+        guard case .outdated(let old?) = try RunSave.load(data) else { return XCTFail("expected an outdated Run") }
+        var meta = MetaProgress()
+        let rewards = meta.recordRun(old, ending: .abandoned, content: content)
+        XCTAssertEqual(rewards.roundsCleared, 5)
+        XCTAssertEqual(rewards.bossesDefeated, 1)
+        XCTAssertGreaterThan(meta.insight, 0)
     }
 }

@@ -12,7 +12,7 @@ final class EndlessTests: XCTestCase {
     /// Puts the test Item in the Backpack.
     func armed(_ state: RunState) -> RunState {
         var state = state
-        try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", tier: 1, footprint: [Cell(0, 0)],
+        try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)],
                                              origin: Cell(1, 1), rotation: 0))
         return state
     }

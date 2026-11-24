@@ -89,8 +89,8 @@ struct CollectionCard: View {
                 .font(.system(size: 12, weight: .semibold)).lineLimit(2).multilineTextAlignment(.center)
             if !unlocked, let cost = item.unlockCost {
                 Label("\(cost)", systemImage: "sparkles").font(.caption2.bold()).foregroundStyle(Theme.insight)
-            } else if let entry = meta.collection[item.id] {
-                Text(Theme.stars(entry.bestTier)).font(.caption2).foregroundStyle(Theme.frame(max(2, entry.bestTier)))
+            } else if meta.collection[item.id] != nil {
+                Text(Theme.stars(item.tier)).font(.caption2).foregroundStyle(Theme.frame(max(2, item.tier)))
             } else {
                 Text("Not found yet").font(.caption2).foregroundStyle(.secondary)
             }
@@ -116,15 +116,16 @@ struct CollectionDetail: View {
                 ItemIcon(def: item).frame(width: 40, height: 40)
                 Image(systemName: Theme.symbol(item.element)).foregroundStyle(Theme.color(item.element))
                 Text(item.name).font(.title2.bold())
+                Text(Theme.stars(item.tier)).foregroundStyle(Theme.frame(max(2, item.tier)))
             }
-            Text("\(item.element.rawValue.capitalized) · \(item.type.rawValue.capitalized)")
+            Text("\(ContentLibrary.tierName(item.tier)) · \(item.element.rawValue.capitalized) · \(item.type.rawValue.capitalized)")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text(item.flavor).italic().foregroundStyle(.secondary)
             if let content = model.content {
-                ForEach(Describe.rules(for: item, tier: 1, content: content), id: \.self) { Text("• " + $0) }
+                ForEach(Describe.rules(for: item, content: content), id: \.self) { Text("• " + $0) }
             }
             if let entry {
-                Text(item.isEvolved ? "Crafted · best Tier \(entry.bestTier)" : "Bought \(entry.timesBought) times · best Tier \(entry.bestTier)")
+                Text(item.isEvolved ? "Crafted \(entry.timesCrafted) times" : "Bought \(entry.timesBought) times")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if let paths = item.paths, let content = model.content {

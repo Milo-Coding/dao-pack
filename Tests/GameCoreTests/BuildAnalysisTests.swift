@@ -10,10 +10,12 @@ final class BuildAnalysisTests: XCTestCase {
         return (BuildAnalysis(backpack: pack, content: content, pathID: path, modifiers: RunModifiers()), content)
     }
 
-    func testTierMultipliesEffects() {
-        let sword = item("sword", effects: [.init(kind: .damage, amount: 10)])
-        let (a, _) = analyze([sword], [placed(1, sword, at: Cell(0, 0), tier: 2)])
-        XCTAssertEqual(a.item(1)?.effects.first?.amount, 22)
+    func testTierDoesNotMultiplyEffects() {
+        // Every Item's numbers are written by hand (GDD 14k).
+        var sword = item("sword", effects: [.init(kind: .damage, amount: 10)])
+        sword.tier = 4
+        let (a, _) = analyze([sword], [placed(1, sword, at: Cell(0, 0))])
+        XCTAssertEqual(a.item(1)?.effects.first?.amount, 10)
     }
 
     func testPerMatchSynergyCountsEachMatch() {

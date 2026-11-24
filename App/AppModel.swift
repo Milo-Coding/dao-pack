@@ -60,6 +60,7 @@ final class AppModel: ObservableObject {
         applySettings()
         applyTheme()
         updateMusic()
+        abandonOutdatedSave()
     }
 
     // MARK: Music
@@ -88,6 +89,18 @@ final class AppModel: ObservableObject {
     private func loadSave() -> RunState? {
         guard let data = try? Data(contentsOf: saveURL) else { return nil }
         return try? RunSave.decode(data)
+    }
+
+    /// A Run saved by an older version that cannot carry on (M13 fixed Tiers and removed copy
+    /// Refinement) is abandoned on launch and pays partial rewards (GDD 14k).
+    private func abandonOutdatedSave() {
+        guard let content, let data = try? Data(contentsOf: saveURL),
+              case .outdated(let old)? = try? RunSave.load(data) else { return }
+        try? FileManager.default.removeItem(at: saveURL)
+        guard let old, !Run(content: content, state: old).isOver else { return }
+        let rewards = meta.recordRun(old, ending: .abandoned, content: content)
+        saveMeta()
+        toast = "Your saved Run was from an older version, so it ended. It paid \(rewards.total) Insight."
     }
 
     private func save() {
@@ -187,7 +200,7 @@ final class AppModel: ObservableObject {
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try action(&$0) }) else { return }
         advanceTutorial(past: .move)
-        let discovered = meta.recordPurchase(offer.itemID, tier: offer.tier, content: content)
+        let discovered = meta.recordPurchase(offer.itemID, content: content)
         if announce(refinements) { return }
         saveMeta()
         Sound.shared.play(.buy)
@@ -203,16 +216,13 @@ final class AppModel: ObservableObject {
     /// Returns false if there were none.
     @discardableResult
     private func announce(_ refinements: [RefinementEvent]) -> Bool {
-        guard let content, let last = refinements.last else { return false }
+        guard let content, let last = refinements.last, let item = content.item(last.itemID) else { return false }
         let insight = meta.record(refinements, content: content)
         saveMeta()
         Haptics.success()
-        Sound.shared.play(refinements.contains { $0.recipeID != nil } ? .craft : .refine)
-        if let r = refinements.last(where: { $0.recipeID != nil }), let item = content.item(r.itemID) {
-            toast = insight > 0 ? "New Recipe: \(item.name)! +\(insight) Insight" : "Crafted \(item.name)!"
-        } else if let item = content.item(last.itemID) {
-            toast = "Refined \(item.name) to Tier \(last.newTier)!"
-        }
+        Sound.shared.play(.craft)
+        let made = insight > 0 ? "New Recipe: \(item.name)! +\(insight) Insight" : "Crafted \(item.name)!"
+        toast = last.stored ? made + " No room, so it went to the Storage Ring." : made
         return true
     }
 
@@ -237,7 +247,11 @@ final class AppModel: ObservableObject {
     }
 
     /// Moves an Item from the Backpack into the Storage Ring.
-    func store(_ id: Int) { if perform({ try $0.store(id) }) { Haptics.light(); Sound.shared.play(.place) } }
+    func store(_ id: Int) {
+        var refinements: [RefinementEvent] = []
+        guard perform({ refinements = try $0.store(id) }) else { return }
+        if !announce(refinements) { Haptics.light(); Sound.shared.play(.place) }
+    }
 
     func move(_ id: Int, to origin: Cell, rotation: Int? = nil) {
         var refinements: [RefinementEvent] = []

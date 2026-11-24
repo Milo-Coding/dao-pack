@@ -17,8 +17,8 @@ public enum Describe {
         }
     }
 
-    public static func bonus(_ bonus: Bonus, multiplier: Double = 1) -> String {
-        let n = number(bonus.amount * multiplier)
+    public static func bonus(_ bonus: Bonus) -> String {
+        let n = number(bonus.amount)
         switch bonus.stat {
         case .damage: return "+\(n) damage"
         case .shield: return "+\(n) shield"
@@ -41,12 +41,11 @@ public enum Describe {
         }
     }
 
-    /// Rules text for an Item at a Tier, before placement bonuses.
-    public static func rules(for item: ItemDefinition, tier: Int, content: ContentLibrary) -> [String] {
-        let mult = content.powerMultiplier(tier: tier)
+    /// Rules text for an Item, before placement bonuses.
+    public static func rules(for item: ItemDefinition, content: ContentLibrary) -> [String] {
         var lines: [String] = []
         let effects = item.effects.map { e -> String in
-            let text = effect(e.kind, amount: Int(((e.amount ?? 0) * mult).rounded()), tag: e.tag)
+            let text = effect(e.kind, amount: Int((e.amount ?? 0).rounded()), tag: e.tag)
             return (e.oncePerBattle ?? false) ? "\(text) (once per battle)" : text
         }.joined(separator: ", ")
         switch item.trigger {
@@ -55,16 +54,16 @@ public enum Describe {
         case .passive: break
         }
         if item.consumable ?? false { lines.append("Used up after one battle.") }
-        for b in item.bonuses ?? [] { lines.append("\(bonus(b, multiplier: mult).capitalizedFirst).") }
+        for b in item.bonuses ?? [] { lines.append("\(bonus(b).capitalizedFirst).") }
         for s in item.synergies ?? [] {
             if s.relation == .corner {
-                lines.append("\(bonus(s.bonus, multiplier: mult).capitalizedFirst) while in a corner.")
+                lines.append("\(bonus(s.bonus).capitalizedFirst) while in a corner.")
             } else {
                 let each = (s.perMatch ?? false) ? " per" : " while next to an"
                 let rel = relation(s.relation, tag: s.tag)
                 lines.append((s.perMatch ?? false)
-                    ? "\(bonus(s.bonus, multiplier: mult).capitalizedFirst)\(each) \(rel)."
-                    : "\(bonus(s.bonus, multiplier: mult).capitalizedFirst) with any \(rel).")
+                    ? "\(bonus(s.bonus).capitalizedFirst)\(each) \(rel)."
+                    : "\(bonus(s.bonus).capitalizedFirst) with any \(rel).")
             }
         }
         for a in item.auras ?? [] {
@@ -75,7 +74,7 @@ public enum Describe {
             case .sameColumn: target = "\(a.tag.displayName) Items in the same column get"
             case .corner: target = "Items get"
             }
-            lines.append("\(target) \(bonus(a.bonus, multiplier: mult)).")
+            lines.append("\(target) \(bonus(a.bonus)).")
         }
         return lines
     }
