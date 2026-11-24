@@ -19,7 +19,7 @@ extension View {
 }
 
 /// The Round screen: stats on top, Backpack in the middle, Storage Ring and shop at the
-/// bottom (GDD section 11). Tap selects, double-tap rotates, drag moves, buys, stores or sells.
+/// bottom (GDD section 11). Tap selects, hold opens details, double-tap rotates, drag moves, buys, stores or sells.
 struct RoundView: View {
     @EnvironmentObject var model: AppModel
     let run: Run
@@ -52,6 +52,8 @@ struct RoundView: View {
     /// The Item info overlay's back trail; empty while it is closed (GDD 14k).
     @State private var trail: [CodexPage] = []
     @State private var selection: Detail?
+    /// When a hold last opened the overlay, so the tap that ends the same touch is ignored.
+    @State private var lastHold = Date.distantPast
     /// A buyable locked cell the player tapped; shown in the info card with its price.
     @State private var selectedCell: Cell?
     @State private var showHelp = false
@@ -107,6 +109,7 @@ struct RoundView: View {
             },
             onTap: { toggle(.placed($0)) },
             onDoubleTap: { model.rotate($0) },
+            onHold: { open(.placed($0)) },
             onDragChanged: { id, location, grab in
                 guard let item = run.state.backpack.item(id), let def = run.content.item(item.itemID) else { return }
                 drag = DragInfo(source: .placed(id), def: def, rotation: item.rotation,
@@ -233,6 +236,7 @@ struct RoundView: View {
             .contentShape(shape)
             .gesture(TapGesture(count: 2).onEnded { model.rotate(stored.id) }
                 .exclusively(before: TapGesture().onEnded { toggle(.stored(stored.id)) }))
+            .simultaneousGesture(holdGesture { open(.stored(stored.id)) })
             .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
                 .onChanged { value in
                     if drag == nil {
@@ -250,18 +254,29 @@ struct RoundView: View {
 
     // MARK: Info card
 
-    /// Selecting an Item opens its info overlay; selecting it again deselects it. Closing the
-    /// overlay keeps the Item selected, so its reach highlight shows on the Backpack.
+    /// A tap selects an Item (its reach highlight and info card); tapping it again deselects
+    /// it. The full info overlay opens on a hold or from the card's "i" (GDD 14n).
     private func toggle(_ target: Detail) {
+        // The tap that ends a hold is not a second selection.
+        guard Date().timeIntervalSince(lastHold) > 0.6 else { return }
         if selection?.id == target.id {
             selection = nil
             trail = []
         } else {
             selection = target
-            trail = selected.map { [.item($0.def.id)] } ?? []
+            trail = []
         }
         selectedCell = nil
         Haptics.light()
+    }
+
+    /// A hold selects the Item and opens its info overlay (GDD 14n).
+    private func open(_ target: Detail) {
+        lastHold = Date()
+        selection = target
+        selectedCell = nil
+        trail = selected.map { [.item($0.def.id)] } ?? []
+        Haptics.medium()
     }
 
     // MARK: Item info overlay
@@ -361,7 +376,7 @@ struct RoundView: View {
                     Image(systemName: run.state.backpack.isLegal ? "hand.tap" : "exclamationmark.triangle.fill")
                         .foregroundStyle(run.state.backpack.isLegal ? Color.secondary : Color.red)
                     Text(run.state.backpack.isLegal
-                         ? "Tap for details · Double-tap to rotate · Drag to move, buy or sell"
+                         ? "Tap to select · Hold for details · Double-tap to rotate · Drag to move, buy or sell"
                          : "Items in red overlap or sit on locked cells. Move them to fight.")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer(minLength: 0)
@@ -423,6 +438,11 @@ struct RoundView: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             Button {
+                // A redrawn offer is a new Item, so it is not selected (GDD 14n).
+                if case .offer(let slot) = selection, run.state.shop[slot]?.isSealed != true {
+                    selection = nil
+                    trail = []
+                }
                 model.reroll()
             } label: {
                 Label(run.rerollCost == 0 ? "Reroll (free)" : "Reroll (\(run.rerollCost))", systemImage: "arrow.triangle.2.circlepath")
@@ -524,6 +544,7 @@ struct RoundView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 10))
                         .gesture(TapGesture(count: 2).onEnded { rotateOffer(slot) }
                             .exclusively(before: TapGesture().onEnded { toggle(.offer(slot)) }))
+                        .simultaneousGesture(holdGesture { open(.offer(slot)) })
                         .simultaneousGesture(DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
                             .onChanged { value in
                                 if drag == nil {
@@ -631,7 +652,7 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to play").font(.title2.bold())
-                Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects; double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
+                Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects, hold it for its full details, and double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
                 Text("The Storage Ring holds a few Items you own but are not using. They take no space, do nothing in battle and take part in no Recipe. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Locked cells with a \u{201C}+\u{201D} on the top and bottom rows can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns.")
