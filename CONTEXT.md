@@ -81,7 +81,7 @@ A tag on an Item: Weapon, Charm, Pill, Beast, Flag or Scroll. Each Path favors o
 _Avoid_: Category, class
 
 **Status**:
-A lasting condition on a Cultivator or enemy during battle, such as burn, shield or armor, shown as a badge with its stack count.
+A lasting condition on a Cultivator or enemy during battle, such as burn, poison, stun, chill, weaken, shield or armor, shown as a badge with its stack count. Items and enemies can both apply them.
 _Avoid_: Buff, debuff, condition, aura
 
 **Seal**:
@@ -168,9 +168,17 @@ _Avoid_: Outfit, costume
 
 ### Presentation
 
+**Region Map**:
+The view of the current Region's Rounds as a path of nodes, each showing its kind (fight, Fortuitous Encounter or Boss), with the Cultivator walking to the next node between Rounds.
+_Avoid_: World map, level select, progress bar
+
 **Pose**:
 One of the looks every Cultivator and enemy sprite must have, such as idle, attack, hit, slain, victory or afflicted.
 _Avoid_: Animation state, frame, sprite state
+
+**Motion**:
+A shared animation that several Items play when they trigger, such as a swing for swords or a throw for daggers. Each Item plays its Motion with its own sprite, so every Item's animation looks like that Item.
+_Avoid_: Animation template, attack style, effect
 
 **Body Type**:
 A shape that several characters share, such as a robed figure or a four-legged beast, so their Poses can be drawn the same way.
