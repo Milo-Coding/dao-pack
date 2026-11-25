@@ -7,9 +7,9 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(content.validate(), [])
     }
 
-    func testFirstPlayableHas25SwordAndNeutralItems() {
+    func testSwordShopHas25FirstPlayableItemsPlus8StatusItems() {
         let items = TestContent.library.shopItems.filter { $0.paths?.contains("sword") ?? true }
-        XCTAssertEqual(items.count, 25, "GDD section 14")
+        XCTAssertEqual(items.count, 25 + 8, "GDD section 14, plus the neutral Status Items of 14p")
     }
 
     func testEachLaterPathHas12ItemsHalfAvailableWithThePath() {

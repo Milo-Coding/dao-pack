@@ -237,7 +237,7 @@ public struct BuildAnalysis: Sendable {
                 case .shield: flat = bonuses[.shield] ?? 0
                 case .heal: flat = bonuses[.heal] ?? 0
                 case .burn: flat = bonuses[.burn] ?? 0
-                case .triggerAdjacent: flat = 0
+                case .triggerAdjacent, .poison, .stun, .chill, .weaken: flat = 0
                 }
                 let base = (effect.amount ?? 0) + flat
                 let amount = effect.kind == .triggerAdjacent ? 0 : max(0, Int((base * (1 + power / 100)).rounded()))

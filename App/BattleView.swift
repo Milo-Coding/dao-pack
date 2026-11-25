@@ -90,6 +90,8 @@ struct BattleView: View {
                 out[id] = SpriteSheet.effectSpriteID(kind)
             }
         }
+        // A stunned Item shows stars until it recovers (GDD 14p).
+        for id in snapshot?.stunnedItems ?? [] { out[id] = SpriteSheet.effectSpriteID(.stun) }
         return out
     }
 
@@ -128,6 +130,10 @@ struct BattleView: View {
             case .attack where target == nil: return SpriteSheet.effectSpriteID(.damage)
             case .heal where target == i: return SpriteSheet.effectSpriteID(.heal)
             case .shield where target == i: return SpriteSheet.effectSpriteID(.shield)
+            case .poison where target == nil: return SpriteSheet.effectSpriteID(.poison)
+            case .stun where target == nil: return SpriteSheet.effectSpriteID(.stun)
+            case .chill where target == nil: return SpriteSheet.effectSpriteID(.chill)
+            case .weaken where target == nil: return SpriteSheet.effectSpriteID(.weaken)
             default: continue
             }
         }
@@ -211,7 +217,7 @@ struct BattleView: View {
     }
 
     private var cultivatorStruck: Bool {
-        recentlyFired.contains { $0.effects.contains { [.damage, .damageAll, .burn].contains($0.kind) } }
+        recentlyFired.contains { $0.effects.contains { [.damage, .damageAll, .burn, .poison, .stun, .chill, .weaken].contains($0.kind) } }
     }
 
     /// The Cultivator's Pose: attack when an Item fires a damaging effect, cast for any other.
@@ -229,9 +235,10 @@ struct BattleView: View {
         let hp = s?.cultivatorHealth ?? report.startHealth
         let spriteID = SpriteSheet.cultivatorID(path: run.state.pathID)
         let hasPoses = PixelArt.hasCharacter(spriteID)
-        // The Cultivator has no Statuses yet, so it is never afflicted (GDD 14i).
+        // Enemies can put Statuses on the Cultivator from M20 (GDD 14p).
+        let afflictions = StatusKind.allCases.filter { (s?.cultivatorStatus($0) ?? 0) > 0 }
         let pose = Pose.showing(slain: hp <= 0, victory: enemiesBeaten, hit: cultivatorHit,
-                                acting: cultivatorAction, afflicted: false)
+                                acting: cultivatorAction, afflicted: !afflictions.isEmpty)
         return VStack(spacing: 4) {
             Group {
                 if hasPoses {
@@ -241,6 +248,7 @@ struct BattleView: View {
                 }
             }
             .frame(width: 84, height: 84)
+            .overlay { if pose == .afflicted, let top = afflictions.first { PixelSprite(id: "status_\(top.rawValue)") } }
             .colorMultiply(!hasPoses && cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
             .offset(x: pose == .attack ? 6 : 0, y: !hasPoses && hp <= 0 ? 10 : 0)
             .rotationEffect(.degrees(!hasPoses && hp <= 0 ? -80 : 0))
@@ -250,9 +258,11 @@ struct BattleView: View {
             HStack {
                 Text("Cultivator").font(.caption.bold())
                 Spacer()
-                if let burn = s?.cultivatorBurn, burn > 0 {
-                    // Burn bounced back by Mirror Skin (GDD 14n).
-                    StatusBadge(status: "burn", count: burn)
+                // Burn bounced back by Mirror Skin (GDD 14n), and enemy Statuses (GDD 14p).
+                ForEach(StatusKind.allCases, id: \.self) { status in
+                    if let count = s?.cultivatorStatus(status), count > 0 {
+                        StatusBadge(status: status.rawValue, count: count)
+                    }
                 }
                 if let shield = s?.cultivatorShield, shield > 0 {
                     StatusBadge(status: "shield", count: shield)
@@ -276,9 +286,9 @@ struct BattleView: View {
         }.first
         let hasPoses = PixelArt.hasCharacter(info.enemyID)
         let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
-        let burn = s?.enemyBurn?[safe: i] ?? 0
+        let statuses = StatusKind.allCases.map { ($0, s?.enemyStatus($0, i) ?? 0) }.filter { $0.1 > 0 }
         let armor = run.content.enemy(info.enemyID)?.armor ?? 0
-        let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: burn > 0)
+        let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: !statuses.isEmpty)
         let size: CGFloat = report.enemies.count > 1 ? 52 : 84
         return HStack(spacing: 6) {
             Group {
@@ -293,7 +303,7 @@ struct BattleView: View {
             .offset(x: pose == .hit ? 4 : (pose == .attack ? -6 : 0))
             .overlay {
                 // A Status overlay sits on the afflicted Pose (SPRITES.md section 3).
-                if pose == .afflicted && burn > 0 { PixelSprite(id: "status_burn") }
+                if pose == .afflicted, let top = statuses.first { PixelSprite(id: "status_\(top.0.rawValue)") }
             }
             .opacity(alive ? 1 : 0.6)
             .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
@@ -305,7 +315,12 @@ struct BattleView: View {
                 HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
                 HStack(spacing: 6) {
                     Text("\(hp)").font(.caption2.monospacedDigit())
-                    if alive && burn > 0 { StatusBadge(status: "burn", count: burn) }
+                    if alive {
+                        ForEach(statuses, id: \.0) { status, count in
+                            // Stun counts tenths of a second; the badge shows seconds rounded up.
+                            StatusBadge(status: status.rawValue, count: status == .stun ? (count + 9) / 10 : count)
+                        }
+                    }
                     if alive && armor > 0 { StatusBadge(status: "armor", count: armor) }
                 }
             }
@@ -324,6 +339,10 @@ struct BattleView: View {
             case .attack: return "\(name) hits for \(amount)"
             case .heal: return "\(name) heals \(amount)"
             case .shield: return "\(name) gains \(amount) shield"
+            case .poison: return "\(name) poisons you (\(amount))"
+            case .stun: return "\(name) stuns one of your Items"
+            case .chill: return "\(name) chills you (\(amount))"
+            case .weaken: return "\(name) weakens you (\(amount))"
             }
         case .burn: return "Burn"
         case .pressure(let amount): return "Tribulation Pressure strikes everyone for \(amount)"
@@ -375,6 +394,7 @@ struct FloatingNumbersView: View {
         return HStack(spacing: 1) {
             switch n.amount.kind {
             case .burn: PixelSprite(id: "badge_burn").frame(width: size * 0.8, height: size * 0.8)
+            case .poison: PixelSprite(id: "badge_poison").frame(width: size * 0.8, height: size * 0.8)
             case .shield: PixelSprite(id: "badge_shield").frame(width: size * 0.8, height: size * 0.8)
             default: EmptyView()
             }
@@ -401,6 +421,7 @@ struct FloatingNumbersView: View {
         case .shield: return .cyan
         case .reflect: return .purple
         case .pressure: return .red
+        case .poison: return Color(red: 0.6, green: 0.9, blue: 0.3)
         }
     }
 }

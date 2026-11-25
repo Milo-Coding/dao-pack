@@ -30,6 +30,12 @@ public enum Tips {
         if let heal = heals.min(by: { $0.cooldown < $1.cooldown }) {
             tips.append("Heals every \(seconds(heal.cooldown)): bring burst damage.")
         }
+        // Statuses it puts on the Cultivator (GDD 14p).
+        let kinds = Set(enemy.abilities.map(\.kind))
+        if kinds.contains(.stun) { tips.append("Stuns one of your Items at a time: spread damage over many Items.") }
+        if kinds.contains(.poison) { tips.append("Poisons you, through shields: bring healing.") }
+        if kinds.contains(.chill) { tips.append("Chills you, slowing your cooldowns: hit hard early.") }
+        if kinds.contains(.weaken) { tips.append("Weakens your hits: burn and poison ignore weaken.") }
         if let armor = enemy.armor, armor > 0 {
             tips.append("Armor \(armor) blunts every hit: big hits and burn get through.")
         }

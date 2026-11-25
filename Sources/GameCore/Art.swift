@@ -72,13 +72,17 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
         case .shield: return "fx_shield"
         case .burn: return "fx_burn"
         case .triggerAdjacent: return "fx_trigger"
+        case .poison: return "fx_poison"
+        case .stun: return "fx_stun"
+        case .chill: return "fx_chill"
+        case .weaken: return "fx_weaken"
         }
     }
 
-    /// Statuses shown as a badge under a health bar.
-    public static let badgeStatuses = ["burn", "shield", "armor"]
     /// Harmful Statuses, drawn as an overlay on a character in its afflicted Pose.
-    public static let harmfulStatuses = ["burn"]
+    public static let harmfulStatuses = StatusKind.allCases.map(\.rawValue)
+    /// Statuses shown as a badge under a health bar.
+    public static let badgeStatuses = harmfulStatuses + ["shield", "armor"]
 
     /// Drawn on a Sealed shop offer (GDD 14j).
     public static let sealSpriteID = "ui_seal"

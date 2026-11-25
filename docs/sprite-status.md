@@ -44,13 +44,13 @@ Legend: **drawn** = its own drawing (idle or an override), **body** = from its B
 
 ## Effect sprites
 
-`ui_seal`, `status_burn`, `badge_burn`, `badge_shield`, `badge_armor`, `fx_damage`, `fx_damage_all`, `fx_burn`, `fx_heal`, `fx_shield`, `fx_trigger`
+`ui_seal`, `status_burn`, `badge_burn`, `badge_shield`, `badge_armor`, `fx_damage`, `fx_damage_all`, `fx_burn`, `fx_heal`, `fx_shield`, `fx_trigger`, `status_poison`, `badge_poison`, `fx_poison`, `status_stun`, `badge_stun`, `fx_stun`, `status_chill`, `badge_chill`, `fx_chill`, `status_weaken`, `badge_weaken`, `fx_weaken`
 
 ## Items
 
 | Size | Count |
 |---|---|
-| 16x16 | 57 |
+| 16x16 | 64 |
 | 16x32 | 31 |
-| 32x16 | 2 |
+| 32x16 | 3 |
 | 32x32 | 12 |

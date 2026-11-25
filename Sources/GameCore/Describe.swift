@@ -14,6 +14,10 @@ public enum Describe {
         case .shield: return "\(amount) shield"
         case .burn: return "\(amount) burn"
         case .triggerAdjacent: return "fire adjacent \(tag?.displayName ?? "") Items"
+        case .poison: return "\(amount) poison"
+        case .stun: return "stun \(number(Double(amount) / 10))s"
+        case .chill: return "\(amount) chill"
+        case .weaken: return "\(amount) weaken"
         }
     }
 

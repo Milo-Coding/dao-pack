@@ -1277,6 +1277,16 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - **Carriers (draft first):** 2 new Base Items per new Status (8 in total), and poison on a few existing Wood Items. Among enemies, Spirits get chill and weaken (the "debuffs" the family table always promised), Demons poison and Constructs stun.
 - Each new Status needs a `status_` overlay, a badge and a floating number color. The debrief counts Status damage under the Item that applied it.
 
+### M19 as built
+
+- **Cooldown spread:** `tools/spread_cooldowns.py` moved all 82 cooldowns by 0.1 to 0.3 s (at most about 8% of the cooldown, so short ones move 0.1 s), chosen from a hash of the Item id. A Recipe result that was at least as fast as an ingredient still is. The most Items sharing one cooldown went from 18 to 7.
+- **Tips:** `Tips` (`Sources/GameCore/Tips.swift`) builds up to two tips per fight, Bosses first, from an enemy's hand-written `tip` or its abilities (heals, armor, shields, self-damage, fast or heavy attacks, Rising Thunder, Mirror Skin), plus a group tip for 2 or more enemies. Every Boss has a hand-written tip in `enemies.json`. The Next panel shows them under the enemy names, in place of the Boss mechanic line. A test requires a tip for every enemy and a hand-written one for every Boss.
+- **Balance (Simulator, 300 Runs, all Items):** Sword 54.7% to **56.0%**, Mage 46.7% to **49.0%**, Alchemy and Formation: see below. Within noise of M17f.
+
+### M20 as built
+
+M20_PLACEHOLDER
+
 ### M21: arena-first battle screen and Motions
 
 - **Layout:** the arena takes about 70% of the screen. The Backpack shrinks to a small strip at the bottom that still shows cooldown fills. When an Item fires, its tile pulses and its animation plays out **in the arena**, so the player can still see which Item acted (pillar 3).

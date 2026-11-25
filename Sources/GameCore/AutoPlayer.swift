@@ -45,6 +45,11 @@ public enum AutoPlayer {
             case .damageAll: return sum + Double(e.amount) * 1.4
             case .burn: return sum + Double(e.amount * (e.amount + 1)) / 2
             case .shield, .heal: return sum + Double(e.amount) * 0.6
+            // Rough values (tune): poison deals half its stacks a second for the rest of a
+            // fight of about 15 s; stun, chill and weaken prevent some enemy damage.
+            case .poison: return sum + Double(e.amount) * 0.5 * 7
+            case .stun: return sum + Double(e.amount) / 10 * 4
+            case .chill, .weaken: return sum + Double(e.amount * (e.amount + 1)) / 2 * 0.3
             case .triggerAdjacent:
                 guard allowTrigger else { return sum }
                 let fired = (reach[item.placed.id] ?? []).compactMap { byID[$0] }

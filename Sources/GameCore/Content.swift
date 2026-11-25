@@ -25,6 +25,15 @@ public enum EffectKind: String, Codable, Sendable, CaseIterable {
     case burn
     /// Fires every adjacent Item with `tag` immediately and restarts its cooldown.
     case triggerAdjacent
+    /// Poison stacks on the front enemy. They never fade; each second they deal a part of their
+    /// stacks as damage, through armor and shields (GDD 14p).
+    case poison
+    /// Pauses the front enemy's cooldowns for `amount` tenths of a second (GDD 14p).
+    case stun
+    /// Chill stacks on the front enemy: each slows its cooldowns. One stack fades each second.
+    case chill
+    /// Weaken stacks on the front enemy: each lowers its damage. One stack fades each second.
+    case weaken
 }
 
 public struct EffectDefinition: Codable, Hashable, Sendable {
@@ -169,6 +178,51 @@ public struct RecipeDefinition: Codable, Hashable, Identifiable, Sendable {
 
 public enum EnemyAbilityKind: String, Codable, Sendable {
     case attack, heal, shield
+    /// Statuses put on the Cultivator (GDD 14p). Stun's amount is in tenths of a second.
+    case poison, stun, chill, weaken
+}
+
+/// A lasting condition in battle that a badge shows with a count (CONTEXT.md, GDD 14p).
+public enum StatusKind: String, Codable, Sendable, CaseIterable {
+    case burn, poison, stun, chill, weaken
+
+    /// The Element whose Items mostly apply it.
+    public var element: Element? {
+        switch self {
+        case .burn: return .fire
+        case .poison: return .wood
+        case .stun: return .lightning
+        case .chill: return .water
+        case .weaken: return .earth
+        }
+    }
+}
+
+/// How the Statuses of GDD 14p work. All **(tune)**.
+public struct StatusBalance: Codable, Hashable, Sendable {
+    /// Percent of its stacks poison deals each second.
+    public var poisonPercent: Int
+    /// Percent slower cooldowns per chill stack, and the most chill can slow.
+    public var chillPercentPerStack: Int
+    public var chillMaxPercent: Int
+    /// Percent less damage per weaken stack, and the most weaken can take off.
+    public var weakenPercentPerStack: Int
+    public var weakenMaxPercent: Int
+    /// Seconds an enemy, or a Cultivator's Item, cannot be stunned again after a stun ends.
+    public var stunImmuneSeconds: Double
+
+    public static let standard = StatusBalance(poisonPercent: 50, chillPercentPerStack: 8, chillMaxPercent: 50,
+                                               weakenPercentPerStack: 8, weakenMaxPercent: 50, stunImmuneSeconds: 2)
+
+    public init(poisonPercent: Int, chillPercentPerStack: Int, chillMaxPercent: Int,
+                weakenPercentPerStack: Int, weakenMaxPercent: Int, stunImmuneSeconds: Double) {
+        self.poisonPercent = poisonPercent
+        self.chillPercentPerStack = chillPercentPerStack
+        self.chillMaxPercent = chillMaxPercent
+        self.weakenPercentPerStack = weakenPercentPerStack
+        self.weakenMaxPercent = weakenMaxPercent
+        self.stunImmuneSeconds = stunImmuneSeconds
+    }
 }
 
 public struct EnemyAbility: Codable, Hashable, Sendable {
@@ -396,6 +450,9 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var clusterPercent: Double
     /// Alchemy Path: a Pill set off by a connected Pill fires at this percent of its power.
     public var chainEchoPercent: Double
+    /// How poison, stun, chill and weaken work (GDD 14p). Missing means the standard values.
+    public var statuses: StatusBalance?
+    public var statusRules: StatusBalance { statuses ?? .standard }
     /// Mage Path: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
     public var scrollRange: Int
     /// Mage Path: percent of its cooldown an Item in the top-left unlocked corner starts with.
