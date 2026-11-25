@@ -15,7 +15,7 @@ One cycle of shop, arrange, then auto-battle within a Run. A Fortuitous Encounte
 _Avoid_: Turn, wave, level
 
 **Region**:
-A themed stretch of 6 Rounds (four fights, one Fortuitous Encounter and its Boss) with its own enemies and a shop that favors one Element. A Run crosses three Regions, and Endless keeps cycling through them.
+A themed stretch of 6 Rounds (four fights, one Fortuitous Encounter and its Boss) with its own enemies and a shop that favors one Element. A Run crosses three Regions, one picked from each of three slots, and Endless visits Regions at random.
 _Avoid_: Area, zone, level, world, realm
 
 **Fortuitous Encounter**:
@@ -31,7 +31,7 @@ The enemy that ends a Region: Rounds 6, 12 and 18, and every 6 Rounds in Endless
 _Avoid_: Elite, miniboss
 
 **Endless Boss**:
-A Boss fought in Endless that combines two Boss mechanics and grows stronger each time it returns.
+The Boss that ends each pass through a Region in Endless: that Region's Boss, grown stronger, with a second Boss's mechanic added.
 _Avoid_: Super boss, raid boss
 
 **Endless**:

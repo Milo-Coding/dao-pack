@@ -1028,6 +1028,13 @@ ENEMIES = {
     "boss_endless_tribulation": lambda: cloud("P", "c", crown=True),
     "boss_endless_serpent": lambda: serpent("B", "c", crown=True),
     "boss_endless_mirror": lambda: mirror("P", "m", crown=True, angry=True),
+    # M22: the second Region of each slot (GDD 14p).
+    "qing_she": lambda: serpent("l", "n"),
+    "bi_fang": lambda: bird("fire", "R", "r", beak="y", crest="o"),
+    "xue_seng": lambda: figure("c", "w", hair="w", weapon=w_staff, sash="b"),
+    "boss_bamboo_elder": lambda: figure("N", "l", hair="w", weapon=w_staff, sash="n"),
+    "boss_molten_tortoise": lambda: quad("R", "U", eye="y", back="o"),
+    "boss_bronze_colossus": lambda: golem("o", "R", "y"),
 }
 
 CULTIVATORS = {
@@ -1216,13 +1223,13 @@ EFFECTS = {
 BODY_TYPES = {
     "figure": ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation",
                "outer_disciple", "inner_disciple", "core_disciple", "demonic_cultivator",
-               "terracotta_soldier", "jiangshi"],
-    "beast": ["wild_boar", "fang_wolf", "nian", "fox_spirit", "kui", "taotie"],
-    "brute": ["iron_back_ape", "stone_golem", "bronze_sentinel"],
+               "terracotta_soldier", "jiangshi", "xue_seng", "boss_bamboo_elder"],
+    "beast": ["wild_boar", "fang_wolf", "nian", "fox_spirit", "kui", "taotie", "bi_fang", "boss_molten_tortoise"],
+    "brute": ["iron_back_ape", "stone_golem", "bronze_sentinel", "boss_bronze_colossus"],
     "demon": ["lesser_imp", "blood_demon", "yaksha", "rakshasa"],
     "spirit": ["spirit_wisp", "weeping_ghost", "hungry_ghost", "shui_gui"],
     "cloud": ["boss_tribulation", "boss_endless_tribulation"],
-    "serpent": ["boss_jade_serpent", "boss_endless_serpent"],
+    "serpent": ["boss_jade_serpent", "boss_endless_serpent", "qing_she"],
     "mirror": ["boss_mirror_sovereign", "boss_endless_mirror"],
 }
 BODY_OF = {cid: body for body, ids in BODY_TYPES.items() for cid in ids}

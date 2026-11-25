@@ -321,7 +321,9 @@ struct BattleView: View {
             if case .enemyActed(i, let ability, _) = e.kind { return ability == .attack ? .attack : .cast }
             return nil
         }.first
-        let hasPoses = PixelArt.hasCharacter(info.enemyID)
+        // An Ascendant Boss borrows the sprite of the Boss it grew from (GDD 14p).
+        let spriteID = run.content.enemy(info.enemyID)?.spriteID ?? info.enemyID
+        let hasPoses = PixelArt.hasCharacter(spriteID)
         let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
         let statuses = StatusKind.allCases.map { ($0, s?.enemyStatus($0, i) ?? 0) }.filter { $0.1 > 0 }
         let armor = run.content.enemy(info.enemyID)?.armor ?? 0
@@ -329,7 +331,7 @@ struct BattleView: View {
         return VStack(spacing: 3) {
             Group {
                 if hasPoses {
-                    PixelSprite(character: info.enemyID, pose: pose, flipped: true)
+                    PixelSprite(character: spriteID, pose: pose, flipped: true)
                 } else {
                     Image(systemName: "flame.circle.fill").resizable().scaledToFit().foregroundStyle(.red)
                 }
@@ -621,7 +623,8 @@ struct VictoryView: View {
                 .buttonStyle(PrimaryButtonStyle())
             Button { model.continueEndless() } label: { Label("Enter Endless", systemImage: "infinity") }
                 .buttonStyle(PrimaryButtonStyle(color: .purple))
-            Text("Endless never stops getting harder, with a Boss every \(run.content.roundsPerRegion) Rounds. "
+            Text("Endless never stops getting harder. Every \(run.content.roundsPerRegion) Rounds it takes you to a random Region, "
+                 + "ending with an Ascendant Boss that adds another Boss's trick to its own. "
                  + "Your victory is safe, and you may Cash Out after any Round. "
                  + "Fall, and you keep only \(keeps)% of the Insight earned in Endless.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)

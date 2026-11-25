@@ -303,6 +303,8 @@ public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
     public var reflect: Reflect?
     /// A hand-written hint for the Next panel. Takes over from the generated one (GDD 14p).
     public var tip: String?
+    /// The character drawn for it, when it borrows another's sprite (an Ascendant Boss).
+    public var spriteID: String?
 }
 
 /// A themed stretch of Rounds with its own enemies, Boss and shop weighting (GDD section 2
@@ -550,6 +552,10 @@ public struct EndlessConfig: Codable, Hashable, Sendable {
     public var scalingMultiplier: Double
     /// Percent of the Insight earned in Endless that a defeat or abandon keeps. Cash Out keeps all.
     public var defeatKeepsPercent: Int
+    /// An Ascendant Boss's health and attack damage, as multiples of the Boss it grows from
+    /// (GDD 14p). Missing means 1.6 and 1.5 **(tune)**.
+    public var ascendantHealth: Double?
+    public var ascendantDamage: Double?
 }
 
 // MARK: Library
@@ -591,7 +597,9 @@ public struct ContentLibrary: Sendable {
         self.recipes = recipes
         self.patterns = patterns
         self.enemies = enemies
-        self.regions = regions.sorted { ($0.slot, $0.id) < ($1.slot, $1.id) }
+        // By slot, keeping the file's order within a slot: the first Region of each slot is
+        // the default for saves from before Regions were picked.
+        self.regions = regions.enumerated().sorted { ($0.element.slot, $0.offset) < ($1.element.slot, $1.offset) }.map(\.element)
         self.boons = boons
         self.paths = paths
         self.cosmetics = cosmetics
@@ -601,7 +609,47 @@ public struct ContentLibrary: Sendable {
     }
 
     public func item(_ id: String) -> ItemDefinition? { itemsByID[id] }
-    public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] }
+    public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] ?? ascendant(id) }
+
+    // MARK: Ascendant Bosses
+
+    static let ascendantPrefix = "ascendant:"
+
+    /// The id of the Endless Boss grown from `boss` with `other`'s mechanic added (GDD 14p).
+    public static func ascendantID(_ boss: String, with other: String) -> String {
+        "\(ascendantPrefix)\(boss):\(other)"
+    }
+
+    /// An Ascendant Boss: the first Boss, stronger, with the second Boss's mechanic added (its
+    /// Rising Thunder, Mirror Skin, armor and every ability but its attacks). Built on demand
+    /// from its id, so it needs no content of its own and a save only keeps the id.
+    func ascendant(_ id: String) -> EnemyDefinition? {
+        guard id.hasPrefix(Self.ascendantPrefix) else { return nil }
+        let parts = id.dropFirst(Self.ascendantPrefix.count).split(separator: ":").map(String.init)
+        guard parts.count == 2, let base = enemiesByID[parts[0]], let other = enemiesByID[parts[1]] else { return nil }
+        let health = balance.endless.ascendantHealth ?? 1.6
+        let damage = balance.endless.ascendantDamage ?? 1.5
+        var def = base
+        def.id = id
+        def.name = "Ascendant " + base.name
+        def.health = (base.health * health).rounded()
+        def.abilities = base.abilities.map { a in
+            var a = a
+            if a.kind == .attack { a.amount = (a.amount * damage).rounded() }
+            return a
+        } + other.abilities.filter { $0.kind != .attack }
+        def.enragePercentPerSecond = max(base.enragePercentPerSecond ?? 0, other.enragePercentPerSecond ?? 0)
+        if def.enragePercentPerSecond == 0 { def.enragePercentPerSecond = nil }
+        def.reflect = base.reflect ?? other.reflect
+        def.armor = max(base.armor ?? 0, other.armor ?? 0) == 0 ? nil : max(base.armor ?? 0, other.armor ?? 0)
+        def.mechanic = [base.mechanic, other.mechanic].compactMap { $0 }.joined(separator: " ")
+        let name = { (e: EnemyDefinition) in e.mechanic?.split(separator: ":").first.map(String.init) }
+        def.tip = [name(base), name(other)].compactMap { $0 }.joined(separator: " and ") + ": both Bosses' tricks at once. "
+            + (base.tip?.split(separator: ".").dropFirst().first.map { $0.trimmingCharacters(in: .whitespaces) + "." } ?? "")
+        def.spriteID = base.spriteID ?? base.id
+        def.flavor = base.flavor
+        return def
+    }
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
@@ -688,7 +736,9 @@ public struct ContentLibrary: Sendable {
     /// The first Region of each slot, for Runs saved before Regions were picked.
     public var defaultRegionIDs: [String] { regionSlots.compactMap { $0.first?.id } }
 
-    /// The Region a Round belongs to. Endless cycles through the Run's Regions again.
+    /// The Region a Round belongs to. `regionIDs` lists the Region of each pass so far: one per
+    /// slot, then (from M22) one per Endless pass. Past its end, Endless cycles through it, as
+    /// Runs saved before M22 do.
     public func region(round: Int, regionIDs: [String]? = nil) -> RegionDefinition? {
         let ids = regionIDs ?? defaultRegionIDs
         guard !ids.isEmpty else { return nil }
@@ -701,7 +751,8 @@ public struct ContentLibrary: Sendable {
     /// True on a Region's last Round, where its Boss waits.
     public func isBossRound(_ round: Int) -> Bool { roundInRegion(round) == roundsPerRegion }
 
-    /// The Endless Boss fought this Round, or nil if it is not an Endless Boss Round.
+    /// The Endless Boss fought this Round, or nil if it is not an Endless Boss Round. A Run
+    /// from M22 on fights an Ascendant Boss instead, which `Run` picks (GDD 14p).
     public func endlessBoss(round: Int, regionIDs: [String]? = nil) -> String? {
         guard isEndless(round: round), isBossRound(round) else { return nil }
         return region(round: round, regionIDs: regionIDs)?.endlessBoss

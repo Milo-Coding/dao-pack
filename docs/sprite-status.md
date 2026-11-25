@@ -37,6 +37,12 @@ Legend: **drawn** = its own drawing (idle or an override), **body** = from its B
 | `boss_endless_tribulation` | cloud | not used | drawn | body | fallback | body | body | body | body |
 | `boss_endless_serpent` | serpent | not used | drawn | body | fallback | body | body | body | body |
 | `boss_endless_mirror` | mirror | not used | drawn | body | fallback | body | body | body | body |
+| `qing_she` | serpent | not used | drawn | body | fallback | body | body | body | body |
+| `bi_fang` | beast | not used | drawn | body | fallback | body | body | body | body |
+| `xue_seng` | figure | not used | drawn | body | fallback | body | body | body | body |
+| `boss_bamboo_elder` | figure | not used | drawn | body | fallback | body | body | body | body |
+| `boss_molten_tortoise` | beast | not used | drawn | body | fallback | body | body | body | body |
+| `boss_bronze_colossus` | brute | not used | drawn | body | fallback | body | body | body | body |
 | `cultivator_sword` | figure | drawn | drawn | drawn | fallback | body | body | body | drawn |
 | `cultivator_alchemy` | figure | drawn | drawn | drawn | fallback | body | body | body | drawn |
 | `cultivator_mage` | figure | drawn | drawn | drawn | fallback | body | body | body | drawn |

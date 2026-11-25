@@ -1311,6 +1311,22 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - **Endless picks Regions at random.** Each 6-Round Endless pass picks a seeded random Region from the whole pool, never the one just finished, with the same Endless scaling as today (14g, 14n). Its Endless Boss is generated: that Region's Boss with a second Boss mechanic from another Region, picked by the seed. This replaces the fixed list of three Endless Bosses. Runs saved in Endless keep their order.
 - The Region roster is drafted for review first, as in M9.
 
+### M22 as built
+
+- **Regions (draft, all numbers (tune)):**
+
+| Slot | Region | Families | Favored | Signature enemy | Boss and mechanic |
+|---|---|---|---|---|---|
+| 1 | **Bamboo Sea** | Beasts, Spirits | Wood | Qing She, the Green Snake (attack 4 every 1.6 s, poison 1 every 3 s, 60 health) | **Withering Bamboo Elder**, Creeping Rot: poisons you every 2 s (320 health) |
+| 2 | **Ember Wastes** | Demons, Constructs | Fire | Bi Fang, the Fire Crane (attack 6 every 1.8 s, weaken 2 every 4 s, 55 health) | **Molten Tortoise**, Molten Shell: a 45 shield every 4 s (600 health) |
+| 3 | **Frost Peak Monastery** | Spirits, Rival Disciples, Constructs | Water | Xue Seng, the Frost Monk (attack 6 every 1.6 s, chill 3 every 4 s, 60 health) | **Bronze Colossus**, Iron Hide: armor and stuns (armor 9, attack 16 every 2 s, stun 1 s every 4 s, 660 health; first drafted at armor 6, which no build noticed) |
+
+  Their fights reuse the families' enemies at the difficulty of the slot's first Region. Each Boss tests its slot's weakness: poison that never fades punishes slow damage, a thick shield every 4 s punishes a lack of burst, and heavy armor punishes builds of many small hits.
+- **Picking:** the seed picks one Region per slot as before. Within a slot, Regions keep the file's order, so the first is still the default for saves from before M9.
+- **Endless:** `RunState.endlessRegionIDs` and `endlessBossIDs` record each pass's Region and Endless Boss, planned when the pass begins (the first on entering Endless). The Region is a seeded pick from all 6, never the one just left. Its Endless Boss is an **Ascendant Boss**, built on demand from an id `ascendant:<boss>:<other>`: the Region's Boss at 1.6x health and 1.5x attack damage, plus the other Boss's mechanic (its Rising Thunder, Mirror Skin, armor and every ability but its attacks), named "Ascendant <Boss>" and drawn with the Boss's sprite. The other Boss is a seeded pick from the other 5. Runs that entered Endless before M22 have no plan, so they keep cycling with the old fixed Endless Bosses, which stay in the content for them.
+- **Sprites:** six new characters in `tools/make_sprites.py` (Qing She a serpent, Bi Fang a beast, Xue Seng and the Bamboo Elder figures, the Tortoise a beast, the Colossus a brute).
+- **Balance (Simulator, 300 Runs, all Items):** Sword **59.7%**, Formation **55.7%**, Mage **50.0%**, Alchemy **42.0%**. With the new Regions in half of all Runs, Sword rose from 56.3% to 62.0% (it met the Mirror Sovereign, its main wall, half as often), so `linePercent` went from 6% to **5%**. The Paths are now about **18 points apart**, past the 10-point goal: lifting Alchemy is the open balance task. Endless (Mage, 60 Runs): the deepest Run reached Round 39, much as before M22.
+
 ### M23: Region Map
 
 - The **Region Map** shows the current Region's 6 Rounds as nodes by kind (fight, Fortuitous Encounter, Boss, and Rival when Rivals exist), with a Breakthrough marker after the Boss. Cleared nodes are ticked off; it keeps no health history.

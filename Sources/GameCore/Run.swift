@@ -90,6 +90,11 @@ public struct RunState: Codable, Hashable, Sendable {
     /// The Run's Region for each slot, picked when the Run starts (GDD section 2). Optional
     /// so saves from before M9 still load; they get the first Region of each slot.
     public var regionIDs: [String]?
+    /// The Region of each Endless pass, picked by the seed as the pass begins, and the
+    /// Ascendant Boss that ends it (GDD 14p). Nil for Runs that entered Endless before M22,
+    /// which keep cycling through their Regions and fixed Endless Bosses.
+    public var endlessRegionIDs: [String]?
+    public var endlessBossIDs: [String]?
     /// Backpack cells bought in the shop this Run. Optional so saves from before M9 still load.
     public var cellsBought: Int?
     /// Each Region pass's Fortuitous Encounter, planned as the pass begins (GDD 14k).
@@ -243,7 +248,7 @@ public struct Run: Sendable {
     public var maxHealth: Int { analysis.maxHealth }
 
     /// The Run's Region for each slot.
-    public var regionIDs: [String] { state.regionIDs ?? content.defaultRegionIDs }
+    public var regionIDs: [String] { (state.regionIDs ?? content.defaultRegionIDs) + (state.endlessRegionIDs ?? []) }
 
     /// The Region this Round belongs to.
     public var region: RegionDefinition? { content.region(round: state.round, regionIDs: regionIDs) }
@@ -837,6 +842,8 @@ public struct Run: Sendable {
     public mutating func continueEndless() throws {
         guard state.phase == .victory else { throw RunError.wrongPhase }
         state.endless = true
+        state.endlessRegionIDs = []
+        state.endlessBossIDs = []
         nextRound()
     }
 
@@ -872,7 +879,10 @@ public struct Run: Sendable {
 
     private mutating func startRound() {
         state.rerollsThisRound = 0
-        if content.roundInRegion(state.round) == 1 { planEncounter() }
+        if content.roundInRegion(state.round) == 1 {
+            planEndlessPass()
+            planEncounter()
+        }
         if isEncounterRound {
             // An Encounter Round has no shop: it opens straight into the Encounter (GDD 14n).
             state.upcomingEnemies = []
@@ -881,6 +891,9 @@ public struct Run: Sendable {
         }
         let groups = content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
         state.upcomingEnemies = groups.isEmpty ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
+        if content.isEndless(round: state.round), content.isBossRound(state.round), let boss = endlessPassBoss {
+            state.upcomingEnemies = [boss]
+        }
         if state.pavilion != nil {
             // The Treasure Pavilion fills the shop; Sealed offers wait untouched and the
             // others are drawn when it closes (GDD 14n).
@@ -888,6 +901,33 @@ public struct Run: Sendable {
         } else {
             rollShop()
         }
+    }
+
+    /// Which Endless pass the Round is in: 0 for the first, nil before Endless.
+    private func endlessPass(_ round: Int) -> Int? {
+        guard content.isEndless(round: round) else { return nil }
+        return (round - 1) / content.roundsPerRegion - content.regionSlots.count
+    }
+
+    /// The Ascendant Boss ending this Round's Endless pass, for Runs from M22 on.
+    private var endlessPassBoss: String? {
+        guard let pass = endlessPass(state.round), let bosses = state.endlessBossIDs, bosses.indices.contains(pass) else { return nil }
+        return bosses[pass]
+    }
+
+    /// At the start of an Endless pass: a seeded random Region from every Region, never the one
+    /// just left, and its Boss grown with another Region's Boss mechanic (GDD 14p).
+    private mutating func planEndlessPass() {
+        guard let pass = endlessPass(state.round), var ids = state.endlessRegionIDs, ids.count == pass else { return }
+        let previous = regionIDs.last
+        let choices = content.regions.filter { $0.id != previous }
+        guard !choices.isEmpty else { return }
+        let region = choices[Int.random(in: 0..<choices.count, using: &state.rng)]
+        ids.append(region.id)
+        state.endlessRegionIDs = ids
+        let others = Array(Set(content.regions.map(\.boss)).subtracting([region.boss])).sorted()
+        let other = others.isEmpty ? region.boss : others[Int.random(in: 0..<others.count, using: &state.rng)]
+        state.endlessBossIDs = (state.endlessBossIDs ?? []) + [ContentLibrary.ascendantID(region.boss, with: other)]
     }
 
     /// The place in its Region of the Fortuitous Encounter in `round`'s Region pass, if planned.
