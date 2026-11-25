@@ -61,7 +61,7 @@ struct RunView: View {
     var body: some View {
         if let run = model.run {
             if let battle = model.battle {
-                BattleView(run: run, report: battle.report, backpack: battle.backpack)
+                BattleView(run: run, report: battle.report, backpack: battle.backpack, startTick: battle.startTick)
             } else {
                 switch run.state.phase {
                 case .shop: RoundView(run: run)
