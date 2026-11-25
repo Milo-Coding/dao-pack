@@ -534,8 +534,12 @@ struct RoundView: View {
                 Text(enemies.map(\.name).joined(separator: " + ")).font(.subheadline)
                 Spacer()
             }
-            if let mechanic = enemies.first(where: { $0.mechanic != nil })?.mechanic {
-                Text(mechanic).font(.caption).foregroundStyle(.orange)
+            // Hints about the fight, generated in GameCore (GDD 14p). A Boss's tip names its mechanic.
+            ForEach(Tips.forEncounter(enemies), id: \.self) { tip in
+                Label(tip, systemImage: "lightbulb.fill")
+                    .font(.caption)
+                    .foregroundStyle(run.isBossRound ? .orange : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
