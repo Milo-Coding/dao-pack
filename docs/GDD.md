@@ -1334,6 +1334,11 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - Nodes show their kind, not their enemies; the Next panel covers those.
 - **Branching paths** are a post-launch idea (section 16). The node data is built so a branch can be added later.
 
+### M23 as built
+
+- **`RegionMap` (`Sources/GameCore/RegionMap.swift`):** `Run.regionMap` lists the current Region's Rounds as nodes (fight, Fortuitous Encounter, Boss), each cleared or current, and whether a Breakthrough (or an Endless Boon) follows the Boss. Each node lists the Rounds after it (`next`), one today, so branches can be added without changing the shape of the data. A Rival node kind waits for Rivals to exist.
+- **App (`App/RegionMapView.swift`):** the nodes sit on a dotted, winding road across the screen; cleared nodes are ticked, the current one ringed, the Boss larger, with a Breakthrough marker above it. After the debrief of a won fight, after a Fortuitous Encounter with no battle, after choosing a Boon, and on entering Endless, the map comes up and the Cultivator walks from the last node to the next in 1.5 s (from the edge on entering a new Region), then it closes by itself after about 2 s; a tap or Skip closes it sooner. The map button in the Round header opens it at any time.
+
 ### M24: higher resolution art
 
 - **Sprite sheets replace sprites as data** (ADR 0007). Items are drawn at **32 px per cell**, characters at **64x64** and Bosses at **96x96**, with **4 frames per Pose**.

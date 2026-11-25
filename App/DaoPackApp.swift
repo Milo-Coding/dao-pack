@@ -60,7 +60,9 @@ struct RunView: View {
 
     var body: some View {
         if let run = model.run {
-            if let battle = model.battle {
+            if let map = model.regionMap, model.battle == nil {
+                RegionMapView(run: run, walking: map.walking) { model.closeRegionMap() }
+            } else if let battle = model.battle {
                 BattleView(run: run, report: battle.report, backpack: battle.backpack, startTick: battle.startTick)
             } else {
                 switch run.state.phase {

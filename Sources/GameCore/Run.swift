@@ -931,7 +931,7 @@ public struct Run: Sendable {
     }
 
     /// The place in its Region of the Fortuitous Encounter in `round`'s Region pass, if planned.
-    private func encounterSpot(_ round: Int) -> Int? {
+    func encounterSpot(_ round: Int) -> Int? {
         let pass = (round - 1) / content.roundsPerRegion
         return (state.encounterPlans ?? []).first { ($0.round - 1) / content.roundsPerRegion == pass }
             .map { content.roundInRegion($0.round) }
