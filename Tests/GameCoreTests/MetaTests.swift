@@ -42,7 +42,7 @@ final class MetaTests: XCTestCase {
         let meta = MetaProgress()
         let available = meta.availableItemIDs(content)
         XCTAssertEqual(available, Set(content.shopItems.filter { $0.unlockCost == nil }.map(\.id)))
-        XCTAssertEqual(available.count, 31, "13 Sword and neutral, 6 each for Alchemy, Mage and Formation")
+        XCTAssertEqual(available.count, 39, "13 Sword and neutral, 6 each for Alchemy, Mage and Formation, and the 8 Status Items of GDD 14p")
     }
 
     func testUnlockSpendsInsight() throws {

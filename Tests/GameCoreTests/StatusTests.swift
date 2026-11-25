@@ -5,7 +5,8 @@ import XCTest
 final class StatusTests: XCTestCase {
     func battle(_ items: [ItemDefinition], _ placements: [PlacedItem], enemies: [EnemyDefinition],
                 health: Int = 100, seed: UInt64 = 0) -> BattleReport {
-        let content = TestContent.custom(items: items, enemies: enemies)
+        // Fixed rules, so the tests do not move when balance.json is tuned.
+        let content = TestContent.custom(items: items, enemies: enemies) { $0.statuses = .standard }
         var pack = open()
         for p in placements { try! pack.place(p) }
         return BattleSimulator.run(backpack: pack, content: content, pathID: "none", modifiers: RunModifiers(),

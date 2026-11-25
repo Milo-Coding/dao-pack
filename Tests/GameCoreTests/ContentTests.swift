@@ -7,16 +7,20 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(content.validate(), [])
     }
 
-    func testSwordShopHas25FirstPlayableItemsPlus8StatusItems() {
+    /// The Status Items of GDD 14p (M20), all available from the start, by the Paths they belong to.
+    static let statusItems: [String: Int] = ["sword": 2, "alchemy": 2, "mage": 2, "formation": 2]
+
+    func testSwordShopHas25FirstPlayableItemsPlusItsStatusItems() {
         let items = TestContent.library.shopItems.filter { $0.paths?.contains("sword") ?? true }
-        XCTAssertEqual(items.count, 25 + 8, "GDD section 14, plus the neutral Status Items of 14p")
+        XCTAssertEqual(items.count, 25 + 2, "GDD section 14, plus Sword's Status Items of 14p")
     }
 
     func testEachLaterPathHas12ItemsHalfAvailableWithThePath() {
         for path in ["alchemy", "mage", "formation"] {
-            let items = TestContent.library.shopItems.filter { $0.paths == [path] }
-            XCTAssertEqual(items.count, 12, "GDD sections 14d to 14f: \(path)")
-            XCTAssertEqual(items.filter { $0.unlockCost == nil }.count, 6, path)
+            let added = Self.statusItems[path]!
+            let items = TestContent.library.shopItems.filter { $0.paths?.contains(path) ?? false }
+            XCTAssertEqual(items.count, 12 + added, "GDD sections 14d to 14f and 14p: \(path)")
+            XCTAssertEqual(items.filter { $0.unlockCost == nil }.count, 6 + added, path)
         }
     }
 

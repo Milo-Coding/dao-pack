@@ -104,13 +104,17 @@ final class RunTests: XCTestCase {
     func testBreakthroughUnlocksCellsHealsAndOffersBoons() throws {
         var state = Run(content: content, seed: 9).state
         state.round = 6
-        state.health = 30
+        state.health = 60
         state.upcomingEnemies = ["fang_wolf"]
         state.spiritStones = 100
+        // A strong sword in the first unlocked cells, so the win does not hang on the shop.
+        let sword = content.item("heaven_splitting_sword")!
+        let origin = state.backpack.unlocked.sorted { ($0.row, $0.column) < ($1.row, $1.column) }.first!
+        try state.backpack.place(placed(state.nextInstanceID, sword, at: origin))
+        state.nextInstanceID += 1
         var r = Run(content: content, state: state)
-        for slot in 0..<5 { try? r.buy(slot: slot) }
         let report = try r.fight()
-        XCTAssertEqual(report.outcome, .victory)
+        XCTAssertEqual(report.outcome, .victory, report.endNote)
         guard case .breakthrough(let offers) = r.state.phase else { return XCTFail("expected Breakthrough") }
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(r.state.backpack.unlocked.count, 16)

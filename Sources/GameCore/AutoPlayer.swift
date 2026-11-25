@@ -47,7 +47,7 @@ public enum AutoPlayer {
             case .shield, .heal: return sum + Double(e.amount) * 0.6
             // Rough values (tune): poison deals half its stacks a second for the rest of a
             // fight of about 15 s; stun, chill and weaken prevent some enemy damage.
-            case .poison: return sum + Double(e.amount) * 0.5 * 7
+            case .poison: return sum + Double(e.amount) * 0.5 * 5
             case .stun: return sum + Double(e.amount) / 10 * 4
             case .chill, .weaken: return sum + Double(e.amount * (e.amount + 1)) / 2 * 0.3
             case .triggerAdjacent:
@@ -154,7 +154,8 @@ public enum AutoPlayer {
                 let chainBonus = run.content.isLastStep(recipe.result) ? 0 : 5.0
                 for (mover, anchor) in [(hint.instanceIDs[1], hint.instanceIDs[0]), (hint.instanceIDs[0], hint.instanceIDs[1])] {
                     guard let still = run.state.backpack.item(anchor), let moving = run.state.backpack.item(mover) else { continue }
-                    let targets = Set(still.cells.flatMap(\.orthogonalNeighbors)).filter(run.state.backpack.isOnGrid)
+                    // Sorted: Set order changes between runs, and ties go to the first target tried.
+                    let targets = Set(still.cells.flatMap(\.orthogonalNeighbors)).filter(run.state.backpack.isOnGrid).sorted()
                     // Free cells only: a spot over another Item could only end illegal.
                     let backpack = run.state.backpack
                     let free = backpack.unlocked.subtracting(backpack.items.filter { $0.id != mover }.flatMap(\.cells))
