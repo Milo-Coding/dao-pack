@@ -203,6 +203,8 @@ public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
     /// Attack damage rises by this percent per second of battle.
     public var enragePercentPerSecond: Double?
     public var reflect: Reflect?
+    /// A hand-written hint for the Next panel. Takes over from the generated one (GDD 14p).
+    public var tip: String?
 }
 
 /// A themed stretch of Rounds with its own enemies, Boss and shop weighting (GDD section 2

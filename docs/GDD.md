@@ -410,6 +410,12 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
 | M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (done, see 14n) |
 | M18 | Pause a fight when the app leaves the foreground, and ask to continue the Run on reopening (done, see 14o) |
+| M19 | Cooldown spread and tips in the Next panel (see 14p) |
+| M20 | New Statuses: poison, stun, chill and weaken, their Items, enemy abilities and badges (see 14p) |
+| M21 | Battle screen puts the arena first, and Items trigger with Motions (see 14p) |
+| M22 | A second Region in each slot, and Endless picks seeded random Regions with generated Endless Bosses (see 14p) |
+| M23 | Region Map (see 14p) |
+| M24 | Higher resolution art as generated sprite sheets (see 14p, ADR 0007) |
 
 ---
 
@@ -1249,6 +1255,54 @@ Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, 
 - **Reopening asks to continue.** On launch with a saved Run, the Home screen asks "Continue your Run?" with **Continue** and **Not now**. Not now leaves the Continue Run button on the Home screen.
 - **As built:** `battle.json` holds a `BattlePlayback` (`GameCore`, tested): the Run's seed and Round, the tick, the report, the Backpack at the start of the fight, and any Insight already paid. It is only resumed for the Run and Round it came from, and is removed when the fight is watched or the Run is left.
 
+## 14p. M19 to M24 decisions: Statuses, arena, Regions and art
+
+Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(tune)**. Where this section differs from earlier ones, this section wins. Rosters and tables marked "draft" are written by Claude and reviewed by the developer before they are built, as in M9.
+
+### M19: cooldown spread and tips
+
+- **Cooldown spread.** Many Items share a round cooldown (2.0, 3.0), so they fire on the same tick. A one-time script moves each Item's cooldown by 0.1 to 0.3 s up or down (multiples of the 0.1 s tick), chosen from its ID, and writes the result into `items.json` so the numbers stay visible and tunable. A Recipe's result keeps its edge over its ingredients. No content test enforces the spread; a Simulator run checks win rates move by no more than noise. Battles stay deterministic, since nothing random is added.
+- **Tips in the Next panel.** `GameCore` generates a short tip for each enemy from its abilities and Statuses (for example "Heals every 3 s: bring burst"). An enemy may have a hand-written `tip` in the content that takes over. Every Boss has a hand-written tip that names its mechanic ("Mirror Skin bounces burn: lean on direct damage").
+
+### M20: new Statuses
+
+- **New Statuses,** each tied to an Element:
+  - **Poison** (Wood): stacks and deals damage each second like burn, but does not decay and deals less per stack.
+  - **Stun** (Lightning): pauses cooldowns for a moment.
+  - **Chill** (Water): slows cooldowns by a percentage.
+  - **Weaken** (Earth or Metal, decided in the draft): lowers outgoing damage.
+  - Burn stays with Fire.
+- **Both sides** apply them. Enemies can now afflict the Cultivator, which uses the Cultivator's `afflicted` Pose for the first time (replacing 14i's "Statuses on the Cultivator are not in scope").
+- **Stun on the Cultivator** pauses **one seeded random Item** for 1 to 2 s, never the whole Backpack. That Item is then briefly immune to stun, so stun can never lock the player out (pillar 3).
+- **Carriers (draft first):** 2 new Base Items per new Status (8 in total), and poison on a few existing Wood Items. Among enemies, Spirits get chill and weaken (the "debuffs" the family table always promised), Demons poison and Constructs stun.
+- Each new Status needs a `status_` overlay, a badge and a floating number color. The debrief counts Status damage under the Item that applied it.
+
+### M21: arena-first battle screen and Motions
+
+- **Layout:** the arena takes about 70% of the screen. The Backpack shrinks to a small strip at the bottom that still shows cooldown fills. When an Item fires, its tile pulses and its animation plays out **in the arena**, so the player can still see which Item acted (pillar 3).
+- **Motions.** Every Item has a trigger animation that uses its own sprite: a sword swings itself at the enemy, a dagger is thrown, a pill is swallowed. Items share these animations through **Motions** (Swing, Thrust, Throw, Pounce, Quaff, Unfurl, and so on), the way characters share Body Types. An Item names its Motion in `items.json`, and its Type gives a default Motion (Weapon to Swing), so a new Item needs no code. The Element tints the impact effect. An Item may have its own drawn animation instead of a Motion.
+
+### M22: more Regions and random Endless
+
+- **A second Region in each slot** (6 in total). The seed already picks one Region per slot. Each new Region has its own enemies, favored Element, signature enemy and Boss. Its Boss tests the same weakness as its slot: slot 1 punishes slow damage, slot 2 punishes a lack of burst, slot 3 punishes builds that lean on one thing.
+- A slot's second Region favors a **different Element** and features at least one different family. Its signature enemy uses the new Statuses.
+- **Endless picks Regions at random.** Each 6-Round Endless pass picks a seeded random Region from the whole pool, never the one just finished, with the same Endless scaling as today (14g, 14n). Its Endless Boss is generated: that Region's Boss with a second Boss mechanic from another Region, picked by the seed. This replaces the fixed list of three Endless Bosses. Runs saved in Endless keep their order.
+- The Region roster is drafted for review first, as in M9.
+
+### M23: Region Map
+
+- The **Region Map** shows the current Region's 6 Rounds as nodes by kind (fight, Fortuitous Encounter, Boss, and Rival when Rivals exist), with a Breakthrough marker after the Boss. Cleared nodes are ticked off; it keeps no health history.
+- It appears after each debrief, with the Cultivator walking to the next node in about 1.5 s (a tap skips it), and it can be opened from the Round header.
+- Nodes show their kind, not their enemies; the Next panel covers those.
+- **Branching paths** are a post-launch idea (section 16). The node data is built so a branch can be added later.
+
+### M24: higher resolution art
+
+- **Sprite sheets replace sprites as data** (ADR 0007). Items are drawn at **32 px per cell**, characters at **64x64** and Bosses at **96x96**, with **4 frames per Pose**.
+- **Claude generates the art** with the tools in `tools/`, writing PNG sheets into `Content/`. The JSON names each sheet and its frames, so adding or replacing art needs no code change.
+- The current 16 px data sprites stay as the **fallback** until each sheet lands, so the art can arrive bit by bit. The content tests keep checking that every Item, character and Pose has art.
+- M24 comes last so the art can target the Motions and the arena from M21.
+
 ## 15. Success criteria
 
 **First playable**
@@ -1267,7 +1321,7 @@ Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, 
 
 ## 16. Post-launch ideas (not committed)
 
-Daily seed Run, achievements, additional Paths (beast tamer, body cultivation), more cosmetics, a light story layer beyond flavor text, Android port.
+Daily seed Run, achievements, branching paths on the Region Map (14p), additional Paths (beast tamer, body cultivation), more cosmetics, a light story layer beyond flavor text, Android port.
 
 From M11 (see 14j):
 
