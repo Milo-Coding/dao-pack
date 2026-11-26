@@ -417,7 +417,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M23 | Region Map (done, see 14p) |
 | M24 | Higher resolution art as generated sprite sheets (done, see 14p, ADR 0007) |
 | M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
-| M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (built, retune open, see 14r) |
+| M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (done, see 14r) |
 
 ---
 
@@ -1567,7 +1567,34 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 - **The section 15 goal is missed:** the Path averages are **40.8 points apart** (10 allowed), and Sword's average is 75%, above 40 to 60%. Expert's widest gap is 39 points. Mage is far behind on every Play Style.
 - Greedy loses on every Path (4 to 39%). Saving pays no interest, and skipping Tier 1 Items after Round 3 leaves its Backpack thin. It may stand for a real way to play badly, or its numbers may need another look.
 - Committed is as strong as Expert or stronger, so sticking to a Path's Items costs nothing.
-- **Retune not yet done.** Bringing the averages together and into 40 to 60% needs harder enemies on three Paths and a stronger Mage, a far bigger change than M25's. It sets how hard the game feels, so it waits for the developer (see below).
+- The developer chose on 2026-11-26 to make the game harder and close the gap, rather than only close the gap.
+
+### M26 retune
+
+Decided with the developer on 2026-11-26: **make the game harder and close the gap** between Paths. All numbers **(tune)**.
+
+| Setting | Before | After | Why |
+|---|---|---|---|
+| `winHealPercent` (`balance.json`) | 15 | **8** | Health carried between Rounds is what the fitted weights showed a strong player relies on |
+| `enemyDamagePerRound` (`balance.json`) | 0.15 | **0.22** | Harder ordinary fights in later Rounds. Endless scales by it too, and Endless was not measured |
+| Mage `typePowerPercent` (`paths.json`, new) | 15 | **45** | Mage was far behind under every Play Style |
+| Alchemy `typePowerPercent` (`paths.json`, new) | 15 | **5** | Alchemy was ahead |
+
+- **New rule data:** a Path may set its own `typePowerPercent` in `paths.json`. Missing means the shared `pathTypePowerPercent` (15), so Sword and Formation are unchanged. The app's Path text reads the Path's own value.
+- Probed at 40 Runs per Path and Play Style: the two `balance.json` changes alone gave averages of 54, 64, 32.5 and 54. Adding the Path powers closed them to 3.3 points apart. The Favorites lists were then rebuilt (Mage's now includes Mirror Ward Scroll, still not Echo or Meteor Scroll).
+- **Result** (100 Runs each, rebuilt Favorites lists, 737 s):
+
+| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+|---|---|---|---|---|---|---|---|
+| Sword | 81 | 67 | 4 | 74 | 30 | 74 | **55.0** |
+| Alchemy | 74 | 56 | 24 | 97 | 46 | 74 | **61.8** |
+| Mage | 77 | 32 | 9 | 87 | 31 | 87 | **53.8** |
+| Formation | 80 | 58 | 11 | 94 | 31 | 82 | **59.3** |
+
+- The averages are **8.0 points apart** (40.8 before), inside section 15's 10. Sword averages 55%, inside 40 to 60%. Alchemy is 1.8 points over 60, within the noise of 100 Runs. Expert's widest gap is **7 points** (39 before).
+- Favorites, the developer's way of playing, wins 74 to 87%. Novice wins 30 to 46%.
+- **Simulator speed for Alchemy.** Alchemy Runs took about 3.6x as long as Sword Runs. The Pill Cluster checks (`pillGroups`, `clusterSizes`) checked every pair of Pills and recomputed cells on every step, thousands of times per shop. They now look neighbors up by cell. Reports are identical, and Alchemy is about 1.5x Sword, close to Formation. The rest is real: Paths that win more play longer Runs.
+
 
 ## 15. Success criteria
 

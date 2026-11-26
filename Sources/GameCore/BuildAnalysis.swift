@@ -18,7 +18,7 @@ public struct RunModifiers: Hashable, Sendable {
 
     public init(path: PathDefinition?, boons: [BoonDefinition], balance: BalanceConfig) {
         if let path {
-            typePower[path.boostedType, default: 0] += balance.pathTypePowerPercent
+            typePower[path.boostedType, default: 0] += path.typePowerPercent ?? balance.pathTypePowerPercent
             typeSpeed[path.boostedType, default: 0] += balance.pathTypeSpeedPercent
         }
         for modifier in boons.flatMap(\.modifiers) {
@@ -276,23 +276,24 @@ public struct BuildAnalysis: Sendable {
     /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that
     /// all have that tag. Returns the size of each Item's largest Cluster (1 if alone).
     static func clusterSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition]) -> [Int: Int] {
-        let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
+        // Each Item's cells once: they are recomputed from the footprint on every read.
+        let cellsOf = Dictionary(items.map { ($0.id, $0.cells) }, uniquingKeysWith: { a, _ in a })
+        let owner = Dictionary(items.flatMap { item in cellsOf[item.id]!.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
         var best = Dictionary(uniqueKeysWithValues: items.map { ($0.id, 1) })
         let tags = Set(items.compactMap { defs[$0.id] }.flatMap(\.tags))
         for tag in tags {
             var seen: Set<Int> = []
             for start in items where defs[start.id]?.has(tag) ?? false && !seen.contains(start.id) {
                 var group: [Int] = []
-                var queue = [start]
+                var queue = [start.id]
                 seen.insert(start.id)
-                while let item = queue.popLast() {
-                    group.append(item.id)
-                    for cell in item.cells {
+                while let id = queue.popLast() {
+                    group.append(id)
+                    for cell in cellsOf[id]! {
                         for n in cell.orthogonalNeighbors {
-                            guard let other = owner[n], !seen.contains(other), defs[other]?.has(tag) ?? false,
-                                  let next = items.first(where: { $0.id == other }) else { continue }
+                            guard let other = owner[n], !seen.contains(other), defs[other]?.has(tag) ?? false else { continue }
                             seen.insert(other)
-                            queue.append(next)
+                            queue.append(other)
                         }
                     }
                 }
