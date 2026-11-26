@@ -617,6 +617,32 @@ def crane(el):
     c.line(8, 3, 11, 1, "w"); c.px(12, 1, "r"); c.line(8, 9, 8, 12, "G")
     return c.outline()
 
+def viper(el):
+    """A coiled bamboo viper (M20)."""
+    c = C(); m, d, l = EL[el]
+    c.circle(7.5, 10, 4.5, m); c.circle(7.5, 10, 2.5, "."); c.circle(7.5, 10, 2.5, d)
+    c.circle(7.5, 10, 1.2, m)
+    c.rect(9, 3, 13, 6, m); c.rect(10, 4, 12, 5, l); c.px(12, 4, "y"); c.px(13, 6, "r"); c.px(14, 7, "r")
+    c.line(10, 6, 11, 8, m)
+    return c.outline()
+
+def bell(el):
+    """A hanging bronze bell with a lightning mark (M20)."""
+    c = C(); m, d, l = EL[el]
+    c.rect(7, 1, 8, 3, "u")
+    c.tri([(3, 13), (7.5, 3), (12, 13)], "Y"); c.rect(4, 8, 11, 13, "Y"); c.rect(5, 7, 10, 12, "y")
+    c.line(3, 13, 12, 13, "Y"); c.circle(7.5, 14, 1.2, "u")
+    c.line(8, 7, 6, 10, l); c.line(6, 10, 9, 10, l); c.line(9, 10, 7, 12, l)
+    return c.outline()
+
+def lotus(el):
+    """A frosted lotus (M20)."""
+    c = C(); m, d, l = EL[el]
+    c.tri([(7.5, 2), (5, 10), (10, 10)], "c"); c.tri([(2, 6), (5, 12), (8, 11)], "w")
+    c.tri([(13, 6), (10, 12), (7, 11)], "w"); c.tri([(7.5, 4), (6, 10), (9, 10)], "w")
+    c.rect(3, 12, 12, 13, m); c.rect(5, 11, 10, 12, l); c.px(7, 6, "b")
+    return c.outline()
+
 def flag(el, cloth=None, shape="rect", emblem=None, pole="u"):
     c = C(); m, d, l = EL[el]
     cloth = cloth or m
@@ -777,6 +803,15 @@ ITEMS = {
     "greater_healing_pill": lambda: pill("wood", main="l", light="w", glow=True, size=4.8),
     "black_tortoise_shell": lambda: repaint(scaled(lambda: shell("metal")), {"n": "d", "l": "G", "N": "k"}),
     "jade_fortune_charm": lambda: pendant("wood", gem="y"),
+    # M20: Items that apply the new Statuses (GDD 14p).
+    "green_bamboo_viper": lambda: viper("wood"),
+    "nightshade_pill": lambda: pill("wood", main="P", light="p"),
+    "paralysis_needle": lambda: needle("lightning"),
+    "thunderclap_bell": lambda: bell("lightning"),
+    "frost_lotus": lambda: lotus("water"),
+    "glacier_spear": lambda: spear_h("water", head="c"),
+    "mudslide_talisman": lambda: repaint(talisman("earth"), {"y": "u", "t": "t", "r": "U"}),
+    "earthshaker_gong": lambda: repaint(gong("earth"), {"y": "t", "Y": "u"}),
 }
 
 
@@ -1069,6 +1104,89 @@ def fx_trigger():
     c.line(10, 0, 6, 7, "w"); c.px(1, 4, "y"); c.px(14, 10, "y"); c.px(2, 12, "w"); c.px(13, 3, "w")
     return c
 
+def bubbles(c, color, light):
+    for x, y, r in ((4, 12, 2.2), (10, 13, 1.8), (7, 7, 1.6), (12, 6, 1.2), (3, 4, 1.0)):
+        c.circle(x, y, r, color); c.px(int(x - r / 2), int(y - r / 2), light)
+
+def status_poison():
+    """Green bubbles rising off a poisoned character."""
+    c = C(); bubbles(c, "n", "l")
+    return c
+
+def badge_poison():
+    c = C()
+    c.tri([(7.5, 1), (3, 9), (12, 9)], "n"); c.circle(7.5, 10, 4.5, "n"); c.circle(7.5, 10, 3, "l")
+    c.px(6, 9, "w"); c.rect(6, 11, 9, 12, "N")
+    return c.outline()
+
+def fx_poison():
+    c = C(); bubbles(c, "l", "w"); c.circle(8, 10, 2.5, "n")
+    return c
+
+def star(c, x, y, color):
+    c.px(x, y, color); c.px(x - 1, y, color); c.px(x + 1, y, color); c.px(x, y - 1, color); c.px(x, y + 1, color)
+
+def status_stun():
+    """Stars circling a stunned character's head."""
+    c = C()
+    for x, y in ((3, 3), (8, 1), (13, 3)):
+        star(c, x, y, "y")
+    c.px(5, 2, "w"); c.px(11, 2, "w")
+    return c
+
+def badge_stun():
+    c = C()
+    c.circle(7.5, 8, 6, "y"); c.circle(7.5, 8, 4.5, "Y")
+    star(c, 7, 8, "w"); star(c, 4, 5, "y"); star(c, 11, 11, "y")
+    return c.outline()
+
+def fx_stun():
+    c = C()
+    for x, y in ((3, 4), (12, 3), (7, 8), (2, 12), (13, 12)):
+        star(c, x, y, "y")
+    c.px(7, 8, "w")
+    return c
+
+def snowflake(c, cx, cy, r, color):
+    c.line(cx - r, cy, cx + r, cy, color); c.line(cx, cy - r, cx, cy + r, color)
+    c.line(cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1, color); c.line(cx - r + 1, cy + r - 1, cx + r - 1, cy - r + 1, color)
+
+def status_chill():
+    """Frost creeping up a chilled character."""
+    c = C()
+    c.rect(1, 13, 14, 15, "c"); c.tri([(2, 13), (4, 8), (6, 13)], "c"); c.tri([(9, 13), (11, 9), (13, 13)], "c")
+    c.px(4, 10, "w"); c.px(11, 11, "w"); snowflake(c, 8, 4, 2, "w")
+    return c
+
+def badge_chill():
+    c = C(); c.circle(7.5, 7.5, 6, "b"); snowflake(c, 7, 7, 4, "w"); c.px(7, 7, "c")
+    return c.outline()
+
+def fx_chill():
+    c = C(); snowflake(c, 7, 7, 6, "c"); snowflake(c, 7, 7, 3, "w"); snowflake(c, 13, 13, 1, "c")
+    return c
+
+def status_weaken():
+    """A heavy purple haze pressing down on a weakened character."""
+    c = C()
+    for x in (3, 8, 13):
+        c.line(x, 1, x, 6, "p"); c.tri([(x - 2, 6), (x, 9), (x + 2, 6)], "p")
+    c.px(8, 2, "P")
+    return c
+
+def badge_weaken():
+    c = C()
+    c.rect(3, 2, 12, 13, "P"); c.rect(6, 3, 9, 8, "p"); c.tri([(3, 8), (7.5, 13), (12, 8)], "p")
+    c.px(7, 4, "w")
+    return c.outline()
+
+def fx_weaken():
+    c = C()
+    for x in (4, 11):
+        c.line(x, 1, x, 9, "p", 2); c.tri([(x - 3, 9), (x, 14), (x + 3, 9)], "p")
+    c.line(7, 4, 8, 10, "P")
+    return c
+
 def ui_seal():
     """A paper talisman seal, drawn on a Sealed shop offer (GDD 14j)."""
     c = C()
@@ -1084,6 +1202,10 @@ EFFECTS = {
     "badge_burn": badge_burn, "badge_shield": badge_shield, "badge_armor": badge_armor,
     "fx_damage": fx_damage, "fx_damage_all": fx_damage_all, "fx_burn": fx_burn,
     "fx_heal": fx_heal, "fx_shield": fx_shield, "fx_trigger": fx_trigger,
+    "status_poison": status_poison, "badge_poison": badge_poison, "fx_poison": fx_poison,
+    "status_stun": status_stun, "badge_stun": badge_stun, "fx_stun": fx_stun,
+    "status_chill": status_chill, "badge_chill": badge_chill, "fx_chill": fx_chill,
+    "status_weaken": status_weaken, "badge_weaken": badge_weaken, "fx_weaken": fx_weaken,
 }
 
 

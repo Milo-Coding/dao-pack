@@ -21,6 +21,8 @@ public enum BattleOutcome: String, Codable, Sendable {
 public struct BattleAmount: Codable, Hashable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case damage, burn, heal, shield, reflect, pressure
+        /// Poison damage (GDD 14p).
+        case poison
     }
 
     /// The enemy's index, or nil for the Cultivator.
@@ -59,6 +61,83 @@ public struct BattleEvent: Codable, Hashable, Sendable {
     public var amounts: [BattleAmount]?
     /// How full each cooldown Item's cooldown is (0 to 1), by instance id.
     public var itemProgress: [Int: Double]?
+    /// Every harmful Status on each enemy, by `StatusKind` raw value (GDD 14p). Stun counts
+    /// tenths of a second left. Optional so older saves load.
+    public var enemyStatuses: [[String: Int]]?
+    /// Every harmful Status on the Cultivator. Stun counts the Items stunned right now.
+    public var cultivatorStatuses: [String: Int]?
+    /// Cultivator's Items stunned right now, by instance id.
+    public var stunnedItems: [Int]?
+
+    /// Stacks of `status` on an enemy, reading the M10 burn field for older saves.
+    public func enemyStatus(_ status: StatusKind, _ index: Int) -> Int {
+        if let all = enemyStatuses, index < all.count { return all[index][status.rawValue] ?? 0 }
+        if status == .burn, let burn = enemyBurn, index < burn.count { return burn[index] }
+        return 0
+    }
+
+    /// Stacks of `status` on the Cultivator.
+    public func cultivatorStatus(_ status: StatusKind) -> Int {
+        if let all = cultivatorStatuses { return all[status.rawValue] ?? 0 }
+        return status == .burn ? cultivatorBurn ?? 0 : 0
+    }
+}
+
+/// Statuses on one side of a battle (GDD 14p): the Cultivator, or one enemy.
+struct Afflictions {
+    /// Each source's stacks: the Item that applied it, or nil for an enemy.
+    var burns: [(source: Int?, stacks: Int)] = []
+    /// Poison stacks by source, with the hundredths of damage carried to the next second.
+    var poisons: [(source: Int?, stacks: Int, carry: Int)] = []
+    var chill = 0
+    var weaken = 0
+    /// The Item whose weaken has the most stacks on this enemy, credited with damage prevented.
+    var weakenSource: Int?
+    /// Ticks of stun left, and ticks it cannot be stunned again.
+    var stunTicks = 0
+    var stunImmuneTicks = 0
+
+    var burnStacks: Int { burns.reduce(0) { $0 + $1.stacks } }
+    var poisonStacks: Int { poisons.reduce(0) { $0 + $1.stacks } }
+
+    /// Percent the cooldowns run slower.
+    func slowPercent(_ rules: StatusBalance) -> Int { min(rules.chillMaxPercent, chill * rules.chillPercentPerStack) }
+    /// Percent less damage dealt.
+    func weakenPercent(_ rules: StatusBalance) -> Int { min(rules.weakenMaxPercent, weaken * rules.weakenPercentPerStack) }
+
+    mutating func addPoison(_ stacks: Int, source: Int?) {
+        if let i = poisons.firstIndex(where: { $0.source == source }) { poisons[i].stacks += stacks }
+        else { poisons.append((source, stacks, 0)) }
+    }
+
+    /// Starts a stun unless already stunned or immune, so stuns never chain. Returns whether
+    /// it took hold.
+    mutating func stun(_ ticks: Int) -> Bool {
+        guard stunTicks == 0, stunImmuneTicks == 0, ticks > 0 else { return false }
+        stunTicks = ticks
+        return true
+    }
+
+    /// One tick passes. Returns true while stunned.
+    mutating func tickStun(immuneTicks: Int) -> Bool {
+        if stunTicks > 0 {
+            stunTicks -= 1
+            if stunTicks == 0 { stunImmuneTicks = immuneTicks }
+            return true
+        }
+        if stunImmuneTicks > 0 { stunImmuneTicks -= 1 }
+        return false
+    }
+
+    func snapshot() -> [String: Int] {
+        var all: [String: Int] = [:]
+        if burnStacks > 0 { all[StatusKind.burn.rawValue] = burnStacks }
+        if poisonStacks > 0 { all[StatusKind.poison.rawValue] = poisonStacks }
+        if stunTicks > 0 { all[StatusKind.stun.rawValue] = stunTicks }
+        if chill > 0 { all[StatusKind.chill.rawValue] = chill }
+        if weaken > 0 { all[StatusKind.weaken.rawValue] = weaken }
+        return all
+    }
 }
 
 public struct EnemySnapshot: Codable, Hashable, Sendable {
@@ -104,8 +183,9 @@ public enum BattleSimulator {
         var health: Int
         var shield = 0
         var damageScale: Double
+        /// Each ability's progress in hundredths of a tick, so chill can slow it.
         var progress: [Int]
-        var burns: [(source: Int, stacks: Int)] = []
+        var status = Afflictions()
         var alive: Bool { health > 0 }
     }
 
@@ -151,11 +231,17 @@ public enum BattleSimulator {
         var biggestEnemyHit = (name: "", amount: 0)
         var pressureDamageTaken = 0
         var reflectTaken = 0
+        var poisonTaken = 0
         // The only chance in a battle (Mirror Skin), seeded so the same battle always plays the
         // same way (GDD 14n, ADR 0004).
         var rng = SeededGenerator(seed: seed)
-        /// Burns bounced onto the Cultivator: the Item that applied each, and its stacks.
-        var cultivatorBurns: [(source: Int, stacks: Int)] = []
+        let rules = balance.statusRules
+        let stunImmuneTicks = Int((rules.stunImmuneSeconds / tickSeconds).rounded())
+        /// Statuses on the Cultivator. Burns bounced by Mirror Skin keep the Item that applied
+        /// them as their source; enemy Statuses have none. Stun is per Item, below.
+        var cultivator = Afflictions()
+        /// Stun on the Cultivator pauses one Item at a time (GDD 14p), by Item index.
+        var itemStun = Array(repeating: Afflictions(), count: items.count)
         let pillChains = content.path(pathID)?.gridRule == .clusters ? Self.pillGroups(items, backpack: backpack) : [:]
         /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
         var lastEcho: [Int: Int] = [:]
@@ -181,22 +267,28 @@ public enum BattleSimulator {
             for (i, item) in items.enumerated() {
                 if let ticks = item.cooldownTicks { fill[item.placed.id] = min(1, Double(progress[i]) / Double(ticks * 100)) }
             }
+            var mine = cultivator.snapshot()
+            let stunned = items.indices.filter { itemStun[$0].stunTicks > 0 }.map { items[$0].placed.id }
+            if !stunned.isEmpty { mine[StatusKind.stun.rawValue] = stunned.count }
             events.append(BattleEvent(tick: tick, kind: kind, cultivatorHealth: hp, cultivatorShield: shieldTotal(),
                                       enemyHealth: enemies.map { max(0, $0.health) }, enemyShield: enemies.map(\.shield),
-                                      enemyBurn: enemies.map { $0.burns.reduce(0) { $0 + $1.stacks } },
-                                      cultivatorBurn: cultivatorBurns.isEmpty ? nil : cultivatorBurns.reduce(0) { $0 + $1.stacks },
-                                      amounts: pending, itemProgress: fill))
+                                      enemyBurn: enemies.map(\.status.burnStacks),
+                                      cultivatorBurn: cultivator.burnStacks == 0 ? nil : cultivator.burnStacks,
+                                      amounts: pending, itemProgress: fill,
+                                      enemyStatuses: enemies.map { $0.status.snapshot() },
+                                      cultivatorStatuses: mine, stunnedItems: stunned.isEmpty ? nil : stunned))
             pending = []
         }
         func frontEnemy() -> Int? { enemies.firstIndex { $0.alive } }
         func allDead() -> Bool { !enemies.contains { $0.alive } }
 
-        /// Damage from the Cultivator to an enemy, credited to `source`.
+        /// Damage from the Cultivator to an enemy, credited to `source`. Poison goes through
+        /// shields as well as armor.
         func hitEnemy(_ index: Int, _ amount: Int, source: Int, ignoresArmor: Bool = false, kind: BattleAmount.Kind = .damage) {
             guard enemies[index].alive, amount > 0 else { return }
             var dmg = amount
             if !ignoresArmor, let armor = enemies[index].def.armor { dmg = max(1, dmg - armor) }
-            let absorbed = min(enemies[index].shield, dmg)
+            let absorbed = kind == .poison ? 0 : min(enemies[index].shield, dmg)
             enemies[index].shield -= absorbed
             let dealt = min(enemies[index].health, dmg - absorbed)
             enemies[index].health -= dmg - absorbed
@@ -208,7 +300,7 @@ public enum BattleSimulator {
         /// Cultivator instead (GDD 14n).
         func burnEnemy(_ index: Int, _ stacks: Int, source: Int) {
             if let mirror = enemies[index].def.reflect, Int.random(in: 0..<100, using: &rng) < mirror.burnPercent {
-                cultivatorBurns.append((source, stacks))
+                cultivator.burns.append((source, stacks))
                 // The bounce is its own event; the Item's firing stays separate.
                 let held = pending
                 pending = []
@@ -216,8 +308,49 @@ public enum BattleSimulator {
                 record(.reflect(amount: stacks))
                 pending = held
             } else {
-                enemies[index].burns.append((source, stacks))
+                enemies[index].status.burns.append((source, stacks))
             }
+        }
+
+        /// Puts a Status from the Cultivator's Item on an enemy (GDD 14p).
+        func afflictEnemy(_ index: Int, _ kind: EffectKind, _ amount: Int, source: Int) {
+            guard enemies[index].alive, amount > 0 else { return }
+            switch kind {
+            case .poison: enemies[index].status.addPoison(amount, source: source)
+            case .stun: _ = enemies[index].status.stun(amount)
+            case .chill: enemies[index].status.chill += amount
+            case .weaken:
+                enemies[index].status.weaken += amount
+                enemies[index].status.weakenSource = source
+            default: break
+            }
+        }
+
+        /// Puts a Status from an enemy on the Cultivator. Stun pauses one seeded random Item
+        /// that can be stunned, never the whole Backpack (GDD 14p).
+        func afflictCultivator(_ kind: EnemyAbilityKind, _ amount: Int) {
+            guard amount > 0 else { return }
+            switch kind {
+            case .poison: cultivator.addPoison(amount, source: nil)
+            case .chill: cultivator.chill += amount
+            case .weaken: cultivator.weaken += amount
+            case .stun:
+                // One Item at a time: a new stun waits until the last one wears off.
+                guard !itemStun.contains(where: { $0.stunTicks > 0 }) else { return }
+                let open = items.indices.filter {
+                    items[$0].cooldownTicks != nil && itemStun[$0].stunTicks == 0 && itemStun[$0].stunImmuneTicks == 0
+                }
+                guard !open.isEmpty else { return }
+                let pick = open[Int.random(in: 0..<open.count, using: &rng)]
+                _ = itemStun[pick].stun(amount)
+            default: break
+            }
+        }
+
+        /// Damage after the attacker's weaken.
+        func weakened(_ amount: Int, by status: Afflictions) -> Int {
+            let percent = status.weakenPercent(rules)
+            return percent == 0 ? amount : Int((Double(amount) * Double(100 - percent) / 100).rounded())
         }
 
         /// Damage to the Cultivator, absorbed by shields first.
@@ -257,11 +390,13 @@ public enum BattleSimulator {
                 }
                 switch effect.kind {
                 case .damage:
-                    if let target = frontEnemy() { hitEnemy(target, effect.amount, source: item.placed.id) }
+                    if let target = frontEnemy() { hitEnemy(target, weakened(effect.amount, by: cultivator), source: item.placed.id) }
                 case .damageAll:
                     for target in enemies.indices where enemies[target].alive {
-                        hitEnemy(target, effect.amount, source: item.placed.id)
+                        hitEnemy(target, weakened(effect.amount, by: cultivator), source: item.placed.id)
                     }
+                case .poison, .stun, .chill, .weaken:
+                    if let target = frontEnemy() { afflictEnemy(target, effect.kind, effect.amount, source: item.placed.id) }
                 case .heal:
                     healCultivator(effect.amount, source: item.placed.id)
                 case .shield:
@@ -309,10 +444,12 @@ public enum BattleSimulator {
         while hp > 0 && !allDead() && tick < maxTicks {
             tick += 1
 
-            // Items fire in reading order.
+            // Items fire in reading order. A stunned Item waits; chill slows them all.
+            let slow = cultivator.slowPercent(rules)
             for i in items.indices {
                 guard let ticks = items[i].cooldownTicks, hp > 0, !allDead() else { continue }
-                progress[i] += 100 + Int(items[i].speedPercent.rounded())
+                if itemStun[i].tickStun(immuneTicks: stunImmuneTicks) { continue }
+                progress[i] += (100 + Int(items[i].speedPercent.rounded())) * (100 - slow) / 100
                 if progress[i] >= ticks * 100 {
                     progress[i] -= ticks * 100
                     fire(i, allowTrigger: true)
@@ -321,17 +458,23 @@ public enum BattleSimulator {
 
             // Enemies act in order.
             for e in enemies.indices where enemies[e].alive && hp > 0 {
+                if enemies[e].status.tickStun(immuneTicks: stunImmuneTicks) { continue }
+                let slow = enemies[e].status.slowPercent(rules)
                 for a in enemies[e].def.abilities.indices {
                     let ability = enemies[e].def.abilities[a]
                     let ticks = max(1, Int((ability.cooldown / tickSeconds).rounded()))
-                    enemies[e].progress[a] += 1
-                    guard enemies[e].progress[a] >= ticks else { continue }
-                    enemies[e].progress[a] = 0
+                    enemies[e].progress[a] += 100 - slow
+                    guard enemies[e].progress[a] >= ticks * 100 else { continue }
+                    enemies[e].progress[a] -= ticks * 100
                     let seconds = Double(tick) * tickSeconds
                     let enrage = 1 + (enemies[e].def.enragePercentPerSecond ?? 0) * seconds / 100
                     switch ability.kind {
                     case .attack:
-                        let dmg = Int((ability.amount * enemies[e].damageScale * enrage).rounded())
+                        let full = Int((ability.amount * enemies[e].damageScale * enrage).rounded())
+                        let dmg = weakened(full, by: enemies[e].status)
+                        if let source = enemies[e].status.weakenSource, full > dmg {
+                            contributions[source, default: .init()].prevented += full - dmg
+                        }
                         hurtCultivator(dmg)
                         note(nil, .damage, dmg)
                         if dmg > biggestEnemyHit.amount { biggestEnemyHit = (enemies[e].def.name, dmg) }
@@ -351,31 +494,61 @@ public enum BattleSimulator {
                         enemies[e].shield += amount
                         note(e, .shield, amount)
                         record(.enemyActed(index: e, ability: .shield, amount: amount))
+                    case .poison:
+                        // Poison is damage, so it grows with the Round like an attack.
+                        let stacks = max(1, Int((ability.amount * enemies[e].damageScale).rounded()))
+                        afflictCultivator(.poison, stacks)
+                        record(.enemyActed(index: e, ability: .poison, amount: stacks))
+                    case .stun, .chill, .weaken:
+                        let amount = Int(ability.amount.rounded())
+                        afflictCultivator(ability.kind, amount)
+                        record(.enemyActed(index: e, ability: ability.kind, amount: amount))
                     }
                     if hp <= 0 { break }
                 }
             }
 
-            // Once per second: burns and Tribulation Pressure.
+            // Once per second: burns, poison, fading chill and weaken, and Tribulation Pressure.
             if tick % ticksPerSecond == 0 {
                 var burned = false
                 for e in enemies.indices where enemies[e].alive {
-                    for b in enemies[e].burns.indices {
-                        hitEnemy(e, enemies[e].burns[b].stacks, source: enemies[e].burns[b].source, ignoresArmor: true, kind: .burn)
-                        enemies[e].burns[b].stacks -= 1
+                    for b in enemies[e].status.burns.indices {
+                        let burn = enemies[e].status.burns[b]
+                        hitEnemy(e, burn.stacks, source: burn.source ?? 0, ignoresArmor: true, kind: .burn)
+                        enemies[e].status.burns[b].stacks -= 1
                         burned = true
                     }
-                    enemies[e].burns.removeAll { $0.stacks <= 0 }
+                    enemies[e].status.burns.removeAll { $0.stacks <= 0 }
+                    for p in enemies[e].status.poisons.indices {
+                        let total = enemies[e].status.poisons[p].carry + enemies[e].status.poisons[p].stacks * rules.poisonPercent
+                        enemies[e].status.poisons[p].carry = total % 100
+                        hitEnemy(e, total / 100, source: enemies[e].status.poisons[p].source ?? 0, ignoresArmor: true, kind: .poison)
+                        burned = true
+                    }
+                    if enemies[e].status.chill > 0 { enemies[e].status.chill -= 1; burned = true }
+                    if enemies[e].status.weaken > 0 { enemies[e].status.weaken -= 1; burned = true }
+                    if enemies[e].status.weaken == 0 { enemies[e].status.weakenSource = nil }
                 }
                 // A bounced burn works the same on the Cultivator: shields absorb it.
-                for b in cultivatorBurns.indices where hp > 0 {
-                    hurtCultivator(cultivatorBurns[b].stacks)
-                    reflectTaken += cultivatorBurns[b].stacks
-                    note(nil, .burn, cultivatorBurns[b].stacks)
-                    cultivatorBurns[b].stacks -= 1
+                for b in cultivator.burns.indices where hp > 0 {
+                    hurtCultivator(cultivator.burns[b].stacks)
+                    reflectTaken += cultivator.burns[b].stacks
+                    note(nil, .burn, cultivator.burns[b].stacks)
+                    cultivator.burns[b].stacks -= 1
                     burned = true
                 }
-                cultivatorBurns.removeAll { $0.stacks <= 0 }
+                cultivator.burns.removeAll { $0.stacks <= 0 }
+                // Enemy poison on the Cultivator goes through shields, as the player's does.
+                for p in cultivator.poisons.indices where hp > 0 {
+                    let total = cultivator.poisons[p].carry + cultivator.poisons[p].stacks * rules.poisonPercent
+                    cultivator.poisons[p].carry = total % 100
+                    hurtCultivator(total / 100, bypassShield: true)
+                    poisonTaken += total / 100
+                    note(nil, .poison, total / 100)
+                    burned = true
+                }
+                if cultivator.chill > 0 { cultivator.chill -= 1; burned = true }
+                if cultivator.weaken > 0 { cultivator.weaken -= 1; burned = true }
                 if burned { record(.burn) }
 
                 let second = tick / ticksPerSecond
@@ -408,6 +581,8 @@ public enum BattleSimulator {
             endNote = "Tribulation Pressure finished you after \(seconds)s. You need more damage to end fights sooner."
         } else if reflectTaken > damageTaken / 3 {
             endNote = "Your own burn, bounced back by Mirror Skin, finished you. Lean on direct damage, not burn."
+        } else if poisonTaken > damageTaken / 3 {
+            endNote = "Poison wore you down over \(seconds)s. Heal, or end fights sooner."
         } else {
             endNote = "Defeated after \(seconds)s. \(biggestEnemyHit.name) hit hardest (\(biggestEnemyHit.amount))."
         }
