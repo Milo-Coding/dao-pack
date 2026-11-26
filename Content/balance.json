@@ -110,11 +110,11 @@
   ],
   "pathTypePowerPercent": 15,
   "pathTypeSpeedPercent": 0,
-  "linePercent": 8,
+  "linePercent": 7,
   "clusterPercent": 4,
   "chainEchoPercent": 35,
   "scrollRange": 3,
-  "headStartPercent": 55,
+  "headStartPercent": 75,
   "headStartFalloffPercent": 10,
   "counteredBonusFactor": 0.5,
   "maxSpeedPercent": 200,
@@ -142,7 +142,7 @@
   "cellBasePrice": 4,
   "cellPriceStep": 2,
   "endless": {
-    "scalingMultiplier": 4.0,
+    "scalingMultiplier": 6.0,
     "defeatKeepsPercent": 50
   }
 }
