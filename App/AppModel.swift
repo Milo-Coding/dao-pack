@@ -47,6 +47,8 @@ final class AppModel: ObservableObject {
             loadError = nil
             // Art is optional: without it the app falls back to symbols.
             PixelArt.sheet = try? SpriteSheet.load(from: url)
+            // The higher resolution sheets win where they exist (ADR 0007).
+            PixelArt.loadSheets(from: url)
         } catch {
             content = nil
             loadError = "\(error)"

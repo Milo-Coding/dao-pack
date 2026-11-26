@@ -1,0 +1,693 @@
+{
+ "characters": {
+  "bi_fang": {
+   "artSize": 64,
+   "file": "sheets/characters/bi_fang.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "blood_demon": {
+   "artSize": 64,
+   "file": "sheets/characters/blood_demon.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_bamboo_elder": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_bamboo_elder.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_bronze_colossus": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_bronze_colossus.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_endless_mirror": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_endless_mirror.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_endless_serpent": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_endless_serpent.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_endless_tribulation": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_endless_tribulation.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_jade_serpent": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_jade_serpent.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_mirror_sovereign": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_mirror_sovereign.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_molten_tortoise": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_molten_tortoise.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "boss_tribulation": {
+   "artSize": 96,
+   "file": "sheets/characters/boss_tribulation.png",
+   "frameSize": 120,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "bronze_sentinel": {
+   "artSize": 64,
+   "file": "sheets/characters/bronze_sentinel.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "core_disciple": {
+   "artSize": 64,
+   "file": "sheets/characters/core_disciple.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "cultivator_alchemy": {
+   "artSize": 64,
+   "file": "sheets/characters/cultivator_alchemy.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "cultivator_formation": {
+   "artSize": 64,
+   "file": "sheets/characters/cultivator_formation.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "cultivator_mage": {
+   "artSize": 64,
+   "file": "sheets/characters/cultivator_mage.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "cultivator_sword": {
+   "artSize": 64,
+   "file": "sheets/characters/cultivator_sword.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "demonic_cultivator": {
+   "artSize": 64,
+   "file": "sheets/characters/demonic_cultivator.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "fang_wolf": {
+   "artSize": 64,
+   "file": "sheets/characters/fang_wolf.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "fox_spirit": {
+   "artSize": 64,
+   "file": "sheets/characters/fox_spirit.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "hungry_ghost": {
+   "artSize": 64,
+   "file": "sheets/characters/hungry_ghost.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "inner_disciple": {
+   "artSize": 64,
+   "file": "sheets/characters/inner_disciple.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "iron_back_ape": {
+   "artSize": 64,
+   "file": "sheets/characters/iron_back_ape.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "jiangshi": {
+   "artSize": 64,
+   "file": "sheets/characters/jiangshi.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "kui": {
+   "artSize": 64,
+   "file": "sheets/characters/kui.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "lesser_imp": {
+   "artSize": 64,
+   "file": "sheets/characters/lesser_imp.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "nian": {
+   "artSize": 64,
+   "file": "sheets/characters/nian.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "outer_disciple": {
+   "artSize": 64,
+   "file": "sheets/characters/outer_disciple.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "qing_she": {
+   "artSize": 64,
+   "file": "sheets/characters/qing_she.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "rakshasa": {
+   "artSize": 64,
+   "file": "sheets/characters/rakshasa.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "shui_gui": {
+   "artSize": 64,
+   "file": "sheets/characters/shui_gui.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "spirit_wisp": {
+   "artSize": 64,
+   "file": "sheets/characters/spirit_wisp.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "stone_golem": {
+   "artSize": 64,
+   "file": "sheets/characters/stone_golem.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "taotie": {
+   "artSize": 64,
+   "file": "sheets/characters/taotie.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "terracotta_soldier": {
+   "artSize": 64,
+   "file": "sheets/characters/terracotta_soldier.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "weeping_ghost": {
+   "artSize": 64,
+   "file": "sheets/characters/weeping_ghost.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "wild_boar": {
+   "artSize": 64,
+   "file": "sheets/characters/wild_boar.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "xue_seng": {
+   "artSize": 64,
+   "file": "sheets/characters/xue_seng.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "yaksha": {
+   "artSize": 64,
+   "file": "sheets/characters/yaksha.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  }
+ },
+ "effects": {
+  "badge_armor": "sheets/effects/badge_armor.png",
+  "badge_burn": "sheets/effects/badge_burn.png",
+  "badge_chill": "sheets/effects/badge_chill.png",
+  "badge_poison": "sheets/effects/badge_poison.png",
+  "badge_shield": "sheets/effects/badge_shield.png",
+  "badge_stun": "sheets/effects/badge_stun.png",
+  "badge_weaken": "sheets/effects/badge_weaken.png",
+  "fx_burn": "sheets/effects/fx_burn.png",
+  "fx_chill": "sheets/effects/fx_chill.png",
+  "fx_damage": "sheets/effects/fx_damage.png",
+  "fx_damage_all": "sheets/effects/fx_damage_all.png",
+  "fx_heal": "sheets/effects/fx_heal.png",
+  "fx_poison": "sheets/effects/fx_poison.png",
+  "fx_shield": "sheets/effects/fx_shield.png",
+  "fx_stun": "sheets/effects/fx_stun.png",
+  "fx_trigger": "sheets/effects/fx_trigger.png",
+  "fx_weaken": "sheets/effects/fx_weaken.png",
+  "status_burn": "sheets/effects/status_burn.png",
+  "status_chill": "sheets/effects/status_chill.png",
+  "status_poison": "sheets/effects/status_poison.png",
+  "status_stun": "sheets/effects/status_stun.png",
+  "status_weaken": "sheets/effects/status_weaken.png",
+  "ui_seal": "sheets/effects/ui_seal.png"
+ },
+ "itemCell": 32,
+ "items": {
+  "alchemy_furnace": "sheets/items/alchemy_furnace.png",
+  "arcane_focus": "sheets/items/arcane_focus.png",
+  "array_core": "sheets/items/array_core.png",
+  "bamboo_staff": "sheets/items/bamboo_staff.png",
+  "barrier_scroll": "sheets/items/barrier_scroll.png",
+  "beacon_banner": "sheets/items/beacon_banner.png",
+  "black_tortoise_shell": "sheets/items/black_tortoise_shell.png",
+  "bone_forging_pill": "sheets/items/bone_forging_pill.png",
+  "bronze_gong": "sheets/items/bronze_gong.png",
+  "bronze_lion": "sheets/items/bronze_lion.png",
+  "cauldron_toad": "sheets/items/cauldron_toad.png",
+  "celestial_orrery": "sheets/items/celestial_orrery.png",
+  "chain_lightning_scroll": "sheets/items/chain_lightning_scroll.png",
+  "cinnabar_pill": "sheets/items/cinnabar_pill.png",
+  "command_flag": "sheets/items/command_flag.png",
+  "earthshaker_gong": "sheets/items/earthshaker_gong.png",
+  "echo_scroll": "sheets/items/echo_scroll.png",
+  "fire_crow": "sheets/items/fire_crow.png",
+  "fire_pill": "sheets/items/fire_pill.png",
+  "fireball_scroll": "sheets/items/fireball_scroll.png",
+  "five_element_array": "sheets/items/five_element_array.png",
+  "flame_edge": "sheets/items/flame_edge.png",
+  "flying_dagger": "sheets/items/flying_dagger.png",
+  "foundation_pill": "sheets/items/foundation_pill.png",
+  "frost_lotus": "sheets/items/frost_lotus.png",
+  "gale_banner": "sheets/items/gale_banner.png",
+  "generals_standard": "sheets/items/generals_standard.png",
+  "ghost_needle": "sheets/items/ghost_needle.png",
+  "glacier_spear": "sheets/items/glacier_spear.png",
+  "golden_body_pill": "sheets/items/golden_body_pill.png",
+  "golden_core_pill": "sheets/items/golden_core_pill.png",
+  "greater_healing_pill": "sheets/items/greater_healing_pill.png",
+  "green_bamboo_viper": "sheets/items/green_bamboo_viper.png",
+  "guardian_lion": "sheets/items/guardian_lion.png",
+  "healing_flag": "sheets/items/healing_flag.png",
+  "healing_sutra": "sheets/items/healing_sutra.png",
+  "heaven_fire_cauldron": "sheets/items/heaven_fire_cauldron.png",
+  "heaven_splitting_sword": "sheets/items/heaven_splitting_sword.png",
+  "heavenly_gate_banner": "sheets/items/heavenly_gate_banner.png",
+  "heavy_broadsword": "sheets/items/heavy_broadsword.png",
+  "herb_basket": "sheets/items/herb_basket.png",
+  "honed_jian": "sheets/items/honed_jian.png",
+  "hundred_cuts_manual": "sheets/items/hundred_cuts_manual.png",
+  "ice_lance_scroll": "sheets/items/ice_lance_scroll.png",
+  "iron_bone_pill": "sheets/items/iron_bone_pill.png",
+  "iron_skin_pill": "sheets/items/iron_skin_pill.png",
+  "iron_spear": "sheets/items/iron_spear.png",
+  "jade_fortune_charm": "sheets/items/jade_fortune_charm.png",
+  "jade_guard_blade": "sheets/items/jade_guard_blade.png",
+  "jade_pendant": "sheets/items/jade_pendant.png",
+  "lightning_array_core": "sheets/items/lightning_array_core.png",
+  "living_staff": "sheets/items/living_staff.png",
+  "lotus_sutra": "sheets/items/lotus_sutra.png",
+  "lucky_coin": "sheets/items/lucky_coin.png",
+  "mana_spring": "sheets/items/mana_spring.png",
+  "marshals_standard": "sheets/items/marshals_standard.png",
+  "meteor_scroll": "sheets/items/meteor_scroll.png",
+  "minor_healing_pill": "sheets/items/minor_healing_pill.png",
+  "mirror_ward_scroll": "sheets/items/mirror_ward_scroll.png",
+  "mudslide_talisman": "sheets/items/mudslide_talisman.png",
+  "nightshade_pill": "sheets/items/nightshade_pill.png",
+  "nine_heavens_thunder_pill": "sheets/items/nine_heavens_thunder_pill.png",
+  "nine_turn_elixir": "sheets/items/nine_turn_elixir.png",
+  "paper_crane": "sheets/items/paper_crane.png",
+  "paralysis_needle": "sheets/items/paralysis_needle.png",
+  "phantom_dagger": "sheets/items/phantom_dagger.png",
+  "phoenix_edge": "sheets/items/phoenix_edge.png",
+  "qi_condensing_pill": "sheets/items/qi_condensing_pill.png",
+  "qi_gourd": "sheets/items/qi_gourd.png",
+  "rebirth_elixir": "sheets/items/rebirth_elixir.png",
+  "resonance_focus": "sheets/items/resonance_focus.png",
+  "rusty_jian": "sheets/items/rusty_jian.png",
+  "sanctuary_flag": "sheets/items/sanctuary_flag.png",
+  "signal_fire_flag": "sheets/items/signal_fire_flag.png",
+  "spirit_fox": "sheets/items/spirit_fox.png",
+  "spirit_ink_scroll": "sheets/items/spirit_ink_scroll.png",
+  "spirit_spring_pill": "sheets/items/spirit_spring_pill.png",
+  "star_chart": "sheets/items/star_chart.png",
+  "starfall_scripture": "sheets/items/starfall_scripture.png",
+  "steam_burst_scroll": "sheets/items/steam_burst_scroll.png",
+  "steel_command_flag": "sheets/items/steel_command_flag.png",
+  "steel_crane": "sheets/items/steel_crane.png",
+  "storm_saber": "sheets/items/storm_saber.png",
+  "sword_intent_scroll": "sheets/items/sword_intent_scroll.png",
+  "sword_scripture": "sheets/items/sword_scripture.png",
+  "tempest_scroll": "sheets/items/tempest_scroll.png",
+  "thousand_cuts_canon": "sheets/items/thousand_cuts_canon.png",
+  "thousand_herbs_manual": "sheets/items/thousand_herbs_manual.png",
+  "thousand_phantom_blades": "sheets/items/thousand_phantom_blades.png",
+  "thunder_flag": "sheets/items/thunder_flag.png",
+  "thunder_hawk": "sheets/items/thunder_hawk.png",
+  "thunder_pellet": "sheets/items/thunder_pellet.png",
+  "thunder_saber": "sheets/items/thunder_saber.png",
+  "thunderclap_bell": "sheets/items/thunderclap_bell.png",
+  "thunderclap_saber": "sheets/items/thunderclap_saber.png",
+  "thunderfire_pill": "sheets/items/thunderfire_pill.png",
+  "tiger_banner": "sheets/items/tiger_banner.png",
+  "toad_venom_pill": "sheets/items/toad_venom_pill.png",
+  "turtle_shell": "sheets/items/turtle_shell.png",
+  "twin_dragon_jian": "sheets/items/twin_dragon_jian.png",
+  "twin_flame_scroll": "sheets/items/twin_flame_scroll.png",
+  "twin_hooks": "sheets/items/twin_hooks.png",
+  "venom_pill": "sheets/items/venom_pill.png",
+  "vermilion_bird_blade": "sheets/items/vermilion_bird_blade.png",
+  "vine_charm": "sheets/items/vine_charm.png",
+  "war_banner": "sheets/items/war_banner.png",
+  "ward_flag": "sheets/items/ward_flag.png",
+  "whetstone": "sheets/items/whetstone.png",
+  "wind_pennant": "sheets/items/wind_pennant.png",
+  "wind_slash_talisman": "sheets/items/wind_slash_talisman.png"
+ },
+ "version": 1
+}
