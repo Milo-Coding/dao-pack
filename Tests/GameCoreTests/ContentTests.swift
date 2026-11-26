@@ -85,6 +85,12 @@ final class DeterminismTests: XCTestCase {
         XCTAssertTrue(a.isOver)
     }
 
+    func testAutoPlayerStopsAfterTheGivenRound() {
+        let run = AutoPlayer.play(content: TestContent.library, seed: 2024, throughRound: 3)
+        XCTAssertTrue(run.isOver || run.state.round == 4, "stopped at Round \(run.state.round)")
+        XCTAssertEqual(run.state.phase, .shop)
+    }
+
     func testDifferentSeedsGiveDifferentShops() {
         let content = TestContent.library
         XCTAssertNotEqual(Run(content: content, seed: 1).state.shop, Run(content: content, seed: 2).state.shop)

@@ -120,10 +120,11 @@ final class FormationTests: XCTestCase {
         }
     }
 
+    /// The first Region only: the full-Run determinism test is in ContentTests.
     func testFormationRunIsDeterministic() {
-        let a = AutoPlayer.play(content: library, seed: 17, pathID: "formation")
-        let b = AutoPlayer.play(content: library, seed: 17, pathID: "formation")
-        XCTAssertTrue(a.isOver)
+        let a = AutoPlayer.play(content: library, seed: 17, pathID: "formation", throughRound: 6)
+        let b = AutoPlayer.play(content: library, seed: 17, pathID: "formation", throughRound: 6)
+        XCTAssertTrue(a.state.round > 6 || a.isOver, "the first Region is played")
         XCTAssertEqual(a.state, b.state)
     }
 }

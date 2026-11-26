@@ -1430,6 +1430,16 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 - **Simulator:** Runs are played in parallel across the cores. Results are gathered in seed order, so a report is identical to a single-core report for the same seeds.
 - **Done when:** the Simulator reports match the M25 figures for the same seeds, `swift test` takes under 60 s and a 400-Run sweep takes under 90 s per Path.
 
+### M26a as built
+
+- **Tests:** the two Encounter planning tests play a **rushed** Run instead of an AutoPlayer Run: the 100,000-damage test blade wins every fight, Encounters are walked past and the first Boon is taken. Encounter planning does not depend on how well a Run is played. `AutoPlayer.play` takes `throughRound`, and the Alchemy, Mage and Formation determinism tests stop after Round 6. The full-Run determinism test stays in `ContentTests`.
+- **Simulator:** `--jobs N` plays N Runs at once. Each Run fills its own tally, and the tallies are merged in seed order. Reports for every Path, `--ablate` and `--endless` were compared line by line with the M25 build on the same seeds, and with `--jobs` 1, 3, 4 and 8: all are identical apart from the time taken.
+- **Measured on the developer's M2** (4 performance and 4 efficiency cores):
+  - `swift test`: 279 tests in **29 s** (266 s before).
+  - 400 Sword Runs: **108 s** on 4 workers. One worker takes about 0.69 s a Run, so about 280 s for 400.
+  - Four workers are 2.7x faster than one, not 4x: total CPU time rises 44% when all performance cores are busy, which is the chip's clock and shared cache, not the code. Giving each worker its own copy of the content made no difference. Adding the efficiency cores made a sweep slower (163 s on 8 workers), so `--jobs` defaults to the number of performance cores.
+- **Missed:** the 90 s target for 400 Runs per Path. The rest of the saving is planned for M26b, where paired seeds need fewer Runs, and M26d, which caches battles.
+
 ### M26b: paired comparison
 
 - **`--compare <content folder>`** plays the same seeds with the current content and with the other folder, so seed luck cancels out. The report counts only the Runs whose result changed. It gives the win rate change with a 95% interval, for each Path and each Item flagged in `--ablate`.

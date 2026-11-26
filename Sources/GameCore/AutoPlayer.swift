@@ -61,10 +61,12 @@ public enum AutoPlayer {
     }
 
     /// Plays one Run to the end. After Boss 3 it Cashes Out, or with `endless` carries on
-    /// into Endless until the Cultivator falls.
-    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false) -> Run {
+    /// into Endless until the Cultivator falls. With `throughRound` it stops once that Round
+    /// is played.
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
+                            throughRound: Int? = nil) -> Run {
         var run = Run(content: content, seed: seed, pathID: pathID)
-        while !run.isOver {
+        while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
             switch run.state.phase {
             case .shop:
                 shopPavilion(&run)

@@ -5,7 +5,7 @@ import GameCore
 // win rate, the Round where Runs end, and per-Item contribution.
 //
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items] [--endless]
-//                                  [--freeze-after R] [--ablate]
+//                                  [--freeze-after R] [--ablate] [--jobs N]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 // --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
@@ -13,6 +13,7 @@ import GameCore
 //   buys or Encounter options, only fights and Boons (GDD 14n's frozen-build target).
 // --ablate fights each battle again without each Item, and reports what every Item adds
 //   per cell, passive and Status Items included (GDD 14q).
+// --jobs N plays N Runs at once (default: one per performance core). The report is the same for any N.
 
 var runs = 200
 var firstSeed: UInt64 = 1
@@ -22,6 +23,14 @@ var pathID = "sword"
 var endless = false
 var freezeAfter: Int?
 var ablate = false
+/// One worker per performance core by default. On Apple silicon the efficiency cores are
+/// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
+var jobs: Int = {
+    var cores: Int32 = 0
+    var size = MemoryLayout<Int32>.size
+    let found = sysctlbyname("hw.perflevel0.logicalcpu", &cores, &size, nil, 0) == 0 && cores > 0
+    return found ? Int(cores) : ProcessInfo.processInfo.activeProcessorCount
+}()
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
@@ -33,6 +42,7 @@ while let arg = args.next() {
     case "--endless": endless = true
     case "--freeze-after": freezeAfter = Int(args.next() ?? "")
     case "--ablate": ablate = true
+    case "--jobs": jobs = Int(args.next() ?? "") ?? jobs
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -50,50 +60,75 @@ print("\(GameCore.title) Simulator: \(runs) \(path.name) Path Runs from seed \(f
       + (startingItemsOnly ? ", starting Items only" : ", all Items") + (endless ? ", into Endless" : "")
       + (freezeAfter.map { ", Backpack frozen after Round \($0)" } ?? ""))
 
-var wins = 0
-var endRound: [Int: Int] = [:]
-var battleSeconds = 0.0
-var itemDamage: [String: Int] = [:]
-var itemTotal: [String: Int] = [:]
-var itemBattles: [String: Int] = [:]
-var finalOwned: [String: Int] = [:]
-/// For --ablate: what each battle lost when one Item was taken out, by Item id.
-var marginal: [String: [Double]] = [:]
+/// What one Run adds to the report. Runs are played in parallel, each filling its own
+/// tally, and the tallies are merged in seed order so the report is the same however many
+/// cores play it.
+struct Tally {
+    var wins = 0
+    var endRound: [Int: Int] = [:]
+    var battleSeconds = 0.0
+    var itemDamage: [String: Int] = [:]
+    var itemTotal: [String: Int] = [:]
+    var itemBattles: [String: Int] = [:]
+    var finalOwned: [String: Int] = [:]
+    /// For --ablate: what each battle lost when one Item was taken out, by Item id.
+    var marginal: [String: [Double]] = [:]
+    var healthAfterRound: [Int: [Int]] = [:]
+    var enemyLeftOnLoss: [Int: [Double]] = [:]
+    var lossNotes: [String] = []
+    var cellsBought = 0
+    var encounterChoices: [String: Int] = [:]
+    var pavilionBuys: [String: Int] = [:]
+    var pavilionVisits = 0
+    var lossesByEnemy: [String: Int] = [:]
+
+    mutating func add(_ o: Tally) {
+        func sum<K>(_ a: inout [K: Int], _ b: [K: Int]) { for (k, v) in b { a[k, default: 0] += v } }
+        func join<K, V>(_ a: inout [K: [V]], _ b: [K: [V]]) { for (k, v) in b { a[k, default: []] += v } }
+        wins += o.wins
+        sum(&endRound, o.endRound)
+        battleSeconds += o.battleSeconds
+        sum(&itemDamage, o.itemDamage)
+        sum(&itemTotal, o.itemTotal)
+        sum(&itemBattles, o.itemBattles)
+        sum(&finalOwned, o.finalOwned)
+        join(&marginal, o.marginal)
+        join(&healthAfterRound, o.healthAfterRound)
+        join(&enemyLeftOnLoss, o.enemyLeftOnLoss)
+        lossNotes += o.lossNotes
+        cellsBought += o.cellsBought
+        sum(&encounterChoices, o.encounterChoices)
+        sum(&pavilionBuys, o.pavilionBuys)
+        pavilionVisits += o.pavilionVisits
+        sum(&lossesByEnemy, o.lossesByEnemy)
+    }
+}
 
 /// How well a battle went: enemy health taken off plus the Cultivator's health left, so an
 /// Item that kills faster or keeps the Cultivator alive both count.
-func battleValue(_ report: BattleReport) -> Double {
+@Sendable func battleValue(_ report: BattleReport) -> Double {
     let left = report.events.last?.enemyHealth ?? report.enemies.map(\.maxHealth)
     let removed = zip(report.enemies, left).reduce(0) { $0 + $1.0.maxHealth - max(0, $1.1) }
     return Double(removed + report.endHealth)
 }
 
 /// Fights the coming battle once without each Item and records what it lost.
-func measureWorth(_ run: Run) {
+@Sendable func measureWorth(_ run: Run, into tally: inout Tally) {
     let full = battleValue(run.trialFight(run.state.backpack))
     for placed in run.state.backpack.items {
         var without = run.state.backpack
         _ = try? without.remove(placed.id)
-        marginal[placed.itemID, default: []].append(full - battleValue(run.trialFight(without)))
+        tally.marginal[placed.itemID, default: []].append(full - battleValue(run.trialFight(without)))
     }
 }
-var healthAfterRound: [Int: [Int]] = [:]
-var enemyLeftOnLoss: [Int: [Double]] = [:]
-var lossNotes: [String] = []
-var cellsBought = 0
-var encounterChoices: [String: Int] = [:]
-var pavilionBuys: [String: Int] = [:]
-var pavilionVisits = 0
-var lossesByEnemy: [String: Int] = [:]
-let start = Date()
-
-for i in 0..<runs {
-    let seed = firstSeed + UInt64(i)
+/// Plays the Run for one seed and tallies it.
+@Sendable func play(seed: UInt64) -> Tally {
+    var t = Tally()
     var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
     while !run.isOver {
         switch run.state.phase {
         case .encounter where freezeAfter.map { run.state.round > $0 } ?? false:
-            try? run.chooseEncounterOption("leave")
+            _ = try? run.chooseEncounterOption("leave")
         case .encounter:
             let before = run
             AutoPlayer.resolveEncounter(&run)
@@ -103,43 +138,43 @@ for i in 0..<runs {
                 var copy = before
                 return (try? copy.chooseEncounterOption(option.id)) != nil && copy.state == run.state
             }
-            encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
+            t.encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
         case .pavilion:
             break // only old saves
         case .shop where freezeAfter.map { run.state.round > $0 } ?? false:
             if run.isPavilionOpen { try? run.passPavilion() }
             if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round
-            if ablate { measureWorth(run) }
+            if ablate { measureWorth(run, into: &t) }
             guard let report = try? run.fight() else { break }
-            healthAfterRound[round, default: []].append(report.endHealth)
-            if report.outcome == .defeat { for id in Set(report.enemies.map(\.enemyID)) { lossesByEnemy[id, default: 0] += 1 } }
+            t.healthAfterRound[round, default: []].append(report.endHealth)
+            if report.outcome == .defeat { for id in Set(report.enemies.map(\.enemyID)) { t.lossesByEnemy[id, default: 0] += 1 } }
         case .shop:
             if run.isPavilionOpen {
-                pavilionVisits += 1
+                t.pavilionVisits += 1
                 let before = Set(run.state.backpack.items.map(\.id) + run.storage.map(\.id))
                 AutoPlayer.shopPavilion(&run)
                 for item in run.state.backpack.items + run.storage where !before.contains(item.id) {
-                    pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
+                    t.pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
                 }
             }
             AutoPlayer.shopAndArrange(&run)
             if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round
-            if ablate { measureWorth(run) }
+            if ablate { measureWorth(run, into: &t) }
             guard let report = try? run.fight() else { break }
             for (instance, c) in report.contributions {
                 guard let id = report.itemIDs[instance] else { continue }
-                itemDamage[id, default: 0] += c.damage
-                itemTotal[id, default: 0] += c.total
+                t.itemDamage[id, default: 0] += c.damage
+                t.itemTotal[id, default: 0] += c.total
             }
-            for id in Set(report.itemIDs.values) { itemBattles[id, default: 0] += 1 }
-            healthAfterRound[round, default: []].append(report.endHealth)
+            for id in Set(report.itemIDs.values) { t.itemBattles[id, default: 0] += 1 }
+            t.healthAfterRound[round, default: []].append(report.endHealth)
             if report.outcome == .defeat, let last = report.events.last {
                 let left = zip(last.enemyHealth, report.enemies).map { Double($0) / Double($1.maxHealth) }
-                enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
-                lossNotes.append("R\(round): \(report.endNote)")
-                for id in Set(report.enemies.map(\.enemyID)) { lossesByEnemy[id, default: 0] += 1 }
+                t.enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
+                t.lossNotes.append("R\(round): \(report.endNote)")
+                for id in Set(report.enemies.map(\.enemyID)) { t.lossesByEnemy[id, default: 0] += 1 }
             }
         case .breakthrough(let offers):
             try? run.chooseBoon(offers.max { AutoPlayer.boonValue(run, $0) < AutoPlayer.boonValue(run, $1) }!)
@@ -148,12 +183,46 @@ for i in 0..<runs {
         case .defeat, .cashedOut: break
         }
     }
-    if run.hasWon { wins += 1 }
-    endRound[run.state.round, default: 0] += 1
-    battleSeconds += run.state.battleSeconds
-    cellsBought += run.state.cellsBought ?? 0
-    for item in run.state.backpack.items { finalOwned[item.itemID, default: 0] += 1 }
+    if run.hasWon { t.wins += 1 }
+    t.endRound[run.state.round, default: 0] += 1
+    t.battleSeconds += run.state.battleSeconds
+    t.cellsBought += run.state.cellsBought ?? 0
+    for item in run.state.backpack.items { t.finalOwned[item.itemID, default: 0] += 1 }
+    return t
 }
+
+let start = Date()
+// Workers take the next seed in turn. Each Run's tally is kept at its seed's place.
+var tallies = [Tally?](repeating: nil, count: runs)
+var nextRun = 0
+let lock = NSLock()
+let group = DispatchGroup()
+for _ in 0..<max(1, min(jobs, runs)) {
+    group.enter()
+    let worker = Thread {
+        while true {
+            lock.lock()
+            let i = nextRun
+            nextRun += 1
+            lock.unlock()
+            guard i < runs else { break }
+            let tally = play(seed: firstSeed + UInt64(i))
+            lock.lock(); tallies[i] = tally; lock.unlock()
+        }
+        group.leave()
+    }
+    worker.stackSize = 16 << 20
+    worker.start()
+}
+group.wait()
+var total = Tally()
+for tally in tallies { total.add(tally!) }
+let wins = total.wins, endRound = total.endRound, battleSeconds = total.battleSeconds
+let itemDamage = total.itemDamage, itemTotal = total.itemTotal, itemBattles = total.itemBattles
+let finalOwned = total.finalOwned, marginal = total.marginal, healthAfterRound = total.healthAfterRound
+let enemyLeftOnLoss = total.enemyLeftOnLoss, lossNotes = total.lossNotes, cellsBought = total.cellsBought
+let encounterChoices = total.encounterChoices, pavilionBuys = total.pavilionBuys
+let pavilionVisits = total.pavilionVisits, lossesByEnemy = total.lossesByEnemy
 
 let elapsed = Date().timeIntervalSince(start)
 print(String(format: "Win rate: %.1f%% (%d of %d)  [target 40-60%%]", 100 * Double(wins) / Double(runs), wins, runs))
