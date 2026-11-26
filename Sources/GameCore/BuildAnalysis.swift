@@ -119,12 +119,17 @@ public struct BuildAnalysis: Sendable {
             }
         }
 
-        // Mage Path: a Scroll's "adjacent" rules reach every Item within range.
+        // Mage Path: a Scroll's "adjacent" rules reach every Item within range, except a
+        // Scroll that fires other Items (Echo Scroll), which keeps plain adjacency (GDD 14n).
         let ranged = gridRule == .range
         let range = balance.scrollRange + modifiers.scrollRangeBonus
+        func usesRange(_ def: ItemDefinition?) -> Bool {
+            guard let def, def.type == .scroll else { return false }
+            return !def.effects.contains { $0.kind == .triggerAdjacent }
+        }
         var reachSets = adjacent
         if ranged {
-            for item in placed where defs[item.id]?.type == .scroll {
+            for item in placed where usesRange(defs[item.id]) {
                 let mine = cells[item.id]!
                 reachSets[item.id] = Set(placed.filter { other in
                     other.id != item.id && mine.contains { a in
@@ -254,7 +259,7 @@ public struct BuildAnalysis: Sendable {
                 speedPercent: speed, powerPercent: power, effects: effects,
                 lineLength: (rowLines[item.id] ?? 1) - 1 + (columnLines[item.id] ?? 1) - 1,
                 clusterSize: max(0, (clusters[item.id] ?? 1) - 1),
-                range: ranged && def.type == .scroll ? range : 1,
+                range: ranged && usesRange(def) ? range : 1,
                 headStartPercent: headStart, inRing: patternMatch.ringItem == item.id, countered: countered))
         }
 

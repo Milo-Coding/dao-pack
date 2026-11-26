@@ -5,9 +5,12 @@ import GameCore
 // win rate, the Round where Runs end, and per-Item contribution.
 //
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items] [--endless]
+//                                  [--freeze-after R]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 // --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
+// --freeze-after R stops changing the Backpack after Round R: no shopping, arranging, Pavilion
+//   buys or Encounter options, only fights and Boons (GDD 14n's frozen-build target).
 
 var runs = 200
 var firstSeed: UInt64 = 1
@@ -15,6 +18,7 @@ var contentPath = "Content"
 var startingItemsOnly = false
 var pathID = "sword"
 var endless = false
+var freezeAfter: Int?
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
@@ -24,6 +28,7 @@ while let arg = args.next() {
     case "--content": contentPath = args.next() ?? contentPath
     case "--starting-items": startingItemsOnly = true
     case "--endless": endless = true
+    case "--freeze-after": freezeAfter = Int(args.next() ?? "")
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -38,7 +43,8 @@ do {
 
 guard let path = content.path(pathID) else { print("Unknown Path \(pathID)"); exit(2) }
 print("\(GameCore.title) Simulator: \(runs) \(path.name) Path Runs from seed \(firstSeed)"
-      + (startingItemsOnly ? ", starting Items only" : ", all Items") + (endless ? ", into Endless" : ""))
+      + (startingItemsOnly ? ", starting Items only" : ", all Items") + (endless ? ", into Endless" : "")
+      + (freezeAfter.map { ", Backpack frozen after Round \($0)" } ?? ""))
 
 var wins = 0
 var endRound: [Int: Int] = [:]
@@ -62,6 +68,8 @@ for i in 0..<runs {
     var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: startingItemsOnly ? content.startingItemIDs : nil)
     while !run.isOver {
         switch run.state.phase {
+        case .encounter where freezeAfter.map { run.state.round > $0 } ?? false:
+            try? run.chooseEncounterOption("leave")
         case .encounter:
             let before = run
             AutoPlayer.resolveEncounter(&run)
@@ -74,6 +82,13 @@ for i in 0..<runs {
             encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
         case .pavilion:
             break // only old saves
+        case .shop where freezeAfter.map { run.state.round > $0 } ?? false:
+            if run.isPavilionOpen { try? run.passPavilion() }
+            if run.isEncounterRound { try? run.enterEncounter(); continue }
+            let round = run.state.round
+            guard let report = try? run.fight() else { break }
+            healthAfterRound[round, default: []].append(report.endHealth)
+            if report.outcome == .defeat { for id in Set(report.enemies.map(\.enemyID)) { lossesByEnemy[id, default: 0] += 1 } }
         case .shop:
             if run.isPavilionOpen {
                 pavilionVisits += 1

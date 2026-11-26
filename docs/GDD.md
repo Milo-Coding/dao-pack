@@ -408,7 +408,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
-| M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (see 14n) |
+| M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (done, see 14n) |
 
 ---
 
@@ -1197,6 +1197,30 @@ Playtest: a Mage build frozen at Round 6 (about five Steam Burst Scrolls and som
 - **Re-grade** Steam Burst Scroll and the other HIGH Mage Items (Fireball, Mirror Ward, Tempest, Ice Lance Scroll) to the Tier budget with the per-cell report, then the other HIGH Evolved Items (14m item 5).
 - **Frozen-build target:** a Backpack frozen after Round 6 should die in Region 2 or 3 (Rounds 10 to 17). Add a Simulator mode that freezes the AutoPlayer's Backpack after a given Round to measure it.
 - **Endless target:** a strong build should usually end within about 2 Endless passes (around Round 30). Retune Endless scaling with `--endless` after the re-grade.
+
+### M17e as built
+
+Built on 2026-11-24.
+
+- **Echo Scroll ignores Range:** on the Mage Path a Scroll with a "fire adjacent Items" effect keeps plain adjacency (`BuildAnalysis.usesRange`). This alone cut Steam Burst Scroll from 15x to about 6x its Tier budget in the per-cell report.
+- **Steam Burst Scroll is not re-graded (differs from the plan above).** After the Echo change, Mage won 43.5% (200 Runs); lowering Steam Burst's damage to all from 8 to 7 gave 38.5% and to 6 gave 35.0%, both below the target. Its per-cell number (about 5.7x) is inflated by Mage's Range and Head Start, as Fireball and Ice Lance Scrolls' are; the win rate is the better guide. Fireball, Ice Lance, Mirror Ward and Tempest Scrolls are unchanged for the same reason.
+- **Simulator:** `--freeze-after R` stops changing the Backpack after Round R (no shopping, arranging, Pavilion buys or Encounter options; it still fights and picks Boons). `PlaytestBuildTests` rebuilds a Steam Burst and Echo Scroll stack frozen at Round 6 and checks it falls by Round 18; it first loses at Round 10 (12 without the Echo change), so it does not reproduce the playtest's Round 26, which likely had Boons and more health.
+- **Formation** fell to 33.5% after M17a to M17d, dying in Region 3's fights (fewer shop Rounds to build Patterns). Diagonal **10% to 15%** speed and Mirror **15 to 25** shield (tune).
+- **Endless** `scalingMultiplier` **2 to 4** (tune).
+
+**Balance (Simulator, 300 Runs, all Items):**
+
+| Path | M16 tuned | After M17a to M17d | M17e |
+|---|---|---|---|
+| Sword | 59.7% | 60.5% (200 Runs) | 59.0% |
+| Alchemy | 55.3% | 48.5% (200 Runs) | 46.0% |
+| Mage | 52.7% | 43.5% (200 Runs) | 40.0% |
+| Formation | 58.7% | 33.5% (200 Runs) | 47.0% |
+
+- All four Paths are inside 40 to 60%, but the spread is 19 points, past the "within 10%" goal; Mage sits at the floor. Next tuning pass: lift Mage and Alchemy, or trim Sword.
+- **New player** (Sword, starting Items): **41.0%**, above the about-25% floor.
+- **Frozen at Round 6** (40 Runs): Sword's Runs end at median Round 14 (latest 17), Mage's at Round 11 (latest 18, one win). Inside the Region 2 to 3 target.
+- **Endless** (40 Runs, `--endless`): with multiplier 2, the Runs that reached Endless ended by Round 29 (Sword) and 40 (Mage) at the 75th percentile, the deepest at 33 and 66. With 4: Sword 22 (deepest 27), Mage 33 (deepest 48). Mage's long tail is still a little past the about-Round-30 target.
 
 ---
 
