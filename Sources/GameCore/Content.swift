@@ -103,6 +103,44 @@ public struct Aura: Codable, Hashable, Sendable {
     public var bonus: Bonus
 }
 
+/// The shared animation an Item plays in the arena when it triggers, drawn with the Item's own
+/// sprite (CONTEXT.md, GDD 14p). Items of one Type share a default Motion.
+public enum Motion: String, Codable, Sendable, CaseIterable {
+    /// Swung at the enemy in an arc (swords, sabers, staffs).
+    case swing
+    /// Driven straight at the enemy and pulled back (spears).
+    case thrust
+    /// Thrown spinning at the enemy (daggers, needles).
+    case `throw`
+    /// Leaps at the enemy (Beasts).
+    case pounce
+    /// Swallowed by the Cultivator (Pills).
+    case quaff
+    /// Unrolled above the Cultivator, then sends its power out (Scrolls).
+    case unfurl
+    /// Raised and waved above the Cultivator (Flags).
+    case wave
+    /// Rung or struck beside the Cultivator, sending out rings (bells, gongs).
+    case ring
+    /// Glows above the Cultivator (Charms).
+    case glow
+
+    /// The Motion an Item of this Type plays unless it names its own.
+    public static func standard(for type: ItemType) -> Motion {
+        switch type {
+        case .weapon: return .swing
+        case .beast: return .pounce
+        case .pill: return .quaff
+        case .scroll: return .unfurl
+        case .flag: return .wave
+        case .charm: return .glow
+        }
+    }
+
+    /// Whether the Item itself travels to the enemy, rather than acting beside the Cultivator.
+    public var travels: Bool { [.swing, .thrust, .throw, .pounce].contains(self) }
+}
+
 public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
@@ -131,19 +169,25 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var unlockCost: Int?
     /// An Evolved Item: made only by a Recipe, never offered in the ordinary shop or unlocked.
     public var evolved: Bool?
+    /// The animation it plays when it triggers. Nil means its Type's standard Motion.
+    public var motion: Motion?
 
     public init(id: String, name: String, flavor: String, element: Element, type: ItemType, footprint: [Cell],
                 tier: Int = 1, price: Int? = nil, trigger: Trigger, cooldown: Double? = nil, consumable: Bool? = nil,
                 effects: [EffectDefinition], bonuses: [Bonus]? = nil, synergies: [Synergy]? = nil, auras: [Aura]? = nil,
-                paths: [String]? = nil, unlockCost: Int? = nil, evolved: Bool? = nil) {
+                paths: [String]? = nil, unlockCost: Int? = nil, evolved: Bool? = nil, motion: Motion? = nil) {
         self.id = id; self.name = name; self.flavor = flavor; self.element = element; self.type = type
         self.footprint = footprint; self.tier = tier; self.price = price; self.trigger = trigger
         self.cooldown = cooldown; self.consumable = consumable; self.effects = effects; self.bonuses = bonuses
         self.synergies = synergies; self.auras = auras; self.paths = paths; self.unlockCost = unlockCost
         self.evolved = evolved
+        self.motion = motion
     }
 
     public var isEvolved: Bool { evolved ?? false }
+
+    /// The Motion it plays: its own, or its Type's standard one.
+    public var resolvedMotion: Motion { motion ?? .standard(for: type) }
 
     public func has(_ tag: Tag) -> Bool {
         switch tag {

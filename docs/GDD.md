@@ -1281,7 +1281,7 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 
 - **Cooldown spread:** `tools/spread_cooldowns.py` moved all 82 cooldowns by 0.1 to 0.3 s (at most about 8% of the cooldown, so short ones move 0.1 s), chosen from a hash of the Item id. A Recipe result that was at least as fast as an ingredient still is. The most Items sharing one cooldown went from 18 to 7.
 - **Tips:** `Tips` (`Sources/GameCore/Tips.swift`) builds up to two tips per fight, Bosses first, from an enemy's hand-written `tip` or its abilities (heals, armor, shields, self-damage, fast or heavy attacks, Rising Thunder, Mirror Skin), plus a group tip for 2 or more enemies. Every Boss has a hand-written tip in `enemies.json`. The Next panel shows them under the enemy names, in place of the Boss mechanic line. A test requires a tip for every enemy and a hand-written one for every Boss.
-- **Balance (Simulator, 300 Runs, all Items):** Sword 54.7% to **56.0%**, Mage 46.7% to **49.0%**, Alchemy and Formation: see below. Within noise of M17f.
+- **Balance (Simulator, 300 Runs, all Items):** Sword 54.7% to **56.0%**, Alchemy 46.7% to **48.7%**, Mage 46.7% to **49.0%**, Formation 47.3% to **51.7%**. Within noise of M17f, though the spread between Paths eased from 8 to 7 points.
 
 ### M20 as built
 
@@ -1297,6 +1297,12 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 
 - **Layout:** the arena takes about 70% of the screen. The Backpack shrinks to a small strip at the bottom that still shows cooldown fills. When an Item fires, its tile pulses and its animation plays out **in the arena**, so the player can still see which Item acted (pillar 3).
 - **Motions.** Every Item has a trigger animation that uses its own sprite: a sword swings itself at the enemy, a dagger is thrown, a pill is swallowed. Items share these animations through **Motions** (Swing, Thrust, Throw, Pounce, Quaff, Unfurl, and so on), the way characters share Body Types. An Item names its Motion in `items.json`, and its Type gives a default Motion (Weapon to Swing), so a new Item needs no code. The Element tints the impact effect. An Item may have its own drawn animation instead of a Motion.
+
+### M21 as built
+
+- **Motions in `GameCore`:** `Motion` (`swing`, `thrust`, `throw`, `pounce`, `quaff`, `unfurl`, `wave`, `ring`, `glow`), `Motion.standard(for:)` by Type, and `ItemDefinition.motion` with `resolvedMotion`. Content names its own Motion for 10 Items: the daggers, needles and Wind Slash Talisman throw, the spears thrust, and the gongs and Thunderclap Bell ring.
+- **Arena (`App/BattleView.swift`, `App/ArenaMotion.swift`):** the arena fills the space above a 140-point Backpack strip, which keeps cooldown fills, effect sprites and stunned stars. `ArenaLayout` places the Cultivator on the left and up to three enemies on the right, sized to the arena. Each Item that fires plays its Motion for 0.7 s of battle time (it follows the speed): the Item's own sprite swings in front of the enemy, thrusts out and back, is thrown spinning in an arc, pounces, is swallowed, or plays out above the Cultivator (unfurl, wave, ring with spreading rings, glow) and sends a bolt of its effect to the target. The impact is its first attacking effect's `fx_` sprite tinted with its Element, on the front enemy, or on the Cultivator for an Item that only heals or shields. At most the 4 newest Motions show at once.
+- **Not yet:** an Item's own drawn animation in place of a Motion. Nothing needs one today.
 
 ### M22: more Regions and random Endless
 
