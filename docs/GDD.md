@@ -416,6 +416,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M22 | A second Region in each slot, and Endless picks seeded random Regions with generated Endless Bosses (done, see 14p) |
 | M23 | Region Map (done, see 14p) |
 | M24 | Higher resolution art as generated sprite sheets (done, see 14p, ADR 0007) |
+| M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
 
 ---
 
@@ -1352,6 +1353,64 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - **`SheetIndex` (`Sources/GameCore/Sheets.swift`)** reads the index, finds a Pose's row through the Pose fallbacks, and validates it: every Item, effect sprite, character and required Pose has a sheet of the right size, read from each PNG's header. A content test runs it.
 - **App:** `PixelSprite` draws the sheet when there is one, Items turned by image orientation, characters looping their Pose's frames at 6 a second (`SheetAnimation`), and falls back to the 16-pixel data otherwise. Frames are cut once and cached.
 - **What this is not:** the drawings are still the M10 shapes, enlarged and shaded, not redrawn at the higher size. Redrawing them in `tools/make_sprites.py` at 32 pixels per cell is the next step if the developer wants more detail; the sheets, index, tests and app already take any size.
+
+## 14q. M25: Item worth per cell and the Sword trim
+
+Built on 2026-11-25, at the developer's request to lower Sword and check every Item's usefulness against its size.
+
+### Measuring worth
+
+- The per-cell report from M16 counts only damage, healing and shield. It credits nothing for stun or chill, and it leaves passive Items out, so it misjudged Status Items (Paralysis Needle read LOW) and could not judge passive Items at all.
+- **`--ablate`** (Simulator) fights every battle again once without each Item in turn (`Run.trialFight`, which changes nothing). An Item's **worth** is what the battle loses without it: enemy health taken off plus the Cultivator's health left. It covers synergy, Status, passive and Line, Cluster or Pattern value.
+- The report gives worth per cell against the Tier budget, with the same 0.6x to 1.6x band, the median Tier 1 Item as reference, and 20 or more battles needed. **Consumables** (marked C, one battle each) and **Income** Items (marked $, paid in Spirit Stones) are listed but never flagged.
+- **Reading it:** a HIGH Item is not always a mistake. An Item a Path's build leans on reads high, because removing it breaks the build: Mage's Mirror Ward Scroll and Resonance Focus (its defense and its engine), and on Formation every Flag (removing one breaks a Pattern). Cutting them dropped Mage to 23% and Formation to 29% (200 Runs), so they stay. A LOW buff can also lower a Path, because a buffed but still weak Item draws picks from better ones: buffing Thunder Hawk, Wind Slash Talisman and Qi Gourd cost Mage 8 points, so those were dropped.
+
+### Changes, all (tune)
+
+| Path | Item | Change |
+|---|---|---|
+| Sword (trim) | Flying Dagger | cooldown 1.4 to 1.7 s |
+| | Phantom Dagger | cooldown 1.1 to 1.3 s |
+| | Vermilion Bird Blade | damage 12 to 11, burn 5 to 4, cooldown 1.9 to 2.1 s |
+| | Thousand Cuts Canon | speed auras 22% to 16% |
+| | Living Staff | damage 9 to 8, heal 7 to 4 |
+| | Paralysis Needle | stun 0.5 to 0.4 s |
+| Sword (LOW) | Heavy Broadsword | damage 36 to 46 |
+| | Glacier Spear | damage 5 to 7, chill 2 to 3 |
+| | Whetstone | +2 to +3 damage |
+| | Sword Intent Scroll | cooldown 3.7 to 2.4 s |
+| Alchemy (LOW) | Toad Venom Pill | poison 7 to 9 |
+| | Nightshade Pill | poison 6 to 8, cooldown 3.9 to 3.4 s |
+| | Green Bamboo Viper | poison 2 to 3 |
+| | Cauldron Toad | damage 7 to 9 |
+| | Herb Basket, Thousand Herbs Manual | power 15% to 25%, 25% to 35% |
+| | Nine Turn Elixir | heal and shield 10 to 14, cooldown 6.1 to 5.3 s |
+| Mage (LOW) | Steel Crane | damage 8 to 11 |
+| | Chain Lightning Scroll | damage to all 10 to 13 |
+| | Spirit Ink Scroll, Arcane Focus, Star Chart | speed 15% to 20%, power 15% to 20%, power 32% to 40% |
+| Formation (LOW, not Flags) | Array Core, Bronze Gong | damage 6 to 8, damage to all 4 to 5 |
+| | Guardian Lion, Bronze Lion | damage 12 to 14, 14 to 17 |
+| | Lightning Array Core, Five Element Array | damage to all 7 to 8, damage 26 to 30 |
+| | Mudslide Talisman | weaken 3 to 4 |
+
+**Balance (Simulator, 400 Runs per Path, all Items):**
+
+| Path | Before | After |
+|---|---|---|
+| Sword | 61.0% | **51.2%** |
+| Alchemy | 42.5% | **47.0%** |
+| Mage | 51.8% | **51.5%** |
+| Formation | 57.5% | **55.2%** |
+
+The Paths are **8 points** apart (18.5 before), inside 40 to 60%, meeting both section 15 criteria. Earlier figures at 200 and 300 Runs moved by up to 6 points between seeds, so the Path spread is judged at 400 Runs from now on.
+
+**Still flagged after the pass (worth, 400 Runs):**
+
+- **Sword:** Ghost Needle HIGH (1.8x). Sword Intent Scroll LOW (0.25x) even after a faster cooldown: the AutoPlayer seldom places Weapons beside it, so its worth may be the AutoPlayer's and not the Item's.
+- **Alchemy:** the Evolved Pills with a max health bonus (Foundation, Bone-Forging, Golden Body) are HIGH at 2.4x to 3.2x. They were kept while Alchemy is the lowest Path. Herb Basket, Thousand Herbs Manual, Nightshade Pill and Green Bamboo Viper are still LOW after their buffs.
+- **Mage:** Paper Crane LOW (0.2x); buffing it drew picks without adding wins, so it was left.
+- **Neutral:** Spirit Fox is LOW on every Path. Wind Slash Talisman and Thunder Hawk are LOW outside Sword. Buffing them lowered Mage (see above), so a fix needs a different shape, not bigger numbers.
+- **Formation:** every Flag is HIGH because Patterns are counted in it. Its non-Flag Items stay LOW.
 
 ## 15. Success criteria
 
