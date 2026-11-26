@@ -1164,6 +1164,8 @@ Decided on 2026-11-24 from the developer's first device playtest, in a grilling 
 - Endless passes work the same way: the first shop after each Endless Boss opens as the Pavilion.
 - **AutoPlayer:** buys at most one Pavilion offer, when it is worth its price, otherwise Passes.
 
+- **As built (M17b):** `Run.offers` is the Pavilion's offers while it is open, else the shop, so every buy (drag to the Backpack, to the Storage Ring, or the AutoPlayer's first fit) works on it, and paying for a Pavilion offer closes it and draws the shop. `passPavilion()` does the same for free. The offers are still drawn right after the Boss (before the Boons), so the generator is used in the same order; the new Round keeps only Sealed offers until the Pavilion closes. `RunPhase.pavilion` stays only for old saves: loading one moves on to the Boons, and its offers open in the next shop. The separate `PavilionView` is gone; the shop strip shows the offers with a gold border and a "Treasure Pavilion" line, with no seal icons. Checked in the iOS Simulator with an edited save: Pass in place of Reroll, a drag buys one, the shop is drawn and a Sealed offer stays in its slot. Balance is re-measured in M17e.
+
 ### Fortuitous Encounters
 
 - **No shop on an Encounter Round:** the Round opens straight into the Encounter, then the Run moves on to the next Round's shop. The Round still pays its usual income (spent in the next shop) and still gives no win heal.

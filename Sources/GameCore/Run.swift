@@ -23,8 +23,8 @@ public enum RunPhase: Codable, Hashable, Sendable {
     /// Facing this Round's Fortuitous Encounter, in place of a battle (GDD 14k). Its options
     /// are in `Run.encounterOptions`.
     case encounter
-    /// The Treasure Pavilion after a Boss that does not end the Run: buy Evolved Items, then
-    /// leave for the Boons.
+    /// The Treasure Pavilion as a separate step after a Boss, before M17. Only old saves are
+    /// in it: resuming one moves on to the Boons, and the Pavilion opens in the next shop.
     case pavilion
     /// Boss 3 is beaten: Cash Out or continue into Endless.
     case victory
@@ -96,7 +96,8 @@ public struct RunState: Codable, Hashable, Sendable {
     public var encounterPlans: [EncounterPlan]?
     /// The Fortuitous Encounter being faced, while the phase is `.encounter`.
     public var activeEncounter: ActiveEncounter?
-    /// The Treasure Pavilion's offers, while the phase is `.pavilion`. Nil entries were bought.
+    /// The Treasure Pavilion's offers (GDD 14n): drawn after a Boss, shown in place of the
+    /// shop at the start of the next Round until one is bought or the player Passes.
     public var pavilion: [ShopOffer?]?
     /// Maximum health gained outside Items and Boons (Spirit Spring).
     public var bonusMaxHealth: Int?
@@ -206,6 +207,12 @@ public struct Run: Sendable {
     public init(content: ContentLibrary, state: RunState) {
         self.content = content
         self.state = state
+        // A save from before M17 waiting in the separate Pavilion: its offers open in the next
+        // Round's shop instead (GDD 14n).
+        if state.phase == .pavilion {
+            if pavilionOffers.allSatisfy({ $0 == nil }) { self.state.pavilion = nil }
+            offerBoons()
+        }
     }
 
     // MARK: Derived values
@@ -331,20 +338,40 @@ public struct Run: Sendable {
 
     // MARK: Shop
 
-    /// False when every shop slot holds a Sealed offer: there is nothing to reroll.
+    /// True while the Treasure Pavilion fills the shop (GDD 14n).
+    public var isPavilionOpen: Bool { state.phase == .shop && state.pavilion != nil }
+
+    /// What the shop strip offers now: the Treasure Pavilion's Evolved Items while it is open,
+    /// else the shop. Slots are the same for buying.
+    public var offers: [ShopOffer?] { isPavilionOpen ? pavilionOffers : state.shop }
+
+    /// False when every shop slot holds a Sealed offer, or while the Treasure Pavilion is open
+    /// (its button is Pass instead).
     public var canReroll: Bool {
-        !(state.shop.count == content.balance.shopSize && state.shop.allSatisfy { $0?.isSealed ?? false })
+        !isPavilionOpen && !(state.shop.count == content.balance.shopSize && state.shop.allSatisfy { $0?.isSealed ?? false })
     }
 
-    /// Seals or unseals a shop offer (GDD 14j). Free and unlimited.
+    /// Turns down the Treasure Pavilion and draws the ordinary shop. Free, and not a reroll.
+    public mutating func passPavilion() throws {
+        guard isPavilionOpen else { throw RunError.wrongPhase }
+        closePavilion()
+    }
+
+    private mutating func closePavilion() {
+        state.pavilion = nil
+        rollShop()
+    }
+
+    /// Seals or unseals a shop offer (GDD 14j). Free and unlimited. Treasure Pavilion offers
+    /// cannot be Sealed.
     public mutating func toggleSeal(slot: Int) throws {
-        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.phase == .shop, !isPavilionOpen else { throw RunError.wrongPhase }
         guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
         state.shop[slot]?.sealed = offer.isSealed ? nil : true
     }
 
     public mutating func reroll() throws {
-        guard state.phase == .shop else { throw RunError.wrongPhase }
+        guard state.phase == .shop, !isPavilionOpen else { throw RunError.wrongPhase }
         guard canReroll else { throw RunError.allSealed }
         let cost = rerollCost
         guard state.spiritStones >= cost else { throw RunError.notEnoughSpiritStones }
@@ -493,16 +520,18 @@ public struct Run: Sendable {
         if state.round == content.balance.rounds && !isEndless {
             state.phase = .victory
         } else if content.endlessBoss(round: state.round, regionIDs: regionIDs) != nil {
-            // An Endless Boss: a full heal, the Treasure Pavilion and a Boon, but no cells are
-            // left to unlock.
+            // An Endless Boss: a full heal and a Boon, but no cells are left to unlock. The
+            // Treasure Pavilion opens in the next Round's shop (GDD 14n).
             state.health = maxHealth
-            openPavilion()
+            drawPavilion()
+            offerBoons()
         } else if let index = content.balance.breakthroughRounds.firstIndex(of: state.round) {
-            // The Breakthrough's cells and heal come first, so the Treasure Pavilion's Items
-            // have room; the Boon choice follows the Pavilion (GDD 14k).
+            // The Breakthrough's cells and heal, then the Boon choice; the Treasure Pavilion
+            // opens in the next Round's shop (GDD 14n).
             state.backpack.unlock(content.balance.breakthroughUnlocks[index])
             state.health = maxHealth
-            openPavilion()
+            drawPavilion()
+            offerBoons()
         } else {
             nextRound()
         }
@@ -690,39 +719,16 @@ public struct Run: Sendable {
 
     public var pavilionOffers: [ShopOffer?] { state.pavilion ?? [] }
 
-    /// Buys an Evolved Item from the Treasure Pavilion. It goes to the first free spot in the
-    /// Backpack, else the Storage Ring.
-    @discardableResult
-    public mutating func buyFromPavilion(slot: Int) throws -> [RefinementEvent] {
-        guard state.phase == .pavilion else { throw RunError.wrongPhase }
-        guard pavilionOffers.indices.contains(slot), let offer = pavilionOffers[slot] else { throw RunError.soldOut }
-        guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
-        guard let def = content.item(offer.itemID), hasRoom(for: def) else { throw RunError.noRoom }
-        state.spiritStones -= offer.price
-        state.pavilion?[slot] = nil
-        return gain(def.id) ?? []
-    }
-
-    /// Leaves the Treasure Pavilion for the Boon choice.
-    public mutating func leavePavilion() throws {
-        guard state.phase == .pavilion else { throw RunError.wrongPhase }
-        state.pavilion = nil
-        offerBoons()
-    }
-
-    private mutating func openPavilion() {
+    /// Draws the Treasure Pavilion's offers after a Boss. It stays closed when nothing can be
+    /// offered.
+    private mutating func drawPavilion() {
         var pool = evolvedForSale
         var offers: [ShopOffer?] = []
         while offers.count < (content.balance.pavilionSize ?? 3), !pool.isEmpty {
             let item = pool.remove(at: Int.random(in: 0..<pool.count, using: &state.rng))
             offers.append(ShopOffer(itemID: item.id, price: content.price(of: item.id)))
         }
-        if offers.isEmpty {
-            offerBoons()
-        } else {
-            state.pavilion = offers
-            state.phase = .pavilion
-        }
+        state.pavilion = offers.isEmpty ? nil : offers
     }
 
     /// One of three Boons after a Boss; with none left, straight on to the next Round.
@@ -785,15 +791,17 @@ public struct Run: Sendable {
 
     private func checkOffer(_ slot: Int) throws -> (ShopOffer, ItemDefinition) {
         guard state.phase == .shop else { throw RunError.wrongPhase }
-        guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
+        guard offers.indices.contains(slot), let offer = offers[slot] else { throw RunError.soldOut }
         guard state.spiritStones >= offer.price else { throw RunError.notEnoughSpiritStones }
         guard let def = content.item(offer.itemID) else { throw RunError.unknownItem }
         return (offer, def)
     }
 
+    /// Pays for an offer. Buying from the Treasure Pavilion ends it and draws the ordinary
+    /// shop (GDD 14n).
     private mutating func pay(_ offer: ShopOffer, slot: Int) {
         state.spiritStones -= offer.price
-        state.shop[slot] = nil
+        if isPavilionOpen { closePavilion() } else { state.shop[slot] = nil }
     }
 
     /// Removes an owned Item from wherever it is.
@@ -814,7 +822,13 @@ public struct Run: Sendable {
         if content.roundInRegion(state.round) == 1 { planEncounter() }
         let groups = content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
         state.upcomingEnemies = groups.isEmpty ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
-        rollShop()
+        if state.pavilion != nil {
+            // The Treasure Pavilion fills the shop; Sealed offers wait untouched and the
+            // others are drawn when it closes (GDD 14n).
+            state.shop = state.shop.map { $0?.isSealed == true ? $0 : nil }
+        } else {
+            rollShop()
+        }
     }
 
     /// The place in its Region of the Fortuitous Encounter in `round`'s Region pass, if planned.

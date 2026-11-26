@@ -73,13 +73,16 @@ for i in 0..<runs {
             }
             encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
         case .pavilion:
-            pavilionVisits += 1
-            let before = Set(run.state.backpack.items.map(\.id) + run.storage.map(\.id))
-            AutoPlayer.shopPavilion(&run)
-            for item in run.state.backpack.items + run.storage where !before.contains(item.id) {
-                pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
-            }
+            break // only old saves
         case .shop:
+            if run.isPavilionOpen {
+                pavilionVisits += 1
+                let before = Set(run.state.backpack.items.map(\.id) + run.storage.map(\.id))
+                AutoPlayer.shopPavilion(&run)
+                for item in run.state.backpack.items + run.storage where !before.contains(item.id) {
+                    pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
+                }
+            }
             AutoPlayer.shopAndArrange(&run)
             if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round

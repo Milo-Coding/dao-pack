@@ -82,7 +82,11 @@ struct RoundView: View {
         .coordinateSpace(name: roundSpace)
         .onPreferenceChange(GridFrameKey.self) { grid = $0 }
         .onPreferenceChange(RegionFramesKey.self) { regions = $0 }
-        .onChange(of: run.state.shop) { offerRotation = [:] }
+        .onChange(of: run.offers) { offerRotation = [:] }
+        .onChange(of: run.isPavilionOpen) {
+            // The strip now holds other Items, so a selected offer is not selected any more.
+            if case .offer = selection { selection = nil; trail = [] }
+        }
         .sheet(isPresented: $showHelp) { HelpView(run: run).presentationDetents([.large]) }
     }
 
@@ -312,7 +316,7 @@ struct RoundView: View {
             guard let item = run.storage.first(where: { $0.id == id }), let def = run.content.item(item.itemID) else { return nil }
             return (.stored(id), def, def.tier)
         case .offer(let slot):
-            guard let offer = run.state.shop[safe: slot] ?? nil, let def = run.content.item(offer.itemID) else { return nil }
+            guard let offer = run.offers[safe: slot] ?? nil, let def = run.content.item(offer.itemID) else { return nil }
             return (.offer(slot), def, def.tier)
         case nil:
             return nil
@@ -437,9 +441,18 @@ struct RoundView: View {
 
     private var buttons: some View {
         HStack(spacing: 10) {
+            if run.isPavilionOpen {
+                Button {
+                    if case .offer = selection { selection = nil; trail = [] }
+                    model.passPavilion()
+                } label: {
+                    Label("Pass", systemImage: "arrow.uturn.right")
+                }
+                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+            } else {
             Button {
                 // A redrawn offer is a new Item, so it is not selected (GDD 14n).
-                if case .offer(let slot) = selection, run.state.shop[slot]?.isSealed != true {
+                if case .offer(let slot) = selection, run.offers[safe: slot]??.isSealed != true {
                     selection = nil
                     trail = []
                 }
@@ -450,6 +463,7 @@ struct RoundView: View {
             .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
             .disabled(!run.canReroll)
             .opacity(run.canReroll ? 1 : 0.45)
+            }
             if run.canCashOut {
                 Button { model.cashOut() } label: { Label("Cash Out", systemImage: "flag.checkered") }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
@@ -529,9 +543,25 @@ struct RoundView: View {
     // MARK: Shop
 
     private var shop: some View {
+        VStack(spacing: 4) {
+            if run.isPavilionOpen {
+                // The Treasure Pavilion fills the shop: one Evolved Item, or Pass (GDD 14n).
+                HStack(spacing: 6) {
+                    Image(systemName: "building.columns.fill").foregroundStyle(.yellow)
+                    Text("Treasure Pavilion").font(.caption.bold()).foregroundStyle(.yellow)
+                    Text("· buy one Evolved Item, or Pass").font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 8)
+            }
+            shopStrip
+        }
+    }
+
+    private var shopStrip: some View {
         HStack(spacing: 6) {
-            ForEach(run.state.shop.indices, id: \.self) { slot in
-                if let offer = run.state.shop[slot], let def = run.content.item(offer.itemID) {
+            ForEach(run.offers.indices, id: \.self) { slot in
+                if let offer = run.offers[slot], let def = run.content.item(offer.itemID) {
                     // Buying it would give the player both ingredients of a Recipe.
                     let recipes = run.recipesCompleted(byBuying: offer.itemID)
                     let resonance: Bool? = recipes.isEmpty ? nil : recipes.contains(where: model.meta.isDiscovered(recipe:))
@@ -554,7 +584,11 @@ struct RoundView: View {
                                 }
                             }
                             .onEnded { endDrag(at: $0.location) })
+                        .overlay {
+                            if run.isPavilionOpen { RoundedRectangle(cornerRadius: 10).stroke(Color.yellow, lineWidth: 2) }
+                        }
                         .overlay(alignment: .topLeading) {
+                          if !run.isPavilionOpen {
                             // One tap Seals or unseals the offer (GDD 14j).
                             Button { model.toggleSeal(slot: slot) } label: {
                                 Group {
@@ -571,6 +605,7 @@ struct RoundView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(offer.isSealed ? "Unseal \(def.name)" : "Seal \(def.name)")
+                          }
                         }
                 } else {
                     RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))

@@ -183,26 +183,80 @@ final class EncounterTests: XCTestCase {
         return r
     }
 
-    func testThePavilionFollowsABossAndSellsOnlyEvolvedItemsThatAreNotLastSteps() throws {
-        var r = try bossBeaten(content)
-        XCTAssertEqual(r.state.phase, .pavilion)
-        XCTAssertTrue(r.state.backpack.isUnlocked(Cell(0, 2)), "the Breakthrough's column comes first")
-        let offers = r.pavilionOffers.compactMap { $0?.itemID }
+    /// Beats the Boss, takes the first Boon and arrives at the next Round's shop.
+    func atPavilion(stones: Int = 100) throws -> Run {
+        var r = try bossBeaten(content, stones: stones)
+        guard case .breakthrough(let boons) = r.state.phase else { throw XCTSkip("expected the Boons") }
+        try r.chooseBoon(boons[0])
+        return r
+    }
+
+    func testThePavilionOpensTheNextShopAfterTheBoonsAndSellsOnlyEvolvedItemsThatAreNotLastSteps() throws {
+        let beaten = try bossBeaten(content)
+        guard case .breakthrough = beaten.state.phase else { return XCTFail("the Boons come straight after the Boss (GDD 14n)") }
+        XCTAssertTrue(beaten.state.backpack.isUnlocked(Cell(0, 2)), "the Breakthrough's column comes first")
+        XCTAssertFalse(beaten.isPavilionOpen)
+        let r = try atPavilion()
+        XCTAssertEqual(r.state.round, 7)
+        XCTAssertTrue(r.isPavilionOpen)
+        let offers = r.offers.compactMap { $0?.itemID }
         XCTAssertEqual(offers.count, 3)
         XCTAssertEqual(Set(offers).count, 3)
         for id in offers {
             XCTAssertTrue(content.item(id)!.isEvolved, id)
             XCTAssertFalse(content.isLastStep(id), "\(id): last steps must be crafted")
         }
-        let first = offers[0]
-        XCTAssertEqual(r.pavilionOffers[0]?.price, content.price(of: first))
+        XCTAssertEqual(r.offers[0]?.price, content.price(of: offers[0]))
+        XCTAssertFalse(r.canReroll, "the reroll button is Pass while the Pavilion is open")
+        var sealing = r
+        XCTAssertThrowsError(try sealing.toggleSeal(slot: 0)) { XCTAssertEqual($0 as? RunError, .wrongPhase) }
+    }
+
+    func testBuyingOnePavilionItemDrawsTheOrdinaryShop() throws {
+        var r = try atPavilion()
+        let first = r.offers[0]!.itemID
         let stones = r.state.spiritStones
-        try r.buyFromPavilion(slot: 0)
+        try r.buy(slot: 0)
         XCTAssertEqual(r.state.spiritStones, stones - content.price(of: first))
         XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == first })
-        XCTAssertThrowsError(try r.buyFromPavilion(slot: 0)) { XCTAssertEqual($0 as? RunError, .soldOut) }
-        try r.leavePavilion()
-        guard case .breakthrough = r.state.phase else { return XCTFail("the Boons follow the Pavilion") }
+        XCTAssertFalse(r.isPavilionOpen, "one purchase ends the Pavilion")
+        XCTAssertEqual(r.offers.compactMap { $0 }.count, content.balance.shopSize)
+        XCTAssertTrue(r.offers.allSatisfy { !content.item($0!.itemID)!.isEvolved }, "the ordinary shop sells Base Items")
+        XCTAssertEqual(r.rerollCost, 0, "the free reroll is still there")
+    }
+
+    func testPassingIsFreeAndDrawsTheOrdinaryShop() throws {
+        var r = try atPavilion()
+        let stones = r.state.spiritStones
+        try r.passPavilion()
+        XCTAssertFalse(r.isPavilionOpen)
+        XCTAssertEqual(r.state.spiritStones, stones)
+        XCTAssertEqual(r.offers.compactMap { $0 }.count, content.balance.shopSize)
+        XCTAssertEqual(r.rerollCost, 0)
+        XCTAssertThrowsError(try r.passPavilion()) { XCTAssertEqual($0 as? RunError, .wrongPhase) }
+    }
+
+    func testSealedOffersWaitThroughThePavilion() throws {
+        var r = try bossBeaten(content)
+        var state = r.state
+        state.shop[2] = ShopOffer(itemID: "test_blade", price: 1, sealed: true)
+        r = Run(content: content, state: state)
+        guard case .breakthrough(let boons) = r.state.phase else { return XCTFail() }
+        try r.chooseBoon(boons[0])
+        XCTAssertTrue(r.isPavilionOpen)
+        XCTAssertEqual(r.state.shop[2]?.itemID, "test_blade")
+        try r.passPavilion()
+        XCTAssertEqual(r.offers[2]?.itemID, "test_blade")
+        XCTAssertTrue(r.offers[2]?.isSealed ?? false)
+    }
+
+    func testAnOldSaveInTheSeparatePavilionMovesOnToTheBoons() throws {
+        var state = try atPavilion().state
+        state.round = 6
+        state.phase = .pavilion
+        let r = Run(content: content, state: state)
+        guard case .breakthrough = r.state.phase else { return XCTFail("resuming moves on to the Boons") }
+        XCTAssertNotNil(r.state.pavilion, "its offers open in the next shop")
     }
 
     func testNoPavilionWhenNothingCanBeOffered() throws {

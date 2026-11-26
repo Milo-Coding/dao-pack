@@ -196,7 +196,7 @@ final class AppModel: ObservableObject {
     }
 
     private func purchase(slot: Int, _ action: (inout Run) throws -> [RefinementEvent]) {
-        guard let content, let offer = run?.state.shop[safe: slot] ?? nil else { return }
+        guard let content, let offer = run?.offers[safe: slot] ?? nil else { return }
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try action(&$0) }) else { return }
         advanceTutorial(past: .move)
@@ -317,20 +317,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Buys an Evolved Item in the Treasure Pavilion (GDD 14k). Buying it discovers it.
-    func buyFromPavilion(slot: Int) {
-        guard let content, let offer = run?.pavilionOffers[safe: slot] ?? nil else { return }
-        var refinements: [RefinementEvent] = []
-        guard perform({ refinements = try $0.buyFromPavilion(slot: slot) }) else { return }
-        let insight = meta.recordPurchase(offer.itemID, content: content)
-        saveMeta()
-        if announce(refinements) { return }
-        Sound.shared.play(.buy)
-        Haptics.success()
-        if insight > 0, let item = content.item(offer.itemID) { toast = "Discovered \(item.name)! +\(insight) Insight" }
-    }
-
-    func leavePavilion() { if perform({ try $0.leavePavilion() }) { Haptics.light() } }
+    /// Turns down the Treasure Pavilion for the ordinary shop (GDD 14n).
+    func passPavilion() { if perform({ try $0.passPavilion() }) { Haptics.light(); Sound.shared.play(.reroll) } }
 
     /// Ends the Run keeping every reward: after Boss 3, or after any Endless Round.
     func cashOut() {
