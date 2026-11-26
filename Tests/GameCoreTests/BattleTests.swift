@@ -75,11 +75,50 @@ final class BattleTests: XCTestCase {
         XCTAssertEqual(swordFires.map(\.tick), [5], "fired early once at 0.5s, then its cooldown restarted")
     }
 
-    func testReflectPunishesBigHits() {
-        let big = item("big", cooldown: 1.0, effects: [.init(kind: .damage, amount: 40)])
+    func mirrorBattle(seed: UInt64, percent: Int = 50, shield: Bool = false) -> BattleReport {
+        let torch = item("torch", cooldown: 1.0, effects: [.init(kind: .burn, amount: 3)])
+        let ward = item("ward", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 1000)])
+        let content = TestContent.custom(items: [torch, ward],
+                                         enemies: [enemy("mirror", health: 1000, attack: 0, reflect: Reflect(burnPercent: percent))])
+        var pack = open()
+        try! pack.place(placed(1, torch, at: Cell(0, 0)))
+        if shield { try! pack.place(placed(2, ward, at: Cell(1, 0))) }
+        return BattleSimulator.run(backpack: pack, content: content, pathID: "none", modifiers: RunModifiers(),
+                                   health: 100, enemyIDs: ["mirror"], round: 1, seed: seed)
+    }
+
+    func bounces(_ r: BattleReport) -> Int {
+        r.events.filter { if case .reflect = $0.kind { return true } else { return false } }.count
+    }
+
+    func testMirrorSkinBouncesSomeBurnsOntoTheCultivator() {
+        let report = mirrorBattle(seed: 3)
+        let fires = report.events.filter { if case .itemFired = $0.kind { return true } else { return false } }.count
+        let bounced = bounces(report)
+        XCTAssertGreaterThan(bounced, 0)
+        XCTAssertLessThan(bounced, fires, "about half bounce, not all")
+        XCTAssertTrue(report.events.contains { ($0.cultivatorBurn ?? 0) > 0 }, "the Cultivator shows a burn badge")
+        XCTAssertTrue(report.events.contains { e in (e.amounts ?? []).contains { $0.enemy == nil && $0.kind == .burn } },
+                      "bounced burn ticks on the Cultivator")
+        let beforePressure = report.events.last { $0.tick <= 400 }!
+        XCTAssertLessThan(beforePressure.cultivatorHealth, 100, "it hurts before Tribulation Pressure starts")
+    }
+
+    func testMirrorSkinIsSeededAndNeverBouncesHits() {
+        XCTAssertEqual(mirrorBattle(seed: 3), mirrorBattle(seed: 3), "the same seed plays the same battle")
+        XCTAssertNotEqual(Set((1...6).map { bounces(mirrorBattle(seed: $0)) }).count, 1, "different seeds differ")
+        XCTAssertEqual(bounces(mirrorBattle(seed: 3, percent: 0)), 0)
+        let big = item("big", cooldown: 1.0, effects: [.init(kind: .damage, amount: 400)])
         let report = battle([big], [placed(1, big, at: Cell(0, 0))],
-                            enemies: [enemy("mirror", health: 40, attack: 0, reflect: Reflect(threshold: 25, percent: 50))])
-        XCTAssertEqual(report.endHealth, 80)
+                            enemies: [enemy("mirror", health: 400, attack: 0, reflect: Reflect(burnPercent: 100))])
+        XCTAssertEqual(report.endHealth, 100, "big hits are no longer reflected")
+    }
+
+    func testShieldsAbsorbABouncedBurn() {
+        let report = mirrorBattle(seed: 3, shield: true)
+        XCTAssertGreaterThan(bounces(report), 0)
+        XCTAssertTrue(report.events.filter { $0.tick <= 400 }.allSatisfy { $0.cultivatorHealth == 100 },
+                      "the shield takes the burn")
     }
 
     func testTribulationPressureEndsLongFights() {

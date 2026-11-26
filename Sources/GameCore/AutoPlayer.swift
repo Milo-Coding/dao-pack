@@ -5,16 +5,16 @@ public enum AutoPlayer {
     public static func score(_ run: Run) -> Double {
         let analysis = run.analysis
         let byID = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.placed.id, $0) })
-        // A decent player reads the Boss mechanic: big hits against a reflecting enemy hurt.
-        let reflect = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
+        // A decent player reads the Boss mechanic: burn against Mirror Skin may bounce back.
+        let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
         // Alchemy: a Pill also echoes, weaker, whenever a connected Pill fires.
         let echo = run.content.balance.chainEchoPercent / 100
         let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
         var total = 0.0
         for (index, item) in analysis.items.enumerated() {
             var value = effectValue(item, byID: byID, reach: analysis.reach)
-            if let reflect, item.effects.contains(where: { ($0.kind == .damage || $0.kind == .damageAll) && $0.amount >= reflect.threshold }) {
-                value *= max(0, 1 - 2 * reflect.percent / 100)
+            if let mirror, item.effects.contains(where: { $0.kind == .burn }) {
+                value *= max(0, 1 - 2 * Double(mirror.burnPercent) / 100)
             }
             switch item.trigger {
             case .cooldown:

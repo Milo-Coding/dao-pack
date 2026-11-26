@@ -216,6 +216,10 @@ struct BattleView: View {
             HStack {
                 Text("Cultivator").font(.caption.bold())
                 Spacer()
+                if let burn = s?.cultivatorBurn, burn > 0 {
+                    // Burn bounced back by Mirror Skin (GDD 14n).
+                    StatusBadge(status: "burn", count: burn)
+                }
                 if let shield = s?.cultivatorShield, shield > 0 {
                     StatusBadge(status: "shield", count: shield)
                 }
@@ -289,7 +293,7 @@ struct BattleView: View {
             }
         case .burn: return "Burn"
         case .pressure(let amount): return "Tribulation Pressure strikes everyone for \(amount)"
-        case .reflect(let amount): return "Mirror Skin reflects \(amount)"
+        case .reflect(let amount): return "Mirror Skin bounces \(amount) burn onto you"
         }
     }
 

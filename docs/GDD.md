@@ -1187,6 +1187,8 @@ Decided on 2026-11-24 from the developer's first device playtest, in a grilling 
 - **The Cultivator can now burn**, with the same rules as an enemy: it deals its stacks once per second and loses 1 stack per tick, ignores armor, and shield absorbs it. A burn badge shows on the Cultivator.
 - The enemy role table changes: Boss 3 now tests "don't lean on burn"; Region 3's armor keeps testing builds of many small hits.
 
+- **As built (M17d):** `Reflect` in `enemies.json` is now `{"burnPercent": 50}` on all three Mirror Skin Bosses, with their mechanic text rewritten. `BattleSimulator.run` takes a `seed`; `Run` passes `battleSeed` (the Run's seed mixed with the Round), so the Run's own generator is untouched and battles without Mirror Skin never draw. A bounce is a `.reflect` event (the log reads "Mirror Skin bounces N burn onto you") and the burn ticks on the Cultivator as orange numbers, with a burn badge from the new `BattleEvent.cultivatorBurn`. The AutoPlayer devalues burn Items against Mirror Skin instead of big hits. Checked in the iOS Simulator with an edited save: twelve Fire Crows against the Mirror Sovereign.
+
 ### Mage power and Endless
 
 Playtest: a Mage build frozen at Round 6 (about five Steam Burst Scrolls and some Echo Scrolls) reached Round 26. The Simulator (40 Mage Runs into Endless) agrees it is the game, not the AutoPlayer: 62.5% wins, Runs reaching Rounds 40 to 62, average health rising through Endless, and Steam Burst Scroll at **15x** its Tier budget (Fireball 4.5x, Mirror Ward 3.5x, Tempest 3.2x, Ice Lance 2.6x). The engine is Echo Scroll firing adjacent Scrolls with Mage's Range, each firing a Steam Burst that hits every enemy.
