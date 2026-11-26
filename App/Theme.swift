@@ -71,6 +71,7 @@ enum Haptics {
     /// Follows the Settings toggle.
     static var enabled = true
     static func light() { if enabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
+    static func medium() { if enabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } }
     static func heavy() { if enabled { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() } }
     static func success() { if enabled { UINotificationFeedbackGenerator().notificationOccurred(.success) } }
     static func warning() { if enabled { UINotificationFeedbackGenerator().notificationOccurred(.warning) } }

@@ -11,7 +11,7 @@ One attempt from start to finish, about 14 minutes long, made of 18 Rounds. Ends
 _Avoid_: Game, session, match
 
 **Round**:
-One cycle of shop, arrange, then auto-battle (or a Fortuitous Encounter) within a Run.
+One cycle of shop, arrange, then auto-battle within a Run. A Fortuitous Encounter Round replaces all three with the Encounter.
 _Avoid_: Turn, wave, level
 
 **Region**:
@@ -19,7 +19,7 @@ A themed stretch of 6 Rounds (four fights, one Fortuitous Encounter and its Boss
 _Avoid_: Area, zone, level, world, realm
 
 **Fortuitous Encounter**:
-The one Round in each Region that has no battle. The player faces a chance event instead, such as a hermit's gift or a spirit spring, and chooses how to respond.
+The one Round in each Region that has no shop and no ordinary battle. The player faces a chance event instead, such as a hermit's gift or a spirit spring, and chooses how to respond. Some options trade health for a bigger reward, and some can end the Run.
 _Avoid_: Event, random event, mystery room
 
 **Signature Enemy**:
@@ -88,6 +88,10 @@ _Avoid_: Buff, debuff, condition, aura
 To mark a shop offer so it stays in the shop through rerolls and new Rounds, with its Tier and price, until it is bought or unsealed.
 _Avoid_: Lock, freeze, hold, reserve
 
+**Pass**:
+To turn down the Treasure Pavilion's offers and bring in the ordinary shop. It takes the reroll button's place while the Pavilion is open.
+_Avoid_: Skip (that is the battle's jump to the result), decline, close
+
 **Spirit Stones**:
 The in-run currency earned from fights and spent in the shop on Items, rerolls and Backpack cells.
 _Avoid_: Gold, coins
@@ -109,8 +113,8 @@ An Item made by a Recipe. It is never sold in the ordinary shop, but can be offe
 _Avoid_: Fused item, merged item, legendary
 
 **Treasure Pavilion**:
-A one-time shop of Evolved Items offered after defeating a Boss that does not end the Run.
-_Avoid_: Boss shop, special shop, reward shop
+A special set of Evolved Item offers that fills the shop at the start of the first Round after a Boss that does not end the Run. The player may buy one of them or Pass; either way the ordinary shop then takes its place.
+_Avoid_: Boss shop, special shop, reward shop, loadout
 
 ### Paths and progression
 

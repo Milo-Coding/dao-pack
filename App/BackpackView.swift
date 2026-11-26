@@ -50,6 +50,7 @@ struct BackpackView: View {
     var onTapCell: (Cell) -> Void = { _ in }
     var onTap: (Int) -> Void = { _ in }
     var onDoubleTap: (Int) -> Void = { _ in }
+    var onHold: (Int) -> Void = { _ in }
     /// Item id, finger location in `roundSpace`, and the finger's offset from the Item's top-left.
     var onDragChanged: (Int, CGPoint, CGSize) -> Void = { _, _, _ in }
     var onDragEnded: (Int, CGPoint) -> Void = { _, _ in }
@@ -143,7 +144,7 @@ struct BackpackView: View {
                 .modifier(InteractionModifier(
                     enabled: interactive, item: item,
                     topLeft: CGPoint(x: gridOrigin.x + CGFloat(minC) * size, y: gridOrigin.y + CGFloat(minR) * size),
-                    onTap: onTap, onDoubleTap: onDoubleTap, onDragChanged: onDragChanged, onDragEnded: onDragEnded))
+                    onTap: onTap, onDoubleTap: onDoubleTap, onHold: onHold, onDragChanged: onDragChanged, onDragEnded: onDragEnded))
                 .opacity(draggingID == item.id ? 0.3 : 1)
                 .scaleEffect(effect != nil ? 1.05 : 1)
                 .animation(.easeOut(duration: 0.12), value: effect)
@@ -274,7 +275,7 @@ struct FootprintShape: Shape {
     }
 }
 
-/// Tap selects, double-tap rotates, drag moves (GDD section 11).
+/// Tap selects, hold opens details, double-tap rotates, drag moves (GDD section 11 and 14n).
 struct InteractionModifier: ViewModifier {
     let enabled: Bool
     let item: PlacedItem
@@ -282,6 +283,7 @@ struct InteractionModifier: ViewModifier {
     let topLeft: CGPoint
     let onTap: (Int) -> Void
     let onDoubleTap: (Int) -> Void
+    let onHold: (Int) -> Void
     let onDragChanged: (Int, CGPoint, CGSize) -> Void
     let onDragEnded: (Int, CGPoint) -> Void
 
@@ -290,6 +292,7 @@ struct InteractionModifier: ViewModifier {
             content
                 .gesture(TapGesture(count: 2).onEnded { onDoubleTap(item.id) }
                     .exclusively(before: TapGesture().onEnded { onTap(item.id) }))
+                .simultaneousGesture(holdGesture { onHold(item.id) })
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 8, coordinateSpace: .named(roundSpace))
                         .onChanged { value in
@@ -301,4 +304,9 @@ struct InteractionModifier: ViewModifier {
             content
         }
     }
+}
+
+/// A press held still for about 0.4 seconds; moving first starts a drag instead (GDD 14n).
+func holdGesture(_ action: @escaping () -> Void) -> some Gesture {
+    LongPressGesture(minimumDuration: 0.4, maximumDistance: 8).onEnded { _ in action() }
 }

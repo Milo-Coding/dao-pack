@@ -42,16 +42,16 @@ A **Run** is 18 **Rounds** (from M14, see 14k). Each Round has three phases:
 
 ### Regions
 
-Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. The Run crosses three Regions; each Boss but the last opens the **Treasure Pavilion**, then the Breakthrough. Endless cycles through the Regions again, harder each time (see 14i and 14k).
+Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. The Run crosses three Regions; each Boss but the last is followed by the Breakthrough, and the next Region's first shop opens as the **Treasure Pavilion** (see 14n). Endless cycles through the Regions again, harder each time (see 14i and 14k).
 
 ### Beats
 
 | Rounds | Region | Content |
 |---|---|---|
 | 1 to 5 | Region 1 | Four warm-up fights (single enemies, a pair in fight 4) and a Fortuitous Encounter |
-| 6 | Region 1 | **Boss 1**, then the **Treasure Pavilion** and **Breakthrough 1** |
+| 6 | Region 1 | **Boss 1**, then **Breakthrough 1** (Round 7's shop opens as the **Treasure Pavilion**) |
 | 7 to 11 | Region 2 | Four fights against small groups and a Fortuitous Encounter; a **Rival** may appear at Round 9 |
-| 12 | Region 2 | **Boss 2**, then the Treasure Pavilion and **Breakthrough 2** |
+| 12 | Region 2 | **Boss 2**, then **Breakthrough 2** (Round 13's shop opens as the Treasure Pavilion) |
 | 13 to 17 | Region 3 | Four fights against tougher groups and a Fortuitous Encounter; a Rival may appear at Round 15 |
 | 18 | Region 3 | **Boss 3** (final) |
 
@@ -176,7 +176,7 @@ Design rules for Paths:
 
 ## 7. Breakthroughs and Boons
 
-A **Breakthrough** happens after Rounds 6 and 12 (after the Boss is beaten and the Treasure Pavilion).
+A **Breakthrough** happens after Rounds 6 and 12 (after the Boss is beaten; the Treasure Pavilion follows in the next Round's shop).
 
 1. The Backpack **unlocks a side column** (4 cells): the left one at Breakthrough 1, the right one at Breakthrough 2.
 2. The Cultivator is **fully healed**.
@@ -218,7 +218,7 @@ Each Boss has **one named mechanic** that checks a different part of the build. 
 
 - **Boss 1:** a Tribulation that punishes slow damage (rising damage over time).
 - **Boss 2:** an enemy that heals on a timer (needs burst damage or anti-heal).
-- **Boss 3:** a reflecting enemy (punishes a single giant hit and rewards spread damage).
+- **Boss 3:** a reflecting enemy. From 14n, Mirror Skin has a seeded 50% chance (tune) to bounce each burn applied to it onto the Cultivator, so it punishes builds that lean on burn and rewards direct damage. (Before 14n it reflected hits of 45 or more.)
 
 Endless bosses reuse and combine these mechanics.
 
@@ -236,7 +236,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 ## 9. In-run economy
 
 - **Spirit Stones** are the only in-run currency, earned after each fight. Starting amount about **10** (tune); income per Round grows with the Round number.
-- The **shop** shows **5 Items** per Round. Items are bought by **dragging** a shop card onto the Backpack or the Storage Ring. Tapping a card shows its details, and double-tapping rotates it. There is no tap-to-buy.
+- The **shop** shows **5 Items** per Round. Items are bought by **dragging** a shop card onto the Backpack or the Storage Ring. Tapping a card selects it and shows its info card, holding it opens the full Item overlay, and double-tapping rotates it. There is no tap-to-buy.
 - **Region weighting:** the current Region's favored Element has **1.5x** shop weight (tune; planned at 2x, lowered in M9's Simulator pass, see 14i).
 - **Shop cards preview the footprint** as a small grid, and the dragged Item is drawn at real Backpack cell size, tinted red where it would break the Legal Arrangement.
 - **Buying cells:** a locked cell in the top or bottom row that touches an unlocked cell can be bought. Prices rise with each cell bought in the Run: **4, 6, 8, ...** (tune).
@@ -285,7 +285,7 @@ Tapping a Path opens its **Path details** sheet; the Run starts from the sheet's
 - **Middle:** the Backpack grid.
 - **Bottom (thumb reach):** the shop strip, with buy, reroll and sell controls.
 - **Beside the Backpack:** the Storage Ring's slots.
-- **Interactions:** drag to move, **tap to select**, **double-tap to rotate**. The same gestures work on shop cards, and dragging a shop card buys it. Info screens exist for every Item, Path and Breakthrough Boon.
+- **Interactions:** drag to move, **tap to select**, **hold to open the Item overlay** (see 14n), **double-tap to rotate**. The same gestures work on shop cards, and dragging a shop card buys it. Info screens exist for every Item, Path and Breakthrough Boon.
 - **Selection:** a selected Item shows its details in a fixed info card (not a modal sheet) and highlights its reach:
   - **Outgoing** (one color): the Items and cells its rules reach (auras, synergies, Lines, Scroll Range, Rings). Empty cells in reach are lit more faintly, to show where a partner could go.
   - **Incoming** (a second color): the Items whose rules boost it right now.
@@ -408,6 +408,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
+| M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (see 14n) |
 
 ---
 
@@ -1065,7 +1066,7 @@ What each enemy is strong at, what beats it, and which gap in a build it tests w
 | Core Disciple | Region 3, fights 1 and 3 | shields and heals | modest damage | damage that outpaces shields and heals |
 | Demonic Cultivator | Region 3, fights 2 to 4 | hits hard and heals | hurts itself | burst |
 | Taotie (signature) | Region 3, fights 2 to 4 | armor 2, heals | average damage | big hits through armor plus burst over healing, ahead of Boss 3 |
-| Mirror Sovereign (Boss 3) | Round 18 | reflects hits of 45 or more | no armor or healing | spread damage: many hits under 45 |
+| Mirror Sovereign (Boss 3) | Round 18 | may bounce each burn onto the Cultivator (14n; was: reflects hits of 45 or more) | no armor or healing | direct damage, not burn |
 | Endless Bosses | every 6 Rounds in Endless | two Boss mechanics each | as their parts | a build with no single weakness |
 
 - **Gaps the table shows:** nothing before Region 3 tests armor hard, so Region 3's armor (Stone Golem, Taotie) can surprise builds made of many small hits, which is also what Boss 3 rewards. That tension is intended, but worth checking with the per-enemy defeat counts. Region 2's healers all test burst, which Alchemy and Formation lack most (14k's M13 numbers): their Tier 2 and 3 Items and chains should add burst.
@@ -1129,6 +1130,8 @@ Built on 2026-11-23, after the developer approved the drafts.
 
 ## 14m. What to work on next
 
+See 14n (M17) for the playtest fixes decided on 2026-11-24; they come before this list.
+
 Written on 2026-11-23, after M12 to M16 (PRs #19 to #23, stacked: merge them in order). In rough priority order:
 
 1. **Review the provisional calls** from M14 and M15 (marked **(provisional)** in 14k): an Encounter Round pays income but not the win heal; losing the Ancient Tomb leaves at least 1 health; after a Boss the Breakthrough's cells and heal come before the Treasure Pavilion, then the Boons; a Sect Library Recipe counts as discovered but its first craft still pays Insight; tapping outside the Item overlay keeps the Item selected.
@@ -1139,6 +1142,57 @@ Written on 2026-11-23, after M12 to M16 (PRs #19 to #23, stacked: merge them in 
 6. **Watch the unlock bounds** (section 10): a new player wins 24.0%, at the edge of the about-25% floor. Rerun `--starting-items` after any content change.
 7. **Endless** has not been retuned since M7. Run `--endless` with the M16 content.
 8. **Post-launch ideas** (section 16): Skins, per-Path starting stats, a Boss music track, teaching the AutoPlayer to Seal.
+
+## 14n. M17 decisions: playtest fixes
+
+Decided on 2026-11-24 from the developer's first device playtest, in a grilling session. Numbers are **(tune)**. Where this section differs from 14i to 14m, this section wins.
+
+### Gestures
+
+- **Tap** selects an Item (Backpack, Storage Ring or shop): reach highlight and the compact info card. It no longer opens the full overlay.
+- **Hold** about **0.4 seconds** without moving opens the full Item overlay (14k, M15). Moving before then starts a drag as today. The info card's "i" still opens the overlay too. This reverses M8's "long-press no longer opens details."
+- **Reroll clears a stale selection:** if the selected shop offer's slot is redrawn by a reroll, the selection and the overlay close. A selected Sealed offer is not redrawn, so it stays selected.
+
+- **As built (M17a):** a `LongPressGesture` (0.4 seconds, 8 points of movement) runs alongside the tap, double-tap and drag on Backpack Items, Storage Ring Items and shop cards. The tap that ends a hold is ignored for 0.6 seconds, so a hold does not also toggle the selection. The reroll button drops the selection when it points at an unsealed offer. Checked in the iOS Simulator on an iPhone 15 Pro Max.
+
+### Treasure Pavilion as a shop loadout
+
+- The separate Pavilion window is gone. After a Boss that does not end the Run the order is: Boss, Breakthrough (cells and full heal), Boon, then the next Round's shop opens **as the Pavilion**: 3 Evolved Item offers from the same pool as today, priced by Tier.
+- **One purchase:** buying any Pavilion offer ends the Pavilion, and a standard set of shop offers is drawn into the strip at once.
+- **Pass:** while the Pavilion is open, the reroll button becomes **Pass**, which ends the Pavilion and draws the standard shop. Passing is free, the standard draw is not a reroll, and the Round's free reroll is still available afterward. (The button is not called Skip, which already means jumping to a battle's result.)
+- Sealed offers are untouched while the Pavilion fills the strip and come back with the standard shop. Pavilion offers cannot be Sealed.
+- Endless passes work the same way: the first shop after each Endless Boss opens as the Pavilion.
+- **AutoPlayer:** buys at most one Pavilion offer, when it is worth its price, otherwise Passes.
+
+### Fortuitous Encounters
+
+- **No shop on an Encounter Round:** the Round opens straight into the Encounter, then the Run moves on to the next Round's shop. The Round still pays its usual income (spent in the next shop) and still gives no win heal.
+- Item rewards (Hermit's Gift, Ancient Tomb) go to the first free Backpack spot, else the Storage Ring, as Pavilion buys did.
+- **Encounters can kill:** losing the Ancient Tomb ends the Run like any lost battle (in Endless, rewards by deepest Round). This replaces M14's "flee with at least 1 health." An option that costs health can also end the Run. Every option shows its exact cost, and an option that would bring health to 0 carries a clear "this will kill you" warning, but stays selectable.
+- **Drawback options** (health costs come from current health, so they carry into the next fight):
+  - **Hermit's Gift:** take 1 of 3 Items free, **or** pay **20% of maximum health** to choose from 3 Items one Tier higher.
+  - **Sect Library:** learn one Recipe, **or** lose **15 health** to learn two.
+  - **Spirit Spring**, **Gambling Den** (Spirit Stones only) and **Ancient Tomb** are unchanged.
+- M14's rule "every option is a choice with no hidden penalty" becomes **"every option states its cost and odds."** No pillar changes: a stated cost is not a hidden penalty, and a death from one teaches (pillar 3).
+- 3 fewer shops per Run (and their free rerolls) will move balance; retune with the Simulator after the change.
+
+### Mirror Skin bounces burn
+
+- Mirror Skin (Mirror Sovereign, Jade Serpent Empress, Mirror Sovereign Ascendant) **no longer reflects big hits**. Instead, each burn application on the Boss has a **50%** chance (tune) to **bounce**: the whole application lands on the Cultivator instead of the Boss.
+- The chance is the first randomness inside a battle. It draws from a generator seeded from the Run's seed and the Round, so the same Backpack, enemy and seed still give the same result. Each bounce is shown in the battle log and the floating numbers.
+- **The Cultivator can now burn**, with the same rules as an enemy: it deals its stacks once per second and loses 1 stack per tick, ignores armor, and shield absorbs it. A burn badge shows on the Cultivator.
+- The enemy role table changes: Boss 3 now tests "don't lean on burn"; Region 3's armor keeps testing builds of many small hits.
+
+### Mage power and Endless
+
+Playtest: a Mage build frozen at Round 6 (about five Steam Burst Scrolls and some Echo Scrolls) reached Round 26. The Simulator (40 Mage Runs into Endless) agrees it is the game, not the AutoPlayer: 62.5% wins, Runs reaching Rounds 40 to 62, average health rising through Endless, and Steam Burst Scroll at **15x** its Tier budget (Fireball 4.5x, Mirror Ward 3.5x, Tempest 3.2x, Ice Lance 2.6x). The engine is Echo Scroll firing adjacent Scrolls with Mage's Range, each firing a Steam Burst that hits every enemy.
+
+- **Echo Scroll ignores Range:** it still fires every adjacent Scroll, but only at plain adjacency.
+- **Re-grade** Steam Burst Scroll and the other HIGH Mage Items (Fireball, Mirror Ward, Tempest, Ice Lance Scroll) to the Tier budget with the per-cell report, then the other HIGH Evolved Items (14m item 5).
+- **Frozen-build target:** a Backpack frozen after Round 6 should die in Region 2 or 3 (Rounds 10 to 17). Add a Simulator mode that freezes the AutoPlayer's Backpack after a given Round to measure it.
+- **Endless target:** a strong build should usually end within about 2 Endless passes (around Round 30). Retune Endless scaling with `--endless` after the re-grade.
+
+---
 
 ## 15. Success criteria
 
