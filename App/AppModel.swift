@@ -14,10 +14,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var run: Run? { didSet { updateMusic() } }
     @Published private(set) var meta = MetaProgress()
     @Published var screen: Screen = .home { didSet { updateMusic() } }
-    /// The battle being played back, with the Backpack as it was when the battle started.
-    @Published private(set) var battle: (report: BattleReport, backpack: Backpack)? {
+    /// The battle being played back, with the Backpack as it was when the battle started and the
+    /// tick to start from (above 0 when a fight resumes after the app was closed, GDD 14o).
+    @Published private(set) var battle: (report: BattleReport, backpack: Backpack, startTick: Double)? {
         didSet { battleMusic = battle == nil ? .none : .playing }
     }
+    /// Set on launch when a Run is saved: the Home screen asks whether to carry on (GDD 14o).
+    @Published var askToContinue = false
     /// Where the battle's playback stands, for the music (GDD 14j).
     private var battleMusic: SoundBank.Track.BattleMusic = .none { didSet { updateMusic() } }
     /// Insight paid for the Run that just ended, shown on the Run Summary.
@@ -30,6 +33,7 @@ final class AppModel: ObservableObject {
     private var saveURL: URL { documents.appendingPathComponent("run.json") }
     private var metaURL: URL { documents.appendingPathComponent("meta.json") }
     private var settingsURL: URL { documents.appendingPathComponent("settings.json") }
+    private var playbackURL: URL { documents.appendingPathComponent("battle.json") }
 
     init() {
         do {
@@ -61,6 +65,7 @@ final class AppModel: ObservableObject {
         applyTheme()
         updateMusic()
         abandonOutdatedSave()
+        askToContinue = savedRunRound != nil
     }
 
     // MARK: Music
@@ -81,9 +86,33 @@ final class AppModel: ObservableObject {
 
     // MARK: Save and resume
 
+    /// The saved Run's Round, if it can carry on or has a fight still to watch.
     var savedRunRound: Int? {
         guard let content, let state = loadSave() else { return nil }
+        if pendingPlayback(for: state) != nil { return state.round }
         return Run(content: content, state: state).isOver ? nil : state.round
+    }
+
+    /// True if the saved Run was closed partway through a fight.
+    var savedRunIsMidFight: Bool {
+        guard let state = loadSave() else { return false }
+        return pendingPlayback(for: state) != nil
+    }
+
+    private func pendingPlayback(for state: RunState) -> BattlePlayback? {
+        guard let data = try? Data(contentsOf: playbackURL), let playback = try? BattlePlayback.decode(data),
+              playback.resumes(state) else { return nil }
+        return playback
+    }
+
+    /// The app left the foreground partway through a fight: keeps where the playback stands, so a
+    /// closed app resumes the fight paused (GDD 14o).
+    func pauseBattle(at tick: Double) {
+        guard let run, let battle else { return }
+        guard tick < Double(battle.report.ticks) else { return clearPlayback() }
+        let playback = BattlePlayback(seed: run.state.seed, round: run.state.round, tick: tick,
+                                      report: battle.report, backpack: battle.backpack, rewards: lastRewards)
+        if let data = try? playback.encode() { try? data.write(to: playbackURL, options: .atomic) }
     }
 
     private func loadSave() -> RunState? {
@@ -114,8 +143,13 @@ final class AppModel: ObservableObject {
 
     func continueRun() {
         guard let content, let state = loadSave() else { return }
+        askToContinue = false
         run = Run(content: content, state: state)
         lastRewards = nil
+        if let playback = pendingPlayback(for: state) {
+            lastRewards = playback.rewards
+            battle = (playback.report, playback.backpack, playback.tick)
+        }
         screen = .run
     }
 
@@ -130,6 +164,8 @@ final class AppModel: ObservableObject {
             let rewards = meta.recordRun(old, ending: .abandoned, content: content)
             if rewards.total > 0 { toast = "Abandoned Run paid \(rewards.total) Insight" }
         }
+        clearPlayback()
+        askToContinue = false
         run = Run(content: content, seed: seed ?? newRunSeed(), pathID: pathID,
                   unlockedItemIDs: meta.availableItemIDs(content))
         lastRewards = nil
@@ -142,6 +178,7 @@ final class AppModel: ObservableObject {
         if run?.isOver ?? false { try? FileManager.default.removeItem(at: saveURL) }
         run = nil
         battle = nil
+        clearPlayback()
         screen = .home
     }
 
@@ -267,7 +304,7 @@ final class AppModel: ObservableObject {
         guard perform({ report = try $0.fight() }), let report, let run else { return }
         Sound.shared.play(.fight)
         advanceTutorial(past: .fight)
-        battle = (report, before)
+        battle = (report, before, 0)
         recordIfOver()
     }
 
@@ -315,7 +352,7 @@ final class AppModel: ObservableObject {
         }
         if let report = outcome.battle {
             Sound.shared.play(.fight)
-            battle = (report, before)
+            battle = (report, before, 0)
         }
         // Losing the tomb, or paying the last of your health, ends the Run (GDD 14n).
         recordIfOver()
@@ -364,6 +401,7 @@ final class AppModel: ObservableObject {
     func resetProgress() {
         try? FileManager.default.removeItem(at: saveURL)
         try? FileManager.default.removeItem(at: metaURL)
+        clearPlayback()
         meta = MetaProgress()
         run = nil
         battle = nil
@@ -380,7 +418,12 @@ final class AppModel: ObservableObject {
         saveMeta()
     }
 
-    func finishBattle() { battle = nil }
+    func finishBattle() {
+        battle = nil
+        clearPlayback()
+    }
+
+    private func clearPlayback() { try? FileManager.default.removeItem(at: playbackURL) }
 
     // MARK: Meta actions
 

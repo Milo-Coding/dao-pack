@@ -8,11 +8,23 @@ struct BattleView: View {
     let report: BattleReport
     let backpack: Backpack
 
-    @State private var tick: Double = 0
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var tick: Double
+    /// The fight stops while the app is in the background and waits for Resume (GDD 14o).
+    @State private var paused: Bool
     @State private var speed: Double = 1
     @State private var lastEventIndex = -1
     /// The final Poses (slain, victory) stay up a moment before the debrief.
     @State private var showDebrief = false
+
+    init(run: Run, report: BattleReport, backpack: Backpack, startTick: Double = 0) {
+        self.run = run
+        self.report = report
+        self.backpack = backpack
+        _tick = State(initialValue: startTick)
+        // A fight resumed after the app was closed starts paused.
+        _paused = State(initialValue: startTick > 0)
+    }
 
     private var finished: Bool { tick >= Double(report.ticks) }
 
@@ -29,7 +41,28 @@ struct BattleView: View {
             }
         }
         .padding()
+        .overlay { if paused && !finished { pausedOverlay } }
         .task(id: report.ticks) { await play() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase != .active, !finished else { return }
+            paused = true
+            model.pauseBattle(at: tick)
+        }
+    }
+
+    private var pausedOverlay: some View {
+        VStack(spacing: 14) {
+            Text("Paused").font(.largeTitle.bold())
+            Text("The fight stopped at \(String(format: "%.1fs", tick * BattleSimulator.tickSeconds)).")
+                .foregroundStyle(.secondary)
+            Button("Resume") { paused = false; Haptics.light() }
+                .buttonStyle(PrimaryButtonStyle())
+                .frame(width: 200)
+        }
+        .padding(28)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.55).ignoresSafeArea())
     }
 
     // MARK: Playback
@@ -105,6 +138,7 @@ struct BattleView: View {
         let frame = 1.0 / 30
         while !finished {
             try? await Task.sleep(nanoseconds: UInt64(frame * 1_000_000_000))
+            if paused { continue }
             let before = snapshot?.cultivatorHealth ?? 0
             let from = tick
             tick = min(Double(report.ticks), tick + speed * frame / BattleSimulator.tickSeconds)

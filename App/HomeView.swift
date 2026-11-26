@@ -59,6 +59,14 @@ struct HomeView: View {
             Spacer().frame(height: 12)
         }
         .padding(24)
+        .alert("Continue your Run?", isPresented: $model.askToContinue) {
+            Button("Continue") { model.continueRun() }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            if let round = model.savedRunRound {
+                Text(model.savedRunIsMidFight ? "Your fight is paused where you left it." : "You were on Round \(round).")
+            }
+        }
         .sheet(item: Binding(get: { model.checkInResult.map(CheckInSheet.Item.init) },
                              set: { if $0 == nil { model.checkInResult = nil } })) { item in
             CheckInSheet(result: item.result).presentationDetents([.medium])

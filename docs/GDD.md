@@ -60,7 +60,7 @@ Every 6 Rounds form a **Region**: a themed place with its own enemies, its own B
 - **Defeat:** the Cultivator reaches 0 health. The Run ends and pays partial rewards (see section 10).
 - **Victory:** beat Boss 3. The player chooses **Cash Out** (keep full rewards) or **Endless**.
 - **Endless:** Round 19 onward, uncapped scaling, in 6-Round passes, each with a Fortuitous Encounter, an Endless Boss and a Treasure Pavilion. The player may Cash Out after any Round. Dying in Endless pays rewards based on the deepest Round reached.
-- **Quit mid-Run:** the Run is saved and can be resumed. A Run can also be abandoned from the menu (pays partial rewards).
+- **Quit mid-Run:** the Run is saved and can be resumed. A Run can also be abandoned from the menu (pays partial rewards). A fight pauses when the app leaves the foreground, and reopening the app asks whether to continue the Run (section 14o).
 
 ### Cultivator health
 
@@ -409,6 +409,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
 | M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (done, see 14n) |
+| M18 | Pause a fight when the app leaves the foreground, and ask to continue the Run on reopening (done, see 14o) |
 
 ---
 
@@ -1240,6 +1241,13 @@ Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, 
 - Head Start only touches Mage, and the Endless multiplier only Endless, so the other Paths' numbers are from the Head Start 70% pass.
 
 ---
+
+## 14o. M18 decisions: pause and resume
+
+- **A fight pauses when the app leaves the foreground.** The battle is already decided when it starts, so only the playback stops. Coming back shows a **Paused** panel with **Resume**.
+- **A closed app keeps the fight.** Where the playback stood is saved beside the Run. If the app is closed during a fight, the fight comes back paused at the same moment, even when it ended the Run.
+- **Reopening asks to continue.** On launch with a saved Run, the Home screen asks "Continue your Run?" with **Continue** and **Not now**. Not now leaves the Continue Run button on the Home screen.
+- **As built:** `battle.json` holds a `BattlePlayback` (`GameCore`, tested): the Run's seed and Round, the tick, the report, the Backpack at the start of the fight, and any Insight already paid. It is only resumed for the Run and Round it came from, and is removed when the fight is watched or the Run is left.
 
 ## 15. Success criteria
 
