@@ -296,11 +296,13 @@ final class AppModel: ObservableObject {
             let insight = meta.recordFound(item.id, content: content)
             notes.append(insight > 0 ? "Discovered \(item.name)! +\(insight) Insight" : "Got \(item.name)")
         }
-        if let recipe = outcome.revealedRecipeID.flatMap({ content.recipe($0) }), let result = content.item(recipe.result) {
+        for recipe in outcome.revealedRecipeIDs.compactMap({ content.recipe($0) }) {
+            guard let result = content.item(recipe.result) else { continue }
             meta.reveal(recipe: recipe.id)
             let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
             notes.append("Learned a Recipe: \(names) make \(result.name)")
         }
+        if outcome.healthLost > 0 { notes.append("Lost \(outcome.healthLost) health") }
         if outcome.spiritStones != 0 {
             notes.append(outcome.spiritStones > 0 ? "+\(outcome.spiritStones) Spirit Stones" : "Lost \(-outcome.spiritStones) Spirit Stones")
         }
@@ -315,6 +317,8 @@ final class AppModel: ObservableObject {
             Sound.shared.play(.fight)
             battle = (report, before)
         }
+        // Losing the tomb, or paying the last of your health, ends the Run (GDD 14n).
+        recordIfOver()
     }
 
     /// Turns down the Treasure Pavilion for the ordinary shop (GDD 14n).

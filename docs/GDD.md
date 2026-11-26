@@ -1178,6 +1178,8 @@ Decided on 2026-11-24 from the developer's first device playtest, in a grilling 
 - M14's rule "every option is a choice with no hidden penalty" becomes **"every option states its cost and odds."** No pillar changes: a stated cost is not a hidden penalty, and a death from one teaches (pillar 3).
 - 3 fewer shops per Run (and their free rerolls) will move balance; retune with the Simulator after the change.
 
+- **As built (M17c):** `startRound` enters the Encounter at once on an Encounter Round, without drawing the shop or an enemy group; `enterEncounter()` stays public for a save taken in an Encounter Round's shop before M17. `encounters.json` gains `healthCostPercent` (Hermit's Gift, 20) and `healthCost` (Sect Library, 15). The costlier Hermit's Gift Items are drawn when the Encounter opens, from the Run's Base Items one Tier above the best free one, weighted by the Region's Element; the option is left out when no such Tier exists (Tier 3 is the highest Base Tier). Sect Library's second option needs two Recipes left to learn. `EncounterOption` carries `healthCost` and `lethal`; the app shows the cost, a red border and "This will kill you" on a lethal option. `EncounterOutcome.revealedRecipeIDs` replaces the single id. Checked in the iOS Simulator with an edited save at 15 health.
+
 ### Mirror Skin bounces burn
 
 - Mirror Skin (Mirror Sovereign, Jade Serpent Empress, Mirror Sovereign Ascendant) **no longer reflects big hits**. Instead, each burn application on the Boss has a **50%** chance (tune) to **bounce**: the whole application lands on the Cultivator instead of the Boss.
