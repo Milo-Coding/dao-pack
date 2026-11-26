@@ -417,7 +417,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M23 | Region Map (done, see 14p) |
 | M24 | Higher resolution art as generated sprite sheets (done, see 14p, ADR 0007) |
 | M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
-| M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (planned, see 14r) |
+| M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (built, retune open, see 14r) |
 
 ---
 
@@ -1466,7 +1466,7 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
   - **The list is measured, not hand-written.** `--favorites` reads Expert's `--ablate` Runs for each Path and takes the 8 **(tune)** Items with the highest Worth per cell. It then takes pairs of them out together: a pair whose battle loses more than the two Items do apart is a combo. The 4 **(tune)** Items with the most Worth, counting their combos, are the favorites. They are written to a versioned JSON file next to the Simulator, not to `Content/`, since they describe play and not the game. The list is rebuilt with each balance pass, so Favorites always chases whatever is strongest at the time. If the Mage list does not find the Echo and Meteor combo, the measuring is wrong.
   - Until it owns a favorite, it buys like Expert, but buys a favorite over any other offer.
   - **It can swap.** At each Boss it measures the Worth of what it holds. An Item that is not a favorite but has 1.5x **(tune)** the Worth per cell of its weakest favorite takes that place, for example an Evolved Item a Recipe made.
-  - After that it buys every copy of a favorite it can afford, before any other offer. It rerolls while a favorite might still show up, up to 3 rerolls **(tune)** a Round, and sells the weakest other Item to make room.
+  - It buys every copy of a favorite it can afford, before any other offer. It rerolls while a favorite might still show up, up to 3 rerolls **(tune)** a Round, and sells the weakest other Item to make room, never a favorite.
   - It arranges for the battle score but never moves a favorite away to complete a Path Line, Cluster or Pattern.
   - Copies of one Item do not Refine (14k) unless a copy Recipe takes them, so this Play Style tests whether a Backpack full of copies is a real way to win. It also tests the Items flagged HIGH in 14q: Ghost Needle, or the Alchemy Evolved Pills with their max health bonus, held in many copies, show whether one strong Item breaks a Path.
   - Because it chases the strongest combos on purpose, Favorites is the Play Style most likely to find an outlier. Because it is how the developer plays, the report flags a Path where Favorites wins less than 40% of Runs, as it does for Expert.
@@ -1493,12 +1493,81 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 ### Order and questions for the developer
 
 - The order is a, b, c, d, e, f. Steps a and b speed up everything after them, and c answers the M25 question once d makes buying accurate enough to trust.
-- **Open:**
 - **Decided with the developer on 2026-11-26:**
   1. The developer finds 3 or 4 powerful Items, buys as many copies as possible, and treats Path arrangement as secondary. Added as **Favorites**. It knows its favorites in advance from what is disproportionately strong, and can swap one later.
   2. The section 15 Path balance goal holds for **the average over all Play Styles**. Expert's gaps between Paths are kept as small as possible but are not the test.
   3. **Retune once, after the balance work of a milestone or batch of milestones is done,** not after each step. Retune partway through only when it is necessary, for example when a Path falls so far that the next step cannot be measured. This holds for later milestones too.
 - **Still open:** the Novice, Tempo, Greedy and Committed Play Styles are drafts. Each is kept only if it ends up playing differently from Expert.
+
+### M26b to M26f as built
+
+- **The Simulator** is split into files: `main.swift` reads the options, `Play.swift` plays one Run into a tally and runs Runs in parallel, `Report.swift` prints the M16 to M25 report, `Compare.swift` holds the paired comparison and the Path and Play Style table, `Favorites.swift`, `Bench.swift` and `Calibrate.swift` hold the new modes.
+- **Unchanged reports.** With the Expert Play Style, its old weights and no test battles, every report matched the M25 build line by line on the same seeds. Test battles (M26d) and the fitted weights (M26f) then changed how the AutoPlayer plays, on purpose.
+- **A determinism bug fixed in passing.** When two Items tied for most damage, the battle's end note named whichever came first in a Dictionary, which differs between runs, so two Runs from one seed could end with different states. Ties now go to the lower instance id. Found by the new per-Play Style determinism test.
+
+**M26b, paired comparison.** `--compare <folder>` and `--until-sure` work as planned, in batches of 25 seeds, at least 50 and at most 400.
+- **Missed:** the target of a 5-point change in under 150 paired Runs. Comparing M25's content with M24's (GDD 14q): Sword's change (−9.5 points) was clear after **200** paired Runs, and Alchemy's (+4.5) was still not clear after **400** (95% interval −0.7 to +9.7).
+- **Why:** pairing saves only about 30% of the Runs. A change to many Items changes most of the AutoPlayer's choices, and its rerolls draw from the Run's one generator, so the two versions soon see different shops: 71 of 200 Sword Runs and 112 of 400 Alchemy Runs changed result. Pairing would work far better if each Round's shop and each reroll had its own seeded stream. That changes the Run's generator, so it needs an ADR (it touches ADR 0004) and is left as an open question.
+- For a change to one or a few Items, use the bench (M26e) instead.
+
+**M26c, Play Styles.** `PlayStyle` in `GameCore` holds the AutoPlayer's choices as numbers, all **(tune)**:
+
+| Play Style | Built as |
+|---|---|
+| Expert | Buys when the score rises by more than 0.05 per Spirit Stone, up to 3 rerolls while a Tier 1 Item stays affordable, test battles |
+| Tempo | Buys anything that helps (above 0), up to 6 rerolls with nothing kept back, cells only from Round 13 |
+| Greedy | Buys above 0.12 per Spirit Stone, 1 reroll keeping two Tier 1 prices, cell buys count 1.5x, no Tier 1 Items after Round 3 |
+| Committed | Only its Path's Items and Recipe partners of Items it holds, up to 5 rerolls |
+| Novice | The cheapest offer that helps, no rerolls, no cells, no Recipe moves, no test battles, one arranging pass |
+| Favorites | Expert, but a favorite that reaches the Backpack is bought before any other offer; favorites are never sold, never moved by arranging or Recipe moves; one swap at the first shop after each Boss |
+
+- `--style <id>` and `--style all`, `--path all`. The table prints win rate by Path and Play Style, each Path's average, and the 14r flags.
+- **Favorites lists** (`--favorites`, written to `Sources/Simulator/favorites.json`, measured from 100 Expert Runs per Path with the M26f weights):
+
+| Path | Favorites | Strongest combo found |
+|---|---|---|
+| Sword | Living Staff, Vermilion Bird Blade, Phantom Dagger, Qi Gourd | Living Staff + Vermilion Bird Blade |
+| Alchemy | Green Bamboo Viper, Foundation Pill, Venom Pill, Fire Crow | Green Bamboo Viper + Venom Pill |
+| Mage | Tempest Scroll, Steam Burst Scroll, Fireball Scroll, Twin Flame Scroll | Steam Burst Scroll + Tempest Scroll |
+| Formation | Beacon Banner, Marshal's Standard, Steel Command Flag, General's Standard | Beacon Banner + Marshal's Standard |
+
+- **The Mage list does not find Echo Scroll with Meteor Scroll.** 14r said that would mean the measuring is wrong. The cause is narrower: the list can only find combos that Expert builds, and Expert fielded Meteor Scroll in 1 battle in 100 Runs. Echo Scroll and Mirror Ward Scroll are fielded often but are not in the top 8 per cell (Echo Scroll 3.5, Mirror Ward Scroll 8.8, against 13 to 23 for the list). Open: either the developer's combo is weaker than it feels, or Expert undervalues Meteor Scroll. The list file can be edited by hand until this is settled.
+
+**M26d, test battles when buying.** The best 3 buys by score each fight the next battle, the best there is bought, and ties go to the higher score. Test battle values are cached by Backpack for the current shop. 48 Sword Runs took **14.6 s** against 12.3 s before (**1.2x**, inside 2x). Expert got stronger: 60% Sword and 71% Alchemy in 48-Run samples.
+
+**M26e, Backpack bench.** `--snapshot FILE` (versioned JSON with the save schema) and `--bench FILE`, with `--compare`. 100 Sword Runs gave 220 battles at Rounds 4, 10 and 16, and the bench fights them in **0.2 s**. Against M24's content it shows the Sword trim's lower battle value at every Round with intervals clear of zero, a change full Runs needed 200 paired Runs to see.
+
+**M26f, calibrated weights.** `score()` takes its effect weights from `balance.json` (`autoPlayerWeights`), and the old constants are the defaults. `--calibrate` fits them, without negative weights, to what each Item's removal cost in 60 Expert Runs per Path (45,777 samples), scaled so damage stays 1. It also prints a fit on hard battles only (lost, or won below half health).
+
+| Kind | Before | Fitted (all battles, adopted) | Hard battles only |
+|---|---|---|---|
+| damage | 1 | 1 | 1 |
+| damage to all | 1.4 | 1.13 | 0.65 |
+| burn | 1 | 0.49 | 0.17 |
+| shield | 0.6 | 3.75 | 17.0 |
+| heal | 0.6 | 13.4 | 28.7 |
+| poison | 2.5 | 0.42 | 3.72 |
+| stun | 4 | 0 | 0 |
+| chill | 0.3 | 0.58 | 0 |
+| weaken | 0.3 | 1.6 | 0.3 (18 samples) |
+
+- **Healing and shield were badly undervalued.** Health carries over between Rounds, so health kept in one battle is worth far more than damage beyond what kills. Checked with `--compare`, 100 Runs per Path, the fitted weights raised Expert to **98% Sword (+43), 96% Alchemy (+25), 87% Formation (+17), 59% Mage (−6, not clear)**. The hard-battles fit uses fewer samples and was not adopted.
+- Stun fits to 0 in both. Stun's value may sit in the Items it keeps alive rather than in the battle it is used in, or the measure may miss it. Open.
+
+**The Path and Play Style table** (100 Runs each, seeds 1 to 100, all Items, M26f weights, 839 s):
+
+| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+|---|---|---|---|---|---|---|---|
+| Sword | 98 | 92 | 13 | 97 | 65 | 87 | **75.3** |
+| Alchemy | 96 | 76 | 39 | 100 | 72 | 85 | **78.0** |
+| Mage | 59 | 14 | 4 | 69 | 9 | 68 | **37.2** |
+| Formation | 87 | 70 | 37 | 98 | 49 | 86 | **71.2** |
+
+- Every Play Style plays differently, so all six are kept (M26c's done-when).
+- **The section 15 goal is missed:** the Path averages are **40.8 points apart** (10 allowed), and Sword's average is 75%, above 40 to 60%. Expert's widest gap is 39 points. Mage is far behind on every Play Style.
+- Greedy loses on every Path (4 to 39%). Saving pays no interest, and skipping Tier 1 Items after Round 3 leaves its Backpack thin. It may stand for a real way to play badly, or its numbers may need another look.
+- Committed is as strong as Expert or stronger, so sticking to a Path's Items costs nothing.
+- **Retune not yet done.** Bringing the averages together and into 40 to 60% needs harder enemies on three Paths and a stronger Mage, a far bigger change than M25's. It sets how hard the game feels, so it waits for the developer (see below).
 
 ## 15. Success criteria
 

@@ -572,7 +572,8 @@ public enum BattleSimulator {
 
         let seconds = String(format: "%.1f", Double(tick) * tickSeconds)
         if outcome == .victory {
-            let best = contributions.max { a, b in a.value.damage < b.value.damage }
+            // Ties go to the lower instance id: Dictionary order is not stable between runs.
+            let best = contributions.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
             let bestName = best.flatMap { b in items.first { $0.placed.id == b.key }?.definition.name } ?? "your Backpack"
             endNote = "Won in \(seconds)s. \(bestName) dealt the most damage."
         } else if tick >= maxTicks {

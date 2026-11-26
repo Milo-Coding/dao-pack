@@ -544,6 +544,10 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     /// Expected contribution per cell at Tier 1, 2, ... 6, relative to Tier 1 (GDD 14k). Used
     /// only by the Simulator's report, never by the rules.
     public var tierPowerBudget: [Double]?
+    /// The AutoPlayer's value for each effect kind, by kind name, fitted to measured Worth
+    /// (GDD 14r, M26f). Used only by the AutoPlayer, never by the rules. Missing kinds use
+    /// `AutoPlayer.defaultWeights`.
+    public var autoPlayerWeights: [String: Double]?
 }
 
 /// Endless: the Rounds after Boss 3 (GDD section 2 and 14g).

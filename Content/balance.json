@@ -145,5 +145,6 @@
   "endless": {
     "scalingMultiplier": 6.0,
     "defeatKeepsPercent": 50
-  }
+  },
+  "autoPlayerWeights": { "damage": 1, "damageAll": 1.13, "burn": 0.49, "shield": 3.75, "heal": 13.43, "poison": 0.42, "stun": 0, "chill": 0.58, "weaken": 1.6 }
 }

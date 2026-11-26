@@ -12,7 +12,9 @@ let package = Package(
         // Pure game rules. No UIKit, SwiftUI or SpriteKit imports (ADR 0001).
         .target(name: "GameCore"),
         // Headless balance tool. Depends only on GameCore.
-        .executableTarget(name: "Simulator", dependencies: ["GameCore"]),
+        .executableTarget(name: "Simulator", dependencies: ["GameCore"],
+                          // The Favorites Play Style's measured lists, read at run time (GDD 14r).
+                          exclude: ["favorites.json"]),
         .testTarget(name: "GameCoreTests", dependencies: ["GameCore"]),
     ]
 )
