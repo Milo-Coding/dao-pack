@@ -417,6 +417,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M23 | Region Map (done, see 14p) |
 | M24 | Higher resolution art as generated sprite sheets (done, see 14p, ADR 0007) |
 | M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
+| M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (planned, see 14r) |
 
 ---
 
@@ -1412,6 +1413,83 @@ The Paths are **8 points** apart (18.5 before), inside 40 to 60%, meeting both s
 - **Neutral:** Spirit Fox is LOW on every Path. Wind Slash Talisman and Thunder Hawk are LOW outside Sword. Buffing them lowered Mage (see above), so a fix needs a different shape, not bigger numbers.
 - **Formation:** every Flag is HIGH because Patterns are counted in it. Its non-Flag Items stay LOW.
 
+## 14r. M26 plan: Play Styles and faster simulation
+
+Planned on 2026-11-26 at the developer's request: check a variety of strategies and Play Styles without long Simulator runs. Numbers are **(tune)**. The Play Style roster is a **draft** for the developer to review before it is built, as in M9. Each step ships on its own, with tests, and leaves the game unchanged.
+
+### Why
+
+- **One way to play.** The AutoPlayer buys whatever raises its rough `score()` most per Spirit Stone. Every balance figure so far is that one player's. M25 showed what that costs: buffing Thunder Hawk, Wind Slash Talisman and Qi Gourd lowered Mage by 8 points, because `score()` overrated them and they took picks from Mage's core Items. The Simulator cannot tell whether the Items are weak or the AutoPlayer is.
+- **Slow.** A release Simulator Run takes about 0.7 s on one core. 400 Runs per Path is about 5 minutes, 19 minutes for all four Paths, and `--ablate` takes far longer. Nothing runs in parallel.
+- **Noisy.** Separate 200-Run samples moved by up to 6 points between seeds (14q), so every comparison needs 400 Runs.
+- **Slow tests.** `swift test` takes about 266 s. Four tests take about 220 s of it, because they play whole AutoPlayer Runs: the two Encounter planning tests (90 s and 54 s) and the Alchemy, Mage and Formation determinism tests (56, 20 and 18 s).
+
+### M26a: faster tests and parallel Runs
+
+- **Tests:** the Encounter planning tests read the planned Rounds from a new `Run` instead of playing it. Each Path's determinism test plays one short Run, cut off after the first Region, instead of a full one. One full-Run determinism test stays.
+- **Simulator:** Runs are played in parallel across the cores. Results are gathered in seed order, so a report is identical to a single-core report for the same seeds.
+- **Done when:** the Simulator reports match the M25 figures for the same seeds, `swift test` takes under 60 s and a 400-Run sweep takes under 90 s per Path.
+
+### M26b: paired comparison
+
+- **`--compare <content folder>`** plays the same seeds with the current content and with the other folder, so seed luck cancels out. The report counts only the Runs whose result changed. It gives the win rate change with a 95% interval, for each Path and each Item flagged in `--ablate`.
+- **`--until-sure`** stops a sweep once the interval no longer crosses zero, or crosses the whole 2-point band around zero, capped at 400 Runs.
+- **Done when:** a change that moved a Path 5 points or more in M25 shows up in under 150 paired Runs.
+
+### M26c: Play Styles
+
+- A **Play Style** is a set of weights for the AutoPlayer's choices: what it values in an Item, how much it saves, when it buys cells, when it rerolls, how it picks Boons and Encounter options, and how hard it chases Recipes. The current AutoPlayer becomes the **Expert** Play Style, unchanged, so earlier figures still compare.
+- Play Styles are values in `GameCore`, next to the AutoPlayer, and not content. `--style <id>` picks one, and `--style all` plays each.
+- **Draft roster:**
+
+| Play Style | Plays like |
+|---|---|
+| Expert | The current AutoPlayer: best score per Spirit Stone, knows every Recipe |
+| Tempo | Spends everything every Round, never saves, buys cells late |
+| Greedy | Saves Spirit Stones and buys cells early, buys fewer but bigger Items |
+| Committed | Buys only its Path's core Items and Recipe ingredients once it has one, rerolls to find them |
+| Novice | Buys the cheapest Item that helps at all, never rerolls, crafts only Recipes it stumbles into |
+| Favorites | The developer's own way of playing: finds 3 or 4 powerful Items and buys as many copies of them as it can. Path Lines, Clusters and Patterns come second |
+
+- **Favorites in detail (draft):**
+  - **It knows its favorites before the Run starts,** as a player does who has learned what is strong. For each Path it brings a short list of Items that are disproportionately strong together, for example on Mage today Echo Scroll with Meteor Scroll and shield Scrolls such as Mirror Ward Scroll.
+  - **The list is measured, not hand-written.** `--favorites` reads Expert's `--ablate` Runs for each Path and takes the 8 **(tune)** Items with the highest Worth per cell. It then takes pairs of them out together: a pair whose battle loses more than the two Items do apart is a combo. The 4 **(tune)** Items with the most Worth, counting their combos, are the favorites. They are written to a versioned JSON file next to the Simulator, not to `Content/`, since they describe play and not the game. The list is rebuilt with each balance pass, so Favorites always chases whatever is strongest at the time. If the Mage list does not find the Echo and Meteor combo, the measuring is wrong.
+  - Until it owns a favorite, it buys like Expert, but buys a favorite over any other offer.
+  - **It can swap.** At each Boss it measures the Worth of what it holds. An Item that is not a favorite but has 1.5x **(tune)** the Worth per cell of its weakest favorite takes that place, for example an Evolved Item a Recipe made.
+  - After that it buys every copy of a favorite it can afford, before any other offer. It rerolls while a favorite might still show up, up to 3 rerolls **(tune)** a Round, and sells the weakest other Item to make room.
+  - It arranges for the battle score but never moves a favorite away to complete a Path Line, Cluster or Pattern.
+  - Copies of one Item do not Refine (14k) unless a copy Recipe takes them, so this Play Style tests whether a Backpack full of copies is a real way to win. It also tests the Items flagged HIGH in 14q: Ghost Needle, or the Alchemy Evolved Pills with their max health bonus, held in many copies, show whether one strong Item breaks a Path.
+  - Because it chases the strongest combos on purpose, Favorites is the Play Style most likely to find an outlier. Because it is how the developer plays, the report flags a Path where Favorites wins less than 40% of Runs, as it does for Expert.
+
+- **Report:** a table of win rate by Path and Play Style, with each Path's average over the Play Styles. It flags Paths more than 10 points apart on that average (the section 15 test), Expert's widest Path gap, a Play Style that beats every other by 10 points or more on every Path, and with `--compare` a change that helps one Play Style and hurts the rest.
+- **Done when:** the Play Styles end up with different Backpacks and win rates, since a Play Style that plays like Expert adds nothing.
+
+### M26d: test battles when buying
+
+- Buying runs in two stages. `score()` keeps the best 3 offers **(tune)**. Then `Run.trialFight` fights the next enemy once with each, and the AutoPlayer buys the one that does best in the test battle.
+- Battles are deterministic, so their results are cached by Backpack, enemy and seed, and no battle is fought twice in a sweep.
+- **Done when:** a Run takes no more than 2x as long as Expert does now. This step changes how the AutoPlayer plays, so the Path win rates are measured again and become the new baseline. They are not retuned until M26 is done (see below).
+
+### M26e: Backpack bench
+
+- **`--snapshot`** saves a few hundred Backpacks from real Runs at Rounds 4, 10 and 16, with the enemy each one met next, as versioned JSON.
+- **`--bench`** fights only those battles with the current content. An Item change can then be checked in seconds, and full Runs are kept for the final Path check. The bench is rebuilt after any change that moves a Path's win rate by more than 3 points.
+
+### M26f: calibrate `score()`
+
+- Fit the weights inside `score()` (damage, burn, poison, stun, chill, weaken, shield, healing) to the worth that `--ablate` measures. The cheap score then stops overrating raw damage.
+- The weights are written to `Content/balance.json` so they stay visible and tunable. Any refit is checked with `--compare`.
+
+### Order and questions for the developer
+
+- The order is a, b, c, d, e, f. Steps a and b speed up everything after them, and c answers the M25 question once d makes buying accurate enough to trust.
+- **Open:**
+- **Decided with the developer on 2026-11-26:**
+  1. The developer finds 3 or 4 powerful Items, buys as many copies as possible, and treats Path arrangement as secondary. Added as **Favorites**. It knows its favorites in advance from what is disproportionately strong, and can swap one later.
+  2. The section 15 Path balance goal holds for **the average over all Play Styles**. Expert's gaps between Paths are kept as small as possible but are not the test.
+  3. **Retune once, after the balance work of a milestone or batch of milestones is done,** not after each step. Retune partway through only when it is necessary, for example when a Path falls so far that the next step cannot be measured. This holds for later milestones too.
+- **Still open:** the Novice, Tempo, Greedy and Committed Play Styles are drafts. Each is kept only if it ends up playing differently from Expert.
+
 ## 15. Success criteria
 
 **First playable**
@@ -1423,7 +1501,7 @@ The Paths are **8 points** apart (18.5 before), inside 40 to 60%, meeting both s
 
 **Full game**
 
-- All four Paths within **10% win rate** of each other in simulation.
+- All four Paths within **10% win rate** of each other in simulation, averaged over all Play Styles (14r). Expert's own gaps are kept as small as possible.
 - The developer **voluntarily opens the game several times a day for two weeks**.
 
 ---
