@@ -270,7 +270,7 @@ struct BattleView: View {
 
     private func cultivator(_ s: BattleEvent?, size: CGFloat) -> some View {
         let hp = s?.cultivatorHealth ?? report.startHealth
-        let spriteID = SpriteSheet.cultivatorID(path: run.state.pathID)
+        let spriteID = model.cultivatorSprite(path: run.state.pathID)
         let hasPoses = PixelArt.hasCharacter(spriteID)
         // Enemies can put Statuses on the Cultivator from M20 (GDD 14p).
         let afflictions = StatusKind.allCases.filter { (s?.cultivatorStatus($0) ?? 0) > 0 }

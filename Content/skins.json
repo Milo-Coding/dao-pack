@@ -1,0 +1,10 @@
+[
+  {"id": "sword_default", "path": "sword", "name": "Sword Disciple", "flavor": "Jian at the side, two fingers raised.", "sprite": "cultivator_sword"},
+  {"id": "sword_wanderer", "path": "sword", "name": "Wandering Swordswoman", "flavor": "Her hat keeps off the rain. Her jian keeps off everything else.", "sprite": "skin_sword_wanderer", "unlockCost": 80},
+  {"id": "alchemy_default", "path": "alchemy", "name": "Alchemy Disciple", "flavor": "Smells faintly of furnace smoke.", "sprite": "cultivator_alchemy"},
+  {"id": "alchemy_refiner", "path": "alchemy", "name": "Old Pill-Refiner", "flavor": "Three hundred years at the cauldron, and he still tastes every batch.", "sprite": "skin_alchemy_refiner", "unlockCost": 80},
+  {"id": "mage_default", "path": "mage", "name": "Mage Disciple", "flavor": "Never without a scroll.", "sprite": "cultivator_mage"},
+  {"id": "mage_scholar", "path": "mage", "name": "Young Scholar", "flavor": "Failed the imperial exam. Passed the heavenly one.", "sprite": "skin_mage_scholar", "unlockCost": 80},
+  {"id": "formation_default", "path": "formation", "name": "Formation Disciple", "flavor": "Plants a flag wherever they stand.", "sprite": "cultivator_formation"},
+  {"id": "formation_array_master", "path": "formation", "name": "Array Master", "flavor": "Her compass never points north. It points to the weak spot.", "sprite": "skin_formation_array_master", "unlockCost": 80}
+]

@@ -438,6 +438,66 @@
     "victory"
    ]
   },
+  "skin_alchemy_refiner": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_alchemy_refiner.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_formation_array_master": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_formation_array_master.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_scholar": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_mage_scholar.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_sword_wanderer": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_sword_wanderer.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "spirit_wisp": {
    "artSize": 64,
    "file": "sheets/characters/spirit_wisp.png",

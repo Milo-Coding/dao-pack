@@ -469,6 +469,21 @@ public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
     public var starting: Bool
 }
 
+/// An alternate look for one Path's Cultivator, covering every Pose (GDD 14s). Cosmetic only.
+/// Each Path has one default Skin, owned from the start, drawn with its Cultivator sprite.
+public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var path: String
+    public var name: String
+    public var flavor: String
+    /// The character sheet it is drawn with, in `sheets.json`.
+    public var sprite: String
+    /// Insight to buy it in the Wardrobe; nil for a Path's default Skin.
+    public var unlockCost: Int?
+
+    public var isDefault: Bool { unlockCost == nil }
+}
+
 // MARK: Balance
 
 public struct TierOdds: Codable, Hashable, Sendable {
@@ -593,6 +608,7 @@ public struct ContentLibrary: Sendable {
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
+    public let skins: [SkinDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
@@ -603,8 +619,9 @@ public struct ContentLibrary: Sendable {
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
-                encounters: [EncounterDefinition] = [], balance: BalanceConfig) {
+                encounters: [EncounterDefinition] = [], skins: [SkinDefinition] = [], balance: BalanceConfig) {
         self.items = items
+        self.skins = skins
         self.encounters = encounters
         self.recipes = recipes
         self.patterns = patterns
@@ -665,6 +682,11 @@ public struct ContentLibrary: Sendable {
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
+    public func skin(_ id: String) -> SkinDefinition? { skins.first { $0.id == id } }
+    /// A Path's Skins, its default first.
+    public func skins(path: String) -> [SkinDefinition] {
+        skins.filter { $0.path == path }.sorted { ($0.isDefault ? 0 : 1) < ($1.isDefault ? 0 : 1) }
+    }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
     public func region(_ id: String) -> RegionDefinition? { regions.first { $0.id == id } }
@@ -814,7 +836,7 @@ public struct ContentLibrary: Sendable {
     // MARK: Loading
 
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
-    /// `paths.json`, `cosmetics.json` and `balance.json` from a directory, then validates them.
+    /// `paths.json`, `cosmetics.json`, `skins.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -831,6 +853,7 @@ public struct ContentLibrary: Sendable {
             recipes: try decode("recipes.json", as: [RecipeDefinition].self),
             patterns: try decode("patterns.json", as: [PatternDefinition].self),
             encounters: try decode("encounters.json", as: [EncounterDefinition].self),
+            skins: try decode("skins.json", as: [SkinDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -962,6 +985,20 @@ public struct ContentLibrary: Sendable {
         if startingItemIDs.count < b.shopSize { problems.append("Fewer starting Items than shop slots") }
         if !cosmetics.isEmpty && !cosmetics.contains(where: \.starting) { problems.append("No starting cosmetic") }
         if Set(cosmetics.map(\.id)).count != cosmetics.count { problems.append("Duplicate cosmetic ids") }
+        if Set(skins.map(\.id)).count != skins.count { problems.append("Duplicate Skin ids") }
+        for skin in skins {
+            if path(skin.path) == nil { problems.append("\(skin.id): unknown Path \(skin.path)") }
+            if (skin.unlockCost ?? 1) <= 0 { problems.append("\(skin.id): unlockCost must be positive") }
+        }
+        if !skins.isEmpty {
+            for p in paths {
+                let defaults = skins.filter { $0.path == p.id && $0.isDefault }
+                if defaults.count != 1 { problems.append("\(p.id): needs exactly one default Skin") }
+                if let d = defaults.first, d.sprite != SpriteSheet.cultivatorID(path: p.id) {
+                    problems.append("\(d.id): a default Skin uses the Path's Cultivator sprite")
+                }
+            }
+        }
         let hex = Set("0123456789abcdefABCDEF")
         for c in cosmetics {
             for value in [c.background, c.panel, c.cell, c.accent] where value.count != 6 || !value.allSatisfy(hex.contains) {

@@ -163,7 +163,7 @@ A reward granted once per calendar day for opening the game, giving currency and
 _Avoid_: Login bonus, streak reward
 
 **Skin**:
-An alternate look for one Path's Cultivator, covering every Pose. Cosmetic only.
+A look for one Path's Cultivator, covering every Pose. Each Path starts with its default Skin; others are bought with Insight in the Wardrobe and equipped one per Path. Cosmetic only.
 _Avoid_: Outfit, costume
 
 **Wardrobe**:

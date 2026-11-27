@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, themes, settings }
+    enum Screen { case home, pathSelect, run, collection, themes, wardrobe, settings }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -477,6 +477,43 @@ final class AppModel: ObservableObject {
         } catch {
             Haptics.warning()
             toast = "Not enough Insight"
+        }
+    }
+
+    // MARK: Skins (GDD 14s)
+
+    /// The character sheet a Path's Cultivator is drawn with: its equipped Skin.
+    func cultivatorSprite(path: String) -> String {
+        guard let content else { return SpriteSheet.cultivatorID(path: path) }
+        return meta.cultivatorSprite(path: path, content: content)
+    }
+
+    func buySkin(_ id: String) {
+        guard let content, let skin = content.skin(id) else { return }
+        do {
+            try meta.buy(skin: id, content: content)
+            // A Skin for an unlocked Path is put on right away.
+            if let path = content.path(skin.path), meta.isUnlocked(path) { try? meta.equip(skin: id, content: content) }
+            saveMeta()
+            Haptics.success()
+            toast = "\(skin.name) is yours"
+        } catch {
+            Haptics.warning()
+            toast = "Not enough Insight"
+        }
+    }
+
+    func equipSkin(_ id: String) {
+        guard let content else { return }
+        do {
+            try meta.equip(skin: id, content: content)
+            saveMeta()
+            Haptics.light()
+        } catch MetaError.pathLocked {
+            Haptics.warning()
+            toast = "Unlock its Path first"
+        } catch {
+            Haptics.warning()
         }
     }
 

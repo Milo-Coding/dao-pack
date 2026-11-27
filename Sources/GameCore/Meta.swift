@@ -66,6 +66,7 @@ public enum MetaError: Error, Equatable {
     case alreadyUnlocked
     case notOwned
     case pathLocked
+    case unknownSkin
 }
 
 /// Everything that persists across Runs (GDD section 10): Insight, unlocks, the Collection
@@ -94,6 +95,11 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var checkInStreakDay: Int = 0
     public var ownedCosmetics: Set<String> = []
     public var selectedCosmetic: String?
+    /// Skins bought in the Wardrobe (GDD 14s). Defaults are not listed. Optional so saves from
+    /// before M28 still load.
+    public var ownedSkins: Set<String>?
+    /// The equipped Skin for each Path id; a Path missing here wears its default.
+    public var equippedSkins: [String: String]?
 
     public init() {}
 
@@ -280,6 +286,42 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public func activeCosmetic(_ content: ContentLibrary) -> CosmeticDefinition? {
         if let id = selectedCosmetic, let c = content.cosmetic(id), owns(c) { return c }
         return content.cosmetics.first(where: \.starting)
+    }
+
+    // MARK: Skins
+
+    public func owns(_ skin: SkinDefinition) -> Bool {
+        skin.isDefault || (ownedSkins ?? []).contains(skin.id)
+    }
+
+    /// Buys a Skin with Insight. Any Path's Skin can be bought, even a locked Path's.
+    public mutating func buy(skin id: String, content: ContentLibrary) throws {
+        guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
+        guard let cost = skin.unlockCost, !owns(skin) else { throw MetaError.alreadyUnlocked }
+        guard insight >= cost else { throw MetaError.notEnoughInsight }
+        insight -= cost
+        ownedSkins = (ownedSkins ?? []).union([id])
+    }
+
+    /// Equips an owned Skin on its Path. A locked Path's Skin waits until the Path unlocks.
+    public mutating func equip(skin id: String, content: ContentLibrary) throws {
+        guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
+        guard owns(skin) else { throw MetaError.notOwned }
+        guard let path = content.path(skin.path), isUnlocked(path) else { throw MetaError.pathLocked }
+        var equipped = equippedSkins ?? [:]
+        equipped[skin.path] = skin.isDefault ? nil : id
+        equippedSkins = equipped.isEmpty ? nil : equipped
+    }
+
+    /// The Skin a Path's Cultivator wears: the equipped one if still owned, else the default.
+    public func activeSkin(path: String, content: ContentLibrary) -> SkinDefinition? {
+        if let id = equippedSkins?[path], let skin = content.skin(id), skin.path == path, owns(skin) { return skin }
+        return content.skins(path: path).first(where: \.isDefault)
+    }
+
+    /// The character sheet to draw a Path's Cultivator with.
+    public func cultivatorSprite(path: String, content: ContentLibrary) -> String {
+        activeSkin(path: path, content: content)?.sprite ?? SpriteSheet.cultivatorID(path: path)
     }
 
     private mutating func earn(_ amount: Int) {

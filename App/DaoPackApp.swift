@@ -25,6 +25,7 @@ struct RootView: View {
             case .run: RunView()
             case .collection: CollectionLogView()
             case .themes: ThemesView()
+            case .wardrobe: WardrobeView()
             case .settings: SettingsView()
             }
         }

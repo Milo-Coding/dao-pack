@@ -4,6 +4,7 @@ import SwiftUI
 /// The Region Map (GDD 14p, M23): the current Region's Rounds as a winding path of nodes,
 /// with the Cultivator walking to the next one between Rounds. A tap anywhere skips the walk.
 struct RegionMapView: View {
+    @EnvironmentObject var model: AppModel
     let run: Run
     /// Walk in from the previous node (or from the edge, entering a new Region).
     var walking = false
@@ -118,7 +119,7 @@ struct RegionMapView: View {
         let t = CGFloat(progress)
         let hop = sin(t * .pi * 4) * 6
         let point = CGPoint(x: start.x + (to.x - start.x) * t, y: start.y + (to.y - start.y) * t - 44 - abs(hop))
-        return PixelSprite(character: SpriteSheet.cultivatorID(path: run.state.pathID), pose: .idle)
+        return PixelSprite(character: model.cultivatorSprite(path: run.state.pathID), pose: .idle)
             .frame(width: 52, height: 52)
             .modifier(MapWalk(point: point))
     }

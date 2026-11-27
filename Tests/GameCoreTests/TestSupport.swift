@@ -17,7 +17,7 @@ enum TestContent {
         return ContentLibrary(items: items, enemies: enemies, regions: library.regions,
                               boons: library.boons, paths: library.paths, cosmetics: library.cosmetics,
                               recipes: recipes, patterns: library.patterns, encounters: library.encounters,
-                              balance: balance)
+                              skins: library.skins, balance: balance)
     }
 }
 

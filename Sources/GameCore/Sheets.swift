@@ -77,6 +77,15 @@ public struct SheetIndex: Codable, Hashable, Sendable {
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
                   id, directory, &problems)
         }
+        for skin in content.skins where !skin.isDefault {
+            guard let sheet = characters[skin.sprite] else { problems.append("\(skin.id): no sheet \(skin.sprite)"); continue }
+            for pose in Pose.required(cultivator: true) where !sheet.poses.contains(pose.rawValue) {
+                problems.append("\(skin.sprite): no \(pose.rawValue) row")
+            }
+            if sheet.artSize != 64 { problems.append("\(skin.sprite): drawn at \(sheet.artSize), not 64") }
+            check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
+                  skin.sprite, directory, &problems)
+        }
         return problems
     }
 
