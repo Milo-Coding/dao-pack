@@ -410,12 +410,12 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M16 | Content and balance: re-graded Items, about 40 Recipes, sprites, the enemy role table, per-cell Simulator report, tuning pass (done, see 14k and 14l) |
 | M17 | Playtest fixes: hold for the Item overlay, the Treasure Pavilion as a shop loadout, Encounters without a shop and with real risk, Mirror Skin bounces burn, Mage power and Endless retune (done, see 14n) |
 | M18 | Pause a fight when the app leaves the foreground, and ask to continue the Run on reopening (done, see 14o) |
-| M19 | Cooldown spread and tips in the Next panel (see 14p) |
-| M20 | New Statuses: poison, stun, chill and weaken, their Items, enemy abilities and badges (see 14p) |
-| M21 | Battle screen puts the arena first, and Items trigger with Motions (see 14p) |
-| M22 | A second Region in each slot, and Endless picks seeded random Regions with generated Endless Bosses (see 14p) |
-| M23 | Region Map (see 14p) |
-| M24 | Higher resolution art as generated sprite sheets (see 14p, ADR 0007) |
+| M19 | Cooldown spread and tips in the Next panel (done, see 14p) |
+| M20 | New Statuses: poison, stun, chill and weaken, their Items, enemy abilities and badges (done, see 14p) |
+| M21 | Battle screen puts the arena first, and Items trigger with Motions (done, see 14p) |
+| M22 | A second Region in each slot, and Endless picks seeded random Regions with generated Endless Bosses (done, see 14p) |
+| M23 | Region Map (done, see 14p) |
+| M24 | Higher resolution art as generated sprite sheets (done, see 14p, ADR 0007) |
 
 ---
 
@@ -1345,6 +1345,13 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - **Claude generates the art** with the tools in `tools/`, writing PNG sheets into `Content/`. The JSON names each sheet and its frames, so adding or replacing art needs no code change.
 - The current 16 px data sprites stay as the **fallback** until each sheet lands, so the art can arrive bit by bit. The content tests keep checking that every Item, character and Pose has art.
 - M24 comes last so the art can target the Motions and the arena from M21.
+
+### M24 as built
+
+- **`tools/make_sheets.py`** writes `Content/sheets/` and its index `Content/sheets.json` from the 16-pixel drawings in `sprites.json`: Items and effect sprites at 32 pixels per cell, characters drawn at 64x64 and Bosses at 96x96 inside frames with a 1/8 margin, one row per Pose and 4 frames per row. It upscales with Scale2x/Scale3x on the palette symbols (smooth diagonals instead of big blocks) and shades the top and bottom edges of every coloured area, so the larger art has more detail than a plain enlargement. Each Pose's frames loop a small movement: a breath for idle, a lunge for attack, a glow for cast, a flinch for hit, a sag for afflicted, a fade for slain, a hop for victory. Run `tools/make_sprites.py`, then `tools/make_sheets.py`, after changing a drawing.
+- **`SheetIndex` (`Sources/GameCore/Sheets.swift`)** reads the index, finds a Pose's row through the Pose fallbacks, and validates it: every Item, effect sprite, character and required Pose has a sheet of the right size, read from each PNG's header. A content test runs it.
+- **App:** `PixelSprite` draws the sheet when there is one, Items turned by image orientation, characters looping their Pose's frames at 6 a second (`SheetAnimation`), and falls back to the 16-pixel data otherwise. Frames are cut once and cached.
+- **What this is not:** the drawings are still the M10 shapes, enlarged and shaded, not redrawn at the higher size. Redrawing them in `tools/make_sprites.py` at 32 pixels per cell is the next step if the developer wants more detail; the sheets, index, tests and app already take any size.
 
 ## 15. Success criteria
 

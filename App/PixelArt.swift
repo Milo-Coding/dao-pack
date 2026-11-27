@@ -1,5 +1,6 @@
 import GameCore
 import SwiftUI
+import UIKit
 
 /// Draws the pixel art in `Content/sprites.json` (GDD section 12). The sheet is set once by
 /// AppModel; views ask for sprites by Item, enemy or Cultivator id.
@@ -9,9 +10,78 @@ enum PixelArt {
     }
     private(set) static var colors: [String: Color] = [:]
 
-    static func has(_ id: String) -> Bool { sheet?.sprite(id) != nil }
+    static func has(_ id: String) -> Bool { sheet?.sprite(id) != nil || sheets?.items[id] != nil || sheets?.effects[id] != nil }
 
-    static func hasCharacter(_ id: String) -> Bool { sheet?.frames(character: id, pose: .idle) != nil }
+    static func hasCharacter(_ id: String) -> Bool {
+        sheet?.frames(character: id, pose: .idle) != nil || sheets?.characters[id] != nil
+    }
+
+    // MARK: Higher resolution sheets (GDD 14p, M24, ADR 0007)
+
+    private(set) static var sheets: SheetIndex?
+    private static var contentURL: URL?
+    private static var images: [String: CGImage] = [:]
+    private static var frameCache: [String: [CGImage]] = [:]
+
+    static func loadSheets(from url: URL) {
+        contentURL = url
+        sheets = try? SheetIndex.load(from: url)
+    }
+
+    private static func image(_ file: String) -> CGImage? {
+        if let cached = images[file] { return cached }
+        guard let url = contentURL?.appendingPathComponent(file),
+              let image = UIImage(contentsOfFile: url.path)?.cgImage else { return nil }
+        images[file] = image
+        return image
+    }
+
+    /// An Item's or effect's sheet, if it has one.
+    static func sheetImage(_ id: String) -> CGImage? {
+        guard let file = sheets?.items[id] ?? sheets?.effects[id] else { return nil }
+        return image(file)
+    }
+
+    /// A character's frames for a Pose, cut from its sheet once and kept.
+    static func sheetFrames(character id: String, pose: Pose) -> (frames: [CGImage], art: CGFloat)? {
+        guard let entry = sheets?.characters[id], let row = entry.row(for: pose) else { return nil }
+        let key = "\(id)#\(row)"
+        let art = CGFloat(entry.artSize) / CGFloat(entry.frameSize)
+        if let cached = frameCache[key] { return (cached, art) }
+        guard let image = image(entry.file) else { return nil }
+        let size = entry.frameSize
+        let frames = (0..<entry.frames).compactMap {
+            image.cropping(to: CGRect(x: $0 * size, y: row * size, width: size, height: size))
+        }
+        frameCache[key] = frames
+        return (frames, art)
+    }
+}
+
+/// Plays a character's sheet frames in a loop, about 6 a second, with hard pixel edges. The
+/// frame has a margin around the drawing, so it is drawn larger to keep the drawing the size
+/// the view asked for.
+struct SheetAnimation: View {
+    let frames: [CGImage]
+    /// The drawing's share of the frame.
+    let art: CGFloat
+    var flipped = false
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1.0 / 6)) { context in
+            let index = Int(context.date.timeIntervalSinceReferenceDate * 6) % max(1, frames.count)
+            GeometryReader { geo in
+                let side = min(geo.size.width, geo.size.height) / art
+                Image(decorative: frames[index], scale: 1, orientation: flipped ? .upMirrored : .up)
+                    .resizable()
+                    .interpolation(.none)
+                    .frame(width: side, height: side)
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+            }
+            .aspectRatio(1, contentMode: .fit)
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 /// One sprite, scaled to fit with hard pixel edges. Shows nothing if the id has no sprite.
@@ -19,6 +89,9 @@ enum PixelArt {
 /// the sprite, turned with the Item.
 struct PixelSprite: View {
     let rows: [String]?
+    /// The higher resolution art, when there is a sheet (ADR 0007).
+    var image: CGImage?
+    var animation: (frames: [CGImage], art: CGFloat)?
     /// Mirror left to right, so enemies face the Cultivator.
     var flipped = false
     /// Clockwise quarter turns, matching `Footprint.rotate`.
@@ -27,6 +100,7 @@ struct PixelSprite: View {
     /// An Item's sprite.
     init(id: String, flipped: Bool = false, quarterTurns: Int = 0) {
         rows = PixelArt.sheet?.sprite(id)
+        image = PixelArt.sheetImage(id)
         self.flipped = flipped
         self.quarterTurns = quarterTurns
     }
@@ -34,11 +108,24 @@ struct PixelSprite: View {
     /// A Cultivator's or enemy's sprite in a Pose, or its fallback (SPRITES.md section 1).
     init(character id: String, pose: Pose = .idle, flipped: Bool = false) {
         rows = PixelArt.sheet?.frames(character: id, pose: pose)?.first
+        animation = PixelArt.sheetFrames(character: id, pose: pose)
         self.flipped = flipped
     }
 
     var body: some View {
-        if let rows, let first = rows.first {
+        if let animation {
+            SheetAnimation(frames: animation.frames, art: animation.art, flipped: flipped)
+        } else if let image {
+            let turns = (quarterTurns % 4 + 4) % 4
+            let orientation: Image.Orientation = [.up, .right, .down, .left][turns]
+            let w = CGFloat(turns % 2 == 0 ? image.width : image.height)
+            let h = CGFloat(turns % 2 == 0 ? image.height : image.width)
+            Image(decorative: image, scale: 1, orientation: flipped ? .upMirrored : orientation)
+                .resizable()
+                .interpolation(.none)
+                .aspectRatio(w / h, contentMode: .fit)
+                .accessibilityHidden(true)
+        } else if let rows, let first = rows.first {
             let pixels = rows.map(Array.init)
             let turns = (quarterTurns % 4 + 4) % 4
             let srcW = first.count, srcH = rows.count

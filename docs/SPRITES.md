@@ -2,6 +2,8 @@
 
 The rules for every sprite in Dao Pack: which ones must exist, what size they are, and what the app shows when one is missing. Terms follow [`CONTEXT.md`](../CONTEXT.md); design decisions are in [GDD 12 and 14i](GDD.md).
 
+**From M24 (ADR 0007), the app draws the higher resolution sheets in `Content/sheets/`**, made from these sprites by `tools/make_sheets.py` (Items and effects at 32 pixels per cell, characters at 64x64, Bosses at 96x96, 4 frames per Pose). Run it after `tools/make_sprites.py`; the 16-pixel sprites below stay the drawings and the fallback.
+
 Sprites are data in `Content/sprites.json`: rows of characters keyed into one shared palette (`.` is transparent), drawn by `tools/make_sprites.py`. Adding or redrawing a sprite never needs a code change. The file has a `version` (2): `sprites` holds Items, and `characters` holds each Cultivator's and enemy's Poses as Pose name, then a list of frames.
 
 > Status: built in **M10** (GDD 14i). `cast` is not drawn for any character yet and falls back to `attack`.
