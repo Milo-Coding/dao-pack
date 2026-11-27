@@ -6,32 +6,42 @@ final class RegionTests: XCTestCase {
 
     // MARK: Content
 
-    func testThreeRegionsOfSixRoundsEachEndingWithTheirBoss() {
-        XCTAssertEqual(content.regions.map(\.id), ["thunder_peak_foothills", "jade_serpent_marsh", "mirror_palace"])
+    /// The first Region of each slot, as Runs from before M22 have them.
+    var defaults: [RegionDefinition] { content.defaultRegionIDs.compactMap(content.region) }
+
+    func testTwoRegionsPerSlotOfSixRoundsEachEndingWithTheirBoss() {
+        XCTAssertEqual(content.regionSlots.map { $0.map(\.id) }, [["thunder_peak_foothills", "bamboo_sea"],
+                                                                 ["jade_serpent_marsh", "ember_wastes"],
+                                                                 ["mirror_palace", "frost_peak_monastery"]])
         XCTAssertEqual(content.balance.rounds, 18)
         XCTAssertEqual(content.roundsPerRegion, 6)
         XCTAssertEqual(content.balance.breakthroughRounds, [6, 12])
         XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 4 }, "4 fights, 1 Fortuitous Encounter and the Boss")
         for round in 1...18 {
             let region = content.region(round: round)!
-            XCTAssertEqual(region.id, content.regions[(round - 1) / 6].id, "Round \(round)")
+            XCTAssertEqual(region.id, defaults[(round - 1) / 6].id, "Round \(round)")
             if round % 6 == 0 {
                 XCTAssertEqual(content.enemyGroups(round: round), [[region.boss]])
             } else {
                 XCTAssertFalse(content.enemyGroups(round: round).flatMap { $0 }.contains { content.enemy($0)!.boss ?? false })
             }
         }
-        XCTAssertEqual(content.regions.map(\.boss), ["boss_tribulation", "boss_jade_serpent", "boss_mirror_sovereign"])
-        XCTAssertEqual(content.regions.map(\.favoredElement), [.lightning, .water, .metal])
+        XCTAssertEqual(defaults.map(\.boss), ["boss_tribulation", "boss_jade_serpent", "boss_mirror_sovereign"])
+        XCTAssertEqual(content.regions.map(\.favoredElement), [.lightning, .wood, .water, .fire, .metal, .water])
+        // A slot's second Region favors another Element and features another family (GDD 14p).
+        for slot in content.regionSlots {
+            XCTAssertNotEqual(slot[0].favoredElement, slot[1].favoredElement)
+            XCTAssertNotEqual(Set(slot[0].families), Set(slot[1].families))
+        }
     }
 
-    func testFourEnemiesPerFamilyPlusThreeSignatureEnemies() {
+    func testFourEnemiesPerFamilyPlusSixSignatureEnemies() {
         let ordinary = content.enemies.filter { $0.boss != true }
         let signatures = Set(content.regions.map(\.signatureEnemy))
-        XCTAssertEqual(signatures.count, 3)
+        XCTAssertEqual(signatures.count, 6)
         let byFamily = Dictionary(grouping: ordinary.filter { !signatures.contains($0.id) }, by: \.family).mapValues(\.count)
         XCTAssertEqual(byFamily, ["Beasts": 4, "Spirits": 4, "Demons": 4, "Constructs": 4, "Rival Disciples": 4])
-        XCTAssertEqual(ordinary.count, 23)
+        XCTAssertEqual(ordinary.count, 26)
     }
 
     func testEveryOrdinaryEnemyAppearsInSomeRegion() {
@@ -45,9 +55,16 @@ final class RegionTests: XCTestCase {
 
     func testRunStartsInTheFirstRegionAndFightsItsEnemies() {
         let run = Run(content: content, seed: 7)
-        XCTAssertEqual(run.regionIDs, content.defaultRegionIDs)
-        XCTAssertEqual(run.region?.id, "thunder_peak_foothills")
-        XCTAssertTrue(content.regions[0].fights[0].contains(run.state.upcomingEnemies))
+        for (slot, id) in zip(content.regionSlots, run.regionIDs) {
+            XCTAssertTrue(slot.map(\.id).contains(id), "one Region from each slot")
+        }
+        XCTAssertEqual(run.region?.id, run.regionIDs[0])
+        XCTAssertTrue(run.region!.fights[0].contains(run.state.upcomingEnemies))
+    }
+
+    func testTheSeedPicksEitherRegionOfASlot() {
+        let firsts = Set((1...40).map { Run(content: content, seed: UInt64($0)).regionIDs[0] })
+        XCTAssertEqual(firsts, ["thunder_peak_foothills", "bamboo_sea"])
     }
 
     func testSavesFromBeforeRegionsGetTheDefaultRegions() throws {
@@ -66,6 +83,7 @@ final class RegionTests: XCTestCase {
             var total = 0
             for seed in 1...150 {
                 var state = Run(content: library, seed: UInt64(seed)).state
+                state.regionIDs = library.defaultRegionIDs
                 state.round = round
                 var run = Run(content: library, state: state)
                 try? run.reroll()

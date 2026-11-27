@@ -110,7 +110,7 @@
   ],
   "pathTypePowerPercent": 15,
   "pathTypeSpeedPercent": 0,
-  "linePercent": 6,
+  "linePercent": 5,
   "clusterPercent": 4,
   "chainEchoPercent": 35,
   "statuses": {"poisonPercent": 50, "chillPercentPerStack": 5, "chillMaxPercent": 40, "weakenPercentPerStack": 5, "weakenMaxPercent": 40, "stunImmuneSeconds": 2},

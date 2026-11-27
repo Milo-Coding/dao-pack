@@ -12,6 +12,7 @@ final class EndlessTests: XCTestCase {
     /// Puts the test Item in the Backpack.
     func armed(_ state: RunState) -> RunState {
         var state = state
+        guard state.backpack.item(999) == nil else { return state }
         try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)],
                                              origin: Cell(1, 1), rotation: 0))
         return state
@@ -29,8 +30,9 @@ final class EndlessTests: XCTestCase {
 
     // MARK: Rounds
 
+    /// Runs saved in Endless before M22 cycle through their Regions and fixed Endless Bosses.
     func testEndlessCyclesThroughTheRegionsWithTheirEndlessBosses() {
-        let regions = content.regions
+        let regions = content.defaultRegionIDs.compactMap(content.region)
         XCTAssertNil(content.endlessBoss(round: 18))
         XCTAssertNil(content.endlessBoss(round: 19))
         XCTAssertEqual(content.endlessBoss(round: 24), regions[0].endlessBoss)
@@ -43,7 +45,7 @@ final class EndlessTests: XCTestCase {
     }
 
     func testOrdinaryEndlessRoundsUseTheRegionsEndlessGroups() {
-        let regions = content.regions
+        let regions = content.defaultRegionIDs.compactMap(content.region)
         XCTAssertEqual(content.enemyGroups(round: 19), regions[0].endlessGroups)
         XCTAssertEqual(content.enemyGroups(round: 21), regions[0].endlessGroups)
         XCTAssertEqual(content.enemyGroups(round: 33), regions[2].endlessGroups)
@@ -63,12 +65,77 @@ final class EndlessTests: XCTestCase {
     }
 
     func testEndlessBossesCombineTwoMechanics() throws {
-        for id in content.regions.map(\.endlessBoss) {
+        for id in content.defaultRegionIDs.compactMap(content.region).map(\.endlessBoss) {
             let boss = try XCTUnwrap(content.enemy(id))
             let mechanics = [boss.enragePercentPerSecond != nil, boss.reflect != nil,
                              boss.abilities.contains { $0.kind == .heal }].filter { $0 }.count
             XCTAssertEqual(mechanics, 2, id)
         }
+    }
+
+    // MARK: Random Regions and Ascendant Bosses (GDD 14p)
+
+    func testAnAscendantBossAddsTheOtherBossMechanic() throws {
+        let id = ContentLibrary.ascendantID("boss_jade_serpent", with: "boss_mirror_sovereign")
+        let boss = try XCTUnwrap(content.enemy(id))
+        let base = try XCTUnwrap(content.enemy("boss_jade_serpent"))
+        XCTAssertEqual(boss.name, "Ascendant Jade Serpent Matriarch")
+        XCTAssertTrue(boss.boss ?? false)
+        XCTAssertNotNil(boss.reflect, "Mirror Skin added")
+        XCTAssertTrue(boss.abilities.contains { $0.kind == .heal }, "keeps Shedding Skin")
+        XCTAssertGreaterThan(boss.health, base.health)
+        XCTAssertEqual(boss.spriteID, "boss_jade_serpent")
+        XCTAssertNotNil(boss.tip)
+        XCTAssertNil(content.enemy("ascendant:nobody:boss_tribulation"))
+    }
+
+    func testEndlessPicksASeededRegionEachPassNeverTheSameTwice() throws {
+        var run = victoriousRun(seed: 4)
+        try run.continueEndless()
+        // Win each pass's Boss Round, which starts the next pass.
+        for pass in 0..<4 {
+            var state = run.state
+            state.round = 24 + 6 * pass
+            state.phase = .shop
+            state.upcomingEnemies = [state.endlessBossIDs![pass]]
+            run = Run(content: content, state: armed(state))
+            _ = try run.fight()
+            if case .breakthrough(let offers) = run.state.phase, let first = offers.first { try run.chooseBoon(first) }
+        }
+        let endless = run.state.endlessRegionIDs ?? []
+        XCTAssertEqual(endless.count, 5)
+        var previous = run.state.regionIDs!.last!
+        for id in endless {
+            XCTAssertNotEqual(id, previous, "never the Region just left")
+            XCTAssertNotNil(content.region(id))
+            previous = id
+        }
+        XCTAssertEqual(run.state.endlessBossIDs?.count, endless.count)
+        for (region, boss) in zip(endless, run.state.endlessBossIDs ?? []) {
+            XCTAssertTrue(boss.hasPrefix("ascendant:\(content.region(region)!.boss):"), boss)
+            XCTAssertNotNil(content.enemy(boss))
+        }
+    }
+
+    func testTheEndlessBossRoundFightsTheAscendantBoss() throws {
+        var run = victoriousRun(seed: 9)
+        try run.continueEndless()
+        run = Run(content: content, state: armed(run.state))
+        // Play the pass's Rounds up to its Boss, through its Fortuitous Encounter.
+        while run.state.round < 24 {
+            if run.state.phase == .encounter { AutoPlayer.resolveEncounter(&run) } else { _ = try run.fight() }
+        }
+        XCTAssertEqual(run.state.upcomingEnemies, [run.state.endlessBossIDs![0]])
+    }
+
+    func testEndlessRegionsAreDeterministic() throws {
+        func play() throws -> [String] {
+            var run = victoriousRun(seed: 12)
+            try run.continueEndless()
+            return run.state.endlessRegionIDs ?? []
+        }
+        XCTAssertEqual(try play(), try play())
+        XCTAssertEqual(try play().count, 1, "the first pass is planned on entering Endless")
     }
 
     // MARK: Phases
