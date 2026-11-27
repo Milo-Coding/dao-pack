@@ -2,7 +2,7 @@ import GameCore
 import SwiftUI
 
 /// The Region Map (GDD 14p, M23): the current Region's Rounds as a winding path of nodes,
-/// with the Cultivator walking to the next one between Rounds. A tap skips the walk.
+/// with the Cultivator walking to the next one between Rounds. A tap anywhere skips the walk.
 struct RegionMapView: View {
     let run: Run
     /// Walk in from the previous node (or from the edge, entering a new Region).
@@ -10,6 +10,8 @@ struct RegionMapView: View {
     var onDone: () -> Void
 
     @State private var progress: Double = 0
+    /// Set once the map has moved on, so a tap and the walk's end cannot both move it on.
+    @State private var done = false
 
     private var map: RegionMap { run.regionMap }
     private var current: Int { map.currentIndex ?? 0 }
@@ -46,9 +48,13 @@ struct RegionMapView: View {
             if let next = map.nodes[safe: current] {
                 Text(caption(next)).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            Button(walking ? "Skip" : "Close") { finish() }
-                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                .frame(width: 180)
+            if walking {
+                Text("Tap anywhere to continue").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Button("Close") { finish() }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                    .frame(width: 180)
+            }
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,11 +65,15 @@ struct RegionMapView: View {
             guard walking else { progress = 1; return }
             withAnimation(.easeInOut(duration: 1.5)) { progress = 1 }
             try? await Task.sleep(nanoseconds: 2_100_000_000)
-            onDone()
+            finish()
         }
     }
 
-    private func finish() { onDone() }
+    private func finish() {
+        guard !done else { return }
+        done = true
+        onDone()
+    }
 
     /// Nodes left to right on a gentle wave, so the path reads as a road.
     private func nodePoints(in size: CGSize) -> [CGPoint] {
