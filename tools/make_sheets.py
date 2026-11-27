@@ -13,14 +13,17 @@ sheets into Content/sheets/ with an index in Content/sheets.json:
 Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth rather than
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
-Run tools/make_sprites.py first after changing any drawing, then this. Make lasting changes in
-the drawings, not in the PNGs.
+Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
+M27b). Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
+changes in the drawings, not in the PNGs.
 """
 import json
 import sys
 from pathlib import Path
 
 from PIL import Image
+
+import native_art
 
 ITEM_CELL = 32
 CHARACTER = 64
@@ -186,18 +189,29 @@ def main(repo):
         img.save(root / "Content" / path)
         index[kind][sid] = path
 
+    native_table = native_art.NATIVE
     for cid, poses in sorted(data["characters"].items()):
         size = BOSS if enemies.get(cid, {}).get("boss") else CHARACTER
         # A margin of 1/8 on every side, so a lunge or a hop never cuts the drawing off.
         pad = size // 8
         frame_size = size + pad * 2
-        names = sorted(poses)
+        # A character drawn natively at its sheet size (tools/native_art.py, GDD 14s) replaces
+        # the upscaled 16-pixel drawing, which stays in sprites.json as the fallback.
+        native = native_table[cid](palette) if cid in native_table else None
+        if native:
+            assert size == CHARACTER and frame_size == native_art.FRAME, cid
+        names = sorted(native or poses)
         sheet = Image.new("RGBA", (frame_size * FRAMES, frame_size * len(names)), (0, 0, 0, 0))
         for row, pose in enumerate(names):
-            art = to_image(shade(upscale(poses[pose][0], size // 16)), palette)
-            base = Image.new("RGBA", (frame_size, frame_size), (0, 0, 0, 0))
-            base.paste(art, (pad, pad), art)
-            for col, frame in enumerate(pose_frames(pose, base, size)):
+            if native:
+                frames = native[pose]
+            else:
+                art = to_image(shade(upscale(poses[pose][0], size // 16)), palette)
+                base = Image.new("RGBA", (frame_size, frame_size), (0, 0, 0, 0))
+                base.paste(art, (pad, pad), art)
+                frames = pose_frames(pose, base, size)
+            assert len(frames) == FRAMES, (cid, pose)
+            for col, frame in enumerate(frames):
                 sheet.paste(frame, (col * frame_size, row * frame_size))
         path = f"sheets/characters/{cid}.png"
         sheet.save(root / "Content" / path)
