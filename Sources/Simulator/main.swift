@@ -5,12 +5,14 @@ import GameCore
 // win rate, the Round where Runs end, and per-Item contribution.
 //
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID] [--content PATH] [--starting-items] [--endless]
-//                                  [--freeze-after R]
+//                                  [--freeze-after R] [--ablate]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 // --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
 // --freeze-after R stops changing the Backpack after Round R: no shopping, arranging, Pavilion
 //   buys or Encounter options, only fights and Boons (GDD 14n's frozen-build target).
+// --ablate fights each battle again without each Item, and reports what every Item adds
+//   per cell, passive and Status Items included (GDD 14q).
 
 var runs = 200
 var firstSeed: UInt64 = 1
@@ -19,6 +21,7 @@ var startingItemsOnly = false
 var pathID = "sword"
 var endless = false
 var freezeAfter: Int?
+var ablate = false
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
     switch arg {
@@ -29,6 +32,7 @@ while let arg = args.next() {
     case "--starting-items": startingItemsOnly = true
     case "--endless": endless = true
     case "--freeze-after": freezeAfter = Int(args.next() ?? "")
+    case "--ablate": ablate = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -53,6 +57,26 @@ var itemDamage: [String: Int] = [:]
 var itemTotal: [String: Int] = [:]
 var itemBattles: [String: Int] = [:]
 var finalOwned: [String: Int] = [:]
+/// For --ablate: what each battle lost when one Item was taken out, by Item id.
+var marginal: [String: [Double]] = [:]
+
+/// How well a battle went: enemy health taken off plus the Cultivator's health left, so an
+/// Item that kills faster or keeps the Cultivator alive both count.
+func battleValue(_ report: BattleReport) -> Double {
+    let left = report.events.last?.enemyHealth ?? report.enemies.map(\.maxHealth)
+    let removed = zip(report.enemies, left).reduce(0) { $0 + $1.0.maxHealth - max(0, $1.1) }
+    return Double(removed + report.endHealth)
+}
+
+/// Fights the coming battle once without each Item and records what it lost.
+func measureWorth(_ run: Run) {
+    let full = battleValue(run.trialFight(run.state.backpack))
+    for placed in run.state.backpack.items {
+        var without = run.state.backpack
+        _ = try? without.remove(placed.id)
+        marginal[placed.itemID, default: []].append(full - battleValue(run.trialFight(without)))
+    }
+}
 var healthAfterRound: [Int: [Int]] = [:]
 var enemyLeftOnLoss: [Int: [Double]] = [:]
 var lossNotes: [String] = []
@@ -86,6 +110,7 @@ for i in 0..<runs {
             if run.isPavilionOpen { try? run.passPavilion() }
             if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round
+            if ablate { measureWorth(run) }
             guard let report = try? run.fight() else { break }
             healthAfterRound[round, default: []].append(report.endHealth)
             if report.outcome == .defeat { for id in Set(report.enemies.map(\.enemyID)) { lossesByEnemy[id, default: 0] += 1 } }
@@ -101,6 +126,7 @@ for i in 0..<runs {
             AutoPlayer.shopAndArrange(&run)
             if run.isEncounterRound { try? run.enterEncounter(); continue }
             let round = run.state.round
+            if ablate { measureWorth(run) }
             guard let report = try? run.fight() else { break }
             for (instance, c) in report.contributions {
                 guard let id = report.itemIDs[instance] else { continue }
@@ -199,4 +225,39 @@ if let reference = tierOne.isEmpty ? nil : tierOne[tierOne.count / 2] {
         rows.append((line, ratio))
     }
     for row in rows.sorted(by: { $0.1 > $1.1 }) { print("  " + row.0) }
+}
+
+// --ablate: each Item's measured worth, the battle value lost without it, per cell, against
+// its Tier's power budget. The reference is the median per cell of Tier 1 Items. Covers
+// every Item, passive and Status Items included (GDD 14q). Flagged, not failed.
+if ablate {
+    func mean(_ xs: [Double]) -> Double { xs.reduce(0, +) / Double(max(1, xs.count)) }
+    let sampled = content.items.filter(offered).filter { (marginal[$0.id]?.count ?? 0) >= 20 }
+    // Consumables are used up in one battle and Income Items pay in Spirit Stones, so neither
+    // is judged against the band: they are marked C and $ and never flagged.
+    func unjudged(_ item: ItemDefinition) -> String? {
+        if item.consumable == true { return "C" }
+        let income = (item.bonuses ?? []).contains { $0.stat == .income }
+        return income ? "$" : nil
+    }
+    let tierOneCells = sampled.filter { $0.tier == 1 && unjudged($0) == nil }.map { mean(marginal[$0.id]!) / Double($0.footprint.count) }.sorted()
+    if let reference = tierOneCells.isEmpty ? nil : tierOneCells[tierOneCells.count / 2] {
+        print("\nWorth without each Item (enemy health taken plus health kept, lost when it is taken out).")
+        print(String(format: "Tier 1 reference: %.1f per cell per battle. Band: 0.6x to 1.6x of the Tier's budget.", reference))
+        print("P passive, C consumable (one battle), $ Income: C and $ are not flagged.")
+        var rows: [(String, Double)] = []
+        for item in sampled {
+            let worth = mean(marginal[item.id]!)
+            let perCell = worth / Double(item.footprint.count)
+            let ratio = perCell / (reference * budget[max(0, min(item.tier, budget.count) - 1)])
+            let mark = unjudged(item) ?? (item.trigger == .passive ? "P" : " ")
+            let flag = unjudged(item) != nil ? "" : ratio < 0.6 ? "  LOW" : ratio > 1.6 ? "  HIGH" : ""
+            let line = item.name.padding(toLength: 22, withPad: " ", startingAt: 0)
+                + String(format: " T%d %@ %2d cells  worth %6.1f  per cell %6.1f  per Stone %5.1f  budget x%.2f  n %d",
+                         item.tier, mark, item.footprint.count, worth, perCell,
+                         worth / Double(content.price(of: item.id)), ratio, marginal[item.id]!.count) + flag
+            rows.append((line, ratio))
+        }
+        for row in rows.sorted(by: { $0.1 > $1.1 }) { print("  " + row.0) }
+    }
 }

@@ -558,6 +558,13 @@ public struct Run: Sendable {
     /// is untouched and the same Backpack, enemy and seed give the same result (GDD 14n).
     var battleSeed: UInt64 { state.seed &+ UInt64(state.round) &* 0x9E37_79B9_7F4A_7C15 }
 
+    /// The coming battle fought with another Backpack, changing nothing. The Simulator uses it
+    /// to measure what each Item adds, by fighting once without it.
+    public func trialFight(_ backpack: Backpack) -> BattleReport {
+        BattleSimulator.run(backpack: backpack, content: content, pathID: state.pathID, modifiers: modifiers,
+                            health: state.health, enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed)
+    }
+
     // MARK: Fortuitous Encounters
 
     /// This Round's Fortuitous Encounter, if it has one instead of a battle (GDD 14k).

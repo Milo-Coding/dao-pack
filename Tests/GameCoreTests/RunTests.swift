@@ -26,6 +26,23 @@ final class RunTests: XCTestCase {
         XCTAssertTrue(r.state.shop.allSatisfy { content.tier(of: $0!.itemID) == 1 }, "Round 1 is Tier 1 only")
     }
 
+    /// The Simulator's Item check fights trial battles; they must match the real one and change nothing.
+    func testTrialFightMatchesFightAndChangesNothing() throws {
+        var r = run(offers: [offer("rusty_jian")], stones: 10)
+        _ = try r.buy(slot: 0)
+        let before = r.state
+        let trial = r.trialFight(r.state.backpack)
+        XCTAssertEqual(r.state, before)
+        let real = try r.fight()
+        XCTAssertEqual(trial, real)
+
+        var empty = before.backpack
+        for item in empty.items { _ = try empty.remove(item.id) }
+        let without = Run(content: content, state: before).trialFight(empty)
+        XCTAssertTrue(without.contributions.isEmpty, "an empty Backpack does nothing")
+        XCTAssertLessThan(without.endHealth, real.endHealth)
+    }
+
     func testBuyPlacesItemAndCharges() throws {
         var r = run(offers: [offer("rusty_jian")], stones: 10)
         try r.buy(slot: 0)
