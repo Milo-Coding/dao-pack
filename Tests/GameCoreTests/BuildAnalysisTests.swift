@@ -97,16 +97,18 @@ final class BuildAnalysisTests: XCTestCase {
         try! pack.place(placed(1, sword, at: Cell(0, 0)))
         let mods = RunModifiers(path: content.path("sword"), boons: [], balance: content.balance)
         let a = BuildAnalysis(backpack: pack, content: content, pathID: "sword", modifiers: mods)
-        XCTAssertEqual(a.item(1)?.effects.first?.amount, Int((10 * (1 + content.balance.pathTypePowerPercent / 100)).rounded()))
+        let power = content.typePowerPercent(content.path("sword")!)
+        XCTAssertEqual(a.item(1)?.effects.first?.amount, Int((10 * (1 + power / 100)).rounded()))
     }
 
     func testAPathCanSetItsOwnTypePower() {
         let content = TestContent.library
         let mage = RunModifiers(path: content.path("mage"), boons: [], balance: content.balance)
         XCTAssertEqual(mage.typePower[.scroll], content.path("mage")?.typePowerPercent)
-        let sword = RunModifiers(path: content.path("sword"), boons: [], balance: content.balance)
-        XCTAssertNil(content.path("sword")?.typePowerPercent)
+        var shared = content.path("sword")!
+        shared.typePowerPercent = nil
+        let sword = RunModifiers(path: shared, boons: [], balance: content.balance)
         XCTAssertEqual(sword.typePower[.weapon], content.balance.pathTypePowerPercent, "missing means the shared value")
-        XCTAssertEqual(content.typePowerPercent(content.path("sword")!), content.balance.pathTypePowerPercent)
+        XCTAssertEqual(content.typePowerPercent(shared), content.balance.pathTypePowerPercent)
     }
 }

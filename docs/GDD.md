@@ -1593,6 +1593,32 @@ Decided with the developer on 2026-11-26: **make the game harder and close the g
 
 - The averages are **8.0 points apart** (40.8 before), inside section 15's 10. Sword averages 55%, inside 40 to 60%. Alchemy is 1.8 points over 60, within the noise of 100 Runs. Expert's widest gap is **7 points** (39 before).
 - Favorites, the developer's way of playing, wins 74 to 87%. Novice wins 30 to 46%.
+- **Second pass, to the lower end of 40 to 60%** (the developer asked on 2026-11-26 for averages on the lower end). This pass wins over the one above:
+
+| Setting | First pass | Second pass |
+|---|---|---|
+| `winHealPercent` | 8 | **5** |
+| `enemyDamagePerRound` | 0.22 | **0.29** |
+| Sword `typePowerPercent` | 15 (shared) | **32** |
+| Alchemy `typePowerPercent` | 5 | **0** |
+| Mage `typePowerPercent` | 45 | **35** |
+| Formation `typePowerPercent` | 15 (shared) | **19** |
+
+  - Probed at 40 Runs per cell, then checked three times at 100 Runs (each with rebuilt Favorites lists). Weapon power moves Sword less than Scroll power moves Mage: Sword at 22% still averaged 38.0, so it went to 32%.
+  - **Result** (100 Runs each, 669 s):
+
+| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+|---|---|---|---|---|---|---|---|
+| Sword | 67 | 57 | 4 | 47 | 20 | 63 | **43.0** |
+| Alchemy | 61 | 44 | 7 | 87 | 19 | 63 | **46.8** |
+| Mage | 66 | 31 | 3 | 81 | 16 | 63 | **43.3** |
+| Formation | 64 | 56 | 4 | 77 | 16 | 59 | **46.0** |
+
+  - The averages are **43.0 to 46.8, 3.8 points apart**. Expert's widest gap is 6 points. Favorites, the developer's way of playing, wins 59 to 63%. Novice wins 16 to 20%.
+  - With Alchemy's power at 0, Pills get no flat bonus, and the Alchemy Path's text no longer says Pills are stronger: it says the Path builds on Pills, whose Clusters and echoes still reward them. The app hides the "+0% power" line.
+  - Endless also scales enemy damage by `enemyDamagePerRound` and was not measured after either pass.
+  - The test blade in the Encounter and Endless tests fires every 0.1 s instead of every second: with 5% healing, the hits it took before its first strike added up to a defeat.
+
 - **Simulator speed for Alchemy.** Alchemy Runs took about 3.6x as long as Sword Runs. The Pill Cluster checks (`pillGroups`, `clusterSizes`) checked every pair of Pills and recomputed cells on every step, thousands of times per shop. They now look neighbors up by cell. Reports are identical, and Alchemy is about 1.5x Sword, close to Formation. The rest is real: Paths that win more play longer Runs.
 
 
