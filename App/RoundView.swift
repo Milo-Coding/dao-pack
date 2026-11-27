@@ -373,7 +373,24 @@ struct RoundView: View {
                             .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                     }
                     Spacer(minLength: 0)
+                    if case .offer(let slot) = detail, !run.isPavilionOpen, let offer = run.offers[safe: slot] ?? nil {
+                        // Seal or unseal the selected offer (GDD 14s).
+                        Button { model.toggleSeal(slot: slot) } label: {
+                            Group {
+                                if offer.isSealed && PixelArt.has(SpriteSheet.sealSpriteID) {
+                                    PixelSprite(id: SpriteSheet.sealSpriteID).frame(width: 22, height: 22)
+                                } else {
+                                    Image(systemName: offer.isSealed ? "seal.fill" : "seal").font(.title3)
+                                        .foregroundStyle(offer.isSealed ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint))
+                                }
+                            }
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(offer.isSealed ? "Unseal \(def.name)" : "Seal \(def.name)")
+                    }
                     Button { trail = [.item(def.id)] } label: { Image(systemName: "info.circle").font(.title3) }
+                        .accessibilityLabel("Details for \(def.name)")
                 }
             } else {
                 HStack {
@@ -594,23 +611,18 @@ struct RoundView: View {
                             if run.isPavilionOpen { RoundedRectangle(cornerRadius: 10).stroke(Color.yellow, lineWidth: 2) }
                         }
                         .overlay(alignment: .topLeading) {
-                          if !run.isPavilionOpen {
-                            // One tap Seals or unseals the offer (GDD 14j).
-                            Button { model.toggleSeal(slot: slot) } label: {
-                                Group {
-                                    if offer.isSealed && PixelArt.has(SpriteSheet.sealSpriteID) {
-                                        PixelSprite(id: SpriteSheet.sealSpriteID).frame(width: 20, height: 20)
-                                    } else {
-                                        Image(systemName: offer.isSealed ? "seal.fill" : "seal")
-                                            .font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(offer.isSealed ? Color.red : Color.white.opacity(0.7))
-                                    }
+                          // A Sealed offer shows its talisman; Sealing is on the info card (GDD 14s).
+                          if offer.isSealed && !run.isPavilionOpen {
+                            Group {
+                                if PixelArt.has(SpriteSheet.sealSpriteID) {
+                                    PixelSprite(id: SpriteSheet.sealSpriteID).frame(width: 20, height: 20)
+                                } else {
+                                    Image(systemName: "seal.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Color.red)
                                 }
-                                .frame(width: 30, height: 30)
-                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(offer.isSealed ? "Unseal \(def.name)" : "Seal \(def.name)")
+                            .padding(5)
+                            .allowsHitTesting(false)
+                            .accessibilityLabel("Sealed")
                           }
                         }
                 } else {

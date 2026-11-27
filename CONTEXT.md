@@ -166,6 +166,10 @@ _Avoid_: Login bonus, streak reward
 An alternate look for one Path's Cultivator, covering every Pose. Cosmetic only.
 _Avoid_: Outfit, costume
 
+**Wardrobe**:
+The main-menu screen where the player buys Skins with Insight and equips them.
+_Avoid_: Skin shop, store, closet
+
 ### Presentation
 
 **Region Map**:
