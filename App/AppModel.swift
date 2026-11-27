@@ -21,6 +21,9 @@ final class AppModel: ObservableObject {
     }
     /// Set on launch when a Run is saved: the Home screen asks whether to carry on (GDD 14o).
     @Published var askToContinue = false
+    /// The Region Map is up: walking to the next node between Rounds, or opened from the
+    /// Round header (GDD 14p).
+    @Published var regionMap: (walking: Bool, Void)?
     /// Where the battle's playback stands, for the music (GDD 14j).
     private var battleMusic: SoundBank.Track.BattleMusic = .none { didSet { updateMusic() } }
     /// Insight paid for the Run that just ended, shown on the Run Summary.
@@ -296,7 +299,9 @@ final class AppModel: ObservableObject {
         advanceTutorial(past: .move)
         if !announce(refinements) { Haptics.light(); Sound.shared.play(.place) }
     }
-    func chooseBoon(_ id: String) { if perform({ try $0.chooseBoon(id) }) { Haptics.success(); Sound.shared.play(.boon) } }
+    func chooseBoon(_ id: String) {
+        if perform({ try $0.chooseBoon(id) }) { Haptics.success(); Sound.shared.play(.boon); walkToNextRound() }
+    }
 
     func fight() {
         guard let content, let before = run?.state.backpack else { return }
@@ -353,6 +358,8 @@ final class AppModel: ObservableObject {
         if let report = outcome.battle {
             Sound.shared.play(.fight)
             battle = (report, before, 0)
+        } else {
+            walkToNextRound()
         }
         // Losing the tomb, or paying the last of your health, ends the Run (GDD 14n).
         recordIfOver()
@@ -368,7 +375,9 @@ final class AppModel: ObservableObject {
     }
 
     /// After Boss 3: carries the Run on into Endless.
-    func continueEndless() { if perform({ try $0.continueEndless() }) { Haptics.warning(); Sound.shared.play(.boon) } }
+    func continueEndless() {
+        if perform({ try $0.continueEndless() }) { Haptics.warning(); Sound.shared.play(.boon); walkToNextRound() }
+    }
 
     // MARK: Settings and tutorial
 
@@ -421,7 +430,21 @@ final class AppModel: ObservableObject {
     func finishBattle() {
         battle = nil
         clearPlayback()
+        walkToNextRound()
     }
+
+    /// After a Round is won or resolved, the Cultivator walks to the next node on the Region
+    /// Map, unless the Run moved on to a Breakthrough, a victory or its end.
+    private func walkToNextRound() {
+        guard let run, battle == nil else { return }
+        switch run.state.phase {
+        case .shop, .encounter: regionMap = (true, ())
+        default: break
+        }
+    }
+
+    func showRegionMap() { regionMap = (false, ()) }
+    func closeRegionMap() { regionMap = nil }
 
     private func clearPlayback() { try? FileManager.default.removeItem(at: playbackURL) }
 

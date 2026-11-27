@@ -418,6 +418,8 @@ struct RoundView: View {
                 Spacer()
                 Label("\(run.state.spiritStones)", systemImage: "diamond.fill")
                     .font(.headline).foregroundStyle(Theme.stone)
+                Button { model.showRegionMap() } label: { Image(systemName: "map") }
+                    .accessibilityLabel("Region Map")
                 Button { showHelp = true } label: { Image(systemName: "questionmark.circle") }
             }
             if let region = run.region {
