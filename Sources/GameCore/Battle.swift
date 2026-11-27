@@ -193,6 +193,11 @@ public enum BattleSimulator {
     /// connected to it through adjacent Pills, in reading order.
     static func pillGroups(_ items: [ResolvedItem], backpack: Backpack) -> [Int: [Int]] {
         let pills = items.indices.filter { items[$0].definition.type == .pill && items[$0].trigger != .passive }
+        // The Pills on each cell, so a neighbor is a lookup instead of a check of every pair.
+        // A cell can hold more than one Item in an illegal arrangement (ADR 0005).
+        let cells = Dictionary(uniqueKeysWithValues: pills.map { ($0, items[$0].placed.cells) })
+        var onCell: [Cell: [Int]] = [:]
+        for i in pills { for cell in cells[i]! { onCell[cell, default: []].append(i) } }
         var groups: [Int: [Int]] = [:]
         var seen: Set<Int> = []
         for start in pills where !seen.contains(start) {
@@ -201,7 +206,12 @@ public enum BattleSimulator {
             seen.insert(start)
             while let i = queue.popLast() {
                 group.append(i)
-                for j in pills where !seen.contains(j) && backpack.areAdjacent(items[i].placed, items[j].placed) {
+                var next: Set<Int> = []
+                for cell in cells[i]! {
+                    for n in cell.orthogonalNeighbors { for j in onCell[n] ?? [] where j != i && items[j].placed.id != items[i].placed.id { next.insert(j) } }
+                }
+                // In index order, as the pairwise check visited them.
+                for j in next.sorted() where !seen.contains(j) {
                     seen.insert(j)
                     queue.append(j)
                 }
@@ -572,7 +582,8 @@ public enum BattleSimulator {
 
         let seconds = String(format: "%.1f", Double(tick) * tickSeconds)
         if outcome == .victory {
-            let best = contributions.max { a, b in a.value.damage < b.value.damage }
+            // Ties go to the lower instance id: Dictionary order is not stable between runs.
+            let best = contributions.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
             let bestName = best.flatMap { b in items.first { $0.placed.id == b.key }?.definition.name } ?? "your Backpack"
             endNote = "Won in \(seconds)s. \(bestName) dealt the most damage."
         } else if tick >= maxTicks {

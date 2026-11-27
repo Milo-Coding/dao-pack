@@ -1,0 +1,122 @@
+{
+  "combos" : {
+    "alchemy" : [
+      "Nine Turn Elixir + Rebirth Elixir +63.4",
+      "Foundation Pill + Rebirth Elixir +58.0",
+      "Cinnabar Pill + Rebirth Elixir +44.6",
+      "Golden Body Pill + Rebirth Elixir +35.0",
+      "Rebirth Elixir + Venom Pill +28.2",
+      "Green Bamboo Viper + Venom Pill +22.5",
+      "Cinnabar Pill + Golden Body Pill +15.8",
+      "Green Bamboo Viper + Rebirth Elixir +14.4",
+      "Foundation Pill + Green Bamboo Viper +12.6",
+      "Foundation Pill + Venom Pill +12.0",
+      "Cinnabar Pill + Venom Pill +11.5",
+      "Cinnabar Pill + Green Bamboo Viper +11.4",
+      "Foundation Pill + Nine Turn Elixir +9.9",
+      "Golden Body Pill + Venom Pill +9.8",
+      "Foundation Pill + Golden Body Pill +8.1",
+      "Rebirth Elixir + Thunderfire Pill +7.9",
+      "Green Bamboo Viper + Thunderfire Pill +7.6",
+      "Thunderfire Pill + Venom Pill +6.5",
+      "Cinnabar Pill + Nine Turn Elixir +4.2",
+      "Golden Body Pill + Green Bamboo Viper +3.8",
+      "Cinnabar Pill + Foundation Pill +3.0",
+      "Foundation Pill + Thunderfire Pill +0.5",
+      "Cinnabar Pill + Thunderfire Pill +0.4"
+    ],
+    "formation" : [
+      "Heavenly Gate Banner + Marshal's Standard +66.6",
+      "Beacon Banner + Heavenly Gate Banner +39.6",
+      "Heavenly Gate Banner + Jade Pendant +38.1",
+      "Heavenly Gate Banner + Sanctuary Flag +30.7",
+      "Marshal's Standard + Sanctuary Flag +27.2",
+      "Beacon Banner + General's Standard +26.6",
+      "General's Standard + Marshal's Standard +25.8",
+      "Beacon Banner + Sanctuary Flag +23.2",
+      "General's Standard + Heavenly Gate Banner +21.6",
+      "General's Standard + Sanctuary Flag +21.1",
+      "Beacon Banner + Marshal's Standard +19.3",
+      "Marshal's Standard + Thunder Flag +18.1",
+      "Five Element Array + Thunder Flag +17.7",
+      "Beacon Banner + Thunder Flag +16.6",
+      "General's Standard + Thunder Flag +10.4",
+      "Five Element Array + General's Standard +6.8",
+      "Sanctuary Flag + Thunder Flag +5.3",
+      "Heavenly Gate Banner + Thunder Flag +3.9",
+      "Beacon Banner + Five Element Array +3.5"
+    ],
+    "mage" : [
+      "Mirror Ward Scroll + Tempest Scroll +85.7",
+      "Lotus Sutra + Mirror Ward Scroll +71.5",
+      "Chain Lightning Scroll + Mirror Ward Scroll +49.3",
+      "Lotus Sutra + Tempest Scroll +46.0",
+      "Steam Burst Scroll + Tempest Scroll +37.8",
+      "Tempest Scroll + Twin Flame Scroll +35.6",
+      "Mirror Ward Scroll + Steam Burst Scroll +35.0",
+      "Chain Lightning Scroll + Steam Burst Scroll +30.3",
+      "Mirror Ward Scroll + Twin Flame Scroll +25.2",
+      "Fireball Scroll + Tempest Scroll +24.5",
+      "Lotus Sutra + Steam Burst Scroll +23.8",
+      "Lotus Sutra + Twin Flame Scroll +23.2",
+      "Fireball Scroll + Steam Burst Scroll +22.1",
+      "Fireball Scroll + Mirror Ward Scroll +19.8",
+      "Fireball Scroll + Twin Flame Scroll +19.6",
+      "Steam Burst Scroll + Twin Flame Scroll +18.3",
+      "Chain Lightning Scroll + Twin Flame Scroll +18.0",
+      "Fireball Scroll + Lotus Sutra +17.6",
+      "Chain Lightning Scroll + Lotus Sutra +16.4",
+      "Chain Lightning Scroll + Tempest Scroll +9.9",
+      "Mirror Ward Scroll + Steel Crane +9.4",
+      "Lotus Sutra + Steel Crane +7.9"
+    ],
+    "sword" : [
+      "Living Staff + Thousand Phantom Blades +113.1",
+      "Thousand Phantom Blades + Twin Dragon Jian +108.6",
+      "Heavy Broadsword + Thunderclap Saber +92.6",
+      "Living Staff + Twin Dragon Jian +84.7",
+      "Living Staff + Vermilion Bird Blade +78.5",
+      "Thousand Phantom Blades + Thunderclap Saber +75.3",
+      "Living Staff + Thunderclap Saber +68.8",
+      "Thunderclap Saber + Twin Dragon Jian +56.9",
+      "Heavy Broadsword + Phantom Dagger +54.1",
+      "Living Staff + Phantom Dagger +54.0",
+      "Ghost Needle + Thousand Phantom Blades +23.1",
+      "Phantom Dagger + Twin Dragon Jian +20.0",
+      "Ghost Needle + Living Staff +15.5",
+      "Ghost Needle + Thunderclap Saber +15.0",
+      "Phantom Dagger + Thousand Phantom Blades +6.3",
+      "Phantom Dagger + Thunderclap Saber +5.6",
+      "Thunderclap Saber + Vermilion Bird Blade +5.0",
+      "Ghost Needle + Twin Dragon Jian +4.1"
+    ]
+  },
+  "paths" : {
+    "alchemy" : [
+      "rebirth_elixir",
+      "foundation_pill",
+      "nine_turn_elixir",
+      "venom_pill"
+    ],
+    "formation" : [
+      "heavenly_gate_banner",
+      "marshals_standard",
+      "sanctuary_flag",
+      "beacon_banner"
+    ],
+    "mage" : [
+      "mirror_ward_scroll",
+      "tempest_scroll",
+      "lotus_sutra",
+      "steam_burst_scroll"
+    ],
+    "sword" : [
+      "living_staff",
+      "thunderclap_saber",
+      "thousand_phantom_blades",
+      "twin_dragon_jian"
+    ]
+  },
+  "runs" : 100,
+  "schemaVersion" : 1
+}

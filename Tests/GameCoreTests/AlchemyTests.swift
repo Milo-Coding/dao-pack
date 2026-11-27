@@ -153,11 +153,12 @@ final class AlchemyTests: XCTestCase {
         }
     }
 
+    /// The first Region only: the full-Run determinism test is in ContentTests.
     func testAlchemyRunIsDeterministic() {
         let content = TestContent.library
-        let a = AutoPlayer.play(content: content, seed: 11, pathID: "alchemy")
-        let b = AutoPlayer.play(content: content, seed: 11, pathID: "alchemy")
-        XCTAssertTrue(a.isOver)
+        let a = AutoPlayer.play(content: content, seed: 11, pathID: "alchemy", throughRound: 6)
+        let b = AutoPlayer.play(content: content, seed: 11, pathID: "alchemy", throughRound: 6)
+        XCTAssertTrue(a.state.round > 6 || a.isOver, "the first Region is played")
         XCTAssertEqual(a.state, b.state)
     }
 }

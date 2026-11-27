@@ -11,8 +11,9 @@ public enum AutoPlayer {
         let echo = run.content.balance.chainEchoPercent / 100
         let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
         var total = 0.0
+        let weights = Weights(run.content)
         for (index, item) in analysis.items.enumerated() {
-            var value = effectValue(item, byID: byID, reach: analysis.reach)
+            var value = effectValue(item, byID: byID, reach: analysis.reach, weights: weights)
             if let mirror, item.effects.contains(where: { $0.kind == .burn }) {
                 value *= max(0, 1 - 2 * Double(mirror.burnPercent) / 100)
             }
@@ -38,37 +39,124 @@ public enum AutoPlayer {
     /// Like the battle, an Item fired by another Item does not fire its own neighbors in turn,
     /// so `allowTrigger` is false for those.
     static func effectValue(_ item: ResolvedItem, byID: [Int: ResolvedItem], reach: [Int: [Int]],
-                            allowTrigger: Bool = true) -> Double {
+                            weights: Weights, allowTrigger: Bool = true) -> Double {
         item.effects.reduce(0) { sum, e in
             switch e.kind {
-            case .damage: return sum + Double(e.amount)
-            case .damageAll: return sum + Double(e.amount) * 1.4
-            case .burn: return sum + Double(e.amount * (e.amount + 1)) / 2
-            case .shield, .heal: return sum + Double(e.amount) * 0.6
-            // Rough values (tune): poison deals half its stacks a second for the rest of a
-            // fight of about 15 s; stun, chill and weaken prevent some enemy damage.
-            case .poison: return sum + Double(e.amount) * 0.5 * 5
-            case .stun: return sum + Double(e.amount) / 10 * 4
-            case .chill, .weaken: return sum + Double(e.amount * (e.amount + 1)) / 2 * 0.3
             case .triggerAdjacent:
                 guard allowTrigger else { return sum }
                 let fired = (reach[item.placed.id] ?? []).compactMap { byID[$0] }
                     .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
-                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, reach: reach, allowTrigger: false) * 0.8 }
+                let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, reach: reach, weights: weights, allowTrigger: false) * 0.8 }
                 return sum + (e.oncePerBattle ? value / 4 : value)
+            default:
+                return sum + weights.value(e.kind, amount: e.amount)
             }
         }
     }
 
+    /// The kinds `score()` values, in the order `scoreParts` lists them.
+    public static let weightedKinds: [EffectKind] = [.damage, .damageAll, .burn, .shield, .heal, .poison, .stun, .chill, .weaken]
+
+    /// Rough values (tune), used when `balance.json` has no fitted weight: burn and chill
+    /// count their stacks' total, poison deals half its stacks a second for the rest of a
+    /// fight of about 15 s, and stun, chill and weaken prevent some enemy damage.
+    public static let defaultWeights: [EffectKind: Double] = [
+        .damage: 1, .damageAll: 1.4, .burn: 1, .shield: 0.6, .heal: 0.6, .poison: 2.5, .stun: 4, .chill: 0.3, .weaken: 0.3,
+    ]
+
+    /// Each kind's weight, from `balance.json` or the defaults.
+    struct Weights {
+        let byKind: [EffectKind: Double]
+
+        init(_ content: ContentLibrary) {
+            var w = AutoPlayer.defaultWeights
+            for (name, value) in content.balance.autoPlayerWeights ?? [:] {
+                if let kind = EffectKind(rawValue: name) { w[kind] = value }
+            }
+            byKind = w
+        }
+
+        /// One effect's raw amount, before its weight: burn, chill and weaken count stack
+        /// totals, stun counts seconds.
+        static func raw(_ kind: EffectKind, amount: Int) -> Double {
+            switch kind {
+            case .burn, .chill, .weaken: return Double(amount * (amount + 1)) / 2
+            case .stun: return Double(amount) / 10
+            case .triggerAdjacent: return 0
+            default: return Double(amount)
+            }
+        }
+
+        func value(_ kind: EffectKind, amount: Int) -> Double { Weights.raw(kind, amount: amount) * (byKind[kind] ?? 0) }
+    }
+
+    /// What `score()` adds up for each kind in `weightedKinds`, before the weights, so the
+    /// Simulator can fit them to measured Worth (M26f). The weighted sum of these plus the
+    /// Backpack's health, income and starting shield terms is the score.
+    public static func scoreParts(_ run: Run) -> [Double] {
+        let analysis = run.analysis
+        let byID = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.placed.id, $0) })
+        let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
+        let echo = run.content.balance.chainEchoPercent / 100
+        let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
+        var parts = Array(repeating: 0.0, count: weightedKinds.count)
+        /// Raw amounts by kind for one firing, with fired neighbors counted at 0.8.
+        func raw(_ item: ResolvedItem, allowTrigger: Bool) -> [Double] {
+            var out = Array(repeating: 0.0, count: weightedKinds.count)
+            for e in item.effects {
+                if e.kind == .triggerAdjacent {
+                    guard allowTrigger else { continue }
+                    let fired = (analysis.reach[item.placed.id] ?? []).compactMap { byID[$0] }
+                        .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
+                    for f in fired {
+                        for (k, v) in raw(f, allowTrigger: false).enumerated() { out[k] += v * 0.8 / (e.oncePerBattle ? 4 : 1) }
+                    }
+                } else if let k = weightedKinds.firstIndex(of: e.kind) {
+                    out[k] += Weights.raw(e.kind, amount: e.amount)
+                }
+            }
+            return out
+        }
+        for (index, item) in analysis.items.enumerated() {
+            var value = raw(item, allowTrigger: true)
+            if let mirror, item.effects.contains(where: { $0.kind == .burn }) {
+                value = value.map { $0 * max(0, 1 - 2 * Double(mirror.burnPercent) / 100) }
+            }
+            let rate: Double
+            switch item.trigger {
+            case .cooldown:
+                let ownRate = 1 / max(0.1, item.effectiveCooldownSeconds ?? 1)
+                let triggers = chains[index]?.reduce(0.0) { sum, j in
+                    sum + (analysis.items[j].effectiveCooldownSeconds.map { 1 / max(0.1, $0) } ?? 0)
+                } ?? 0
+                rate = ownRate + echo * min(ownRate, triggers) + item.headStartPercent / 100 / 15
+            case .battleStart: rate = 1.0 / 15
+            case .passive: rate = 0
+            }
+            for k in parts.indices { parts[k] += value[k] * rate }
+        }
+        return parts
+    }
+
+    /// The part of `score()` that is not an effect: health, income and starting shield.
+    public static func scoreRest(_ run: Run) -> Double {
+        let analysis = run.analysis
+        return Double(analysis.maxHealth) * 0.04 + Double(analysis.incomeBonus) * 0.6 + Double(analysis.startShield) * 0.6 / 15
+    }
+
     /// Plays one Run to the end. After Boss 3 it Cashes Out, or with `endless` carries on
-    /// into Endless until the Cultivator falls.
-    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false) -> Run {
+    /// into Endless until the Cultivator falls. With `throughRound` it stops once that Round
+    /// is played.
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
+                            throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
         var run = Run(content: content, seed: seed, pathID: pathID)
-        while !run.isOver {
+        var style = style
+        while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
             switch run.state.phase {
             case .shop:
+                updateFavorites(run, &style)
                 shopPavilion(&run)
-                shopAndArrange(&run)
+                shopAndArrange(&run, style: style)
                 if run.isEncounterRound { try? run.enterEncounter() } else { _ = try? run.fight() }
             case .encounter:
                 resolveEncounter(&run)
@@ -128,23 +216,63 @@ public enum AutoPlayer {
         return score(copy) + (id == "spirit_vein" ? 1 : 0)
     }
 
-    public static func shopAndArrange(_ run: inout Run) {
+    public static func shopAndArrange(_ run: inout Run, style: PlayStyle = .expert) {
         var rerolls = 0
+        let fixed = Set(style.favorites)
+        // Test battles in this shop: the battle's inputs other than the Backpack stay the same.
+        var battles: [Backpack: Double] = [:]
         while true {
-            while buyBest(&run) {}
-            guard rerolls < 3, run.state.spiritStones >= run.rerollCost + content(run).price(tier: 1) else { break }
+            while buyBest(&run, style: style, battles: &battles) {}
+            guard rerolls < style.rerolls,
+                  run.state.spiritStones >= run.rerollCost + content(run).price(tier: 1) * style.rerollReserveTiers else { break }
             try? run.reroll()
             rerolls += 1
         }
-        craftRecipes(&run)
-        arrange(&run)
+        if style.craftsRecipes { craftRecipes(&run, fixed: fixed) }
+        arrange(&run, passes: style.arrangePasses, fixed: fixed)
+    }
+
+    /// Favorites (GDD 14r): at the first shop after a Boss, the held Item with the highest
+    /// Worth per cell takes the place of the weakest held favorite when it has
+    /// `favoriteSwapFactor` times its Worth per cell. One swap per Boss.
+    public static func updateFavorites(_ run: Run, _ style: inout PlayStyle) {
+        guard !style.favorites.isEmpty, run.state.phase == .shop, run.state.round > 1,
+              run.content.roundInRegion(run.state.round) == 1, !run.isEncounterRound else { return }
+        let worth = worthPerCell(run)
+        let held = style.favorites.filter { worth[$0] != nil }
+        guard let weakest = held.min(by: { worth[$0]! < worth[$1]! }),
+              let best = worth.filter({ !style.favorites.contains($0.key) }).max(by: { ($0.value, $1.key) < ($1.value, $0.key) }),
+              best.value > 0, best.value >= worth[weakest]! * style.favoriteSwapFactor else { return }
+        style.favorites[style.favorites.firstIndex(of: weakest)!] = best.key
+    }
+
+    /// How well a battle went: enemy health taken off plus the Cultivator's health left, so an
+    /// Item that kills faster or keeps the Cultivator alive both count (GDD 14q).
+    public static func battleValue(_ report: BattleReport) -> Double {
+        let left = report.events.last?.enemyHealth ?? report.enemies.map(\.maxHealth)
+        let removed = zip(report.enemies, left).reduce(0) { $0 + $1.0.maxHealth - max(0, $1.1) }
+        return Double(removed + report.endHealth)
+    }
+
+    /// Each held Item's Worth per cell in the coming battle, by Item id (the best copy).
+    public static func worthPerCell(_ run: Run) -> [String: Double] {
+        let full = battleValue(run.trialFight(run.state.backpack))
+        var worth: [String: Double] = [:]
+        for placed in run.state.backpack.items {
+            var without = run.state.backpack
+            _ = try? without.remove(placed.id)
+            let value = (full - battleValue(run.trialFight(without))) / Double(max(1, placed.footprint.count))
+            worth[placed.itemID] = max(worth[placed.itemID] ?? -.infinity, value)
+        }
+        return worth
     }
 
     /// An expert who knows every Recipe (GDD 14k): moves one ingredient next to its partner
     /// when the craft raises the score, and always when the result leads on to a further
     /// Recipe, so chains get built.
     /// `only` limits the search to those Recipes, for pricing a single offer.
-    public static func craftRecipes(_ run: inout Run, only: Set<String>? = nil, rounds: Int = 4) {
+    /// Items whose id is in `fixed` are never the one moved.
+    public static func craftRecipes(_ run: inout Run, only: Set<String>? = nil, rounds: Int = 4, fixed: Set<String> = []) {
         for _ in 0..<rounds {
             guard run.state.phase == .shop else { return }
             var best: (run: Run, value: Double)?
@@ -153,7 +281,8 @@ public enum AutoPlayer {
                 guard let recipe = run.content.recipe(hint.recipeID) else { continue }
                 let chainBonus = run.content.isLastStep(recipe.result) ? 0 : 5.0
                 for (mover, anchor) in [(hint.instanceIDs[1], hint.instanceIDs[0]), (hint.instanceIDs[0], hint.instanceIDs[1])] {
-                    guard let still = run.state.backpack.item(anchor), let moving = run.state.backpack.item(mover) else { continue }
+                    guard let still = run.state.backpack.item(anchor), let moving = run.state.backpack.item(mover),
+                          !fixed.contains(moving.itemID) else { continue }
                     // Sorted: Set order changes between runs, and ties go to the first target tried.
                     let targets = Set(still.cells.flatMap(\.orthogonalNeighbors)).filter(run.state.backpack.isOnGrid).sorted()
                     // Free cells only: a spot over another Item could only end illegal.
@@ -188,23 +317,35 @@ public enum AutoPlayer {
     /// Buys the offer that raises the score most per Spirit Stone, selling a weak Item or
     /// buying a Backpack cell to make room if that helps. Returns false when nothing is worth
     /// buying.
-    static func buyBest(_ run: inout Run) -> Bool {
+    /// With `style.testBattles`, the best few buys by score each fight the next battle, and the
+    /// one that does best there is bought, ties going to the higher score (GDD 14r, M26d).
+    /// `battles` caches test battle values by Backpack for the current shop.
+    static func buyBest(_ run: inout Run, style: PlayStyle = .expert) -> Bool {
+        var battles: [Backpack: Double] = [:]
+        return buyBest(&run, style: style, battles: &battles)
+    }
+
+    static func buyBest(_ run: inout Run, style: PlayStyle, battles: inout [Backpack: Double]) -> Bool {
         let base = score(run)
-        var best: (run: Run, gain: Double)?
+        var best: (run: Run, gain: Double, cost: Int)?
+        var shortlist: [(run: Run, gain: Double, cost: Int)] = []
+        var bestFavorite: (run: Run, gain: Double)?
+        let fixed = Set(style.favorites)
         for slot in run.offers.indices {
-            guard let offer = run.offers[slot], offer.price <= run.state.spiritStones else { continue }
+            guard let offer = run.offers[slot], offer.price <= run.state.spiritStones,
+                  allowed(offer.itemID, run: run, style: style) else { continue }
             var candidates: [(run: Run, cost: Int)] = []
             var direct = run
             let bought = (try? direct.buy(slot: slot)) != nil
             // An offer that completes a Recipe pair is worth what the craft makes.
             let completes = Set(run.recipesCompleted(byBuying: offer.itemID))
-            if bought, !completes.isEmpty { craftRecipes(&direct, only: completes, rounds: 1) }
+            if bought, style.craftsRecipes, !completes.isEmpty { craftRecipes(&direct, only: completes, rounds: 1, fixed: fixed) }
             if bought { candidates.append((direct, offer.price)) }
             // A buy that only lands in the Storage Ring does nothing in battle, so also try
             // making room in the Backpack.
             if !bought || direct.storage.count > run.storage.count {
                 // Selling each Base Item; Evolved Items took a Recipe to make.
-                for item in run.state.backpack.items where !(run.content.item(item.itemID)?.isEvolved ?? true) {
+                for item in run.state.backpack.items where !(run.content.item(item.itemID)?.isEvolved ?? true) && !fixed.contains(item.itemID) {
                     var copy = run
                     try? copy.sell(item.id)
                     if (try? copy.buy(slot: slot)) != nil, copy.storage.count <= run.storage.count {
@@ -213,7 +354,7 @@ public enum AutoPlayer {
                 }
                 // Buying a cell: worth it when the cell plus the Item beat other offers per Spirit Stone.
                 let cellCost = run.cellPrice
-                if offer.price + cellCost <= run.state.spiritStones {
+                if offer.price + cellCost <= run.state.spiritStones, run.state.round >= style.cellsFromRound {
                     for cell in run.buyableCells {
                         var copy = run
                         guard (try? copy.buyCell(cell)) != nil else { continue }
@@ -224,13 +365,63 @@ public enum AutoPlayer {
                 }
             }
             for candidate in candidates {
-                let gain = (score(candidate.run) - base) / Double(max(1, candidate.cost))
-                if gain > 0.05, gain > (best?.gain ?? 0) { best = (candidate.run, gain) }
+                var gain = (score(candidate.run) - base) / Double(max(1, candidate.cost))
+                if candidate.cost > offer.price { gain *= style.cellGainFactor }
+                // A favorite that reaches the Backpack beats any other offer.
+                if fixed.contains(offer.itemID), candidate.run.storage.count <= run.storage.count {
+                    if gain > (bestFavorite?.gain ?? -.infinity) { bestFavorite = (candidate.run, gain) }
+                    continue
+                }
+                guard gain > style.minGainPerStone else { continue }
+                if style.cheapestFirst {
+                    if best == nil || candidate.cost < best!.cost || (candidate.cost == best!.cost && gain > best!.gain) {
+                        best = (candidate.run, gain, candidate.cost)
+                    }
+                } else if gain > (best?.gain ?? 0) {
+                    best = (candidate.run, gain, candidate.cost)
+                }
+                if style.testBattles, !style.cheapestFirst { shortlist.append((candidate.run, gain, candidate.cost)) }
             }
         }
+        if let bestFavorite { run = bestFavorite.run; return true }
         guard let best else { return false }
-        run = best.run
+        guard style.testBattles, !style.cheapestFirst, !run.state.upcomingEnemies.isEmpty, shortlist.count > 1 else {
+            run = best.run
+            return true
+        }
+        func value(_ r: Run) -> Double {
+            if let known = battles[r.state.backpack] { return known }
+            let v = battleValue(r.trialFight(r.state.backpack))
+            battles[r.state.backpack] = v
+            return v
+        }
+        let now = value(run)
+        // Stable: equal gains keep the order the offers were tried in.
+        let top = shortlist.enumerated().sorted { ($0.element.gain, $1.offset) > ($1.element.gain, $0.offset) }
+            .prefix(style.testBattleShortlist).map(\.element)
+        var pick = top[0]
+        var pickGain = (value(pick.run) - now) / Double(max(1, pick.cost))
+        for c in top.dropFirst() {
+            let g = (value(c.run) - now) / Double(max(1, c.cost))
+            if g > pickGain { pick = c; pickGain = g }
+        }
+        run = pick.run
         return true
+    }
+
+    /// Whether `style` would consider buying `itemID` at all.
+    static func allowed(_ itemID: String, run: Run, style: PlayStyle) -> Bool {
+        guard let item = run.content.item(itemID) else { return false }
+        if let after = style.skipsTierOneAfterRound, run.state.round > after, item.tier == 1,
+           !style.favorites.contains(itemID) { return false }
+        guard style.pathOnly else { return true }
+        if item.paths?.contains(run.state.pathID) ?? false { return true }
+        // A Recipe partner of something it holds.
+        let held = Set(run.state.backpack.items.map(\.itemID) + run.storage.map(\.itemID))
+        return run.content.recipes.contains { recipe in
+            guard let i = recipe.ingredients.firstIndex(of: itemID) else { return false }
+            return held.contains(recipe.ingredients[1 - i])
+        }
     }
 
     static func distinctRotations(_ footprint: [Cell]) -> [Int] {
@@ -239,13 +430,14 @@ public enum AutoPlayer {
     }
 
     /// Moves each Item to its best spot, one at a time.
-    static func arrange(_ run: inout Run, passes: Int = 2) {
+    /// Items whose id is in `fixed` stay where they are.
+    static func arrange(_ run: inout Run, passes: Int = 2, fixed: Set<String> = []) {
         let backpack = run.state.backpack
         for _ in 0..<passes {
             var improved = false
             for item in run.state.backpack.readingOrder {
                 // An earlier move may have Refined this Item away.
-                guard run.state.backpack.item(item.id) != nil else { continue }
+                guard run.state.backpack.item(item.id) != nil, !fixed.contains(item.itemID) else { continue }
                 var bestScore = score(run)
                 var bestRun: Run?
                 // From a Legal Arrangement, a spot over another Item or a locked cell can only
@@ -269,7 +461,7 @@ public enum AutoPlayer {
                     }
                 }
                 // Swapping with another Item, which free moves no longer do on their own.
-                for other in run.state.backpack.items where other.id != item.id {
+                for other in run.state.backpack.items where other.id != item.id && !fixed.contains(other.itemID) {
                     var copy = run
                     guard let mine = copy.state.backpack.item(item.id),
                           (try? copy.move(item.id, to: other.origin)) != nil,

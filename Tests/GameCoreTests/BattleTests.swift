@@ -11,6 +11,18 @@ final class BattleTests: XCTestCase {
                                    health: health, enemyIDs: enemies.map(\.id), round: 1)
     }
 
+    func testTheEndNoteBreaksADamageTieByTheFirstItem() {
+        var a = item("blade_a", effects: [.init(kind: .damage, amount: 50)])
+        a.name = "Blade A"
+        var b = item("blade_b", effects: [.init(kind: .damage, amount: 50)])
+        b.name = "Blade B"
+        let r = battle([a, b], [PlacedItem(id: 7, itemID: "blade_b", footprint: [Cell(0, 0)], origin: Cell(0, 0)),
+                                PlacedItem(id: 3, itemID: "blade_a", footprint: [Cell(0, 0)], origin: Cell(1, 0))],
+                       enemies: [enemy("dummy", health: 100)])
+        XCTAssertEqual(r.outcome, .victory)
+        XCTAssertTrue(r.endNote.hasSuffix("Blade A dealt the most damage."), r.endNote)
+    }
+
     func testCooldownFiresOnSchedule() {
         let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 10)])
         let report = battle([sword], [placed(1, sword, at: Cell(0, 0))], enemies: [enemy("dummy", health: 30, attack: 0)])

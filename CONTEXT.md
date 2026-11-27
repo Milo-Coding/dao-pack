@@ -183,3 +183,13 @@ _Avoid_: Animation template, attack style, effect
 **Body Type**:
 A shape that several characters share, such as a robed figure or a four-legged beast, so their Poses can be drawn the same way.
 _Avoid_: Rig, skeleton, archetype, template
+
+### Balance testing
+
+**Worth**:
+What a battle loses when one Item is taken out of the Backpack: the enemy health it no longer takes off plus the Cultivator health it no longer keeps. Judged per cell against the Item's Tier.
+_Avoid_: Value, contribution, power
+
+**Play Style**:
+One way of playing a Run that the Simulator can copy, such as spending everything every Round or saving for cells. Win rates are judged for each Path under each Play Style.
+_Avoid_: Strategy, persona, bot, AI

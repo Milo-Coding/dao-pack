@@ -78,7 +78,7 @@ private struct PathInfoTab: View {
             if let details = path.details {
                 section("Grid rule", details.rule)
                 section("\(path.boostedType.rawValue.capitalized) Items",
-                        details.boostedType + " +\(Int(content.balance.pathTypePowerPercent))% power.")
+                        details.boostedType + (content.typePowerPercent(path) > 0 ? " +\(Int(content.typePowerPercent(path)))% power." : ""))
                 if let showcase = content.showcase(pathID: path.id) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Example").font(.headline)

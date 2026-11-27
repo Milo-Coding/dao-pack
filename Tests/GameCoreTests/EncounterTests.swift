@@ -16,7 +16,7 @@ final class EncounterTests: XCTestCase {
     }()
 
     static var blade: ItemDefinition {
-        var blade = item("test_blade", effects: [.init(kind: .damage, amount: 100_000)])
+        var blade = item("test_blade", cooldown: 0.1, effects: [.init(kind: .damage, amount: 100_000)])
         blade.paths = ["formation"] // never in a Sword shop
         return blade
     }
@@ -43,9 +43,32 @@ final class EncounterTests: XCTestCase {
 
     // MARK: Planning
 
-    func testEachRegionPassHasOneEncounterInItsRoundsTwoToFive() {
+    /// Plays a Run to the end without shopping: the blade wins every fight, Encounters are
+    /// walked past and the first Boon is taken. Encounter planning does not depend on how
+    /// well the Run is played, so this checks it far faster than the AutoPlayer.
+    func rushed(_ library: ContentLibrary, seed: UInt64) throws -> Run {
+        var state = Run(content: library, seed: seed).state
+        for placed in state.backpack.items { _ = try state.backpack.remove(placed.id) }
+        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+        var r = Run(content: library, state: state)
+        while !r.isOver {
+            switch r.state.phase {
+            case .shop:
+                if r.isPavilionOpen { try r.passPavilion() }
+                if r.isEncounterRound { try r.enterEncounter() } else { try r.fight() }
+            case .encounter: _ = try r.chooseEncounterOption("leave")
+            case .breakthrough(let boons): try r.chooseBoon(boons[0])
+            case .victory: try r.cashOut()
+            case .pavilion, .defeat, .cashedOut: return r
+            }
+        }
+        return r
+    }
+
+    func testEachRegionPassHasOneEncounterInItsRoundsTwoToFive() throws {
         for seed in UInt64(1)...20 {
-            let r = AutoPlayer.play(content: TestContent.library, seed: seed)
+            let r = try rushed(content, seed: seed)
+            XCTAssertTrue(r.hasWon, "the blade reaches every Region pass, seed \(seed)")
             let plans = r.state.encounterPlans ?? []
             XCTAssertFalse(plans.isEmpty)
             for (pass, plan) in plans.enumerated() {
@@ -229,9 +252,10 @@ final class EncounterTests: XCTestCase {
         XCTAssertNil(one.encounterOptions(knownRecipes: almostAll).first { $0.id == "study2" }, "needs two Recipes left")
     }
 
-    func testTheTombIsNeverPlannedWithNothingToOffer() {
+    func testTheTombIsNeverPlannedWithNothingToOffer() throws {
         for seed in UInt64(1)...8 {
-            let r = AutoPlayer.play(content: chainless, seed: seed)
+            let r = try rushed(chainless, seed: seed)
+            XCTAssertTrue(r.hasWon, "seed \(seed)")
             XCTAssertFalse((r.state.encounterPlans ?? []).contains { $0.encounterID == "ancient_tomb" })
         }
     }

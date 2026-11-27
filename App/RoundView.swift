@@ -704,7 +704,9 @@ struct HelpView: View {
                     if path.gridRule == .patterns {
                         ForEach(run.content.patterns) { Text("• \($0.name): \($0.text)") }
                     }
-                    Text("\(path.boostedType.rawValue.capitalized) Items gain +\(Int(run.content.balance.pathTypePowerPercent))% power.")
+                    if run.content.typePowerPercent(path) > 0 {
+                        Text("\(path.boostedType.rawValue.capitalized) Items gain +\(Int(run.content.typePowerPercent(path)))% power.")
+                    }
                 }
                 if let region = run.region {
                     Text(region.name).font(.headline)
