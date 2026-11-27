@@ -10,13 +10,13 @@ struct PathDetailsView: View {
     /// Set when the Random Path card picked this Path: the Run begins with the seed that picked it.
     var randomSeed: UInt64? = nil
 
-    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
+    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats", skins = "Skins" }
     @State private var tab: Tab = .info
 
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                PixelSprite(character: SpriteSheet.cultivatorID(path: path.id), pose: .idleShop)
+                PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop)
                     .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
                     if randomSeed != nil {
@@ -37,6 +37,7 @@ struct PathDetailsView: View {
                     switch tab {
                     case .info: PathInfoTab(path: path, content: content)
                     case .stats: PathStatsTab(stats: content.startingStats(pathID: path.id))
+                    case .skins: PathSkinsTab(path: path, content: content)
                     }
                 }
             }

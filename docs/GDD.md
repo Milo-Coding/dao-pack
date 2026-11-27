@@ -266,7 +266,7 @@ The Simulator checks both: `--starting-items` for the first, a normal run for th
 ### Daily Check-In
 
 - **7-day cycle** that resets after day 7. Missing a day does **not** break progress or reset the cycle.
-- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack theme, or later a **Skin**).
+- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack theme). Skins are bought with Insight in the Wardrobe (14t).
 - Uses the device clock. Cheating it is accepted, since this is a single-player personal game.
 
 ---
@@ -419,6 +419,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
 | M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (done, see 14r) |
 | M27 | Seal on the info card, the Sword Cultivator redrawn at 64x64, and concept art for Skins (done, see 14s) |
+| M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Path (done, see 14t) |
 
 ---
 
@@ -1656,9 +1657,23 @@ Built on 2026-11-27.
 - **M27b:** `tools/native_art.py` draws the Sword Cultivator at full size on an 80x80 frame grid with the shared palette: PIL shapes with no smoothing, a 2-pixel outline and the sheets' shading pass. `make_sheets.py` uses a character from its `NATIVE` table in place of the upscaled drawing; every other sheet is unchanged byte for byte. Poses: `idle` and `idle_shop` breathe; `attack` is four drawn frames (raise, cut, follow through with a pale arc, recover); `hit` and `afflicted` close the eyes, and `afflicted` lowers the hand sign; `victory` holds the jian overhead; `slain` lies on the back and fades. The tassel always hangs down from the pommel. The 16-pixel drawing in `sprites.json` stays as the fallback. Checked on Path Select, Path details and the arena.
 - **M27c:** `tools/concept_art.py` defines each new character once as shapes in the 64-unit art box and renders it in the current pixel style and in its alternate style (Sword ink-wash on a torn rice-paper ground; Alchemy soft cel-shaded; Mage flat vector; Formation pixel at 128 px with dithered shading). Output is in `docs/concept-art/`: `<path>-<style>.png` (in-game size on the Night Sect background), `-large.png`, `-asset.png` (the bare art), `overview.png` and `index.html`. The current pixel style keeps the shared palette, so a few colors shift (the swordswoman's black hair draws brown, since black is the outline color).
 
-### Later (not M27): Skins and the Wardrobe
+## 14t. M28: Skins and the Wardrobe
 
-- Designs the developer picks become **Skins**, each redrawn with every Pose. A Skin is bought with **Insight** in the **Wardrobe**, a new main-menu screen, and equipped there or in a new **Skins** tab in the Path details sheet (beside Info and Stats), which lists that Path's owned Skins. Locked Skins show as silhouettes. The equipped Skin shows everywhere that Cultivator appears: Path Select, the Round screen, the arena and the Region Map. Cosmetic only. Prices, the Daily Check-In's day 7 Skin, and saves are decided when this is planned.
+Decided with the developer on 2026-11-27: the M27c concept characters in the current pixel style become the first Skins.
+
+- **Skins** are content in `Content/skins.json`: an id, its Path, a name, flavor, the character sheet it is drawn with, and its Insight price. Each Path has one **default Skin**, owned from the start and drawn with its Cultivator sprite. The first four bought Skins are the M27c characters: Wandering Swordswoman, Old Pill-Refiner, Young Scholar and Array Master.
+- **Price:** 80 Insight each **(tune)**, about one winning Run.
+- **Locked Paths:** any Skin can be bought; a locked Path's Skin equips once that Path unlocks.
+- **Daily Check-In:** unchanged. Day 7 still gives Backpack themes; Skins are Insight only for now.
+- **Wardrobe:** a full-width button under Collection Log on the main menu. It lists every Path's Skins, with Buy (its price), Equip or Equipped. Buying a Skin for an unlocked Path equips it at once.
+- **Path details:** a third **Skins** tab lists the Path's owned Skins to change before Begin Run, and how many more are in the Wardrobe.
+- The equipped Skin shows everywhere that Path's Cultivator appears: Path Select, the Random Path card, Path details, the arena and the Region Map.
+
+### M28 as built
+
+- **Art:** `tools/skin_art.py` turns each concept character (shapes in `tools/concept_art.py`) into a full sheet in the current pixel style: `idle`, `idle_shop`, `attack`, `hit`, `afflicted`, `slain` and `victory`, 4 frames each, moving like every other character sheet; `hit` and `afflicted` close the eyes and `slain` lies on its back. `make_sheets.py` writes them as `skin_<path>_<name>` character sheets; Skins have no 16-pixel drawing.
+- **Rules in `GameCore`:** `SkinDefinition`, `ContentLibrary.skins` and `skins(path:)`; `MetaProgress.ownedSkins` and `equippedSkins` (optional, so older `meta.json` files load with no schema change), `buy(skin:)`, `equip(skin:)`, `activeSkin(path:)` and `cultivatorSprite(path:)`. An equipped Skin that is no longer owned, or belongs to another Path, falls back to the default. Content validation: unique ids, known Paths, positive prices, exactly one default per Path drawn with the Cultivator sprite; the sheet index checks each bought Skin has every Cultivator Pose at 64x64. `SkinTests` covers buying, prices, equipping, locked Paths, fallbacks and saves.
+- **App:** `WardrobeView.swift` (the Wardrobe, `SkinCard` and the Path details `PathSkinsTab`); every Cultivator sprite now comes from `AppModel.cultivatorSprite(path:)`. Checked in the iOS Simulator: buying two Skins (300 to 140 Insight), the Swordswoman equipped at once, the Pill-Refiner waiting for Alchemy to unlock, and the Swordswoman in the arena.
 
 ## 15. Success criteria
 
@@ -1682,7 +1697,7 @@ Daily seed Run, achievements, branching paths on the Region Map (14p), additiona
 
 From M11 (see 14j):
 
-- **Skins** per Path: now planned, from M27's concept art (see 14s).
+- **Skins** per Path: the first four are in (M28, see 14t). More Skins, and the M27c alternate styles, are open.
 - **Per-Path starting stats**, each Path overriding `balance.json`, decided with a Simulator pass.
 - A **Boss battle** music track, and a Shop track per Region.
 - Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).

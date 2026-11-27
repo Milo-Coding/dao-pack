@@ -55,6 +55,12 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                Button {
+                    model.screen = .wardrobe
+                } label: {
+                    Label("Wardrobe", systemImage: "tshirt.fill")
+                }
+                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
             }
             Spacer().frame(height: 12)
         }
@@ -140,7 +146,7 @@ struct PathSelectView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            PixelSprite(character: SpriteSheet.cultivatorID(path: path.id), pose: .idleShop).frame(width: 36, height: 36)
+                            PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop).frame(width: 36, height: 36)
                             Text(path.name).font(.headline)
                             Spacer()
                             if !unlocked {
@@ -179,7 +185,7 @@ struct PathSelectView: View {
             HStack(spacing: 12) {
                 ZStack {
                     if let shown {
-                        PixelSprite(character: SpriteSheet.cultivatorID(path: shown.id), pose: .idleShop)
+                        PixelSprite(character: model.cultivatorSprite(path: shown.id), pose: .idleShop)
                     }
                     if !shuffling {
                         Image(systemName: "questionmark").font(.title3.bold()).foregroundStyle(.white)

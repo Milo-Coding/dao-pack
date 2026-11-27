@@ -24,6 +24,7 @@ from pathlib import Path
 from PIL import Image
 
 import native_art
+import skin_art
 
 ITEM_CELL = 32
 CHARACTER = 64
@@ -189,8 +190,10 @@ def main(repo):
         img.save(root / "Content" / path)
         index[kind][sid] = path
 
-    native_table = native_art.NATIVE
-    for cid, poses in sorted(data["characters"].items()):
+    # Skins (GDD 14s) have no 16-pixel drawing: they exist only as native drawings.
+    native_table = dict(native_art.NATIVE, **skin_art.SKINS)
+    characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
+    for cid, poses in sorted(characters.items()):
         size = BOSS if enemies.get(cid, {}).get("boss") else CHARACTER
         # A margin of 1/8 on every side, so a lunge or a hop never cuts the drawing off.
         pad = size // 8
