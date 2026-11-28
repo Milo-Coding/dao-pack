@@ -76,6 +76,20 @@ final class MageTests: XCTestCase {
         XCTAssertEqual(analysis([caller, slow], [placed(1, caller, at: Cell(0, 0))]).item(1)!.range, 1)
     }
 
+    func testTheItemThatFiresAnotherIsCreditedWithItsDamage() {
+        let caller = item("caller", type: .scroll, cooldown: 1.0, effects: [.init(kind: .triggerAdjacent, tag: .type(.weapon))])
+        let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 5)])
+        let dummy = enemy("dummy", health: 100_000, attack: 0)
+        let content = TestContent.custom(items: [caller, slow], enemies: [dummy]) { $0.maxBattleSeconds = 3 }
+        var pack = open()
+        try! pack.place(placed(1, caller, at: Cell(4, 5)))
+        try! pack.place(placed(2, slow, at: Cell(3, 5)))
+        let report = BattleSimulator.run(backpack: pack, content: content, pathID: "mage", modifiers: RunModifiers(),
+                                         health: 100, enemyIDs: ["dummy"], round: 1)
+        XCTAssertEqual(report.contributions[1]?.damage, 15, "three firings set off by the caller count for the caller")
+        XCTAssertEqual(report.contributions[2]?.damage ?? 0, 0, "the fired Item never fired on its own cooldown")
+    }
+
     // MARK: Head start
 
     func testHeadStartFallsOffFromTheTopLeftCorner() {

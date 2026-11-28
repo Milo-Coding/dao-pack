@@ -387,8 +387,11 @@ public enum BattleSimulator {
         }
 
         /// `scale` multiplies every effect amount (Alchemy chain echoes fire weaker).
-        func fire(_ index: Int, allowTrigger: Bool, scale: Double = 1) {
+        /// `credit` is the Item the debrief credits with what this firing does: an Item fired
+        /// by another (Echo Scroll) credits the one that fired it.
+        func fire(_ index: Int, allowTrigger: Bool, scale: Double = 1, credit: Int? = nil) {
             let item = items[index]
+            let source = credit ?? item.placed.id
             fired.insert(item.placed.id)
             for (e, original) in item.effects.enumerated() {
                 var effect = original
@@ -400,21 +403,21 @@ public enum BattleSimulator {
                 }
                 switch effect.kind {
                 case .damage:
-                    if let target = frontEnemy() { hitEnemy(target, weakened(effect.amount, by: cultivator), source: item.placed.id) }
+                    if let target = frontEnemy() { hitEnemy(target, weakened(effect.amount, by: cultivator), source: source) }
                 case .damageAll:
                     for target in enemies.indices where enemies[target].alive {
-                        hitEnemy(target, weakened(effect.amount, by: cultivator), source: item.placed.id)
+                        hitEnemy(target, weakened(effect.amount, by: cultivator), source: source)
                     }
                 case .poison, .stun, .chill, .weaken:
-                    if let target = frontEnemy() { afflictEnemy(target, effect.kind, effect.amount, source: item.placed.id) }
+                    if let target = frontEnemy() { afflictEnemy(target, effect.kind, effect.amount, source: source) }
                 case .heal:
-                    healCultivator(effect.amount, source: item.placed.id)
+                    healCultivator(effect.amount, source: source)
                 case .shield:
-                    shields.append((item.placed.id, effect.amount))
+                    shields.append((source, effect.amount))
                     note(nil, .shield, effect.amount)
                 case .burn:
                     if let target = frontEnemy(), effect.amount > 0 {
-                        burnEnemy(target, effect.amount, source: item.placed.id)
+                        burnEnemy(target, effect.amount, source: source)
                     }
                 case .triggerAdjacent:
                     guard allowTrigger, let tag = effect.tag else { continue }
@@ -422,7 +425,7 @@ public enum BattleSimulator {
                         guard let j = items.firstIndex(where: { $0.placed.id == other }),
                               items[j].trigger == .cooldown, items[j].definition.has(tag) else { continue }
                         progress[j] = 0
-                        fire(j, allowTrigger: false)
+                        fire(j, allowTrigger: false, credit: source)
                     }
                 }
             }
