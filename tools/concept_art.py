@@ -294,7 +294,8 @@ def render_pixel(char, palette, k=1):
         if sh.get("detail") and k == 1:
             continue
         ch = nearest_symbol(hexrgb(char["colors"][sh["role"]]), palette)
-        draw_mask(d, sh, k, symbols.index(ch))
+        # A `cut` shape clears what is under it (the bite out of a crescent).
+        draw_mask(d, sh, k, 0 if sh.get("cut") else symbols.index(ch))
     px = img.load()
     grid = [[symbols[px[x, y]] for x in range(size)] for y in range(size)]
     grid = native_art.outline(grid, 2)
