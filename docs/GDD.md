@@ -420,6 +420,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (done, see 14r) |
 | M27 | Seal on the info card, the Sword Cultivator redrawn at 64x64, and concept art for Skins (done, see 14s) |
 | M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Path (done, see 14t) |
+| M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Path (see 14u) |
 
 ---
 
@@ -1674,6 +1675,33 @@ Decided with the developer on 2026-11-27: the M27c concept characters in the cur
 - **Art:** `tools/skin_art.py` turns each concept character (shapes in `tools/concept_art.py`) into a full sheet in the current pixel style: `idle`, `idle_shop`, `attack`, `hit`, `afflicted`, `slain` and `victory`, 4 frames each, moving like every other character sheet; `hit` and `afflicted` close the eyes and `slain` lies on its back. `make_sheets.py` writes them as `skin_<path>_<name>` character sheets; Skins have no 16-pixel drawing.
 - **Rules in `GameCore`:** `SkinDefinition`, `ContentLibrary.skins` and `skins(path:)`; `MetaProgress.ownedSkins` and `equippedSkins` (optional, so older `meta.json` files load with no schema change), `buy(skin:)`, `equip(skin:)`, `activeSkin(path:)` and `cultivatorSprite(path:)`. An equipped Skin that is no longer owned, or belongs to another Path, falls back to the default. Content validation: unique ids, known Paths, positive prices, exactly one default per Path drawn with the Cultivator sprite; the sheet index checks each bought Skin has every Cultivator Pose at 64x64. `SkinTests` covers buying, prices, equipping, locked Paths, fallbacks and saves.
 - **App:** `WardrobeView.swift` (the Wardrobe, `SkinCard` and the Path details `PathSkinsTab`); every Cultivator sprite now comes from `AppModel.cultivatorSprite(path:)`. Checked in the iOS Simulator: buying two Skins (300 to 140 Insight), the Swordswoman equipped at once, the Pill-Refiner waiting for Alchemy to unlock, and the Swordswoman in the arena.
+
+## 14u. M29 decisions: default Cultivators and more Skins
+
+Decided with the developer on 2026-11-27. Two steps, one PR each, in this order.
+
+### M29a: default Cultivators at 64x64
+
+- The **Alchemy, Mage and Formation Cultivators** (their default Skins) are **drawn natively at 64x64** in `tools/native_art.py`, like the Sword Cultivator in M27b, with every required Pose, 4 frames each. They keep their robe colors and props, with faces, hair and shading at the Sword's level of detail:
+  - **Alchemy:** orange robe with a red sash, holding up a **pill bottle**. (Not a gourd, which the Old Pill-Refiner has, and not a fan, which the Furnace Apprentice has.)
+  - **Mage:** purple robe with gold trim, grey cap, a staff with a pale blue gem.
+  - **Formation:** tan robe with a red line and brown sash, a pole with a red flag.
+- **Sword Cultivator:** the **sword-fingers hand sign is removed**. The back hand **holds the scabbard at the hip**. Its flavor text changes from "two fingers raised" to new words.
+
+### M29b: two more Skins per Path
+
+- **8 new Skins**, 2 per Path, so each Path has 4 looks. Current pixel style (shared palette, through `tools/concept_art.py` and `tools/skin_art.py`), **80 Insight** each **(tune)**.
+- **Sword:** *Blind Sword Elder*, an old man with a cloth blindfold and a cane-sword. *Flying-Sword Prodigy*, a young girl in red ribbons with a jian floating behind her shoulder.
+- **Alchemy:** *Herb-Gatherer*, a young woman with a basket of spirit herbs on her back and a sickle. *Furnace Apprentice*, a soot-smudged boy with a big bellows fan and little flame wisps.
+- **Mage:** *Thunder Sage*, a bearded middle-aged man with a feather fan and lightning at his hand. *Moon Priestess*, a woman in white and pale blue with a crescent halo and floating water orbs.
+- **Formation:** *Talisman Monk*, a bald monk with prayer beads and yellow seal talismans circling him. *Jade-Disc Girl*, a child with a ring of floating rune stones.
+- **Sign-off first:** the 8 are rendered in `idle` only for the developer to approve before their full sheets are built.
+
+### M29a as built
+
+- `tools/native_art.py` draws the three on the Sword Cultivator's build: a `Look` (robe, back panel, trim, collar, sash, hair and hairdo) and a prop function, drawn by `robed` and turned into every Pose by `standard_poses`. Alchemy has a topknot bun and holds up the pill bottle; `attack` throws a pill that bursts in a green puff. Mage wears a flat scholar's cap; `attack` swings the staff forward, the gem glowing, and fires a pale blue bolt; `victory` glows the gem. Formation wears a red headband; `attack` lifts the flag and plants it, and a gold array ring lights at the feet.
+- The Sword's back hand holds a brown scabbard with gold fittings at the hip. Flavor text: Sword "Jian at the side, eyes on the next opponent."; Mage "Never without a staff."
+- The 16-pixel drawings stay in `sprites.json` as the fallback. Checked in the iOS Simulator in the Wardrobe.
 
 ## 15. Success criteria
 
