@@ -438,6 +438,36 @@
     "victory"
    ]
   },
+  "skin_alchemy_furnace_apprentice": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_alchemy_furnace_apprentice.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_alchemy_herb_gatherer": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_alchemy_herb_gatherer.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_alchemy_refiner": {
    "artSize": 64,
    "file": "sheets/characters/skin_alchemy_refiner.png",
@@ -468,9 +498,99 @@
     "victory"
    ]
   },
+  "skin_formation_jade_disc_girl": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_formation_jade_disc_girl.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_formation_talisman_monk": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_formation_talisman_monk.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_moon_priestess": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_mage_moon_priestess.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_mage_scholar": {
    "artSize": 64,
    "file": "sheets/characters/skin_mage_scholar.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_thunder_sage": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_mage_thunder_sage.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_sword_blind_elder": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_sword_blind_elder.png",
+   "frameSize": 80,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_sword_flying_prodigy": {
+   "artSize": 64,
+   "file": "sheets/characters/skin_sword_flying_prodigy.png",
    "frameSize": 80,
    "frames": 4,
    "poses": [

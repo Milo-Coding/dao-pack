@@ -19,6 +19,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import concept_art as ca  # noqa: E402
+import skin_characters  # noqa: E402
 import make_sheets as ms  # noqa: E402
 
 FRAME = ca.FRAME
@@ -63,6 +64,8 @@ SKINS = {
     "skin_alchemy_refiner": skin_frames(ca.pill_refiner),
     "skin_mage_scholar": skin_frames(ca.scholar),
     "skin_formation_array_master": skin_frames(ca.array_master),
+    # M29b (GDD 14u), drawn in tools/skin_characters.py.
+    **{sid: skin_frames(make) for sid, make in skin_characters.CHARACTERS.items()},
 }
 
 

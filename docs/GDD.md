@@ -420,7 +420,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (done, see 14r) |
 | M27 | Seal on the info card, the Sword Cultivator redrawn at 64x64, and concept art for Skins (done, see 14s) |
 | M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Path (done, see 14t) |
-| M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Path (see 14u) |
+| M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Path (done, see 14u) |
 
 ---
 
@@ -1703,6 +1703,13 @@ Decided with the developer on 2026-11-27. Two steps, one PR each, in this order.
 - The Sword's back hand holds a brown scabbard with gold fittings at the hip. Flavor text: Sword "Jian at the side, eyes on the next opponent."; Mage "Never without a staff."
 - The 16-pixel drawings stay in `sprites.json` as the fallback. Checked in the iOS Simulator in the Wardrobe.
 
+### M29b as built
+
+- The developer approved the idle preview (`docs/concept-art/m29b-idle.png`) on 2026-11-27.
+- `tools/skin_characters.py` holds the 8 characters as shapes, using `concept_art.py`'s helpers; `skin_art.py` turns each into a full sheet with the same Poses and moves as the M28 Skins. A shape can be a `cut`, which clears what is under it (the Moon Priestess's crescent).
+- `Content/skins.json` lists each Path's Skins together: the default, the M28 Skin, then the two new ones, each 80 Insight **(tune)**. No rule or save change.
+- Checked in the iOS Simulator: all twelve Skins in the Wardrobe, and buying the Blind Sword Elder (142 to 62 Insight) equips it at once.
+
 ## 15. Success criteria
 
 **First playable**
@@ -1725,7 +1732,7 @@ Daily seed Run, achievements, branching paths on the Region Map (14p), additiona
 
 From M11 (see 14j):
 
-- **Skins** per Path: the first four are in (M28, see 14t). More Skins, and the M27c alternate styles, are open.
+- **Skins** per Path: the first four are in (M28, see 14t), and eight more (M29b, see 14u). More Skins, and the M27c alternate styles, are open.
 - **Per-Path starting stats**, each Path overriding `balance.json`, decided with a Simulator pass.
 - A **Boss battle** music track, and a Shop track per Region.
 - Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
