@@ -1797,7 +1797,8 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
   | Formation | 64.3 | 74.3 | 45.3 | 54.8 |
 
   - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
-  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. Not yet tuned: how to fix it is a design question for the developer.
+  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. The developer chose to keep the rule and lower heal multiples (2026-11-28).
+  - **Heal tuning (Simulator, Expert, 300 Runs):** heal multiples (effects and heal bonuses) times **0.8** for shared Items, **0.7** for the Alchemy Pills (Qi Condensing, Nine-Turn Elixir, Spirit Spring, Rebirth Elixir, Foundation), **0.72** for the Healing and Lotus Sutras, **0.9** for the Healing and Sanctuary Flags (all tune). One factor for all could not fit: at 0.8 Formation fell to 58.3 while Mage stayed at 66.3. Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 61.7, Formation 62.7, each within 2 points of `main` except Sword (+3.4 from its re-grade). The full table over all Play Styles is still to be run.
 
 ## 15. Success criteria
 
