@@ -26,7 +26,7 @@ final class ContentTests: XCTestCase {
 
     func testRecipesMakeEveryEvolvedItem() {
         let content = TestContent.library
-        XCTAssertEqual(content.recipes.count, 45, "GDD 14v: Sword 15, Alchemy 9, Mage 9, Formation 9, Neutral 3")
+        XCTAssertEqual(content.recipes.count, 60, "GDD 14v: Sword 15, Alchemy 14, Mage 14, Formation 14, Neutral 3")
         // Every chain reaches its last step within 3 Recipes, and some go all 3 (GDD 14k).
         XCTAssertEqual(content.items.filter(\.isEvolved).compactMap { content.recipeDepth(of: $0.id) }.max(), 3)
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))

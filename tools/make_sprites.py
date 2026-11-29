@@ -817,6 +817,22 @@ ITEMS = {
     "mountain_cleaver": lambda: repaint(broadsword_sq("earth"), {"G": "d", "g": "G"}),
     "frost_iron_halberd": lambda: repaint(spear_h("water", head="w"), {"u": "G", "U": "d", "t": "g", "Y": "c", "y": "c"}),
     "jade_ward_blade": lambda: jian_v("earth", blade="l", edge="w", tassel="y", width=2, tip=4),
+    # M31: new Alchemy, Mage and Formation Evolved Items (GDD 14v).
+    "hundred_venom_gu": lambda: repaint(toad("water"), {"n": "p", "N": "P", "l": "m"}),
+    "jade_viper": lambda: repaint(viper("wood"), {"n": "l", "N": "n", "l": "w"}),
+    "diamond_body_pill": lambda: pill("earth", main="w", light="c", glow=True, size=4.6),
+    "pill_refining_codex": lambda: book_v("fire", em_herb),
+    "vermilion_cinnabar_pill": lambda: pill("fire", main="R", light="o", glow=True, size=4.6),
+    "frostfire_scroll": lambda: scroll("water", lambda c, m, d, l: (c.circle(6, 6, 1.4, "c"), c.circle(9, 6, 1.4, "o")), "w"),
+    "sanctum_scroll": lambda: scroll_v("earth", em_shield, "y"),
+    "heaven_thunder_bell": lambda: repaint(bell("lightning"), {"Y": "P", "u": "Y"}),
+    "thunder_crane": lambda: repaint(crane("lightning"), {"w": "y", "g": "p", "G": "P"}),
+    "falling_star_scroll": lambda: scaled(lambda: scroll("fire", em_star, "R")),
+    "storm_banner": lambda: flag("lightning", shape="swallow", cloth="p", emblem=em_bolt),
+    "guardian_qilin": lambda: repaint(lion_v("earth"), {"u": "n", "y": "l", "U": "N"}),
+    "mountain_ward_flag": lambda: flag("earth", shape="banner", cloth="u", emblem=em_shield),
+    "landslide_talisman": lambda: repaint(talisman("earth"), {"y": "U", "t": "u", "r": "k"}),
+    "wildfire_beacon": lambda: flag("fire", shape="banner", cloth="o", pole="R", emblem=em_flame),
 }
 
 

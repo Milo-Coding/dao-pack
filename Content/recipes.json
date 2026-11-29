@@ -43,5 +43,20 @@
   {"id": "lightning_array_core", "vessel": "thunder_flag", "reagent": "array_core", "result": "lightning_array_core"},
   {"id": "greater_healing_pill", "vessel": "minor_healing_pill", "reagent": "minor_healing_pill", "result": "greater_healing_pill"},
   {"id": "black_tortoise_shell", "vessel": "turtle_shell", "reagent": "qi_gourd", "result": "black_tortoise_shell"},
-  {"id": "jade_fortune_charm", "vessel": "lucky_coin", "reagent": "jade_pendant", "result": "jade_fortune_charm"}
+  {"id": "jade_fortune_charm", "vessel": "lucky_coin", "reagent": "jade_pendant", "result": "jade_fortune_charm"},
+  {"id": "hundred_venom_gu", "vessel": "toad_venom_pill", "reagent": "nightshade_pill", "result": "hundred_venom_gu"},
+  {"id": "jade_viper", "vessel": "green_bamboo_viper", "reagent": "nightshade_pill", "result": "jade_viper"},
+  {"id": "diamond_body_pill", "vessel": "golden_body_pill", "reagent": "nine_turn_elixir", "result": "diamond_body_pill"},
+  {"id": "pill_refining_codex", "vessel": "thousand_herbs_manual", "reagent": "herb_basket", "result": "pill_refining_codex"},
+  {"id": "vermilion_cinnabar_pill", "vessel": "cinnabar_pill", "reagent": "fire_pill", "result": "vermilion_cinnabar_pill"},
+  {"id": "frostfire_scroll", "vessel": "twin_flame_scroll", "reagent": "frost_lotus", "result": "frostfire_scroll"},
+  {"id": "sanctum_scroll", "vessel": "mirror_ward_scroll", "reagent": "lotus_sutra", "result": "sanctum_scroll"},
+  {"id": "heaven_thunder_bell", "vessel": "thunderclap_bell", "reagent": "chain_lightning_scroll", "result": "heaven_thunder_bell"},
+  {"id": "thunder_crane", "vessel": "steel_crane", "reagent": "thunder_hawk", "result": "thunder_crane"},
+  {"id": "falling_star_scroll", "vessel": "meteor_scroll", "reagent": "arcane_focus", "result": "falling_star_scroll"},
+  {"id": "storm_banner", "vessel": "gale_banner", "reagent": "thunder_flag", "result": "storm_banner"},
+  {"id": "guardian_qilin", "vessel": "bronze_lion", "reagent": "war_banner", "result": "guardian_qilin"},
+  {"id": "mountain_ward_flag", "vessel": "sanctuary_flag", "reagent": "earthshaker_gong", "result": "mountain_ward_flag"},
+  {"id": "landslide_talisman", "vessel": "mudslide_talisman", "reagent": "earthshaker_gong", "result": "landslide_talisman"},
+  {"id": "wildfire_beacon", "vessel": "beacon_banner", "reagent": "signal_fire_flag", "result": "wildfire_beacon"}
 ]
