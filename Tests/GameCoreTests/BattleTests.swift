@@ -12,9 +12,9 @@ final class BattleTests: XCTestCase {
     }
 
     func testTheEndNoteBreaksADamageTieByTheFirstItem() {
-        var a = item("blade_a", effects: [.init(kind: .damage, amount: 50)])
+        var a = item("blade_a", effects: [.init(kind: .damage, amount: 5)])
         a.name = "Blade A"
-        var b = item("blade_b", effects: [.init(kind: .damage, amount: 50)])
+        var b = item("blade_b", effects: [.init(kind: .damage, amount: 5)])
         b.name = "Blade B"
         let r = battle([a, b], [PlacedItem(id: 7, itemID: "blade_b", footprint: [Cell(0, 0)], origin: Cell(0, 0)),
                                 PlacedItem(id: 3, itemID: "blade_a", footprint: [Cell(0, 0)], origin: Cell(1, 0))],
@@ -24,7 +24,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testCooldownFiresOnSchedule() {
-        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 10)])
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
         let report = battle([sword], [placed(1, sword, at: Cell(0, 0))], enemies: [enemy("dummy", health: 30, attack: 0)])
         XCTAssertEqual(report.outcome, .victory)
         XCTAssertEqual(report.ticks, 30, "three hits at 1.0s, 2.0s and 3.0s")
@@ -50,7 +50,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testShieldAbsorbsAndCountsAsPrevented() {
-        let shell = item("shell", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 20)])
+        let shell = item("shell", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 2)])
         let sword = item("sword", cooldown: 10)
         let report = battle([shell, sword], [placed(1, shell, at: Cell(0, 0)), placed(2, sword, at: Cell(2, 2))],
                             enemies: [enemy("hitter", health: 10, attack: 5, cooldown: 1)])
@@ -59,7 +59,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testArmorReducesEachHitAndBurnIgnoresIt() {
-        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 3), .init(kind: .burn, amount: 2)])
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.3), .init(kind: .burn, amount: 2)])
         let report = battle([sword], [placed(1, sword, at: Cell(0, 0))],
                             enemies: [enemy("golem", health: 1000, attack: 0, armor: 2)])
         _ = report
@@ -69,7 +69,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testHealingIsCappedAtMaxHealth() {
-        let pill = item("pill", type: .pill, trigger: .battleStart, effects: [.init(kind: .heal, amount: 50)], consumable: true)
+        let pill = item("pill", type: .pill, trigger: .battleStart, effects: [.init(kind: .heal, amount: 0.5)], consumable: true)
         let sword = item("sword")
         let report = battle([pill, sword], [placed(1, pill, at: Cell(0, 0)), placed(2, sword, at: Cell(2, 0))],
                             enemies: [enemy("dummy", health: 10, attack: 0)], health: 80)
@@ -89,7 +89,7 @@ final class BattleTests: XCTestCase {
 
     func mirrorBattle(seed: UInt64, percent: Int = 50, shield: Bool = false) -> BattleReport {
         let torch = item("torch", cooldown: 1.0, effects: [.init(kind: .burn, amount: 3)])
-        let ward = item("ward", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 1000)])
+        let ward = item("ward", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 100)])
         let content = TestContent.custom(items: [torch, ward],
                                          enemies: [enemy("mirror", health: 1000, attack: 0, reflect: Reflect(burnPercent: percent))])
         var pack = open()
@@ -120,7 +120,7 @@ final class BattleTests: XCTestCase {
         XCTAssertEqual(mirrorBattle(seed: 3), mirrorBattle(seed: 3), "the same seed plays the same battle")
         XCTAssertNotEqual(Set((1...6).map { bounces(mirrorBattle(seed: $0)) }).count, 1, "different seeds differ")
         XCTAssertEqual(bounces(mirrorBattle(seed: 3, percent: 0)), 0)
-        let big = item("big", cooldown: 1.0, effects: [.init(kind: .damage, amount: 400)])
+        let big = item("big", cooldown: 1.0, effects: [.init(kind: .damage, amount: 40)])
         let report = battle([big], [placed(1, big, at: Cell(0, 0))],
                             enemies: [enemy("mirror", health: 400, attack: 0, reflect: Reflect(burnPercent: 100))])
         XCTAssertEqual(report.endHealth, 100, "big hits are no longer reflected")
@@ -134,7 +134,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testTribulationPressureEndsLongFights() {
-        let shield = item("shield", type: .charm, cooldown: 1.0, effects: [.init(kind: .shield, amount: 50)])
+        let shield = item("shield", type: .charm, cooldown: 1.0, effects: [.init(kind: .shield, amount: 5)])
         let report = battle([shield], [placed(1, shield, at: Cell(0, 0))],
                             enemies: [enemy("wall", health: 1000, attack: 1)])
         XCTAssertEqual(report.outcome, .defeat)
@@ -143,8 +143,8 @@ final class BattleTests: XCTestCase {
     }
 
     func testEventsCarryTheNumbersShown() {
-        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 10)])
-        let salve = item("salve", cooldown: 2.0, effects: [.init(kind: .heal, amount: 5), .init(kind: .shield, amount: 4)])
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let salve = item("salve", cooldown: 2.0, effects: [.init(kind: .heal, amount: 0.05), .init(kind: .shield, amount: 0.4)])
         let report = battle([sword, salve], [placed(1, sword, at: Cell(0, 0)), placed(2, salve, at: Cell(1, 0))],
                             enemies: [enemy("dummy", health: 40, attack: 3)], health: 50)
         let swordHit = report.events.first { if case .itemFired(1) = $0.kind { return true } else { return false } }
@@ -167,7 +167,7 @@ final class BattleTests: XCTestCase {
     }
 
     func testCooldownFillIsReportedAndResetsWhenFiring() throws {
-        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let sword = item("sword", cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
         let report = battle([sword], [placed(1, sword, at: Cell(0, 0))], enemies: [enemy("dummy", health: 1000, attack: 0)])
         XCTAssertEqual(try XCTUnwrap(report.cooldownRates?[1]), 0.1, accuracy: 1e-9)
         let fired = try XCTUnwrap(report.events.first { if case .itemFired(1) = $0.kind { return true } else { return false } })

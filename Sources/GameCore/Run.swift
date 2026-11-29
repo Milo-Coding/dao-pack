@@ -1041,8 +1041,9 @@ public struct Run: Sendable {
         return events
     }
 
-    /// Pairs of distinct instances that match a Recipe's two ingredients, oldest pair first.
-    /// For a Recipe that takes two copies of one Item, each pair is listed once.
+    /// Pairs of distinct instances that match a Recipe's Vessel and Reagent, in that order,
+    /// oldest pair first. For a Recipe that takes two copies of one Item, each pair is listed
+    /// once, with the copy placed first as the Vessel.
     static func pairs(_ recipe: RecipeDefinition, among items: [PlacedItem]) -> [(PlacedItem, PlacedItem)] {
         let same = recipe.ingredients[0] == recipe.ingredients[1]
         let firsts = items.filter { $0.itemID == recipe.ingredients[0] }
@@ -1069,54 +1070,54 @@ public struct Run: Sendable {
         content.recipes.filter { itemIDs.contains($0.ingredients[0]) && itemIDs.contains($0.ingredients[1]) }
     }
 
-    /// Crafts the first Recipe (in content order) whose ingredients sit adjacent, using the
-    /// oldest such pair. The result goes on the larger ingredient's cells if it fits there,
-    /// else the other's, else any free spot, else the Storage Ring; with no room anywhere the
-    /// Recipe waits and the pair shows a "no room" hint (GDD 14k).
+    /// Crafts the first Recipe (in content order) whose Vessel and Reagent sit adjacent, using
+    /// the oldest such pair. The result takes the Vessel's instance and lands on the Vessel's
+    /// cells, growing into free cells (the Reagent's among them) if it is bigger; else any free
+    /// spot, else the Storage Ring. With no room anywhere the Recipe waits and the pair shows a
+    /// "no room" hint (GDD 14v, ADR 0008).
     private mutating func refineRecipe() -> RefinementEvent? {
         let items = legalItems
         for recipe in recipes(within: Set(items.map(\.itemID))) {
             guard let result = content.item(recipe.result) else { continue }
-            for (a, b) in adjacentPairs(recipe, among: items) {
-                let older = a.id < b.id ? a : b
-                // Larger first; the older one on a tie.
-                let (larger, smaller) = a.cells.count != b.cells.count
-                    ? (a.cells.count > b.cells.count ? (a, b) : (b, a))
-                    : (older.id == a.id ? (a, b) : (b, a))
+            for (vessel, reagent) in adjacentPairs(recipe, among: items) {
                 var trial = state.backpack
-                _ = try? trial.remove(a.id)
-                _ = try? trial.remove(b.id)
-                if let spot = Self.spot(for: result.footprint, covering: larger, in: trial)
-                    ?? Self.spot(for: result.footprint, covering: smaller, in: trial)
+                _ = try? trial.remove(vessel.id)
+                _ = try? trial.remove(reagent.id)
+                if let spot = Self.spot(for: result.footprint, covering: vessel, in: trial)
                     ?? trial.firstFit(footprint: result.footprint).map({ ($0.origin, $0.rotation) }) {
-                    let evolved = PlacedItem(id: older.id, itemID: result.id, footprint: result.footprint,
+                    let evolved = PlacedItem(id: vessel.id, itemID: result.id, footprint: result.footprint,
                                              origin: spot.0, rotation: spot.1)
                     try! trial.place(evolved)
                     state.backpack = trial
-                    return RefinementEvent(itemID: result.id, instanceID: older.id, recipeID: recipe.id)
+                    return RefinementEvent(itemID: result.id, instanceID: vessel.id, recipeID: recipe.id)
                 }
                 guard storageHasRoom else { continue }
                 state.backpack = trial
-                state.storage = storage + [PlacedItem(id: older.id, itemID: result.id, footprint: result.footprint,
+                state.storage = storage + [PlacedItem(id: vessel.id, itemID: result.id, footprint: result.footprint,
                                                       origin: Cell(0, 0))]
-                return RefinementEvent(itemID: result.id, instanceID: older.id, recipeID: recipe.id, stored: true)
+                return RefinementEvent(itemID: result.id, instanceID: vessel.id, recipeID: recipe.id, stored: true)
             }
         }
         return nil
     }
 
-    /// A free spot for `footprint` that covers `item`'s top-left cell: its own origin and
-    /// rotation first, then any other, in reading order.
+    /// A free spot for `footprint` on `item`'s cells: first one covering all of them (its own
+    /// origin and rotation first, then the rest in reading order), then one covering its
+    /// top-left cell.
     private static func spot(for footprint: [Cell], covering item: PlacedItem, in backpack: Backpack) -> (Cell, Int)? {
-        let anchor = item.anchor
+        let mine = Set(item.cells)
         var candidates = [(item.origin, item.rotation)]
         for rotation in 0..<4 {
             for cell in Footprint.rotate(footprint, quarterTurns: rotation) {
-                candidates.append((Cell(anchor.column - cell.column, anchor.row - cell.row), rotation))
+                for target in item.cells {
+                    candidates.append((Cell(target.column - cell.column, target.row - cell.row), rotation))
+                }
             }
         }
         let ordered = [candidates[0]] + candidates.dropFirst().sorted { ($0.0, $0.1) < ($1.0, $1.1) }
-        return ordered.first { backpack.canOccupy(PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
+        let free = ordered.filter { backpack.canOccupy(PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
+        return free.first { mine.isSubset(of: PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1)) }
+            ?? free.first { PlacedItem.cells(footprint: footprint, origin: $0.0, rotation: $0.1).contains(item.anchor) }
     }
 }
 

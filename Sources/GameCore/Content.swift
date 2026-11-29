@@ -36,27 +36,80 @@ public enum EffectKind: String, Codable, Sendable, CaseIterable {
     case weaken
 }
 
+/// A Cultivator stat that Item numbers are written as multiples of (GDD 14v, ADR 0008).
+public enum CultivatorStat: String, Codable, Sendable {
+    case qi, defense, maxHealth
+
+    public var displayName: String {
+        switch self {
+        case .qi: return "Qi"
+        case .defense: return "Defense"
+        case .maxHealth: return "max health"
+        }
+    }
+}
+
+extension EffectKind {
+    /// The stat this kind's amount is a multiple of. Statuses and triggers keep flat amounts.
+    public var scalingStat: CultivatorStat? {
+        switch self {
+        case .damage, .damageAll: return .qi
+        case .shield: return .defense
+        case .heal: return .maxHealth
+        case .burn, .triggerAdjacent, .poison, .stun, .chill, .weaken: return nil
+        }
+    }
+}
+
+extension BonusStat {
+    /// The stat this bonus's amount is a multiple of, like the effects it adds to.
+    public var scalingStat: CultivatorStat? {
+        switch self {
+        case .damage: return .qi
+        case .shield: return .defense
+        case .heal: return .maxHealth
+        case .burn, .power, .speed, .maxHealth, .income: return nil
+        }
+    }
+}
+
+/// When a conditional effect applies (GDD 14v).
+public enum EffectCondition: String, Codable, Sendable {
+    /// Only if this firing's damage hit an enemy.
+    case onHit
+    /// Only while the Cultivator is under half health.
+    case belowHalf
+}
+
 public struct EffectDefinition: Codable, Hashable, Sendable {
     public var kind: EffectKind
+    /// A multiple of the kind's `scalingStat` (damage 0.6 is 0.6x Qi), or a flat amount for
+    /// Statuses.
     public var amount: Double?
     public var tag: Tag?
     public var oncePerBattle: Bool?
+    public var condition: EffectCondition?
+    /// Applies only on every Nth firing of the Item.
+    public var every: Int?
 
-    public init(kind: EffectKind, amount: Double? = nil, tag: Tag? = nil, oncePerBattle: Bool? = nil) {
+    public init(kind: EffectKind, amount: Double? = nil, tag: Tag? = nil, oncePerBattle: Bool? = nil,
+                condition: EffectCondition? = nil, every: Int? = nil) {
         self.kind = kind
         self.amount = amount
         self.tag = tag
         self.oncePerBattle = oncePerBattle
+        self.condition = condition
+        self.every = every
     }
 }
 
 /// What a bonus changes.
 public enum BonusStat: String, Codable, Sendable, CaseIterable {
-    /// Flat damage added to damage and damageAll effects.
+    /// Added to damage and damageAll effects, as a multiple of Qi.
     case damage
-    /// Flat amount added to shield effects.
+    /// Added to shield effects, as a multiple of Defense.
     case shield
-    /// Flat amount added to heal effects.
+    /// Added to heal effects, as a multiple of maximum health.
     case heal
     /// Flat stacks added to burn effects.
     case burn
@@ -149,7 +202,7 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var type: ItemType
     public var footprint: [Cell]
     /// The Item's fixed Tier, 1 (Mortal) to 6 (Immortal) (GDD 14k, ADR 0006). Base Items are
-    /// Tier 1 to 3; an Evolved Item is one Tier above its higher ingredient.
+    /// Tier 1 to 3; an Evolved Item is above both ingredients and one or two above its Vessel.
     public var tier: Int
     /// Price override. Defaults to the Tier's price in `BalanceConfig.tierPrices`.
     public var price: Int?
@@ -201,21 +254,26 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
 
 // MARK: Recipes
 
-/// A pair of Items, two different ones or two copies of one, that Refine into an Evolved Item
-/// when they sit adjacent in the Backpack (GDD section 5 and 14k). Recipes chain: an Evolved
-/// Item can be an ingredient of a further Recipe.
+/// A Vessel and a Reagent, two different Items or two copies of one, that Refine into an
+/// Evolved Item when they sit adjacent in the Backpack (GDD section 5 and 14v, ADR 0008). The
+/// result takes the Vessel's place; the Reagent is used up. Recipes chain: an Evolved Item can
+/// be the Vessel or Reagent of a further Recipe.
 public struct RecipeDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
-    /// Exactly two Item ids, which may be the same Item.
-    public var ingredients: [String]
+    public var vessel: String
+    public var reagent: String
     /// The Evolved Item id.
     public var result: String
 
-    public init(id: String, ingredients: [String], result: String) {
+    public init(id: String, vessel: String, reagent: String, result: String) {
         self.id = id
-        self.ingredients = ingredients
+        self.vessel = vessel
+        self.reagent = reagent
         self.result = result
     }
+
+    /// The Vessel, then the Reagent.
+    public var ingredients: [String] { [vessel, reagent] }
 }
 
 // MARK: Enemies
@@ -501,6 +559,9 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var rounds: Int
     public var breakthroughRounds: [Int]
     public var baseMaxHealth: Int
+    /// The Cultivator's Qi and Defense (GDD 14v): Item damage and shields are multiples of them.
+    public var qi: Double
+    public var defense: Double
     public var winHealPercent: Double
     public var startingSpiritStones: Int
     public var incomeBase: Int
@@ -726,6 +787,9 @@ public struct ContentLibrary: Sendable {
     public static let maxTier = 6
     /// The highest Tier a Base Item may have.
     public static let maxBaseTier = 3
+    /// The largest stat multiple an Item number may be. Larger means unconverted flat content.
+    public static let maxStatMultiple = 8.0
+
     /// The most Recipe steps between a Base Item and an Evolved Item.
     public static let maxRecipeDepth = 3
 
@@ -884,7 +948,14 @@ public struct ContentLibrary: Sendable {
                     if effect.tag == nil { problems.append("\(item.id): triggerAdjacent needs a tag") }
                 } else if (effect.amount ?? 0) <= 0 {
                     problems.append("\(item.id): \(effect.kind) needs a positive amount")
+                } else if effect.kind.scalingStat != nil, (effect.amount ?? 0) > Self.maxStatMultiple {
+                    problems.append("\(item.id): \(effect.kind) is a multiple of a stat, at most \(Self.maxStatMultiple)")
                 }
+                if let every = effect.every, every < 2 { problems.append("\(item.id): every needs 2 or more") }
+            }
+            let bonuses = (item.bonuses ?? []) + (item.synergies ?? []).map(\.bonus) + (item.auras ?? []).map(\.bonus)
+            for bonus in bonuses where bonus.stat.scalingStat != nil && abs(bonus.amount) > Self.maxStatMultiple {
+                problems.append("\(item.id): a \(bonus.stat) bonus is a multiple of a stat, at most \(Self.maxStatMultiple)")
             }
             for synergy in item.synergies ?? [] {
                 if synergy.relation == .corner, synergy.tag != nil {
@@ -903,7 +974,6 @@ public struct ContentLibrary: Sendable {
         var pairs: Set<[String]> = []
         for recipe in recipes {
             let ids = recipe.ingredients
-            guard ids.count == 2 else { problems.append("\(recipe.id): needs exactly two ingredients"); continue }
             // The same pair of Items never makes two different results.
             if !pairs.insert(ids.sorted()).inserted {
                 problems.append("\(recipe.id): another Recipe uses the same ingredients")
@@ -916,15 +986,18 @@ public struct ContentLibrary: Sendable {
             if !result.isEvolved { problems.append("\(recipe.id): result \(recipe.result) must be evolved") }
             if ids.contains(recipe.result) { problems.append("\(recipe.id): an Item cannot make itself") }
             guard ingredients.count == 2 else { continue }
-            let expected = min(Self.maxTier, ingredients.map(\.tier).max()! + 1)
-            if result.tier != expected {
-                problems.append("\(recipe.id): result Tier must be \(expected), one above the higher ingredient")
+            let vessel = ingredients[0]
+            if result.tier <= ingredients.map(\.tier).max()! {
+                problems.append("\(recipe.id): result Tier must be above both ingredients")
+            }
+            if !(vessel.tier + 1...vessel.tier + 2).contains(result.tier) {
+                problems.append("\(recipe.id): result Tier must be one or two above its Vessel")
             }
             if ingredients.map(\.tier).max()! >= Self.maxTier {
                 problems.append("\(recipe.id): a Tier \(Self.maxTier) Item cannot be an ingredient")
             }
-            if result.footprint.count < ingredients.map(\.footprint.count).max()! {
-                problems.append("\(recipe.id): result must cover at least as many cells as its larger ingredient")
+            if result.footprint.count < vessel.footprint.count {
+                problems.append("\(recipe.id): result must cover at least as many cells as its Vessel")
             }
         }
         for item in items {

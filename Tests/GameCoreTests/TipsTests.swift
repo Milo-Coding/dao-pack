@@ -3,12 +3,12 @@ import XCTest
 
 final class TipsTests: XCTestCase {
     func testHealerGetsBurstTip() {
-        let healer = enemy("healer", attack: 3, cooldown: 2, boss: false, extra: [.init(kind: .heal, amount: 5, cooldown: 4)])
+        let healer = enemy("healer", attack: 3, cooldown: 2, boss: false, extra: [.init(kind: .heal, amount: 0.05, cooldown: 4)])
         XCTAssertEqual(Tips.forEnemy(healer).first, "Heals every 4 s: bring burst damage.")
     }
 
     func testHandWrittenTipWins() {
-        var e = enemy("x", boss: false, extra: [.init(kind: .heal, amount: 5, cooldown: 4)])
+        var e = enemy("x", boss: false, extra: [.init(kind: .heal, amount: 0.05, cooldown: 4)])
         e.tip = "Custom."
         XCTAssertEqual(Tips.forEnemy(e).first, "Custom.")
     }

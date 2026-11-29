@@ -26,15 +26,14 @@ final class ContentTests: XCTestCase {
 
     func testRecipesMakeEveryEvolvedItem() {
         let content = TestContent.library
-        XCTAssertEqual(content.recipes.count, 41, "GDD 14l: Sword 11, Alchemy 9, Mage 9, Formation 9, Neutral 3")
+        XCTAssertEqual(content.recipes.count, 45, "GDD 14v: Sword 15, Alchemy 9, Mage 9, Formation 9, Neutral 3")
         // Every chain reaches its last step within 3 Recipes, and some go all 3 (GDD 14k).
         XCTAssertEqual(content.items.filter(\.isEvolved).compactMap { content.recipeDepth(of: $0.id) }.max(), 3)
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
         for recipe in content.recipes {
             let result = content.item(recipe.result)!
-            let ingredients = recipe.ingredients.map { content.item($0)! }
-            // The result covers at least as many cells as its larger ingredient (GDD 14k).
-            XCTAssertGreaterThanOrEqual(result.footprint.count, ingredients.map(\.footprint.count).max()!, recipe.id)
+            // The result covers at least as many cells as its Vessel (GDD 14v).
+            XCTAssertGreaterThanOrEqual(result.footprint.count, content.item(recipe.vessel)!.footprint.count, recipe.id)
         }
     }
 
@@ -59,7 +58,7 @@ final class ContentTests: XCTestCase {
     func testValidationCatchesBadContent() {
         let bad = item("bad", footprint: [Cell(0, 0), Cell(2, 0)])
         var noTag = item("noTag")
-        noTag.synergies = [Synergy(relation: .adjacent, tag: nil, bonus: Bonus(stat: .damage, amount: 1), perMatch: nil)]
+        noTag.synergies = [Synergy(relation: .adjacent, tag: nil, bonus: Bonus(stat: .damage, amount: 0.1), perMatch: nil)]
         let region = RegionDefinition(id: "r", name: "R", flavor: "", slot: 1, families: [], favoredElement: .fire,
                                       signatureEnemy: "nobody", boss: "ghost", endlessBoss: "ghost",
                                       fights: [[["ghost"]]], endlessGroups: [["ghost"]])

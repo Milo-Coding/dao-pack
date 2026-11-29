@@ -12,7 +12,7 @@ final class ReachTests: XCTestCase {
     }
 
     let whetstone = item("whetstone", element: .earth, type: .charm, trigger: .passive,
-                         auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 2))])
+                         auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 0.2))])
     let sword = item("sword", element: .lightning)
     let charm = item("charm", element: .lightning, type: .charm)
 
@@ -30,7 +30,7 @@ final class ReachTests: XCTestCase {
     }
 
     func testSynergyPartnersAreIncomingAndRowsLightEmptyCells() {
-        let jian = item("jian", synergies: [Synergy(relation: .sameRow, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 2), perMatch: true)])
+        let jian = item("jian", synergies: [Synergy(relation: .sameRow, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 0.2), perMatch: true)])
         let r = reach(1, [jian, sword], [placed(1, jian, at: Cell(0, 0)), placed(2, sword, at: Cell(3, 0)), placed(3, sword, at: Cell(0, 3))])
         XCTAssertEqual(r.incoming, [2])
         XCTAssertEqual(r.emptyCells, [Cell(1, 0), Cell(2, 0), Cell(4, 0)])
@@ -62,7 +62,7 @@ final class ReachTests: XCTestCase {
 
     func testMageScrollRangeLightsCellsFurtherOut() {
         let scroll = item("scroll", element: .water, type: .scroll, trigger: .passive,
-                          auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 2))])
+                          auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 0.2))])
         let r = reach(1, [scroll, sword], [placed(1, scroll, at: Cell(0, 0)), placed(2, sword, at: Cell(3, 0))], path: "mage")
         XCTAssertEqual(r.outgoing, [2], "3 steps away is in a Scroll's Range")
         XCTAssertTrue(r.emptyCells.contains(Cell(0, 3)))

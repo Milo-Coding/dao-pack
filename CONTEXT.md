@@ -48,6 +48,14 @@ _Avoid_: Quit, retire
 The player's hero, who fights automatically using the Items in the Backpack.
 _Avoid_: Hero, avatar, character
 
+**Qi**:
+The Cultivator's attack strength. Item damage is stated as a multiple of it, such as "1.5x Qi".
+_Avoid_: ATK, attack, power, cultivation base
+
+**Defense**:
+The Cultivator's guarding strength. Item shields are stated as a multiple of it, such as "0.8x Defense".
+_Avoid_: DEF, armor (that is a Status), block, toughness
+
 **Backpack**:
 The grid in which the player places Items. Position and adjacency determine Item effects.
 _Avoid_: Inventory, board, grid
@@ -65,8 +73,8 @@ A Backpack in which no Items overlap and every Item sits wholly on unlocked cell
 _Avoid_: Valid layout, locked-in board
 
 **Tier**:
-An Item's fixed grade, from 1 (Mortal) to 6 (Immortal), shown as stars and a frame color. Base Items are Tier 1 to 3; a Recipe's result is one Tier above its higher ingredient.
-_Avoid_: Rarity, level, grade, star level
+An Item's fixed grade, from 1 (Mortal) to 6 (Immortal), shown as stars and a frame color. Base Items are Tier 1 to 3; a Recipe's result is above both its Vessel and its Reagent, and one or two Tiers above its Vessel. A higher Tier shows mostly in what an Item does, not in bigger numbers.
+_Avoid_: Rarity, rank, level, grade, star level
 
 **Base Item**:
 An Item that is not made by a Recipe. Only Base Items are sold in the ordinary shop.
@@ -105,8 +113,16 @@ Combining two Items into a stronger or changed Item by following a Recipe.
 _Avoid_: Merge, upgrade, fuse, fusion
 
 **Recipe**:
-A specific pair of Items (two different Items, or two copies of one) that Refines into an Evolved Item when they are placed side by side. Recipes chain: an Evolved Item can be an ingredient of a further Recipe. Discovered through play.
+A specific Vessel and Reagent (two different Items, or two copies of one) that Refine into an Evolved Item when they are placed side by side. Recipes chain: an Evolved Item can be the Vessel or Reagent of a further Recipe. Discovered through play.
 _Avoid_: Combo, formula, fusion
+
+**Vessel**:
+The Item in a Recipe that takes in the Reagent. The Evolved Item takes the Vessel's place in the Backpack.
+_Avoid_: Main item, base, host
+
+**Reagent**:
+The Item in a Recipe that is used up into the Vessel, freeing its Backpack cells. Often a tool, stone or creature rather than a Weapon.
+_Avoid_: Part, ingredient (for this role), component, material
 
 **Evolved Item**:
 An Item made by a Recipe. It is never sold in the ordinary shop, but can be offered in the Treasure Pavilion unless it is the last step of its Recipe chain.

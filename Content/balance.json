@@ -92,6 +92,8 @@
   "rounds": 18,
   "breakthroughRounds": [6, 12],
   "baseMaxHealth": 100,
+  "qi": 10,
+  "defense": 10,
   "winHealPercent": 5,
   "startingSpiritStones": 10,
   "incomeBase": 5,

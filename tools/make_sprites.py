@@ -812,6 +812,11 @@ ITEMS = {
     "glacier_spear": lambda: spear_h("water", head="c"),
     "mudslide_talisman": lambda: repaint(talisman("earth"), {"y": "u", "t": "t", "r": "U"}),
     "earthshaker_gong": lambda: repaint(gong("earth"), {"y": "t", "Y": "u"}),
+    # M30: new Sword Evolved Items (GDD 14v).
+    "tribulation_saber": lambda: repaint(broadsword_sq("lightning"), {"G": "P", "g": "p", "w": "y"}),
+    "mountain_cleaver": lambda: repaint(broadsword_sq("earth"), {"G": "d", "g": "G"}),
+    "frost_iron_halberd": lambda: repaint(spear_h("water", head="w"), {"u": "G", "U": "d", "t": "g", "Y": "c", "y": "c"}),
+    "jade_ward_blade": lambda: jian_v("earth", blade="l", edge="w", tassel="y", width=2, tip=4),
 }
 
 

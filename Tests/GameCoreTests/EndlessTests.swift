@@ -5,7 +5,7 @@ final class EndlessTests: XCTestCase {
     /// The real content plus one overwhelming test Item, so battles can be won on demand.
     let content: ContentLibrary = {
         let real = TestContent.library
-        return TestContent.custom(items: real.items + [item("test_blade", cooldown: 0.1, effects: [.init(kind: .damage, amount: 100_000)])],
+        return TestContent.custom(items: real.items + [item("test_blade", cooldown: 0.1, effects: [.init(kind: .damage, amount: 10_000)])],
                                   enemies: real.enemies, recipes: real.recipes)
     }()
 

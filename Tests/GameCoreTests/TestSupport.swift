@@ -22,7 +22,7 @@ enum TestContent {
 }
 
 func item(_ id: String, element: Element = .metal, type: ItemType = .weapon, footprint: [Cell] = [Cell(0, 0)],
-          trigger: Trigger = .cooldown, cooldown: Double? = 1.0, effects: [EffectDefinition] = [.init(kind: .damage, amount: 10)],
+          trigger: Trigger = .cooldown, cooldown: Double? = 1.0, effects: [EffectDefinition] = [.init(kind: .damage, amount: 1)],
           bonuses: [Bonus]? = nil, synergies: [Synergy]? = nil, auras: [Aura]? = nil, consumable: Bool? = nil) -> ItemDefinition {
     ItemDefinition(id: id, name: id, flavor: "", element: element, type: type, footprint: footprint, price: nil,
                    trigger: trigger, cooldown: trigger == .cooldown ? cooldown : nil, consumable: consumable,

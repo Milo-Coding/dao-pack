@@ -121,7 +121,7 @@ Every Item is data (JSON) and has:
 
 - Every Item has one **fixed Tier** from 1 to 6, shown by a star count and frame color, with grade names **Mortal, Spirit, Earth, Heaven, Saint, Immortal** (ADR 0006).
 - **Base Items** (sold in the shop) are Tier 1 to 3. **Evolved Items** (made by a Recipe) are Tier 2 to 6.
-- Tier does not multiply anything: every Item's numbers are written by hand. Tier sets the price (section 9) and, from M16, a power budget for the Simulator report.
+- Tier does not multiply anything: every Item's numbers are written by hand, as multiples of the Cultivator's **Qi** (damage), **Defense** (shields) or maximum health (heals) (14v, ADR 0008). Tier sets the price (section 9), and a higher Tier shows mostly through added and conditional effects, following 14v's power curve.
 
 ---
 
@@ -146,10 +146,10 @@ Refinement is **by Recipe only** (from M13, ADR 0006). Three identical Items no 
 
 ### Recipes
 
-- A **Recipe** combines a pair of Items, **two different Items or two copies of one**, into one **Evolved Item**. It is crafted automatically the moment the two sit **adjacent** in the Backpack (14c).
-- The result is exactly **one Tier above the higher ingredient**, at most Tier 6, and covers **at least as many cells** as the larger ingredient. Content validation enforces both.
+- A **Recipe** is a **Vessel** and a **Reagent**, **two different Items or two copies of one**, that Refine into one **Evolved Item**. It is crafted automatically the moment the two sit **adjacent** in the Backpack (14c). For two copies, the one placed first is the Vessel.
+- The result is **above both ingredients** and **one or two Tiers above the Vessel**, at most Tier 6, and covers **at least as many cells** as the Vessel. Content validation enforces both (14v, ADR 0008).
 - **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to **3 steps** from Base Items. A chain crafts in one go when its pieces already sit together. The same pair of Items never makes two different results.
-- **Where the result goes:** the larger ingredient's cells if it fits there, else the other ingredient's, else any free legal spot, else the **Storage Ring**; with no room anywhere the Recipe **waits**, and both ingredients show a "no room" mark until something is moved, stored or sold.
+- **Where the result goes:** on the Vessel's cells, growing into free cells (the Reagent's among them) if it is bigger, else any free legal spot, else the **Storage Ring**; with no room anywhere the Recipe **waits**, and both ingredients show a "no room" mark until something is moved, stored or sold.
 - Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player owns both ingredients of a Recipe, both glow, with a "?" while it is undiscovered; a shop offer that would complete a pair is marked too.
 - Target: about **40 Recipes**, 8 to 10 per Path (M16).
 
@@ -245,7 +245,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 - **Reroll:** one free reroll per Round. Extra rerolls cost **1 Spirit Stone, increasing by 1 each time within a Round** (tune).
 - **Sell:** Items sell back for **half** their cost (rounded down).
 - **Prices** come from Tier: **3, 6, 10, 15, 21, 28** for Tiers 1 to 6 (tune), with an optional override per Item (`tierPrices` in `balance.json`). The shop offers only **Base Items**, weighted by a Tier odds table by Round (14k).
-- **No hero XP.** All power comes from Items. The Backpack is the whole build.
+- **No hero XP.** All power comes from Items. The Backpack is the whole build. The Cultivator's Qi and Defense (14v) are fixed for now; a later milestone may let them grow between Runs.
 - Healing Items (potions) are sold in the shop alongside other Items.
 
 ---
@@ -1710,6 +1710,105 @@ Decided with the developer on 2026-11-27. Two steps, one PR each, in this order.
 - `tools/skin_characters.py` holds the 8 characters as shapes, using `concept_art.py`'s helpers; `skin_art.py` turns each into a full sheet with the same Poses and moves as the M28 Skins. A shape can be a `cut`, which clears what is under it (the Moon Priestess's crescent).
 - `Content/skins.json` lists each Path's Skins together: the default, the M28 Skin, then the two new ones, each 80 Insight **(tune)**. No rule or save change.
 - Checked in the iOS Simulator: all twelve Skins in the Wardrobe, and buying the Blind Sword Elder (142 to 62 Insight) equips it at once.
+
+## 14v. M30 decisions: crafting scaling
+
+Decided with the developer on 2026-11-28, after studying the reference game's (Overgeared Hero) Item and Recipe data (ADR 0008). These supersede the parts of sections 3, 4, 5 and 9 they contradict once each Path is converted; those sections are updated as each one is built. Numbers are **(tune)**.
+
+### The feel
+
+- A Recipe changes **what an Item does** more than it inflates its numbers. In the reference game, weapon damage only goes from about 1.2x to 2.1x attack from the lowest to the highest grade. What grows is effect count and conditions, the Item's cost, and a little size.
+- Some Recipes exist for their **structure**: they mostly free Backpack cells or link to the next step of a chain, with numbers that barely beat the Vessel.
+
+### Cultivator stats
+
+- The Cultivator has **Qi** (10), **Defense** (10) and **maximum health** (100). Qi and Defense are the same for every Path and do not change during a Run. A later milestone may let them grow between Runs, moving away from section 9's "no hero XP" rule.
+- **damage** and **damageAll** are multiples of Qi; **heal** is a multiple of maximum health; **shield** is a multiple of Defense.
+- Defense only scales shields. It **never reduces incoming damage**.
+- **Statuses** (burn, poison, chill, weaken, stun) keep flat stack counts. **Enemies** keep flat numbers and their per-Round scaling.
+- **Synergy and aura bonuses** that are flat today become stat multiples ("+0.2x Qi per Weapon in the same row"). Bonuses that are already percentages, the Path's Type boost and Line bonuses stay as they are.
+- **Item text** shows the worked number and the multiple: "12 damage (1.2x Qi)". The battle debrief keeps plain numbers.
+
+### Tiers
+
+- Still 6 grades, fixed per Item, with Base Items at Tier 1 to 3. Prices still come from Tier.
+- **Power curve** (a guideline for writing Items, checked by the Simulator's Worth report, not enforced by validation):
+
+| Tier | Damage per hit (median) | Effects |
+|---|---|---|
+| 1 Mortal | 0.6 to 1.0x Qi | 1 plain effect |
+| 2 Spirit | 0.8 to 1.2x | 1 effect, maybe a synergy |
+| 3 Earth | 1.0 to 1.4x | 1 effect plus 1 condition or synergy |
+| 4 Heaven | 1.2 to 1.6x | 2 effects, at least 1 conditional |
+| 5 Saint | 1.4 to 1.8x | 2 to 3 conditional effects |
+| 6 Immortal | 1.6 to 2.2x | 3 effects, a build-defining rule |
+
+- **Cooldowns are not tied to Tier.** Big hitters pay with a slow cooldown.
+- A Recipe step adds about **+0.2x**, or trades numbers for a new effect.
+
+### Recipes: Vessel and Reagent
+
+- A Recipe is a **Vessel** and a **Reagent**: two different Items, or two copies of one. For two copies, the copy placed first is the Vessel. Crafting stays automatic on adjacency.
+- The result **lands on the Vessel's cells** and covers **at least the Vessel's footprint**. It may grow into free neighbouring cells; otherwise the existing "no room" rules apply. The Reagent's cells are freed. A Reagent may be any size, even bigger than its Vessel.
+- **Result Tier**: above both the Vessel and the Reagent, and the Vessel's Tier plus 1 or plus 2, at most 6. Content validation enforces this, replacing "one above the higher ingredient" and "at least as many cells as the larger ingredient".
+- Reagents are often tools, stones or creatures rather than Weapons.
+- Unchanged: chains up to 3 steps, Recipes hidden until crafted, the same pair never makes two results, and per-Path Recipes for shared Items.
+
+### New effect conditions
+
+- **On hit**: when this Item deals damage, also do something.
+- **Below half health**: while the Cultivator is under 50% health.
+- **Every Nth firing**: every Nth time this Item fires.
+- Added in M30 only as Sword Recipes need them, each with unit tests and plain Item text. **Cost effects** (lose health to gain something) come later.
+
+### Backpack
+
+- Unchanged for now. Bigger footprints at Tiers 5 and 6, and a bigger grid to hold them, come as a balance feature once every Path is converted.
+
+### M30 plan: Sword Path
+
+- Re-grade the Sword Path: about **14 to 16 Recipes** with authored Vessels and Reagents, Tiers 1 to 6, and the shared Items they touch. Ids and sprites are kept where an Item survives.
+- The developer reviews a table of every Sword Item and Recipe (Tier, footprint, cooldown, stat multiples, effects) **before any JSON is written**.
+- Then a Simulator pass. Only Sword is expected to stay in its win-rate target; the other Paths are flagged and converted one per milestone.
+- `run.json` gets a new schema version; an old Run is dropped on load.
+
+### M30 as built
+
+Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes from the draft are marked **(changed)**.
+
+- **Stats:** `balance.json` has `qi` 10 and `defense` 10 beside `baseMaxHealth`. In content, a damage, damageAll, shield or heal `amount` (and a damage, shield or heal bonus, and the `typeDamage` Boon) is a multiple of its stat; `BuildAnalysis` works out maximum health first, then turns every multiple into a number. Validation refuses a multiple above 8, which catches flat numbers left unconverted.
+- **Every Item** in every Path was converted at its exact old value (6 damage is 0.6x Qi), so only the Sword re-grade changes balance. Heals now follow maximum health, so they grow a little with Spirit Spring and health bonuses.
+- **Recipes:** `recipes.json` names a `vessel` and a `reagent`. For the other Paths' Recipes the Vessel is the higher-Tier ingredient, or the first-listed one on a tie, except that the Whetstone is always the Reagent. The result keeps the Vessel's instance and lands on a spot covering all the Vessel's cells, else one covering its top-left cell, else any free spot, else the Storage Ring.
+- **Conditions:** an effect may have `every` (2 or more) and a `condition` (`onHit`, `belowHalf`). On hit means this firing's damage landed earlier in the same firing; every Nth counts all of the Item's firings, including ones set off by other Items. The AutoPlayer counts an every-Nth effect at 1/N and a below-half one at 0.35 (tune).
+- **Sword content:** 15 Recipes and 4 new Evolved Items with new sprites (Tribulation Saber, Mountain Cleaver, Frost-Iron Halberd, Jade Ward Blade), as in the draft, except:
+  - Tribulation Saber's below-half effect is **+0.6x Qi to all** instead of a faster cooldown, so every condition stays an effect **(changed)**.
+  - Stun counts tenths of a second, so Thunderclap Saber's on-hit stun is **5** (0.5 s) and Tribulation Saber's **6** **(changed)**.
+  - Heaven-Splitting Sword's aura gives Weapons **in its row** +0.2x Qi, since auras have no Line relation **(changed)**.
+  - Thunderclap Saber's fire-adjacent is now **once per battle**, as the draft table says.
+- **Saves:** no new `run.json` schema. A save holds Item ids and positions, never numbers, so a Run in progress carries on with the new numbers **(changed)**.
+- **App:** Item text reads "9 damage (0.9x Qi)", with each conditional effect on its own line ("Every 3rd firing: ...", "On hit: ...", "Below half health: ..."). The Recipe strip labels its two slots Vessel and Reagent. Help explains Qi and Defense and the new Recipe rule. Checked in the iOS Simulator on an iPhone 15 Pro Max.
+- **Balance (Simulator, 300 Runs per Path and Play Style, seeds from 1):** every Path rose, not only Sword, so the conversion is **not** neutral **(changed)**.
+
+  | Path | Expert (main) | Expert (M30) | Average (main) | Average (M30) |
+  |---|---|---|---|---|
+  | Sword | 64.3 | 80.3 | 44.1 | 55.0 |
+  | Alchemy | 60.3 | 75.3 | 46.8 | 55.4 |
+  | Mage | 59.7 | 70.3 | 40.3 | 47.4 |
+  | Formation | 64.3 | 74.3 | 45.3 | 54.8 |
+
+  - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
+  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. The developer chose to keep the rule and lower heal multiples (2026-11-28).
+  - **Heal tuning (Simulator, Expert, 300 Runs):** heal multiples (effects and heal bonuses) times **0.8** for shared Items, **0.7** for the Alchemy Pills (Qi Condensing, Nine-Turn Elixir, Spirit Spring, Rebirth Elixir, Foundation), **0.72** for the Healing and Lotus Sutras, **0.9** for the Healing and Sanctuary Flags (all tune). One factor for all could not fit: at 0.8 Formation fell to 58.3 while Mage stayed at 66.3. Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 61.7, Formation 62.7, each within 2 points of `main` except Sword (+3.4 from its re-grade).
+  - **After tuning, all Play Styles (300 Runs each):**
+
+    | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (main) | Average (now) |
+    |---|---|---|---|---|---|---|---|---|
+    | Sword | 67.7 | 54.0 | 4.0 | 52.7 | 21.0 | 67.0 | 44.1 | 44.4 |
+    | Alchemy | 59.7 | 38.3 | 4.0 | 85.3 | 14.0 | 63.3 | 46.8 | 44.1 |
+    | Mage | 61.7 | 20.3 | 2.7 | 75.3 | 14.0 | 63.3 | 40.3 | 39.6 |
+    | Formation | 62.7 | 58.0 | 4.3 | 79.0 | 20.7 | 63.7 | 45.3 | 48.1 |
+
+    Path averages are 8.5 points apart (section 15 asks for 10 or fewer); Expert's widest gap is 8.0 points.
 
 ## 15. Success criteria
 

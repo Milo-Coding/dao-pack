@@ -4,11 +4,11 @@ import XCTest
 /// M26 (GDD 14r): Play Styles, test battles when buying and the AutoPlayer's weights.
 final class PlayStyleTests: XCTestCase {
     static var big: ItemDefinition {
-        var big = item("test_big", effects: [.init(kind: .damage, amount: 60)])
+        var big = item("test_big", effects: [.init(kind: .damage, amount: 6)])
         big.paths = ["sword"]
         return big
     }
-    static var small: ItemDefinition { item("test_small", effects: [.init(kind: .damage, amount: 2)]) }
+    static var small: ItemDefinition { item("test_small", effects: [.init(kind: .damage, amount: 0.2)]) }
     let library: ContentLibrary = {
         let real = TestContent.library
         return TestContent.custom(items: real.items + [big, small], enemies: real.enemies, recipes: real.recipes)

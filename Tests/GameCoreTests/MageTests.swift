@@ -56,7 +56,7 @@ final class MageTests: XCTestCase {
 
     func testAScrollThatFiresItemsKeepsPlainAdjacency() {
         let caller = item("caller", type: .scroll, cooldown: 1.0, effects: [.init(kind: .triggerAdjacent, tag: .type(.weapon))])
-        let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 1)])
+        let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 0.1)])
         let dummy = enemy("dummy", health: 100_000, attack: 0)
         let content = TestContent.custom(items: [caller, slow], enemies: [dummy]) { $0.maxBattleSeconds = 3 }
         var pack = open()
@@ -78,7 +78,7 @@ final class MageTests: XCTestCase {
 
     func testTheItemThatFiresAnotherIsCreditedWithItsDamage() {
         let caller = item("caller", type: .scroll, cooldown: 1.0, effects: [.init(kind: .triggerAdjacent, tag: .type(.weapon))])
-        let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 5)])
+        let slow = item("slow", element: .earth, type: .weapon, cooldown: 100, effects: [.init(kind: .damage, amount: 0.5)])
         let dummy = enemy("dummy", health: 100_000, attack: 0)
         let content = TestContent.custom(items: [caller, slow], enemies: [dummy]) { $0.maxBattleSeconds = 3 }
         var pack = open()
@@ -109,7 +109,7 @@ final class MageTests: XCTestCase {
     }
 
     func testHeadStartMakesTheCornerItemFireFirst() {
-        let quick = item("quick", type: .weapon, cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let quick = item("quick", type: .weapon, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
         let dummy = enemy("dummy", health: 100_000, attack: 0)
         let content = TestContent.custom(items: [quick], enemies: [dummy]) { $0.maxBattleSeconds = 2 }
         var pack = open()

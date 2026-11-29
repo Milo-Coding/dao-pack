@@ -1,7 +1,7 @@
 [
   {"id": "keen_lines", "name": "Keen Lines", "text": "Line bonuses are 50% stronger.", "path": "sword", "modifiers": [{"kind": "linePercent", "amount": 4}]},
   {"id": "blade_wind", "name": "Blade Wind", "text": "Weapons fire 15% faster.", "path": "sword", "modifiers": [{"kind": "typeSpeed", "type": "weapon", "amount": 15}]},
-  {"id": "tempered_edge", "name": "Tempered Edge", "text": "Weapons deal +3 damage.", "path": "sword", "modifiers": [{"kind": "typeDamage", "type": "weapon", "amount": 3}]},
+  {"id": "tempered_edge", "name": "Tempered Edge", "text": "Weapons deal +3 damage.", "path": "sword", "modifiers": [{"kind": "typeDamage", "type": "weapon", "amount": 0.3}]},
   {"id": "sword_heart", "name": "Sword Heart", "text": "Weapons gain +20% power.", "path": "sword", "modifiers": [{"kind": "typePower", "type": "weapon", "amount": 20}]},
   {"id": "iron_body", "name": "Iron Body", "text": "+25 maximum health.", "modifiers": [{"kind": "maxHealth", "amount": 25}]},
   {"id": "thrifty_cultivator", "name": "Thrifty Cultivator", "text": "One more free reroll every Round.", "modifiers": [{"kind": "freeRerolls", "amount": 1}]},
@@ -10,7 +10,7 @@
   {"id": "dense_clusters", "name": "Dense Clusters", "text": "Cluster bonuses are 50% stronger.", "path": "alchemy", "modifiers": [{"kind": "clusterPercent", "amount": 4}]},
   {"id": "quickened_pills", "name": "Quickened Pills", "text": "Pills fire 15% faster.", "path": "alchemy", "modifiers": [{"kind": "typeSpeed", "type": "pill", "amount": 15}]},
   {"id": "furnace_mastery", "name": "Furnace Mastery", "text": "Pills gain +20% power.", "path": "alchemy", "modifiers": [{"kind": "typePower", "type": "pill", "amount": 20}]},
-  {"id": "volatile_mixtures", "name": "Volatile Mixtures", "text": "Pills deal +2 damage.", "path": "alchemy", "modifiers": [{"kind": "typeDamage", "type": "pill", "amount": 2}]},
+  {"id": "volatile_mixtures", "name": "Volatile Mixtures", "text": "Pills deal +2 damage.", "path": "alchemy", "modifiers": [{"kind": "typeDamage", "type": "pill", "amount": 0.2}]},
   {"id": "far_sight", "name": "Far Sight", "text": "Scrolls reach 1 cell further.", "path": "mage", "modifiers": [{"kind": "scrollRange", "amount": 1}]},
   {"id": "first_strike", "name": "First Strike", "text": "Every head start is 20% bigger.", "path": "mage", "modifiers": [{"kind": "headStart", "amount": 20}]},
   {"id": "arcane_power", "name": "Arcane Power", "text": "Scrolls gain +20% power.", "path": "mage", "modifiers": [{"kind": "typePower", "type": "scroll", "amount": 20}]},
