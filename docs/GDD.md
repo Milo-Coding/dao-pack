@@ -1810,6 +1810,37 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
 
     Path averages are 8.5 points apart (section 15 asks for 10 or fewer); Expert's widest gap is 8.0 points.
 
+### M31 as built
+
+Built on 2026-11-29 from the reviewed draft (`docs/m31-path-drafts.md`). The developer asked for Alchemy, Mage and Formation together, instead of one per milestone. Changes from the draft are marked **(changed)**.
+
+- **Recipes:** 60 in all (Sword 15, Alchemy 14, Mage 14, Formation 14, neutral 3). Each of the three Paths has its main chain end in a Tier 6 (Heaven-Fire Cauldron, Starfall Scripture, Heavenly Gate Banner) and has one Tier 5 (Rebirth Elixir, Falling Star Scroll, Guardian Qilin).
+- **15 new Evolved Items with new sprites:**
+  - Alchemy: Hundred Venom Gu, Jade Viper, Diamond Body Pill, Pill Refining Codex, Vermilion Cinnabar Pill.
+  - Mage: Frostfire Scroll, Sanctum Scroll, Heaven Thunder Bell, Thunder Crane, Falling Star Scroll.
+  - Formation: Storm Banner, Guardian Qilin, Mountain Ward Flag, Landslide Talisman, Wildfire Beacon.
+- **Simulator tuning (Expert, 300 Runs), all (tune):**
+  - **Sanctum Scroll** gains Lotus Sutra's aura (adjacent Scrolls +15% speed) and heals 0.05x instead of 0.03x **(changed)**. Its Recipe used up the Lotus Sutra, and with it the Sutra's heal and aura, so Mage fell from 61.7 to 56.3.
+  - **Formation** rose from 62.7 to 69.0. The main cause is that Sanctuary Flag now leads on to a Recipe, so the Treasure Pavilion offers it (bought 134 times in 150 Runs). Changes:
+    - Healing Flag heal 0.048 and Sanctuary Flag heal 0.064 (the shared 0.8 factor instead of 0.9) **(changed)**.
+    - Marshal's Standard keeps 0.9x Qi **(changed)**.
+    - Heavenly Gate Banner 1.4x Qi, aura +0.1x **(changed)**.
+    - Guardian Qilin's below-half hit 0.6x to all **(changed)**.
+    - Wildfire Beacon burn 5, and 6 every 3rd **(changed)**.
+  - Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 63.3, Formation 61.7.
+  - **All Play Styles after tuning (300 Runs each):**
+
+    | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M30) | Average (now) |
+    |---|---|---|---|---|---|---|---|---|
+    | Sword | 67.7 | 54.0 | 4.0 | 52.7 | 21.0 | 67.0 | 44.4 | 44.4 |
+    | Alchemy | 59.7 | 42.7 | 3.0 | 83.7 | 14.3 | 61.7 | 44.1 | 44.2 |
+    | Mage | 63.3 | 30.0 | 5.7 | 82.0 | 17.3 | 61.7 | 39.6 | 43.3 |
+    | Formation | 61.7 | 57.3 | 9.0 | 76.3 | 27.0 | 61.3 | 48.1 | 48.8 |
+
+    Path averages are 5.4 points apart (8.5 after M30); Expert's widest gap is 8.0 points.
+- **Tests:** the Recipe count is 60, and a test checks the Item text of the new Tier 5 and 6 Items. Checked in the iOS Simulator on an iPhone 15 Pro Max: the app loads the new content, and a Run saved before M31 carries on.
+- **Rarely reached:** the AutoPlayer seldom reaches the Tier 6 ends of the Alchemy and Mage chains (Heaven-Fire Cauldron was never crafted in 100 Alchemy Runs), so their numbers are barely tested by the Simulator.
+
 ## 15. Success criteria
 
 **First playable**

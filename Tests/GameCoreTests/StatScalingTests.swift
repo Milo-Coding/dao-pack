@@ -88,6 +88,17 @@ final class StatScalingTests: XCTestCase {
         XCTAssertTrue(ward.contains("Below half health: 6 shield (0.6x Defense)."), "\(ward)")
     }
 
+    /// M31's Evolved Items for the other Paths read the same way.
+    func testOtherPathEvolvedItemsDescribeTheirConditions() {
+        let content = TestContent.library
+        let cauldron = Describe.rules(for: content.item("heaven_fire_cauldron")!, content: content)
+        XCTAssertTrue(cauldron.contains("Every 2nd firing: fire adjacent Pill Items."), "\(cauldron)")
+        let starfall = Describe.rules(for: content.item("starfall_scripture")!, content: content)
+        XCTAssertTrue(starfall.contains("Every 3rd firing: fire adjacent Scroll Items."), "\(starfall)")
+        let qilin = Describe.rules(for: content.item("guardian_qilin")!, content: content)
+        XCTAssertTrue(qilin.contains("On hit: 5 shield (0.5x Defense)."), "\(qilin)")
+    }
+
     func testValidationCatchesUnconvertedFlatNumbersAndBadEvery() {
         let flat = item("flat", effects: [.init(kind: .damage, amount: 46)])
         let never = item("never", effects: [.init(kind: .damage, amount: 1, every: 1)])
