@@ -1798,7 +1798,17 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
 
   - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
   - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. The developer chose to keep the rule and lower heal multiples (2026-11-28).
-  - **Heal tuning (Simulator, Expert, 300 Runs):** heal multiples (effects and heal bonuses) times **0.8** for shared Items, **0.7** for the Alchemy Pills (Qi Condensing, Nine-Turn Elixir, Spirit Spring, Rebirth Elixir, Foundation), **0.72** for the Healing and Lotus Sutras, **0.9** for the Healing and Sanctuary Flags (all tune). One factor for all could not fit: at 0.8 Formation fell to 58.3 while Mage stayed at 66.3. Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 61.7, Formation 62.7, each within 2 points of `main` except Sword (+3.4 from its re-grade). The full table over all Play Styles is still to be run.
+  - **Heal tuning (Simulator, Expert, 300 Runs):** heal multiples (effects and heal bonuses) times **0.8** for shared Items, **0.7** for the Alchemy Pills (Qi Condensing, Nine-Turn Elixir, Spirit Spring, Rebirth Elixir, Foundation), **0.72** for the Healing and Lotus Sutras, **0.9** for the Healing and Sanctuary Flags (all tune). One factor for all could not fit: at 0.8 Formation fell to 58.3 while Mage stayed at 66.3. Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 61.7, Formation 62.7, each within 2 points of `main` except Sword (+3.4 from its re-grade).
+  - **After tuning, all Play Styles (300 Runs each):**
+
+    | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (main) | Average (now) |
+    |---|---|---|---|---|---|---|---|---|
+    | Sword | 67.7 | 54.0 | 4.0 | 52.7 | 21.0 | 67.0 | 44.1 | 44.4 |
+    | Alchemy | 59.7 | 38.3 | 4.0 | 85.3 | 14.0 | 63.3 | 46.8 | 44.1 |
+    | Mage | 61.7 | 20.3 | 2.7 | 75.3 | 14.0 | 63.3 | 40.3 | 39.6 |
+    | Formation | 62.7 | 58.0 | 4.3 | 79.0 | 20.7 | 63.7 | 45.3 | 48.1 |
+
+    Path averages are 8.5 points apart (section 15 asks for 10 or fewer); Expert's widest gap is 8.0 points.
 
 ## 15. Success criteria
 
