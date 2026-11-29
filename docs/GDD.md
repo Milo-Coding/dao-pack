@@ -1787,6 +1787,17 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
   - Thunderclap Saber's fire-adjacent is now **once per battle**, as the draft table says.
 - **Saves:** no new `run.json` schema. A save holds Item ids and positions, never numbers, so a Run in progress carries on with the new numbers **(changed)**.
 - **App:** Item text reads "9 damage (0.9x Qi)", with each conditional effect on its own line ("Every 3rd firing: ...", "On hit: ...", "Below half health: ..."). The Recipe strip labels its two slots Vessel and Reagent. Help explains Qi and Defense and the new Recipe rule. Checked in the iOS Simulator on an iPhone 15 Pro Max.
+- **Balance (Simulator, 300 Runs per Path and Play Style, seeds from 1):** every Path rose, not only Sword, so the conversion is **not** neutral **(changed)**.
+
+  | Path | Expert (main) | Expert (M30) | Average (main) | Average (M30) |
+  |---|---|---|---|---|
+  | Sword | 64.3 | 80.3 | 44.1 | 55.0 |
+  | Alchemy | 60.3 | 75.3 | 46.8 | 55.4 |
+  | Mage | 59.7 | 70.3 | 40.3 | 47.4 |
+  | Formation | 64.3 | 74.3 | 45.3 | 54.8 |
+
+  - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
+  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. Not yet tuned: the fix is a design question (see the open point below).
 
 ## 15. Success criteria
 
