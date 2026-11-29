@@ -1797,7 +1797,7 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
   | Formation | 64.3 | 74.3 | 45.3 | 54.8 |
 
   - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
-  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. Not yet tuned: the fix is a design question (see the open point below).
+  - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. Not yet tuned: how to fix it is a design question for the developer.
 
 ## 15. Success criteria
 
