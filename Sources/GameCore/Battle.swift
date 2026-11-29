@@ -255,6 +255,8 @@ public enum BattleSimulator {
         let pillChains = content.path(pathID)?.gridRule == .clusters ? Self.pillGroups(items, backpack: backpack) : [:]
         /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
         var lastEcho: [Int: Int] = [:]
+        /// How many times each Item has fired, for "every Nth firing" effects (GDD 14v).
+        var firings = Array(repeating: 0, count: items.count)
 
         var enemies = enemyIDs.compactMap(content.enemy).map { def -> EnemyState in
             // `strength` scales a stronger than usual enemy, such as an Ancient Tomb's guardian.
@@ -393,8 +395,17 @@ public enum BattleSimulator {
             let item = items[index]
             let source = credit ?? item.placed.id
             fired.insert(item.placed.id)
+            firings[index] += 1
+            /// Whether this firing's damage has hit an enemy yet, for "on hit" effects.
+            var hit = false
             for (e, original) in item.effects.enumerated() {
                 var effect = original
+                if let every = effect.every, firings[index] % every != 0 { continue }
+                switch effect.condition {
+                case .onHit?: if !hit { continue }
+                case .belowHalf?: if hp * 2 >= maxHealth { continue }
+                case nil: break
+                }
                 if scale != 1 { effect.amount = Int((Double(effect.amount) * scale).rounded()) }
                 if effect.oncePerBattle {
                     let key = "\(item.placed.id):\(e)"
@@ -403,10 +414,14 @@ public enum BattleSimulator {
                 }
                 switch effect.kind {
                 case .damage:
-                    if let target = frontEnemy() { hitEnemy(target, weakened(effect.amount, by: cultivator), source: source) }
-                case .damageAll:
-                    for target in enemies.indices where enemies[target].alive {
+                    if let target = frontEnemy(), effect.amount > 0 {
                         hitEnemy(target, weakened(effect.amount, by: cultivator), source: source)
+                        hit = true
+                    }
+                case .damageAll:
+                    for target in enemies.indices where enemies[target].alive && effect.amount > 0 {
+                        hitEnemy(target, weakened(effect.amount, by: cultivator), source: source)
+                        hit = true
                     }
                 case .poison, .stun, .chill, .weaken:
                     if let target = frontEnemy() { afflictEnemy(target, effect.kind, effect.amount, source: source) }

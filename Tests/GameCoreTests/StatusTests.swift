@@ -24,7 +24,7 @@ final class StatusTests: XCTestCase {
         // 4 poison stacks deal 50% of 4 = 2 damage every second, for good.
         let fang = item("fang", cooldown: 100, effects: [.init(kind: .poison, amount: 4)])
         let starter = item("starter", trigger: .battleStart, effects: [.init(kind: .poison, amount: 4)])
-        let wall = enemy("wall", health: 1000, attack: 0, armor: 5, extra: [.init(kind: .shield, amount: 500, cooldown: 0.1)])
+        let wall = enemy("wall", health: 1000, attack: 0, armor: 5, extra: [.init(kind: .shield, amount: 50, cooldown: 0.1)])
         let report = battle([fang, starter], [placed(1, starter, at: Cell(0, 0))], enemies: [wall])
         let at = { (t: Int) in report.events.last { $0.tick <= t }!.enemyHealth[0] }
         XCTAssertEqual(at(10), 998)
@@ -79,7 +79,7 @@ final class StatusTests: XCTestCase {
     }
 
     func testEnemyPoisonHurtsTheCultivatorThroughShields() {
-        let shell = item("shell", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 500)])
+        let shell = item("shell", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 50)])
         let imp = enemy("imp", health: 1000, attack: 0, cooldown: 100, extra: [.init(kind: .poison, amount: 4, cooldown: 1)])
         let report = battle([shell], [placed(1, shell, at: Cell(0, 0))], enemies: [imp])
         XCTAssertLessThan(report.endHealth, 100)
@@ -87,7 +87,7 @@ final class StatusTests: XCTestCase {
     }
 
     func testEnemyStunPausesOnlyOneItem() {
-        let a = item("a", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let a = item("a", cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
         let golem = enemy("golem", health: 1000, attack: 0, cooldown: 100, extra: [.init(kind: .stun, amount: 30, cooldown: 0.5)])
         let report = battle([a], [placed(1, a, at: Cell(0, 0)), placed(2, a, at: Cell(2, 0)), placed(3, a, at: Cell(4, 0))],
                             enemies: [golem])
@@ -98,7 +98,7 @@ final class StatusTests: XCTestCase {
     }
 
     func testEnemyChillSlowsTheCultivatorsItems() {
-        let a = item("a", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let a = item("a", cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
         let wisp = enemy("wisp", health: 1000, attack: 0, cooldown: 100, extra: [.init(kind: .chill, amount: 6, cooldown: 0.1)])
         let report = battle([a], [placed(1, a, at: Cell(0, 0))], enemies: [wisp])
         let fired = report.events.filter { if case .itemFired = $0.kind { return true } else { return false } }
@@ -106,7 +106,7 @@ final class StatusTests: XCTestCase {
     }
 
     func testStatusBattlesAreDeterministic() {
-        let a = item("a", cooldown: 0.7, effects: [.init(kind: .damage, amount: 2), .init(kind: .chill, amount: 1)])
+        let a = item("a", cooldown: 0.7, effects: [.init(kind: .damage, amount: 0.2), .init(kind: .chill, amount: 1)])
         let golem = enemy("golem", health: 300, attack: 3, cooldown: 1, extra: [.init(kind: .stun, amount: 10, cooldown: 2), .init(kind: .poison, amount: 1, cooldown: 3)])
         let pack = [placed(1, a, at: Cell(0, 0)), placed(2, a, at: Cell(2, 0)), placed(3, a, at: Cell(4, 0))]
         XCTAssertEqual(battle([a], pack, enemies: [golem], seed: 7), battle([a], pack, enemies: [golem], seed: 7))

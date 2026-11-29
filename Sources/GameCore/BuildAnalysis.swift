@@ -9,6 +9,7 @@ public struct RunModifiers: Hashable, Sendable {
     public var patternBonus: [PatternKind: Double] = [:]
     public var typePower: [ItemType: Double] = [:]
     public var typeSpeed: [ItemType: Double] = [:]
+    /// Added to the Type's damage effects, as a multiple of Qi.
     public var typeDamage: [ItemType: Double] = [:]
     public var freeRerolls: Int = 0
     public var income: Int = 0
@@ -46,6 +47,18 @@ public struct ResolvedEffect: Hashable, Sendable {
     public var amount: Int
     public var tag: Tag?
     public var oncePerBattle: Bool
+    public var condition: EffectCondition? = nil
+    /// Applies only on every Nth firing.
+    public var every: Int? = nil
+
+    /// The share of firings it applies on, for scoring: every Nth firing counts 1/N, and
+    /// below half health about a third of the time (tune).
+    public var expectedShare: Double {
+        var share = 1.0
+        if let every { share /= Double(every) }
+        if condition == .belowHalf { share *= 0.35 }
+        return share
+    }
 }
 
 /// One Item's battle-ready numbers.
@@ -211,12 +224,15 @@ public struct BuildAnalysis: Sendable {
             }
         }
 
-        var resolved: [ResolvedItem] = []
+        // Every Item's bonuses first, so maximum health is known before heals are resolved.
+        var allBonuses: [Int: [BonusStat: Double]] = [:]
+        var counteredItems: Set<Int> = []
         for item in placed {
             guard let def = defs[item.id] else { continue }
             let countered = (adjacent[item.id] ?? []).contains { n in
                 defs[n].map { $0.element.counters(def.element) } ?? false
             }
+            if countered { counteredItems.insert(item.id) }
             var bonuses = earned[item.id] ?? [:]
             if countered {
                 for key in bonuses.keys { bonuses[key]! *= balance.counteredBonusFactor }
@@ -225,6 +241,24 @@ public struct BuildAnalysis: Sendable {
             // Cultivator-wide stats come from the Item's own bonuses, never from effects.
             cultivatorMaxHealth += bonuses[.maxHealth] ?? 0
             income += Int((bonuses[.income] ?? 0).rounded())
+            allBonuses[item.id] = bonuses
+        }
+        let finalMaxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
+        /// What one multiple of each stat is worth (GDD 14v).
+        func statValue(_ stat: CultivatorStat?) -> Double {
+            switch stat {
+            case .qi?: return balance.qi
+            case .defense?: return balance.defense
+            case .maxHealth?: return Double(finalMaxHealth)
+            case nil: return 1
+            }
+        }
+
+        var resolved: [ResolvedItem] = []
+        for item in placed {
+            guard let def = defs[item.id] else { continue }
+            let countered = counteredItems.contains(item.id)
+            let bonuses = allBonuses[item.id] ?? [:]
 
             let power = (bonuses[.power] ?? 0) + (modifiers.typePower[def.type] ?? 0)
             let speed = min(balance.maxSpeedPercent, (bonuses[.speed] ?? 0) + (modifiers.typeSpeed[def.type] ?? 0))
@@ -239,10 +273,12 @@ public struct BuildAnalysis: Sendable {
                 case .burn: flat = bonuses[.burn] ?? 0
                 case .triggerAdjacent, .poison, .stun, .chill, .weaken: flat = 0
                 }
-                let base = (effect.amount ?? 0) + flat
+                // Stat-scaled kinds: the amount and the bonuses are multiples of the stat.
+                let base = ((effect.amount ?? 0) + flat) * statValue(effect.kind.scalingStat)
                 let amount = effect.kind == .triggerAdjacent ? 0 : max(0, Int((base * (1 + power / 100)).rounded()))
                 return ResolvedEffect(kind: effect.kind, amount: amount, tag: effect.tag,
-                                      oncePerBattle: effect.oncePerBattle ?? false)
+                                      oncePerBattle: effect.oncePerBattle ?? false,
+                                      condition: effect.condition, every: effect.every)
             }
 
             let ticks = def.trigger == .cooldown
@@ -264,7 +300,7 @@ public struct BuildAnalysis: Sendable {
         }
 
         self.items = resolved
-        self.maxHealth = max(1, Int(cultivatorMaxHealth.rounded()))
+        self.maxHealth = finalMaxHealth
         self.incomeBonus = income
         self.startShield = Int((modifiers.startShield + (patternMatch.mirror ? patternAmount(.mirror) : 0)).rounded())
         self.patterns = patternMatch

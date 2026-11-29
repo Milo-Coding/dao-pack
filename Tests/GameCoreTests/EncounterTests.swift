@@ -16,7 +16,7 @@ final class EncounterTests: XCTestCase {
     }()
 
     static var blade: ItemDefinition {
-        var blade = item("test_blade", cooldown: 0.1, effects: [.init(kind: .damage, amount: 100_000)])
+        var blade = item("test_blade", cooldown: 0.1, effects: [.init(kind: .damage, amount: 10_000)])
         blade.paths = ["formation"] // never in a Sword shop
         return blade
     }

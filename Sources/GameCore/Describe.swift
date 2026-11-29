@@ -21,8 +21,32 @@ public enum Describe {
         }
     }
 
-    public static func bonus(_ bonus: Bonus) -> String {
+    /// "12 damage (1.2x Qi)": the worked number at the starting stats, then the multiple.
+    static func scaled(_ multiple: Double, _ stat: CultivatorStat, balance: BalanceConfig) -> (amount: Int, note: String) {
+        let base: Double
+        switch stat {
+        case .qi: base = balance.qi
+        case .defense: base = balance.defense
+        case .maxHealth: base = Double(balance.baseMaxHealth)
+        }
+        return (Int((multiple * base).rounded()), "(\(String(format: "%g", multiple))x \(stat.displayName))")
+    }
+
+    /// An effect from content, its stat multiple worked out at the starting stats.
+    public static func effect(_ e: EffectDefinition, balance: BalanceConfig) -> String {
+        let raw = e.amount ?? 0
+        guard let stat = e.kind.scalingStat else { return effect(e.kind, amount: Int(raw.rounded()), tag: e.tag) }
+        let worked = scaled(raw, stat, balance: balance)
+        return "\(effect(e.kind, amount: worked.amount, tag: e.tag)) \(worked.note)"
+    }
+
+    public static func bonus(_ bonus: Bonus, balance: BalanceConfig? = nil) -> String {
         let n = number(bonus.amount)
+        if let balance, let stat = bonus.stat.scalingStat {
+            let worked = scaled(bonus.amount, stat, balance: balance)
+            let word = bonus.stat == .heal ? "healing" : bonus.stat.rawValue
+            return "+\(worked.amount) \(word) \(worked.note)"
+        }
         switch bonus.stat {
         case .damage: return "+\(n) damage"
         case .shield: return "+\(n) shield"
@@ -48,26 +72,34 @@ public enum Describe {
     /// Rules text for an Item, before placement bonuses.
     public static func rules(for item: ItemDefinition, content: ContentLibrary) -> [String] {
         var lines: [String] = []
-        let effects = item.effects.map { e -> String in
-            let text = effect(e.kind, amount: Int((e.amount ?? 0).rounded()), tag: e.tag)
-            return (e.oncePerBattle ?? false) ? "\(text) (once per battle)" : text
-        }.joined(separator: ", ")
-        switch item.trigger {
-        case .cooldown: lines.append("Every \(number(item.cooldown ?? 0))s: \(effects).")
-        case .battleStart: lines.append("Battle start: \(effects).")
-        case .passive: break
+        let balance = content.balance
+        func text(_ e: EffectDefinition) -> String {
+            let t = effect(e, balance: balance)
+            return (e.oncePerBattle ?? false) ? "\(t) (once per battle)" : t
+        }
+        let plain = item.effects.filter { $0.condition == nil && $0.every == nil }
+        let effects = plain.map(text).joined(separator: ", ")
+        if !plain.isEmpty {
+            switch item.trigger {
+            case .cooldown: lines.append("Every \(number(item.cooldown ?? 0))s: \(effects).")
+            case .battleStart: lines.append("Battle start: \(effects).")
+            case .passive: break
+            }
+        }
+        for e in item.effects where e.condition != nil || e.every != nil {
+            lines.append("\(conditionText(e)): \(text(e)).")
         }
         if item.consumable ?? false { lines.append("Used up after one battle.") }
-        for b in item.bonuses ?? [] { lines.append("\(bonus(b).capitalizedFirst).") }
+        for b in item.bonuses ?? [] { lines.append("\(bonus(b, balance: balance).capitalizedFirst).") }
         for s in item.synergies ?? [] {
             if s.relation == .corner {
-                lines.append("\(bonus(s.bonus).capitalizedFirst) while in a corner.")
+                lines.append("\(bonus(s.bonus, balance: balance).capitalizedFirst) while in a corner.")
             } else {
                 let each = (s.perMatch ?? false) ? " per" : " while next to an"
                 let rel = relation(s.relation, tag: s.tag)
                 lines.append((s.perMatch ?? false)
-                    ? "\(bonus(s.bonus).capitalizedFirst)\(each) \(rel)."
-                    : "\(bonus(s.bonus).capitalizedFirst) with any \(rel).")
+                    ? "\(bonus(s.bonus, balance: balance).capitalizedFirst)\(each) \(rel)."
+                    : "\(bonus(s.bonus, balance: balance).capitalizedFirst) with any \(rel).")
             }
         }
         for a in item.auras ?? [] {
@@ -78,14 +110,42 @@ public enum Describe {
             case .sameColumn: target = "\(a.tag.displayName) Items in the same column get"
             case .corner: target = "Items get"
             }
-            lines.append("\(target) \(bonus(a.bonus)).")
+            lines.append("\(target) \(bonus(a.bonus, balance: balance)).")
         }
         return lines
     }
 
+    /// "Every 3rd firing", "On hit", "Below half health", or both joined.
+    public static func conditionText(_ e: EffectDefinition) -> String {
+        var parts: [String] = []
+        if let every = e.every { parts.append("Every \(ordinal(every)) firing") }
+        switch e.condition {
+        case .onHit?: parts.append(parts.isEmpty ? "On hit" : "on hit")
+        case .belowHalf?: parts.append(parts.isEmpty ? "Below half health" : "below half health")
+        case nil: break
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    static func ordinal(_ n: Int) -> String {
+        let suffix: String
+        switch (n % 10, n % 100) {
+        case (_, 11...13): suffix = "th"
+        case (1, _): suffix = "st"
+        case (2, _): suffix = "nd"
+        case (3, _): suffix = "rd"
+        default: suffix = "th"
+        }
+        return "\(n)\(suffix)"
+    }
+
     /// The resolved numbers for a placed Item, including every bonus.
     public static func current(_ item: ResolvedItem) -> String {
-        let effects = item.effects.map { effect($0.kind, amount: $0.amount, tag: $0.tag) }.joined(separator: ", ")
+        let effects = item.effects.map { e -> String in
+            let t = effect(e.kind, amount: e.amount, tag: e.tag)
+            let when = [e.every.map { "every \(ordinal($0))" }, e.condition.map { $0 == .onHit ? "on hit" : "below half" }].compactMap { $0 }
+            return when.isEmpty ? t : "\(t) (\(when.joined(separator: ", ")))"
+        }.joined(separator: ", ")
         var parts: [String] = []
         switch item.trigger {
         case .cooldown:

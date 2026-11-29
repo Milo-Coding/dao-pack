@@ -47,9 +47,9 @@ public enum AutoPlayer {
                 let fired = (reach[item.placed.id] ?? []).compactMap { byID[$0] }
                     .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
                 let value = fired.reduce(0.0) { $0 + effectValue($1, byID: byID, reach: reach, weights: weights, allowTrigger: false) * 0.8 }
-                return sum + (e.oncePerBattle ? value / 4 : value)
+                return sum + (e.oncePerBattle ? value / 4 : value) * e.expectedShare
             default:
-                return sum + weights.value(e.kind, amount: e.amount)
+                return sum + weights.value(e.kind, amount: e.amount) * e.expectedShare
             }
         }
     }
@@ -109,10 +109,10 @@ public enum AutoPlayer {
                     let fired = (analysis.reach[item.placed.id] ?? []).compactMap { byID[$0] }
                         .filter { $0.trigger == .cooldown && e.tag.map($0.definition.has) ?? false }
                     for f in fired {
-                        for (k, v) in raw(f, allowTrigger: false).enumerated() { out[k] += v * 0.8 / (e.oncePerBattle ? 4 : 1) }
+                        for (k, v) in raw(f, allowTrigger: false).enumerated() { out[k] += v * 0.8 / (e.oncePerBattle ? 4 : 1) * e.expectedShare }
                     }
                 } else if let k = weightedKinds.firstIndex(of: e.kind) {
-                    out[k] += Weights.raw(e.kind, amount: e.amount)
+                    out[k] += Weights.raw(e.kind, amount: e.amount) * e.expectedShare
                 }
             }
             return out

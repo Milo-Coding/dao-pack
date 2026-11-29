@@ -708,8 +708,9 @@ struct HelpView: View {
                 Text("Drag Items from the shop onto your Backpack, arrange them, then Fight. Tap an Item to see what it affects, hold it for its full details, and double-tap to rotate. Items can overlap while you arrange, but the fight only starts once nothing overlaps or sits on a locked cell.")
                 Text("The Storage Ring holds a few Items you own but are not using. They take no space, do nothing in battle and take part in no Recipe. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
+                Text("Item numbers grow from your Cultivator's stats: Qi \(Int(run.content.balance.qi)) for damage, Defense \(Int(run.content.balance.defense)) for shields and maximum health for heals. \u{201C}12 damage (1.2x Qi)\u{201D} means 1.2 times your Qi.")
                 Text("Locked cells with a \u{201C}+\u{201D} on the top and bottom rows can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns.")
-                Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: some pairs of Items, sometimes two copies of one, Refine into an Evolved Item one Tier higher when placed side by side. Evolved Items can be ingredients too. A \u{201C}?\u{201D} marks Items whose partner you own.")
+                Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: a Vessel and a Reagent (sometimes two copies of one Item) placed side by side Refine into an Evolved Item one or two Tiers higher. It takes the Vessel's place, and the Reagent is used up, freeing its cells. Evolved Items can be Vessels and Reagents too. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)
                     Text(path.rule)

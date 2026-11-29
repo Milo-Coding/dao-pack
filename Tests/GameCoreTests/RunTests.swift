@@ -80,7 +80,8 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(content.price(of: "rusty_jian"), 3, "Tier 1, no override")
         XCTAssertEqual(content.price(of: "thunder_saber"), 4, "its own price")
         XCTAssertEqual(content.price(of: "honed_jian"), 6, "Tier 2")
-        XCTAssertEqual(content.price(of: "heaven_splitting_sword"), 15, "Tier 4")
+        XCTAssertEqual(content.price(of: "twin_dragon_jian"), 15, "Tier 4")
+        XCTAssertEqual(content.price(of: "heaven_splitting_sword"), 28, "Tier 6")
         XCTAssertEqual(content.sellValue(of: "minor_healing_pill"), 1, "half, rounded down")
     }
 
@@ -121,7 +122,8 @@ final class RunTests: XCTestCase {
     func testBreakthroughUnlocksCellsHealsAndOffersBoons() throws {
         var state = Run(content: content, seed: 9).state
         state.round = 6
-        state.health = 60
+        // Enough health to outlast the wolf, but not full, so the Breakthrough's heal shows.
+        state.health = 90
         state.upcomingEnemies = ["fang_wolf"]
         state.spiritStones = 100
         // A strong sword in the first unlocked cells, so the win does not hang on the shop.

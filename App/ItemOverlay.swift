@@ -144,9 +144,9 @@ struct ItemOverlay: View {
     private func recipeRow(_ entry: ItemCodex.Entry) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 4) {
-                slot(entry.ingredients[0])
+                slot(entry.ingredients[0], role: "Vessel")
                 Image(systemName: "plus").font(.subheadline.bold()).padding(.top, 18)
-                slot(entry.ingredients[1])
+                slot(entry.ingredients[1], role: "Reagent")
                 Image(systemName: "arrow.right").padding(.top, 16)
                 slot(entry.result)
             }
@@ -162,7 +162,8 @@ struct ItemOverlay: View {
         .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    private func slot(_ slot: ItemCodex.Slot) -> some View {
+    /// `role` names the Item's part in the Recipe: "Vessel" or "Reagent" (GDD 14v).
+    private func slot(_ slot: ItemCodex.Slot, role: String? = nil) -> some View {
         let def = run.content.item(slot.itemID)
         return VStack(spacing: 2) {
             Group {
@@ -177,6 +178,9 @@ struct ItemOverlay: View {
             Text(slot.shown ? (def?.name ?? "") : "???")
                 .font(.system(size: 10, weight: .semibold)).lineLimit(2).multilineTextAlignment(.center)
                 .frame(width: 64)
+            if let role {
+                Text(role).font(.system(size: 9)).foregroundStyle(.secondary)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture { open(slot) }

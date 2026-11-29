@@ -12,14 +12,14 @@ final class BuildAnalysisTests: XCTestCase {
 
     func testTierDoesNotMultiplyEffects() {
         // Every Item's numbers are written by hand (GDD 14k).
-        var sword = item("sword", effects: [.init(kind: .damage, amount: 10)])
+        var sword = item("sword", effects: [.init(kind: .damage, amount: 1)])
         sword.tier = 4
         let (a, _) = analyze([sword], [placed(1, sword, at: Cell(0, 0))])
         XCTAssertEqual(a.item(1)?.effects.first?.amount, 10)
     }
 
     func testPerMatchSynergyCountsEachMatch() {
-        let jian = item("jian", synergies: [Synergy(relation: .sameRow, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 2), perMatch: true)])
+        let jian = item("jian", synergies: [Synergy(relation: .sameRow, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 0.2), perMatch: true)])
         let other = item("other")
         let (a, _) = analyze([jian, other], [placed(1, jian, at: Cell(0, 0)), placed(2, other, at: Cell(2, 0)),
                                              placed(3, other, at: Cell(4, 0)), placed(4, other, at: Cell(0, 3))])
@@ -36,7 +36,7 @@ final class BuildAnalysisTests: XCTestCase {
 
     func testAuraBuffsMatchingNeighborsOnly() {
         let whetstone = item("whetstone", element: .earth, type: .charm, trigger: .passive,
-                             auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 2))])
+                             auras: [Aura(relation: .adjacent, tag: .type(.weapon), bonus: Bonus(stat: .damage, amount: 0.2))])
         let sword = item("sword", element: .lightning)
         let charm = item("charm", element: .lightning, type: .charm)
         let (a, _) = analyze([whetstone, sword, charm], [placed(1, whetstone, at: Cell(1, 1)), placed(2, sword, at: Cell(2, 1)),
@@ -66,7 +66,7 @@ final class BuildAnalysisTests: XCTestCase {
 
     func testCounteredItemHasBonusesReduced() {
         // Water counters Fire. A Fire Item next to a Water Item gets half its synergy bonus.
-        let fire = item("fire", element: .fire, synergies: [Synergy(relation: .adjacent, tag: .type(.charm), bonus: Bonus(stat: .damage, amount: 4), perMatch: true)])
+        let fire = item("fire", element: .fire, synergies: [Synergy(relation: .adjacent, tag: .type(.charm), bonus: Bonus(stat: .damage, amount: 0.4), perMatch: true)])
         let water = item("water", element: .water, type: .charm, trigger: .passive)
         let (a, _) = analyze([fire, water], [placed(1, fire, at: Cell(0, 0)), placed(2, water, at: Cell(1, 0))])
         XCTAssertTrue(a.item(1)!.countered)
@@ -91,7 +91,7 @@ final class BuildAnalysisTests: XCTestCase {
     }
 
     func testPathBoostsItsType() {
-        let sword = item("sword", effects: [.init(kind: .damage, amount: 10)])
+        let sword = item("sword", effects: [.init(kind: .damage, amount: 1)])
         let content = TestContent.custom(items: [sword])
         var pack = open()
         try! pack.place(placed(1, sword, at: Cell(0, 0)))

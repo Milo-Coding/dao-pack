@@ -67,8 +67,8 @@ final class AlchemyTests: XCTestCase {
     // MARK: Chain reactions
 
     func testFiringPillSetsOffConnectedPills() {
-        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
-        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 1)])
+        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
+        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 0.1)])
         let placements = [placed(1, fast, at: Cell(0, 0)), placed(2, slow, at: Cell(1, 0)), placed(3, slow, at: Cell(2, 0))]
         let alchemy = battle([fast, slow], placements)
         XCTAssertEqual(fires(alchemy, 1), 3)
@@ -79,9 +79,9 @@ final class AlchemyTests: XCTestCase {
     }
 
     func testChainStopsAtNonPillsAndDoesNotRepeat() {
-        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
-        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 1)])
-        let charm = item("charm", type: .charm, cooldown: 10.0, effects: [.init(kind: .damage, amount: 1)])
+        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
+        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 0.1)])
+        let charm = item("charm", type: .charm, cooldown: 10.0, effects: [.init(kind: .damage, amount: 0.1)])
         // Pill 1, a charm, then Pill 3: the charm breaks the chain.
         let report = battle([fast, slow, charm], [placed(1, fast, at: Cell(0, 0)), placed(2, charm, at: Cell(1, 0)),
                                                    placed(3, slow, at: Cell(2, 0))])
@@ -96,8 +96,8 @@ final class AlchemyTests: XCTestCase {
 
     func testAPillEchoesAtMostOncePerItsCooldown() {
         // Four fast Pills around a slow one: the slow Pill echoes once, then waits 10 seconds.
-        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
-        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 1)])
+        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.1)])
+        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 0.1)])
         let report = battle([fast, slow], [placed(1, fast, at: Cell(1, 0)), placed(2, fast, at: Cell(0, 1)),
                                            placed(3, slow, at: Cell(1, 1)), placed(4, fast, at: Cell(2, 1)),
                                            placed(5, fast, at: Cell(1, 2))])
@@ -105,8 +105,8 @@ final class AlchemyTests: XCTestCase {
     }
 
     func testEchoesFireAtReducedPower() {
-        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 10)])
-        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 100)])
+        let fast = item("fast", type: .pill, cooldown: 1.0, effects: [.init(kind: .damage, amount: 1)])
+        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 10)])
         let report = battle([fast, slow], [placed(1, fast, at: Cell(0, 0)), placed(2, slow, at: Cell(1, 0))])
         let balance = TestContent.library.balance
         // The two Pills are also a Cluster of 2, so the slow Pill's hit includes one Cluster bonus.
@@ -116,8 +116,8 @@ final class AlchemyTests: XCTestCase {
     }
 
     func testBattleStartPillsFireOnceAtFullPowerAndSetOffTheChain() {
-        let opener = item("opener", type: .pill, trigger: .battleStart, effects: [.init(kind: .shield, amount: 5)], consumable: true)
-        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 1)])
+        let opener = item("opener", type: .pill, trigger: .battleStart, effects: [.init(kind: .shield, amount: 0.5)], consumable: true)
+        let slow = item("slow", type: .pill, cooldown: 10.0, effects: [.init(kind: .damage, amount: 0.1)])
         let report = battle([opener, slow], [placed(1, opener, at: Cell(0, 0)), placed(2, opener, at: Cell(1, 0)),
                                              placed(3, slow, at: Cell(2, 0))])
         XCTAssertEqual(fires(report, 1), 1)
