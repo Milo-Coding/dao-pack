@@ -1,0 +1,59 @@
+import Foundation
+import GameCore
+
+/// `--fingerprint` (GDD 14x): one line per Run that changes whenever any battle, shop choice,
+/// Refinement or Encounter in it plays out differently. A refactor that changes nothing about
+/// play must print the same lines before and after. Every Path and Play Style is played, and
+/// a few Runs carry on into Endless.
+func printFingerprint(pathIDs: [String], styles: (String) -> [PlayStyle], content: ContentLibrary,
+                      runs: Int, firstSeed: UInt64, jobs: Int) {
+    struct Job { var pathID: String; var style: PlayStyle; var seed: UInt64; var endless: Bool }
+    var plan: [Job] = []
+    for pathID in pathIDs {
+        for style in styles(pathID) {
+            for i in 0..<runs {
+                plan.append(Job(pathID: pathID, style: style, seed: firstSeed + UInt64(i), endless: i % 5 == 0))
+            }
+        }
+    }
+    let lines = parallelMap(plan.count, jobs: jobs) { i -> String in
+        let job = plan[i]
+        let run = AutoPlayer.play(content: content, seed: job.seed, pathID: job.pathID, endless: job.endless,
+                                  throughRound: job.endless ? 30 : nil, style: job.style)
+        return "\(job.pathID) \(job.style.id) \(job.seed)\(job.endless ? " endless" : ""): " + fingerprint(run)
+    }
+    print("\(GameCore.title) Simulator fingerprint: \(runs) Runs per Path and Play Style from seed \(firstSeed)")
+    for line in lines { print(line) }
+}
+
+/// Where a Run ended up. Total battle seconds sums the length of every battle, so it moves if
+/// any one of them changes.
+func fingerprint(_ run: Run) -> String {
+    let s = run.state
+    func items(_ list: [PlacedItem]) -> String {
+        list.sorted { $0.id < $1.id }
+            .map { "\($0.id):\($0.itemID)@\($0.origin.column),\($0.origin.row)r\($0.rotation)" }
+            .joined(separator: " ")
+    }
+    return "R\(s.round) \(s.phase.fingerprintName) hp\(s.health) ss\(s.spiritStones)"
+        + String(format: " t%.4f", s.battleSeconds)
+        + " cells\(s.cellsBought) boss\(s.bossesDefeated) won\(s.roundsCleared)"
+        + " bonusHP\(s.bonusMaxHealth) next\(s.nextInstanceID)"
+        + " boons[\(s.boonIDs.joined(separator: ","))]"
+        + " regions[\(s.regionIDs.joined(separator: ","))|\(s.endlessRegionIDs.joined(separator: ","))]"
+        + " pack[\(items(s.backpack.items))] ring[\(items(s.storage))]"
+}
+
+private extension RunPhase {
+    var fingerprintName: String {
+        switch self {
+        case .shop: "shop"
+        case .encounter: "encounter"
+        case .pavilion: "pavilion"
+        case .breakthrough: "breakthrough"
+        case .victory: "victory"
+        case .defeat: "defeat"
+        case .cashedOut: "cashedOut"
+        }
+    }
+}

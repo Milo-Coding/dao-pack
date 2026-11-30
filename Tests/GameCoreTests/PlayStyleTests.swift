@@ -120,7 +120,7 @@ final class PlayStyleTests: XCTestCase {
             XCTAssertEqual(a.state, b.state, style.id)
         }
         let novice = AutoPlayer.play(content: TestContent.library, seed: 21, throughRound: 6, style: .novice)
-        XCTAssertEqual(novice.state.cellsBought ?? 0, 0)
+        XCTAssertEqual(novice.state.cellsBought, 0)
     }
 
     func testPlayStylesPlayDifferently() {

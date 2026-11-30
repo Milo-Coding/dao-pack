@@ -425,6 +425,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M30 | Crafting scaling and the Sword Path: stat multiples, Vessel and Reagent Recipes, new effect conditions (done, see 14v) |
 | M31 | Alchemy, Mage and Formation Recipes and Evolved Items (done, see 14v) |
 | M32 | Merging makes Items bigger: every Evolved Item re-shaped, a 6 by 7 Backpack, new sprites, tuning (see 14w) |
+| M33 | Architecture: deepen GameCore modules with no change to play (see 14x) |
 
 ---
 
@@ -1894,6 +1895,24 @@ row 6   $ $ $ $ $ $
   Path averages are 5.2 points apart (5.4 after M31); Expert's widest gap is 7.3 points (8.0 after M31).
 - **Not yet measured:** the per-cell report for the new shapes, and whether 20 buyable cells at +2 Spirit Stones each are priced right (the AutoPlayer buys cells, but no Play Style was tuned for the bigger grid).
 - **Tests:** 320 pass. Checked in the iOS Simulator on an iPhone 15 Pro Max: the 6 by 7 grid with the left column open shows only the left corners for sale; Rusty Jian and Whetstone crafted a 3-cell Honed Jian over the Whetstone's cell; the 2 by 3 Heaven-Splitting Sword and the L-shaped Guardian Qilin draw across their shapes; a battle ran.
+
+## 14x. M33 decisions: architecture
+
+M33 changes how the code is organized, not how the game plays. It ships as seven PRs, each one runnable on its own, in this order:
+
+1. **Saves and test scenarios.** `runSchemaVersion` goes to 3 and every `RunState` field becomes non-optional, so rules stop falling back for old saves. Version 2 Runs load as outdated and are abandoned with partial rewards, as older schemas already are. `RunState` setters become internal. Tests build Runs through one shared scenario builder.
+2. **Refinement.** A `Refinement` module owns settling Refinements (Backpack and Storage Ring in, Refinements out), Recipe hints, and what buying an Item would complete. Run still settles on its own after every action, in one place. The `AutoPlayer` reuses it instead of its own adjacency search. The shop keeps "Evolved Items for sale" and "reachable".
+3. **Fortuitous Encounters.** A `FortuitousEncounter` module resolves choices. Options are a typed list (take an Item, stake an amount, leave, and so on), not strings. `Describe` writes their text. The Tomb battle shares the ordinary battle's bookkeeping.
+4. **Path rules.** `BuildAnalysis` works out every Path-derived relation (Lines, Clusters, Pill chains, Range, Patterns, the Ring). `Battle`, `AutoPlayer`, `Reach`, `PathDetails` and the views read those relations, and never check the grid rule or an Item's Type themselves. Where a grid rule singles out a Type, it is the Path's boosted Type (ADR 0010). Echo Scroll keeping plain adjacency (14n) stays a rule derived from its effects.
+5. **AutoPlayer.** `AutoPlayer.play` takes an observer, and the Simulator only counts what it is told, instead of copying the play loop. The score is worked out from its parts.
+6. **Views ask Run.** Views ask Run whether an offer can be bought, a cell bought or a fight started, and `Describe` writes the rule text from the real numbers (ADR 0009).
+7. **Run events.** Run actions return events (bought, refined, found, revealed), and `MetaProgress` applies them to Insight and discovery. The app only passes one to the other, so the Simulator and tests can check Insight rules.
+
+**No change to play.** Each PR must pass the tests and give a byte-identical fixed-seed Simulator report before and after. The win-rate report is too coarse for this, so the Simulator gains **`--fingerprint`**. It plays every Path and Play Style from a seed, and every fifth Run carries on into Endless to Round 30. It prints one line per Run with where the Run ended: Round, phase, health, Spirit Stones, total battle seconds, Boons, Regions, and every owned Item with its cell and rotation. The baseline is `--fingerprint --path all --style all --runs 10 --seed 1` from `main` before M33, together with the `--ablate --endless` report for each Path. PRs 3, 6 and 7 are also checked in the iOS Simulator on an iPhone 15 Pro Max. A changed report is a bug, not a retune.
+
+Not done: splitting the battle engine into steps and a single `Build` value. Revisit if Status bugs pile up.
+
+---
 
 ## 15. Success criteria
 

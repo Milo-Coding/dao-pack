@@ -1,0 +1,3 @@
+# A Path's grid rule acts on its boosted Type
+
+Where a Path's grid rule singles out one Type (Alchemy's Pill chains, Mage's Scroll Range, Formation's Flag Patterns), it is the Path's `boostedType` from `paths.json`, and only `BuildAnalysis` reads it. Before M33 those Types were hard-coded in six modules. We chose to reuse `boostedType` instead of adding a separate rule-Type field, because all four Paths already match and a second field would be a seam with nothing varying across it. A future Path whose rule acts on a different Type than it boosts would add that field then. Echo Scroll's plain adjacency on the Mage Path (GDD 14n) stays a rule derived from its effects, not a flag on the Item.

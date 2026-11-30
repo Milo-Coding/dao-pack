@@ -79,7 +79,7 @@ final class SealTests: XCTestCase {
         var a = strongRun(seed: 42), b = strongRun(seed: 42)
         try a.reroll(); try b.reroll()
         XCTAssertEqual(a.state.shop, b.state.shop)
-        XCTAssertTrue(a.state.shop.allSatisfy { $0?.sealed == nil })
+        XCTAssertTrue(a.state.shop.allSatisfy { $0?.sealed != true })
     }
 
     func testSealsAreDeterministic() throws {

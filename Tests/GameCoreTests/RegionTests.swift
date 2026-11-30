@@ -67,16 +67,6 @@ final class RegionTests: XCTestCase {
         XCTAssertEqual(firsts, ["thunder_peak_foothills", "bamboo_sea"])
     }
 
-    func testSavesFromBeforeRegionsGetTheDefaultRegions() throws {
-        var state = Run(content: content, seed: 3).state
-        state.regionIDs = nil
-        state.cellsBought = nil
-        let decoded = try RunSave.decode(try RunSave.encode(state))
-        let run = Run(content: content, state: decoded)
-        XCTAssertEqual(run.regionIDs, content.defaultRegionIDs)
-        XCTAssertEqual(run.cellPrice, 4)
-    }
-
     func testShopFavorsTheRegionsElement() {
         func count(_ element: Element, round: Int, weight: Double) -> Int {
             let library = TestContent.custom(items: content.items, enemies: content.enemies) { $0.regionFavoredWeight = weight }

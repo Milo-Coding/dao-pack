@@ -1,0 +1,3 @@
+# Views ask Run, and Describe writes rule text
+
+From M33 a view never restates a rule: it asks Run whether something can be done (an offer bought, a cell bought, a fight started), and any text that explains a rule or a number ("Next one +2", the shape of a Region) is written by `Describe` from the real numbers and content. We chose this over keeping small checks in SwiftUI, or putting the text in content JSON as plain strings, because restated rules and hand-written numbers went stale whenever balance changed, and the Simulator and tests cannot see anything that lives in a view. The cost: Run's interface grows a few small questions, and `Describe` grows with each new piece of rule text.

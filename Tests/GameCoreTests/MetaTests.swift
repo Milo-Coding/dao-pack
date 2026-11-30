@@ -94,6 +94,7 @@ final class MetaTests: XCTestCase {
     func testDefeatPaysForRoundsClearedAndBosses() {
         var state = Run(content: content, seed: 1).state
         state.round = 6
+        state.roundsCleared = 5
         state.bossesDefeated = 1
         var meta = MetaProgress()
         let r = meta.recordRun(state, ending: .defeat, content: content)
@@ -121,6 +122,7 @@ final class MetaTests: XCTestCase {
     func testAbandonPaysPartialButIsNotAFinishedRun() {
         var state = Run(content: content, seed: 1).state
         state.round = 3
+        state.roundsCleared = 2
         var meta = MetaProgress()
         let r = meta.recordRun(state, ending: .abandoned, content: content)
         XCTAssertEqual(r.total, 2 * content.balance.insightPerRoundCleared)
@@ -208,17 +210,6 @@ final class MetaTests: XCTestCase {
         // "best Tier" became "times crafted" (GDD 14k).
         let data = Data(#"{"timesBought": 3, "bestTier": 2}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(CollectionEntry.self, from: data), CollectionEntry(timesBought: 3))
-    }
-
-    func testRunSaveFromBeforeM5StillLoads() throws {
-        let data = try RunSave.encode(Run(content: content, seed: 1).state)
-        var json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
-        var state = json["state"] as! [String: Any]
-        state.removeValue(forKey: "itemPool")
-        state.removeValue(forKey: "bossesDefeated")
-        json["state"] = state
-        let old = try RunSave.decode(try JSONSerialization.data(withJSONObject: json))
-        XCTAssertNil(old.itemPool)
     }
 }
 
