@@ -97,21 +97,21 @@ final class EndlessTests: XCTestCase {
             var state = run.state
             state.round = 24 + 6 * pass
             state.phase = .shop
-            state.upcomingEnemies = [state.endlessBossIDs![pass]]
+            state.upcomingEnemies = [state.endlessBossIDs[pass]]
             run = Run(content: content, state: armed(state))
             _ = try run.fight()
             if case .breakthrough(let offers) = run.state.phase, let first = offers.first { try run.chooseBoon(first) }
         }
-        let endless = run.state.endlessRegionIDs ?? []
+        let endless = run.state.endlessRegionIDs
         XCTAssertEqual(endless.count, 5)
-        var previous = run.state.regionIDs!.last!
+        var previous = run.state.regionIDs.last!
         for id in endless {
             XCTAssertNotEqual(id, previous, "never the Region just left")
             XCTAssertNotNil(content.region(id))
             previous = id
         }
-        XCTAssertEqual(run.state.endlessBossIDs?.count, endless.count)
-        for (region, boss) in zip(endless, run.state.endlessBossIDs ?? []) {
+        XCTAssertEqual(run.state.endlessBossIDs.count, endless.count)
+        for (region, boss) in zip(endless, run.state.endlessBossIDs) {
             XCTAssertTrue(boss.hasPrefix("ascendant:\(content.region(region)!.boss):"), boss)
             XCTAssertNotNil(content.enemy(boss))
         }
@@ -125,14 +125,14 @@ final class EndlessTests: XCTestCase {
         while run.state.round < 24 {
             if run.state.phase == .encounter { AutoPlayer.resolveEncounter(&run) } else { _ = try run.fight() }
         }
-        XCTAssertEqual(run.state.upcomingEnemies, [run.state.endlessBossIDs![0]])
+        XCTAssertEqual(run.state.upcomingEnemies, [run.state.endlessBossIDs[0]])
     }
 
     func testEndlessRegionsAreDeterministic() throws {
         func play() throws -> [String] {
             var run = victoriousRun(seed: 12)
             try run.continueEndless()
-            return run.state.endlessRegionIDs ?? []
+            return run.state.endlessRegionIDs
         }
         XCTAssertEqual(try play(), try play())
         XCTAssertEqual(try play().count, 1, "the first pass is planned on entering Endless")
@@ -277,18 +277,5 @@ final class EndlessTests: XCTestCase {
         XCTAssertEqual(r.endlessRounds, 0)
         XCTAssertEqual(r.fromEndless, 0)
         XCTAssertEqual(r.roundsCleared, 18)
-    }
-
-    func testSavesFromBeforeEndlessStillLoad() throws {
-        let data = try RunSave.encode(Run(content: content, seed: 3).state)
-        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        var state = try XCTUnwrap(json["state"] as? [String: Any])
-        state.removeValue(forKey: "endless")
-        state.removeValue(forKey: "roundsCleared")
-        json["state"] = state
-        let old = try JSONSerialization.data(withJSONObject: json)
-        let loaded = try RunSave.decode(old)
-        XCTAssertNil(loaded.endless)
-        XCTAssertFalse(Run(content: content, state: loaded).isEndless)
     }
 }

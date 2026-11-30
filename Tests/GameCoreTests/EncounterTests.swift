@@ -24,15 +24,11 @@ final class EncounterTests: XCTestCase {
 
     /// A Sword Run in the shop phase of `round`, facing the given Fortuitous Encounter.
     func run(facing encounterID: String, round: Int = 3, stones: Int = 50, armed: Bool = false) -> Run {
-        var state = Run(content: content, seed: 5).state
-        state.round = round
-        state.encounterPlans = [EncounterPlan(round: round, encounterID: encounterID)]
-        state.upcomingEnemies = []
-        state.spiritStones = stones
-        if armed {
-            try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
+        .scenario(content, seed: 5, round: round, stones: stones, encounter: encounterID) { state in
+            if armed {
+                try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
+            }
         }
-        return Run(content: content, state: state)
     }
 
     func entered(_ id: String, round: Int = 3, stones: Int = 50, armed: Bool = false) throws -> Run {
@@ -69,7 +65,7 @@ final class EncounterTests: XCTestCase {
         for seed in UInt64(1)...20 {
             let r = try rushed(content, seed: seed)
             XCTAssertTrue(r.hasWon, "the blade reaches every Region pass, seed \(seed)")
-            let plans = r.state.encounterPlans ?? []
+            let plans = r.state.encounterPlans
             XCTAssertFalse(plans.isEmpty)
             for (pass, plan) in plans.enumerated() {
                 XCTAssertEqual((plan.round - 1) / 6, pass, "one per Region pass, seed \(seed)")
@@ -213,7 +209,7 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(dear.count, 3)
         let cost = Int((Double(r.maxHealth) * 0.2).rounded())
         XCTAssertTrue(dear.allSatisfy { $0.healthCost == cost && !$0.lethal })
-        let ids = r.state.activeEncounter!.costlyItemIDs!
+        let ids = r.state.activeEncounter!.costlyItemIDs
         XCTAssertTrue(ids.allSatisfy { content.item($0)!.tier == freeTier + 1 && !content.item($0)!.isEvolved })
         let health = r.state.health
         let out = try r.chooseEncounterOption("dear:0")
@@ -256,7 +252,7 @@ final class EncounterTests: XCTestCase {
         for seed in UInt64(1)...8 {
             let r = try rushed(chainless, seed: seed)
             XCTAssertTrue(r.hasWon, "seed \(seed)")
-            XCTAssertFalse((r.state.encounterPlans ?? []).contains { $0.encounterID == "ancient_tomb" })
+            XCTAssertFalse((r.state.encounterPlans).contains { $0.encounterID == "ancient_tomb" })
         }
     }
 

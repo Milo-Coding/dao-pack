@@ -42,6 +42,7 @@ var favoritesMode = false
 var snapshotFile: String?
 var benchFile: String?
 var calibrateMode = false
+var fingerprintMode = false
 var favoritesFile = "Sources/Simulator/favorites.json"
 /// One worker per performance core by default. On Apple silicon the efficiency cores are
 /// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
@@ -71,6 +72,7 @@ while let arg = args.next() {
     case "--snapshot": snapshotFile = args.next()
     case "--bench": benchFile = args.next()
     case "--calibrate": calibrateMode = true
+    case "--fingerprint": fingerprintMode = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -95,7 +97,9 @@ func styles(for pathID: String) -> [PlayStyle] {
 }
 let start = Date()
 
-if let benchFile {
+if fingerprintMode {
+    printFingerprint(pathIDs: pathIDs, styles: styles, content: content, runs: runs ?? 20, firstSeed: firstSeed, jobs: jobs)
+} else if let benchFile {
     runBench(benchFile, content: content, other: other, jobs: jobs)
 } else if favoritesMode {
     let file = measureFavorites(pathIDs: pathIDs, content: content, runs: runs ?? 200, firstSeed: firstSeed, jobs: jobs)

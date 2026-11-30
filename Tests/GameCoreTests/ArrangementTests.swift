@@ -6,16 +6,7 @@ import XCTest
 final class ArrangementTests: XCTestCase {
     let content = TestContent.library
 
-    func run(offers: [ShopOffer], stones: Int = 200) -> Run {
-        var state = Run(content: content, seed: 1).state
-        state.shop = offers
-        state.spiritStones = stones
-        return Run(content: content, state: state)
-    }
-
-    func offer(_ id: String) -> ShopOffer {
-        ShopOffer(itemID: id, price: content.price(of: id))
-    }
+    func run(offers: [ShopOffer], stones: Int = 200) -> Run { .scenario(stones: stones, offers: offers) }
 
     // MARK: Legal Arrangement
 
@@ -122,18 +113,10 @@ final class ArrangementTests: XCTestCase {
         XCTAssertTrue(r.storage.isEmpty)
     }
 
-    func testStorageRingIsSavedAndOldSavesStillLoad() throws {
+    func testStorageRingIsSaved() throws {
         var r = run(offers: [offer("flying_dagger")])
         try r.buyToStorage(slot: 0)
         let restored = try RunSave.decode(try RunSave.encode(r.state))
-        XCTAssertEqual(restored.storage?.map(\.itemID), ["flying_dagger"])
-
-        // A save from before M8 has no "storage" key.
-        var json = try JSONSerialization.jsonObject(with: try RunSave.encode(Run(content: content, seed: 2).state)) as! [String: Any]
-        var state = json["state"] as! [String: Any]
-        state.removeValue(forKey: "storage")
-        json["state"] = state
-        let old = try RunSave.decode(try JSONSerialization.data(withJSONObject: json))
-        XCTAssertTrue(Run(content: content, state: old).storage.isEmpty)
+        XCTAssertEqual(restored.storage.map(\.itemID), ["flying_dagger"])
     }
 }

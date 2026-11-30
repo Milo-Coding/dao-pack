@@ -96,9 +96,9 @@ func measure(_ run: Run, _ o: PlayOptions, into t: inout Tally) {
             let lost = loss(without: [placed.id])
             if o.ablate { t.marginal[placed.itemID, default: []].append(lost) }
             if o.calibrate {
-                var state = run.state
-                _ = try? state.backpack.remove(placed.id)
-                let parts = AutoPlayer.scoreParts(Run(content: run.content, state: state))
+                var without = run.state.backpack
+                _ = try? without.remove(placed.id)
+                let parts = AutoPlayer.scoreParts(run.trying(without))
                 t.samples.append(zip(fullParts, parts).map { $0 - $1 } + [lost, hard ? 1 : 0])
             }
         }
@@ -186,7 +186,7 @@ func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
     if run.hasWon { t.wins += 1 }
     t.endRound[run.state.round, default: 0] += 1
     t.battleSeconds += run.state.battleSeconds
-    t.cellsBought += run.state.cellsBought ?? 0
+    t.cellsBought += run.state.cellsBought
     for item in run.state.backpack.items { t.finalOwned[item.itemID, default: 0] += 1 }
     return t
 }

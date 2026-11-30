@@ -4,15 +4,22 @@ import Foundation
 public struct ShopOffer: Codable, Hashable, Sendable {
     public var itemID: String
     public var price: Int
-    /// Sealed by the player: kept through rerolls and new Rounds (GDD 14j). Optional so saves
-    /// from before M11 still load.
-    public var sealed: Bool?
+    /// Sealed by the player: kept through rerolls and new Rounds (GDD 14j).
+    public var sealed: Bool
 
-    public init(itemID: String, price: Int, sealed: Bool? = nil) {
+    public init(itemID: String, price: Int, sealed: Bool = false) {
         self.itemID = itemID; self.price = price; self.sealed = sealed
     }
 
-    public var isSealed: Bool { sealed ?? false }
+    public var isSealed: Bool { sealed }
+
+    /// Saves from before M11 have no Seal.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        itemID = try c.decode(String.self, forKey: .itemID)
+        price = try c.decode(Int.self, forKey: .price)
+        sealed = try c.decodeIfPresent(Bool.self, forKey: .sealed) ?? false
+    }
 }
 
 public enum RunPhase: Codable, Hashable, Sendable {
@@ -57,55 +64,99 @@ public enum RunError: Error, Equatable {
 }
 
 /// Everything about a Run in progress. Codable so it can be saved and resumed.
+///
+/// Only GameCore changes it: the app and the Simulator act through `Run`. Older saves are
+/// migrated in `init(from:)` and nowhere else, so rules never fall back for missing fields.
 public struct RunState: Codable, Hashable, Sendable {
-    public var seed: UInt64
-    public var rng: SeededGenerator
-    public var pathID: String
-    public var round: Int
-    public var phase: RunPhase
-    public var health: Int
-    public var spiritStones: Int
-    public var backpack: Backpack
+    public internal(set) var seed: UInt64
+    public internal(set) var rng: SeededGenerator
+    public internal(set) var pathID: String
+    public internal(set) var round: Int
+    public internal(set) var phase: RunPhase
+    public internal(set) var health: Int
+    public internal(set) var spiritStones: Int
+    public internal(set) var backpack: Backpack
     /// Nil entries were bought this Round.
-    public var shop: [ShopOffer?]
-    public var rerollsThisRound: Int
-    public var boonIDs: [String]
+    public internal(set) var shop: [ShopOffer?]
+    public internal(set) var rerollsThisRound: Int
+    public internal(set) var boonIDs: [String]
     /// Enemy ids for this Round's battle, picked at the start of the Round.
-    public var upcomingEnemies: [String]
-    public var nextInstanceID: Int
-    public var lastBattle: BattleReport?
+    public internal(set) var upcomingEnemies: [String]
+    public internal(set) var nextInstanceID: Int
+    /// The last battle fought, nil before the first.
+    public internal(set) var lastBattle: BattleReport?
     /// Total battle seconds so far, used by the Simulator to estimate Run length.
-    public var battleSeconds: Double
+    public internal(set) var battleSeconds: Double
     /// Item ids the shop may offer, fixed when the Run starts. Nil means every Item.
-    /// Optional so saves from before M5 still load.
-    public var itemPool: [String]?
-    /// Bosses beaten in this Run. Optional so saves from before M5 still load.
-    public var bossesDefeated: Int?
-    /// True once the Run has continued into Endless. Optional so saves from before M7 still load.
-    public var endless: Bool?
-    /// The last Round won. Optional so saves from before M7 still load.
-    public var roundsCleared: Int?
-    /// Items in the Storage Ring (GDD section 3). Optional so saves from before M8 still load.
-    public var storage: [PlacedItem]?
-    /// The Run's Region for each slot, picked when the Run starts (GDD section 2). Optional
-    /// so saves from before M9 still load; they get the first Region of each slot.
-    public var regionIDs: [String]?
+    public internal(set) var itemPool: [String]?
+    /// Bosses beaten in this Run.
+    public internal(set) var bossesDefeated: Int = 0
+    /// True once the Run has continued into Endless.
+    public internal(set) var endless: Bool = false
+    /// The last Round won.
+    public internal(set) var roundsCleared: Int = 0
+    /// Items in the Storage Ring (GDD section 3).
+    public internal(set) var storage: [PlacedItem] = []
+    /// The Run's Region for each slot, picked when the Run starts (GDD section 2).
+    public internal(set) var regionIDs: [String] = []
     /// The Region of each Endless pass, picked by the seed as the pass begins, and the
-    /// Ascendant Boss that ends it (GDD 14p). Nil for Runs that entered Endless before M22,
-    /// which keep cycling through their Regions and fixed Endless Bosses.
-    public var endlessRegionIDs: [String]?
-    public var endlessBossIDs: [String]?
-    /// Backpack cells bought in the shop this Run. Optional so saves from before M9 still load.
-    public var cellsBought: Int?
+    /// Ascendant Boss that ends it (GDD 14p).
+    public internal(set) var endlessRegionIDs: [String] = []
+    public internal(set) var endlessBossIDs: [String] = []
+    /// Backpack cells bought in the shop this Run.
+    public internal(set) var cellsBought: Int = 0
     /// Each Region pass's Fortuitous Encounter, planned as the pass begins (GDD 14k).
-    public var encounterPlans: [EncounterPlan]?
+    public internal(set) var encounterPlans: [EncounterPlan] = []
     /// The Fortuitous Encounter being faced, while the phase is `.encounter`.
-    public var activeEncounter: ActiveEncounter?
+    public internal(set) var activeEncounter: ActiveEncounter?
     /// The Treasure Pavilion's offers (GDD 14n): drawn after a Boss, shown in place of the
-    /// shop at the start of the next Round until one is bought or the player Passes.
-    public var pavilion: [ShopOffer?]?
+    /// shop at the start of the next Round until one is bought or the player Passes. Nil
+    /// when the Pavilion is closed.
+    public internal(set) var pavilion: [ShopOffer?]?
     /// Maximum health gained outside Items and Boons (Spirit Spring).
-    public var bonusMaxHealth: Int?
+    public internal(set) var bonusMaxHealth: Int = 0
+}
+
+extension RunState {
+    /// Reads a save. Fields added after a save was written get their starting values, so an
+    /// outdated save can still be read for its partial rewards (`RunSave.load`).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        seed = try c.decode(UInt64.self, forKey: .seed)
+        rng = try c.decode(SeededGenerator.self, forKey: .rng)
+        pathID = try c.decode(String.self, forKey: .pathID)
+        round = try c.decode(Int.self, forKey: .round)
+        phase = try c.decode(RunPhase.self, forKey: .phase)
+        health = try c.decode(Int.self, forKey: .health)
+        spiritStones = try c.decode(Int.self, forKey: .spiritStones)
+        backpack = try c.decode(Backpack.self, forKey: .backpack)
+        shop = try c.decode([ShopOffer?].self, forKey: .shop)
+        rerollsThisRound = try c.decode(Int.self, forKey: .rerollsThisRound)
+        boonIDs = try c.decode([String].self, forKey: .boonIDs)
+        upcomingEnemies = try c.decode([String].self, forKey: .upcomingEnemies)
+        nextInstanceID = try c.decode(Int.self, forKey: .nextInstanceID)
+        lastBattle = try c.decodeIfPresent(BattleReport.self, forKey: .lastBattle)
+        battleSeconds = try c.decode(Double.self, forKey: .battleSeconds)
+        itemPool = try c.decodeIfPresent([String].self, forKey: .itemPool)
+        bossesDefeated = try c.decodeIfPresent(Int.self, forKey: .bossesDefeated) ?? 0
+        endless = try c.decodeIfPresent(Bool.self, forKey: .endless) ?? false
+        // Saves from before M7 did not store it: the Round in hand counts once it is won.
+        roundsCleared = try c.decodeIfPresent(Int.self, forKey: .roundsCleared) ?? {
+            switch phase {
+            case .victory, .breakthrough, .pavilion: return round
+            default: return max(0, round - 1)
+            }
+        }()
+        storage = try c.decodeIfPresent([PlacedItem].self, forKey: .storage) ?? []
+        regionIDs = try c.decodeIfPresent([String].self, forKey: .regionIDs) ?? []
+        endlessRegionIDs = try c.decodeIfPresent([String].self, forKey: .endlessRegionIDs) ?? []
+        endlessBossIDs = try c.decodeIfPresent([String].self, forKey: .endlessBossIDs) ?? []
+        cellsBought = try c.decodeIfPresent(Int.self, forKey: .cellsBought) ?? 0
+        encounterPlans = try c.decodeIfPresent([EncounterPlan].self, forKey: .encounterPlans) ?? []
+        activeEncounter = try c.decodeIfPresent(ActiveEncounter.self, forKey: .activeEncounter)
+        pavilion = try c.decodeIfPresent([ShopOffer?].self, forKey: .pavilion)
+        bonusMaxHealth = try c.decodeIfPresent(Int.self, forKey: .bonusMaxHealth) ?? 0
+    }
 }
 
 /// Where and what a Region pass's Fortuitous Encounter is.
@@ -122,11 +173,18 @@ public struct ActiveEncounter: Codable, Hashable, Sendable {
     /// Hermit's Gift: the Base Items to pick from. Ancient Tomb: the Evolved Item inside.
     public var itemIDs: [String]
     /// Hermit's Gift: Base Items one Tier higher, chosen for a health cost (GDD 14n).
-    /// Optional so saves from before M17 still load.
-    public var costlyItemIDs: [String]?
+    public var costlyItemIDs: [String]
 
-    public init(encounterID: String, itemIDs: [String] = [], costlyItemIDs: [String]? = nil) {
+    public init(encounterID: String, itemIDs: [String] = [], costlyItemIDs: [String] = []) {
         self.encounterID = encounterID; self.itemIDs = itemIDs; self.costlyItemIDs = costlyItemIDs
+    }
+
+    /// Saves from before M17 have no costly Items.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        encounterID = try c.decode(String.self, forKey: .encounterID)
+        itemIDs = try c.decode([String].self, forKey: .itemIDs)
+        costlyItemIDs = try c.decodeIfPresent([String].self, forKey: .costlyItemIDs) ?? []
     }
 }
 
@@ -216,7 +274,6 @@ public struct Run: Sendable {
         state.regionIDs = content.regionSlots.map { slot in
             slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
         }
-        state.cellsBought = 0
         startRound()
     }
 
@@ -237,7 +294,7 @@ public struct Run: Sendable {
     public var boons: [BoonDefinition] { state.boonIDs.compactMap(content.boon) }
     public var modifiers: RunModifiers {
         var m = RunModifiers(path: path, boons: boons, balance: content.balance)
-        m.maxHealth += Double(state.bonusMaxHealth ?? 0)
+        m.maxHealth += Double(state.bonusMaxHealth)
         return m
     }
 
@@ -248,13 +305,13 @@ public struct Run: Sendable {
     public var maxHealth: Int { analysis.maxHealth }
 
     /// The Run's Region for each slot.
-    public var regionIDs: [String] { (state.regionIDs ?? content.defaultRegionIDs) + (state.endlessRegionIDs ?? []) }
+    public var regionIDs: [String] { state.regionIDs + state.endlessRegionIDs }
 
     /// The Region this Round belongs to.
     public var region: RegionDefinition? { content.region(round: state.round, regionIDs: regionIDs) }
 
     /// What the next bought cell costs.
-    public var cellPrice: Int { content.cellPrice(bought: state.cellsBought ?? 0) }
+    public var cellPrice: Int { content.cellPrice(bought: state.cellsBought) }
 
     /// Locked cells that can be bought now: buyable cells inside this Run's Backpack, touching
     /// an unlocked cell. A corner waits until its side's Breakthrough column is unlocked (GDD 14w).
@@ -290,19 +347,13 @@ public struct Run: Sendable {
     /// the player still chooses between Cash Out and Endless.
     public var isOver: Bool { state.phase == .defeat || state.phase == .cashedOut }
 
-    public var isEndless: Bool { state.endless ?? false }
+    public var isEndless: Bool { state.endless }
 
     /// True once Boss 3 is beaten, whatever happens in Endless after.
     public var hasWon: Bool { roundsCleared >= content.balance.rounds }
 
     /// The last Round won.
-    public var roundsCleared: Int {
-        if let cleared = state.roundsCleared { return cleared }
-        switch state.phase {
-        case .victory, .breakthrough, .pavilion: return state.round
-        default: return max(0, state.round - 1)
-        }
-    }
+    public var roundsCleared: Int { state.roundsCleared }
 
     /// Cash Out is offered after Boss 3 and after any Endless Round (GDD section 2).
     public var canCashOut: Bool {
@@ -349,7 +400,7 @@ public struct Run: Sendable {
     }
 
     /// Items in the Storage Ring, oldest first.
-    public var storage: [PlacedItem] { state.storage ?? [] }
+    public var storage: [PlacedItem] { state.storage }
 
     public var storageSlots: Int { content.balance.storageRingSlots ?? 3 }
 
@@ -392,7 +443,7 @@ public struct Run: Sendable {
     public mutating func toggleSeal(slot: Int) throws {
         guard state.phase == .shop, !isPavilionOpen else { throw RunError.wrongPhase }
         guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
-        state.shop[slot]?.sealed = offer.isSealed ? nil : true
+        state.shop[slot]?.sealed = !offer.isSealed
     }
 
     public mutating func reroll() throws {
@@ -463,7 +514,7 @@ public struct Run: Sendable {
         let price = cellPrice
         guard state.spiritStones >= price else { throw RunError.notEnoughSpiritStones }
         state.spiritStones -= price
-        state.cellsBought = (state.cellsBought ?? 0) + 1
+        state.cellsBought += 1
         state.backpack.unlock([cell])
         _ = refineAll()
     }
@@ -495,7 +546,7 @@ public struct Run: Sendable {
     public mutating func rotate(_ instanceID: Int) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         if let index = storage.firstIndex(where: { $0.id == instanceID }) {
-            state.storage![index].rotation = (state.storage![index].rotation + 1) % 4
+            state.storage[index].rotation = (state.storage[index].rotation + 1) % 4
             return []
         }
         do { try state.backpack.rotate(instanceID) } catch { throw RunError.unknownItem }
@@ -534,7 +585,7 @@ public struct Run: Sendable {
             return report
         }
         if state.upcomingEnemies.contains(where: { content.enemy($0)?.boss ?? false }) {
-            state.bossesDefeated = (state.bossesDefeated ?? 0) + 1
+            state.bossesDefeated += 1
         }
         let max = maxHealth
         state.health = min(max, state.health + Int((Double(max) * content.balance.winHealPercent / 100).rounded()))
@@ -574,11 +625,19 @@ public struct Run: Sendable {
                             health: state.health, enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed)
     }
 
+    /// This Run with another Backpack, for measuring what-ifs. Nothing else changes and no
+    /// Refinement settles, so it is not a move the player could make.
+    public func trying(_ backpack: Backpack) -> Run {
+        var copy = self
+        copy.state.backpack = backpack
+        return copy
+    }
+
     // MARK: Fortuitous Encounters
 
     /// This Round's Fortuitous Encounter, if it has one instead of a battle (GDD 14k).
     public var upcomingEncounter: EncounterDefinition? {
-        guard let plan = (state.encounterPlans ?? []).first(where: { $0.round == state.round }) else { return nil }
+        guard let plan = state.encounterPlans.first(where: { $0.round == state.round }) else { return nil }
         return content.encounter(plan.encounterID)
     }
 
@@ -634,7 +693,7 @@ public struct Run: Sendable {
                     unavailable: hasRoom(for: def) ? nil : noRoom))
             }
             let cost = Int((Double(maxHealth) * Double(encounter.healthCostPercent ?? 0) / 100).rounded())
-            for (index, id) in (active.costlyItemIDs ?? []).enumerated() {
+            for (index, id) in active.costlyItemIDs.enumerated() {
                 guard let def = content.item(id) else { continue }
                 options.append(costly(EncounterOption(
                     id: "dear:\(index)", title: "Take \(def.name) for \(cost) health",
@@ -712,14 +771,14 @@ public struct Run: Sendable {
         }
         switch (encounter.kind, String(parts[0])) {
         case (.gift, "item"), (.gift, "dear"):
-            let id = (parts[0] == "dear" ? active.costlyItemIDs ?? [] : active.itemIDs)[Int(parts[1])!]
+            let id = (parts[0] == "dear" ? active.costlyItemIDs : active.itemIDs)[Int(parts[1])!]
             outcome.refinements = gain(id) ?? []
             outcome.itemID = id
         case (.spring, "heal"):
             outcome.healed = maxHealth - state.health
             state.health = maxHealth
         case (.spring, "absorb"):
-            state.bonusMaxHealth = (state.bonusMaxHealth ?? 0) + amount
+            state.bonusMaxHealth += amount
             state.health += amount
             outcome.maxHealth = amount
         case (.tomb, "enter"):
@@ -927,14 +986,16 @@ public struct Run: Sendable {
 
     /// The Ascendant Boss ending this Round's Endless pass, for Runs from M22 on.
     private var endlessPassBoss: String? {
-        guard let pass = endlessPass(state.round), let bosses = state.endlessBossIDs, bosses.indices.contains(pass) else { return nil }
+        let bosses = state.endlessBossIDs
+        guard let pass = endlessPass(state.round), bosses.indices.contains(pass) else { return nil }
         return bosses[pass]
     }
 
     /// At the start of an Endless pass: a seeded random Region from every Region, never the one
     /// just left, and its Boss grown with another Region's Boss mechanic (GDD 14p).
     private mutating func planEndlessPass() {
-        guard let pass = endlessPass(state.round), var ids = state.endlessRegionIDs, ids.count == pass else { return }
+        var ids = state.endlessRegionIDs
+        guard let pass = endlessPass(state.round), ids.count == pass else { return }
         let previous = regionIDs.last
         let choices = content.regions.filter { $0.id != previous }
         guard !choices.isEmpty else { return }
@@ -943,13 +1004,13 @@ public struct Run: Sendable {
         state.endlessRegionIDs = ids
         let others = Array(Set(content.regions.map(\.boss)).subtracting([region.boss])).sorted()
         let other = others.isEmpty ? region.boss : others[Int.random(in: 0..<others.count, using: &state.rng)]
-        state.endlessBossIDs = (state.endlessBossIDs ?? []) + [ContentLibrary.ascendantID(region.boss, with: other)]
+        state.endlessBossIDs += [ContentLibrary.ascendantID(region.boss, with: other)]
     }
 
     /// The place in its Region of the Fortuitous Encounter in `round`'s Region pass, if planned.
     func encounterSpot(_ round: Int) -> Int? {
         let pass = (round - 1) / content.roundsPerRegion
-        return (state.encounterPlans ?? []).first { ($0.round - 1) / content.roundsPerRegion == pass }
+        return state.encounterPlans.first { ($0.round - 1) / content.roundsPerRegion == pass }
             .map { content.roundInRegion($0.round) }
     }
 
@@ -960,7 +1021,7 @@ public struct Run: Sendable {
         let usable = content.encounters.filter { $0.kind != .tomb || (!evolvedForSale.isEmpty && tombGuardian != nil) }
         guard !usable.isEmpty else { return }
         var seen: Set<String> = []
-        for plan in state.encounterPlans ?? [] {
+        for plan in state.encounterPlans {
             if seen.count >= usable.count { seen = [] }
             seen.insert(plan.encounterID)
         }
@@ -969,7 +1030,7 @@ public struct Run: Sendable {
         let kind = candidates[Int.random(in: 0..<candidates.count, using: &state.rng)]
         let spots = content.encounterSpots
         let place = Int.random(in: spots, using: &state.rng)
-        state.encounterPlans = (state.encounterPlans ?? []) + [EncounterPlan(round: state.round + place - 1, encounterID: kind.id)]
+        state.encounterPlans = state.encounterPlans + [EncounterPlan(round: state.round + place - 1, encounterID: kind.id)]
     }
 
     /// Base Items the shop may offer this Run: its Path's and the neutral ones, of those unlocked.

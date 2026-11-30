@@ -135,7 +135,7 @@ _Avoid_: Boss shop, special shop, reward shop, loadout
 ### Paths and progression
 
 **Path**:
-A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked.
+A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked. Each Path favors one Type, its boosted Type, and wherever its grid rule singles out a Type (Pills on Alchemy, Scrolls on Mage, Flags on Formation), it is that one.
 _Avoid_: Class, build, archetype
 
 **Line**:

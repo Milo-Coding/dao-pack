@@ -44,3 +44,33 @@ func open(_ columns: Int = 5, _ rows: Int = 6) -> Backpack {
 func placed(_ id: Int, _ def: ItemDefinition, at origin: Cell, rotation: Int = 0) -> PlacedItem {
     PlacedItem(id: id, itemID: def.id, footprint: def.footprint, origin: origin, rotation: rotation)
 }
+
+/// An offer of a real Item at its shop price.
+func offer(_ id: String, content: ContentLibrary = TestContent.library) -> ShopOffer {
+    ShopOffer(itemID: id, price: content.price(of: id))
+}
+
+extension Run {
+    /// A Run set up for a rule test: a new Run from `seed`, then the given changes. Leave a
+    /// parameter out to keep what the new Run has.
+    /// - `offers`: replaces the shop.
+    /// - `encounter`: plans this Fortuitous Encounter for `round`, and clears the enemies.
+    /// - `edit`: anything else, applied last.
+    static func scenario(_ content: ContentLibrary = TestContent.library, seed: UInt64 = 1, path: String = "sword",
+                         round: Int? = nil, stones: Int? = nil, offers: [ShopOffer]? = nil,
+                         backpack: Backpack? = nil, storage: [PlacedItem]? = nil, encounter: String? = nil,
+                         edit: (inout RunState) -> Void = { _ in }) -> Run {
+        var state = Run(content: content, seed: seed, pathID: path).state
+        if let round { state.round = round }
+        if let stones { state.spiritStones = stones }
+        if let offers { state.shop = offers }
+        if let backpack { state.backpack = backpack }
+        if let storage { state.storage = storage }
+        if let encounter {
+            state.encounterPlans = [EncounterPlan(round: state.round, encounterID: encounter)]
+            state.upcomingEnemies = []
+        }
+        edit(&state)
+        return Run(content: content, state: state)
+    }
+}

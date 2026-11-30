@@ -31,14 +31,9 @@ final class RecipeTests: XCTestCase {
 
     /// A Run in the shop phase with the given Items placed in an open 5 by 6 Backpack.
     func run(_ content: ContentLibrary, _ items: [PlacedItem], backpack: Backpack = open(), storage: [PlacedItem] = []) -> Run {
-        var state = Run(content: content, seed: 1).state
         var pack = backpack
         for i in items { try! pack.place(i) }
-        state.backpack = pack
-        state.storage = storage
-        state.nextInstanceID = 100
-        state.shop = []
-        return Run(content: content, state: state)
+        return .scenario(content, offers: [], backpack: pack, storage: storage) { $0.nextInstanceID = 100 }
     }
 
     func testAdjacentIngredientsRefineIntoEvolvedItemAtOlderSpot() throws {

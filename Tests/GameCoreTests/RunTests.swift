@@ -5,16 +5,7 @@ final class RunTests: XCTestCase {
     let content = TestContent.library
 
     /// A Run whose shop is replaced with fixed offers, for economy tests.
-    func run(offers: [ShopOffer], stones: Int = 100) -> Run {
-        var state = Run(content: content, seed: 1).state
-        state.shop = offers
-        state.spiritStones = stones
-        return Run(content: content, state: state)
-    }
-
-    func offer(_ id: String) -> ShopOffer {
-        ShopOffer(itemID: id, price: content.price(of: id))
-    }
+    func run(offers: [ShopOffer], stones: Int = 100) -> Run { .scenario(stones: stones, offers: offers) }
 
     func testNewRunStartsPerBalance() {
         let r = Run(content: content, seed: 1)
@@ -167,6 +158,7 @@ final class RunTests: XCTestCase {
     func testOldSchemaRunIsOutdatedButReadableForRewards() throws {
         var state = Run(content: content, seed: 4).state
         state.round = 6
+        state.roundsCleared = 5
         state.bossesDefeated = 1
         var json = try JSONSerialization.jsonObject(with: try RunSave.encode(state)) as! [String: Any]
         json["schemaVersion"] = 1
@@ -181,5 +173,30 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(rewards.roundsCleared, 5)
         XCTAssertEqual(rewards.bossesDefeated, 1)
         XCTAssertGreaterThan(meta.insight, 0)
+    }
+
+    /// A version 2 Run (before M33) cannot carry on either. Fields that older saves left out
+    /// get their starting values when read, so even the oldest is read for its rewards.
+    func testVersion2RunMissingLaterFieldsIsReadForRewards() throws {
+        var state = Run(content: content, seed: 4).state
+        state.round = 7
+        state.phase = .breakthrough(offers: [])
+        state.bossesDefeated = 1
+        var json = try JSONSerialization.jsonObject(with: try RunSave.encode(state)) as! [String: Any]
+        json["schemaVersion"] = 2
+        var saved = json["state"] as! [String: Any]
+        for key in ["itemPool", "bossesDefeated", "endless", "roundsCleared", "storage", "regionIDs", "endlessRegionIDs",
+                    "endlessBossIDs", "cellsBought", "encounterPlans", "bonusMaxHealth"] {
+            saved.removeValue(forKey: key)
+        }
+        json["state"] = saved
+        guard case .outdated(let old?) = try RunSave.load(try JSONSerialization.data(withJSONObject: json)) else {
+            return XCTFail("expected an outdated Run")
+        }
+        XCTAssertEqual(old.roundsCleared, 7, "a Round in its Boons is won")
+        XCTAssertEqual(old.bossesDefeated, 0)
+        XCTAssertFalse(old.endless)
+        XCTAssertTrue(old.storage.isEmpty)
+        XCTAssertEqual(old.cellsBought, 0)
     }
 }

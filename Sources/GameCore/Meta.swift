@@ -219,7 +219,7 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         let cleared = Run(content: content, state: state).roundsCleared
         let endlessRounds = max(0, cleared - b.rounds)
         let endlessBosses = (1...max(1, cleared)).filter { content.endlessBoss(round: $0) != nil }.count
-        let bosses = state.bossesDefeated ?? 0
+        let bosses = state.bossesDefeated
         let won = cleared >= b.rounds
         let endlessInsight = endlessRounds * b.insightPerRoundCleared + endlessBosses * b.insightPerBoss
         let kept = ending == .cashOut ? endlessInsight : endlessInsight * b.endless.defeatKeepsPercent / 100
