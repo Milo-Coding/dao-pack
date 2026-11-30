@@ -19,7 +19,8 @@ final class BackpackTests: XCTestCase {
         XCTAssertTrue(Footprint.isValid(ell))
         XCTAssertFalse(Footprint.isValid([]))
         XCTAssertFalse(Footprint.isValid([Cell(0, 0), Cell(1, 1)]), "diagonal cells are not connected")
-        XCTAssertFalse(Footprint.isValid((0..<5).map { Cell($0, 0) }), "max 4 cells")
+        XCTAssertTrue(Footprint.isValid((0..<6).map { Cell($0 % 2, $0 / 2) }), "a 2 by 3 block")
+        XCTAssertFalse(Footprint.isValid((0..<7).map { Cell($0, 0) }), "max 6 cells")
     }
 
     func testPlacementRejectsOverlapAndLockedCells() throws {

@@ -11,8 +11,8 @@ final class SealTests: XCTestCase {
         state.spiritStones = 100
         let sword = content.item("heavy_broadsword")!
         state.backpack = Backpack(columns: state.backpack.columns, rows: state.backpack.rows, unlocked: state.backpack.unlocked,
-                                  items: [PlacedItem(id: 900, itemID: sword.id, footprint: sword.footprint, origin: Cell(1, 1)),
-                                          PlacedItem(id: 901, itemID: sword.id, footprint: sword.footprint, origin: Cell(1, 3))])
+                                  items: [PlacedItem(id: 900, itemID: sword.id, footprint: sword.footprint, origin: Cell(1, 2)),
+                                          PlacedItem(id: 901, itemID: sword.id, footprint: sword.footprint, origin: Cell(3, 2))])
         return Run(content: content, state: state)
     }
 

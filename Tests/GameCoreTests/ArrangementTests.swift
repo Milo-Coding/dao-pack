@@ -21,14 +21,14 @@ final class ArrangementTests: XCTestCase {
 
     func testFightIsRefusedUntilTheBackpackIsLegal() throws {
         var r = run(offers: [offer("flying_dagger"), offer("lucky_coin")])
-        try r.buy(slot: 0, at: Cell(1, 1))
-        try r.buy(slot: 1, at: Cell(1, 1))
+        try r.buy(slot: 0, at: Cell(1, 2))
+        try r.buy(slot: 1, at: Cell(1, 2))
         XCTAssertFalse(r.canFight)
         XCTAssertThrowsError(try r.fight()) { XCTAssertEqual($0 as? RunError, .illegalArrangement) }
         let coin = r.state.backpack.items[1].id
         try r.move(coin, to: Cell(0, 0))
         XCTAssertFalse(r.canFight, "(0,0) is locked")
-        try r.move(coin, to: Cell(2, 1))
+        try r.move(coin, to: Cell(2, 2))
         XCTAssertTrue(r.canFight)
         XCTAssertNoThrow(try r.fight())
     }
@@ -42,7 +42,7 @@ final class ArrangementTests: XCTestCase {
 
     func testDragBuyOffTheGridIsRefusedAndFree() throws {
         var r = run(offers: [offer("rusty_jian")], stones: 10)
-        XCTAssertThrowsError(try r.buy(slot: 0, at: Cell(4, 5))) { XCTAssertEqual($0 as? RunError, .offGrid) }
+        XCTAssertThrowsError(try r.buy(slot: 0, at: Cell(5, 6))) { XCTAssertEqual($0 as? RunError, .offGrid) }
         XCTAssertEqual(r.state.spiritStones, 10)
         XCTAssertNotNil(r.state.shop[0])
     }
@@ -50,13 +50,13 @@ final class ArrangementTests: XCTestCase {
     func testRecipesIgnoreIllegallyPlacedItems() throws {
         // Rusty Jian + Whetstone make Honed Jian when side by side.
         var r = run(offers: [offer("rusty_jian"), offer("whetstone")])
-        try r.buy(slot: 0, at: Cell(1, 1))
+        try r.buy(slot: 0, at: Cell(1, 2))
         // The Whetstone overlaps the jian's lower cell and also touches it: no Recipe.
-        let events = try r.buy(slot: 1, at: Cell(1, 2))
+        let events = try r.buy(slot: 1, at: Cell(1, 3))
         XCTAssertTrue(events.isEmpty)
         XCTAssertEqual(r.state.backpack.items.count, 2)
         let stone = r.state.backpack.items[1].id
-        let crafted = try r.move(stone, to: Cell(2, 1))
+        let crafted = try r.move(stone, to: Cell(2, 2))
         XCTAssertEqual(crafted.first?.recipeID, "honed_jian")
     }
 
@@ -72,10 +72,11 @@ final class ArrangementTests: XCTestCase {
     func testBuyGoesToTheStorageRingWhenTheBackpackIsFull() throws {
         var full = run(offers: [offer("heavy_broadsword"), offer("heavy_broadsword"), offer("rusty_jian"),
                                 offer("rusty_jian"), offer("flying_dagger")])
-        try full.buy(slot: 0, at: Cell(1, 1))
-        try full.buy(slot: 1, at: Cell(1, 3))
-        try full.buy(slot: 2, at: Cell(3, 1))
-        try full.buy(slot: 3, at: Cell(3, 3))
+        // Two 2 by 2 broadswords and two jians turned flat fill the 4 by 3 start.
+        try full.buy(slot: 0, at: Cell(1, 2))
+        try full.buy(slot: 1, at: Cell(3, 2))
+        try full.buy(slot: 2, at: Cell(1, 4), rotation: 1)
+        try full.buy(slot: 3, at: Cell(3, 4), rotation: 1)
         XCTAssertNil(full.state.backpack.firstFit(footprint: [Cell(0, 0)]))
         try full.buy(slot: 4)
         XCTAssertEqual(full.storage.map(\.itemID), ["flying_dagger"])

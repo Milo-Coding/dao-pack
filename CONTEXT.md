@@ -125,7 +125,7 @@ The Item in a Recipe that is used up into the Vessel, freeing its Backpack cells
 _Avoid_: Part, ingredient (for this role), component, material
 
 **Evolved Item**:
-An Item made by a Recipe. It is never sold in the ordinary shop, but can be offered in the Treasure Pavilion unless it is the last step of its Recipe chain.
+An Item made by a Recipe. It is never sold in the ordinary shop, but can be offered in the Treasure Pavilion unless it is the last step of its Recipe chain. It always covers more cells than the Vessel it was made from.
 _Avoid_: Fused item, merged item, legendary
 
 **Treasure Pavilion**:

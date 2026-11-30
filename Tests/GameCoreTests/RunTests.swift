@@ -136,7 +136,7 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(report.outcome, .victory, report.endNote)
         guard case .breakthrough(let offers) = r.state.phase else { return XCTFail("expected Breakthrough") }
         XCTAssertEqual(offers.count, 3)
-        XCTAssertEqual(r.state.backpack.unlocked.count, 16)
+        XCTAssertEqual(r.state.backpack.unlocked.count, 17, "12 at the start and the 5-cell left column")
         XCTAssertEqual(r.state.health, r.maxHealth)
         try r.chooseBoon(offers[0])
         XCTAssertEqual(r.state.round, 7)

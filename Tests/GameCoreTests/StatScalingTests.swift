@@ -75,17 +75,18 @@ final class StatScalingTests: XCTestCase {
         XCTAssertGreaterThan(healthy.seconds, 20)
     }
 
+    /// Numbers as raised for M32's bigger shapes (GDD 14w).
     func testItemTextShowsTheWorkedNumberAndTheMultiple() {
         let content = TestContent.library
         let honed = Describe.rules(for: content.item("honed_jian")!, content: content)
-        XCTAssertEqual(honed.first, "Every 1.9s: 9 damage (0.9x Qi).")
+        XCTAssertEqual(honed.first, "Every 1.9s: 13 damage (1.25x Qi).")
         let twin = Describe.rules(for: content.item("twin_dragon_jian")!, content: content)
-        XCTAssertTrue(twin.contains("Every 3rd firing: 14 damage (1.4x Qi)."), "\(twin)")
+        XCTAssertTrue(twin.contains("Every 3rd firing: 18 damage (1.75x Qi)."), "\(twin)")
         let sword = Describe.rules(for: content.item("heaven_splitting_sword")!, content: content)
         XCTAssertTrue(sword.contains("On hit: fire adjacent Weapon Items."), "\(sword)")
         XCTAssertTrue(sword.contains("Weapon Items in the same row get +2 damage (0.2x Qi)."), "\(sword)")
         let ward = Describe.rules(for: content.item("jade_ward_blade")!, content: content)
-        XCTAssertTrue(ward.contains("Below half health: 6 shield (0.6x Defense)."), "\(ward)")
+        XCTAssertTrue(ward.contains("Below half health: 9 shield (0.85x Defense)."), "\(ward)")
     }
 
     /// M31's Evolved Items for the other Paths read the same way.
@@ -96,7 +97,7 @@ final class StatScalingTests: XCTestCase {
         let starfall = Describe.rules(for: content.item("starfall_scripture")!, content: content)
         XCTAssertTrue(starfall.contains("Every 3rd firing: fire adjacent Scroll Items."), "\(starfall)")
         let qilin = Describe.rules(for: content.item("guardian_qilin")!, content: content)
-        XCTAssertTrue(qilin.contains("On hit: 5 shield (0.5x Defense)."), "\(qilin)")
+        XCTAssertTrue(qilin.contains("On hit: 7 shield (0.65x Defense)."), "\(qilin)")
     }
 
     func testValidationCatchesUnconvertedFlatNumbersAndBadEvery() {

@@ -10,7 +10,8 @@ final class RecipeTests: XCTestCase {
     var evo: ItemDefinition { evolved("evo", tier: 2) }
     let recipe = RecipeDefinition(id: "r", vessel: "a", reagent: "b", result: "evo")
 
-    func evolved(_ id: String, tier: Int, footprint: [Cell] = [Cell(0, 0)]) -> ItemDefinition {
+    /// An Evolved Item, 1 by 2 unless told otherwise: bigger than the 1-cell test Vessels (GDD 14w).
+    func evolved(_ id: String, tier: Int, footprint: [Cell] = [Cell(0, 0), Cell(1, 0)]) -> ItemDefinition {
         var d = item(id, footprint: footprint)
         d.evolved = true
         d.tier = tier
@@ -80,7 +81,7 @@ final class RecipeTests: XCTestCase {
 
     func testChainsCraftInOneGo() throws {
         // a + b make evo (Tier 2); evo + other make top (Tier 3).
-        let top = evolved("top", tier: 3)
+        let top = evolved("top", tier: 3, footprint: [Cell(0, 0), Cell(1, 0), Cell(0, 1)])
         let c = TestContent.custom(items: [a, b, other, evo, top], recipes: [
             recipe, RecipeDefinition(id: "r2", vessel: "evo", reagent: "other", result: "top")])
         XCTAssertEqual(recipeProblems(c), [])
@@ -111,7 +112,7 @@ final class RecipeTests: XCTestCase {
         var r = run(c, [placed(5, a, at: Cell(3, 3)), placed(9, a, at: Cell(0, 0))])
         let events = try r.move(9, to: Cell(3, 2))
         XCTAssertEqual(events.first?.instanceID, 5)
-        XCTAssertEqual(r.state.backpack.items.first?.cells, [Cell(3, 3)])
+        XCTAssertTrue(r.state.backpack.items.first?.cells.contains(Cell(3, 3)) ?? false, "covers the first copy's cell")
     }
 
     func testABiggerResultCoversTheVesselAndGrowsIntoFreeCells() throws {
@@ -211,6 +212,7 @@ final class RecipeTests: XCTestCase {
         var loopA = evolved("loopA", tier: 2); loopA.tier = 2
         var strong = item("strong"); strong.tier = 3
         let weak = evolved("weak", tier: 2)
+        let tiny = evolved("tiny", tier: 2, footprint: [Cell(0, 0)])
         let recipes = [
             RecipeDefinition(id: "ghost", vessel: "a", reagent: "nope", result: "evo"),
             RecipeDefinition(id: "notEvolved", vessel: "b", reagent: "b", result: "plain"),
@@ -218,17 +220,19 @@ final class RecipeTests: XCTestCase {
             RecipeDefinition(id: "dupe2", vessel: "a", reagent: "b", result: "evo"),
             RecipeDefinition(id: "tier", vessel: "a", reagent: "other", result: "wrongTier"),
             RecipeDefinition(id: "size", vessel: "wide", reagent: "a", result: "small"),
+            RecipeDefinition(id: "bigReagent", vessel: "b", reagent: "wide", result: "tiny"),
             RecipeDefinition(id: "reagent", vessel: "a", reagent: "strong", result: "weak"),
             RecipeDefinition(id: "loop", vessel: "loopA", reagent: "a", result: "loopA"),
         ]
-        let problems = TestContent.custom(items: [a, b, other, evo, notEvolved, wrongTier, small, wide, loopA, strong, weak], recipes: recipes).validate()
+        let problems = TestContent.custom(items: [a, b, other, evo, notEvolved, wrongTier, small, wide, loopA, strong, weak, tiny], recipes: recipes).validate()
         XCTAssertTrue(problems.contains("ghost: unknown ingredient nope"), "\(problems)")
         XCTAssertTrue(problems.contains("notEvolved: result plain must be evolved"))
         XCTAssertTrue(problems.contains("dupe2: another Recipe uses the same ingredients"))
         XCTAssertTrue(problems.contains("evo: evolved Items need exactly one Recipe"))
         XCTAssertTrue(problems.contains("tier: result Tier must be one or two above its Vessel"))
         XCTAssertTrue(problems.contains("reagent: result Tier must be above both ingredients"))
-        XCTAssertTrue(problems.contains("size: result must cover at least as many cells as its Vessel"))
+        XCTAssertTrue(problems.contains("size: result must cover more cells than its Vessel"))
+        XCTAssertTrue(problems.contains("bigReagent: result must cover at least as many cells as its Reagent"))
         XCTAssertTrue(problems.contains("loop: an Item cannot make itself"))
         XCTAssertTrue(problems.contains("loopA: its Recipe chain loops back on itself"))
     }

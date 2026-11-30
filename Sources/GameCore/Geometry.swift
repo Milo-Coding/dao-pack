@@ -49,10 +49,10 @@ public enum Footprint {
         return cells.map { Cell($0.column - minC, $0.row - minR) }.sorted()
     }
 
-    /// A valid footprint has 1 to 4 distinct, orthogonally connected cells.
+    /// A valid footprint has 1 to 6 distinct, orthogonally connected cells (GDD 14w).
     public static func isValid(_ cells: [Cell]) -> Bool {
         let set = Set(cells)
-        guard (1...4).contains(cells.count), set.count == cells.count else { return false }
+        guard (1...6).contains(cells.count), set.count == cells.count else { return false }
         var seen: Set<Cell> = [cells[0]]
         var frontier = [cells[0]]
         while let cell = frontier.popLast() {

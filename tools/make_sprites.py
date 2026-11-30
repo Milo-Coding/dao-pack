@@ -150,10 +150,10 @@ def fit(c, cells):
     return c.outline().mask(cells)
 
 
-def jian_v(el, blade="g", edge="w", width=1, tassel=None, curve=0, tip=2):
-    """A straight or curved blade, point up, 16x32."""
-    c = C(16, 32); m, d, l = EL[el]
-    top, bottom = tip, 21
+def jian_v(el, blade="g", edge="w", width=1, tassel=None, curve=0, tip=2, h=32):
+    """A straight or curved blade, point up, 16 wide and h tall (32, or 48 for a 1x3 blade)."""
+    c = C(16, h); m, d, l = EL[el]
+    top, bottom = tip, h - 11
     for y in range(top, bottom + 1):
         t = (y - top) / (bottom - top)
         bend = round(curve * math.sin(t * math.pi))
@@ -162,13 +162,14 @@ def jian_v(el, blade="g", edge="w", width=1, tassel=None, curve=0, tip=2):
         for x in range(x0, x0 + span + 1):
             c.px(x, y, blade)
         c.px(x0 + span + 1, y, edge)
-    c.rect(3, 22, 12, 23, m); c.rect(4, 22, 11, 22, l); c.px(2, 23, d); c.px(13, 23, d)   # guard
-    for y in range(24, 30):                                                                 # wrapped handle
+    g = h - 10
+    c.rect(3, g, 12, g + 1, m); c.rect(4, g, 11, g, l); c.px(2, g + 1, d); c.px(13, g + 1, d)   # guard
+    for y in range(g + 2, h - 2):                                                                 # wrapped handle
         c.rect(7, y, 8, y, "u" if y % 2 else "U")
-    c.rect(6, 30, 9, 30, m)                                                                 # pommel
+    c.rect(6, h - 2, 9, h - 2, m)                                                                 # pommel
     if tassel:
-        c.line(10, 30, 11, 31, tassel); c.px(12, 31, tassel)
-    return fit(c, TALL)
+        c.line(10, h - 2, 11, h - 1, tassel); c.px(12, h - 1, tassel)
+    return fit(c, [(0, r) for r in range(h // N)])
 
 
 def staff_v(el, top="l"):
@@ -835,6 +836,212 @@ ITEMS = {
     "wildfire_beacon": lambda: flag("fire", shape="banner", cloth="o", pole="R", emblem=em_flame),
 }
 
+
+
+# ---------- M32: Evolved Items grow (GDD 14w) ----------
+# Merging makes an Item bigger, so each Evolved Item is drawn at its new shape. Most are
+# built from their ingredients' drawings, one per cell or block, plus a few pieces made for
+# the extra cells (poles, plinths, flames, falling stars).
+
+def flip(c):
+    """Mirrors a finished drawing left to right."""
+    c.g = [row[::-1] for row in c.g]
+    return c
+
+
+def shape(cells, *parts):
+    """A canvas covering `cells`, with each (drawing, column, row) pasted in at that cell."""
+    w = max(col for col, _ in cells) + 1; h = max(row for _, row in cells) + 1
+    c = C(w * N, h * N)
+    for part, col, row in parts:
+        c.paste(part, col * N, row * N)
+    return fit(c, cells)
+
+
+S12, S21, S13, S31 = TALL, WIDE, [(0, 0), (0, 1), (0, 2)], [(0, 0), (1, 0), (2, 0)]
+L3, S22 = ELL, SQUARE
+L4 = [(0, 0), (0, 1), (0, 2), (1, 2)]
+T4 = [(0, 0), (1, 0), (2, 0), (1, 1)]
+P5 = [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2)]
+S23 = [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)]
+
+
+def pole(base=False, color="u"):
+    """A flag's pole carried on into the cell below, ending in a stone foot if `base`."""
+    c = C()
+    c.line(2, 0, 2, 15 if not base else 11, color)
+    if base:
+        c.rect(0, 12, 5, 13, "g"); c.rect(0, 14, 6, 15, "G"); c.px(1, 12, "w")
+    return c.outline()
+
+
+def shaft_h():
+    """The wooden butt of a long pole arm, 16x16."""
+    c = C()
+    c.line(0, 8, 15, 8, "u"); c.line(0, 9, 15, 9, "U"); c.rect(0, 7, 1, 10, "Y")
+    for x in (5, 10):
+        c.rect(x, 8, x, 9, "Y")
+    return c.outline()
+
+
+def snake_body(el):
+    """A stretch of snake body, 16x16, meeting the next cell at the same height."""
+    c = C(); m, d, l = EL[el]
+    for x in range(16):
+        y = 8 + round(2.4 * math.sin(x / 15 * 2 * math.pi))
+        c.rect(x, y - 1, x, y + 1, m); c.px(x, y, l if x % 4 else d)
+    return c.outline()
+
+
+def flame_cell(el):
+    """A tall flame, 16x16."""
+    c = C(); m, d, l = EL[el]
+    c.tri([(3, 15), (8, 1), (13, 15)], "r"); c.tri([(5, 15), (8, 5), (11, 15)], "o")
+    c.tri([(6, 15), (8, 9), (10, 15)], "y"); c.px(4, 6, "o"); c.px(12, 8, "o")
+    return c.outline()
+
+
+def plinth(el, trim=None):
+    """A stone plinth, 32x16, for a Tier 5 or 6 Item to stand on."""
+    c = C(32, 16); m, d, l = EL[el]
+    c.rect(2, 3, 29, 5, trim or m); c.rect(4, 6, 27, 12, "g"); c.rect(1, 13, 30, 15, "G")
+    for x in (8, 15, 22):
+        c.rect(x, 7, x + 1, 11, "G")
+    c.rect(3, 3, 28, 3, l)
+    return c.outline()
+
+
+def flames_row(el):
+    """A row of flames under a cauldron, 32x16."""
+    c = C(32, 16)
+    for x0 in (1, 9, 17, 24):
+        c.tri([(x0, 15), (x0 + 4, 2), (x0 + 8, 15)], "r"); c.tri([(x0 + 2, 15), (x0 + 4, 6), (x0 + 6, 15)], "y")
+    c.rect(0, 0, 31, 1, "d")
+    return c.outline()
+
+
+def starfall_row():
+    """Stars falling with trails, 32x16."""
+    c = C(32, 16)
+    for (x, y) in ((5, 11), (16, 6), (26, 12)):
+        c.line(x - 4, y - 5, x, y, "o"); c.line(x - 3, y - 5, x, y - 1, "y")
+        c.rect(x - 1, y - 1, x + 1, y + 1, "y"); c.px(x, y, "w")
+    return c.outline()
+
+
+def gate_row():
+    """The pillars and step of a gate, 32x16."""
+    c = C(32, 16)
+    c.rect(2, 0, 6, 12, "R"); c.rect(25, 0, 29, 12, "R"); c.rect(3, 0, 3, 12, "r"); c.rect(26, 0, 26, 12, "r")
+    c.rect(0, 13, 31, 15, "G"); c.rect(1, 13, 30, 13, "g")
+    c.rect(10, 4, 21, 6, "Y"); c.rect(12, 7, 19, 12, "y")
+    return c.outline()
+
+
+def clouds_row(el):
+    """Storm clouds with a bolt, 32x16."""
+    c = C(32, 16); m, d, l = EL[el]
+    for (x, y, r) in ((6, 9, 4.5), (14, 7, 5.5), (23, 9, 5), (28, 11, 3)):
+        c.circle(x, y, r, "g")
+    c.rect(2, 11, 30, 14, "g"); c.rect(3, 13, 29, 14, "G")
+    c.line(16, 2, 13, 8, l); c.line(13, 8, 17, 8, l); c.line(17, 8, 14, 15, l)
+    return c.outline()
+
+
+TALL_FLAG = lambda make, base=True, color="u": (make, pole(base, color))
+
+M32_ITEMS = {
+    # Sword
+    "honed_jian": lambda: jian_v("metal", blade="w", edge="c", tassel="b", tip=1, h=48),
+    "twin_dragon_jian": lambda: shape(S22, (jian_v("lightning", blade="y", edge="w", curve=-1.5), 0, 0),
+                                      (flip(jian_v("lightning", blade="p", edge="y", curve=-1.5)), 1, 0)),
+    "heaven_splitting_sword": lambda: shape(S23, (broadsword_sq("lightning"), 0, 0), (clouds_row("lightning"), 0, 2)),
+    "phoenix_edge": lambda: shape(L3, (jian_v("fire", blade="r", edge="y", tassel="y", curve=-1.8, tip=1), 0, 0),
+                                  (bird("fire", "R", "r", beak="o", crest="o"), 1, 1)),
+    "vermilion_bird_blade": lambda: shape(T4, (bird("fire", "R", "o", beak="y", crest="y"), 0, 0),
+                                          (jian_v("fire", blade="R", edge="o", tassel="y", width=2, tip=1), 1, 0),
+                                          (flip(bird("fire", "R", "o", beak="y", crest="y")), 2, 0)),
+    "storm_saber": lambda: jian_v("lightning", blade="y", edge="w", tassel="c", curve=-2.4, width=2, h=48),
+    "thunderclap_saber": lambda: shape(L4, (jian_v("lightning", blade="w", edge="y", tassel="p", curve=-2.8, width=2, tip=1, h=48), 0, 0),
+                                       (bird("lightning", "P", "p", beak="y", crest="y"), 1, 2)),
+    "tribulation_saber": lambda: shape(P5, (repaint(broadsword_sq("lightning"), {"G": "P", "g": "p", "w": "y"}), 0, 0),
+                                       (talisman("lightning"), 0, 2)),
+    "phantom_dagger": lambda: shape(S12, (blade("water", blade="c", edge="w", length=8, tassel="p"), 0, 0),
+                                    (blade("water", blade="c", edge="w", length=8, tassel="p"), 0, 1)),
+    "thousand_phantom_blades": lambda: shape(S31, *[(blade("water", blade="c", edge="w", length=9, tassel=t), i, 0)
+                                                    for i, t in enumerate("pbp")]),
+    "thousand_cuts_canon": lambda: shape(S13, (book_v("metal", lambda c, m, d, l: (c.line(5, 8, 8, 5, "y"), c.line(5, 5, 8, 8, "y"))), 0, 0),
+                                         (book("metal", lambda c, m, d, l: c.line(5, 8, 8, 5, "G")), 0, 2)),
+    "mountain_cleaver": lambda: shape(P5, (repaint(broadsword_sq("earth"), {"G": "d", "g": "G"}), 0, 0), (stone("earth"), 0, 2)),
+    "frost_iron_halberd": lambda: shape(S31, (shaft_h(), 0, 0),
+                                        (repaint(spear_h("water", head="w"), {"u": "G", "U": "d", "t": "g", "Y": "c", "y": "c"}), 1, 0)),
+    "jade_ward_blade": lambda: shape(L3, (jian_v("earth", blade="l", edge="w", tassel="y", width=2, tip=4), 0, 0),
+                                     (pendant("earth", gem="n"), 1, 1)),
+    # Alchemy
+    "thunderfire_pill": lambda: shape(S21, (pill("fire"), 0, 0), (pill("lightning", main="o", light="y", glow=True), 1, 0)),
+    "nine_heavens_thunder_pill": lambda: shape(L3, (pill_bowl_v("lightning", main="y", light="w"), 0, 0),
+                                               (pill("fire", main="R", light="r"), 1, 1)),
+    "heaven_fire_cauldron": lambda: shape(S23, (scaled(lambda: furnace("lightning")), 0, 0), (flames_row("fire"), 0, 2)),
+    "rebirth_elixir": lambda: shape(S22, (elixir_v("wood"), 0, 0), (repaint(elixir_v("earth"), {"u": "Y"}), 1, 0)),
+    "foundation_pill": lambda: shape(S12, (pill("wood", main="n", light="l", glow=True), 0, 0), (pill("wood", main="c", light="w"), 0, 1)),
+    "toad_venom_pill": lambda: shape(S21, (toad("water"), 0, 0), (pill("water", main="N", light="n", glow=True), 1, 0)),
+    "bone_forging_pill": lambda: shape(S12, (capsule("metal", "w", "g"), 0, 0), (stone("earth"), 0, 1)),
+    "golden_body_pill": lambda: shape(S12, (pill("earth", main="Y", light="y", glow=True, size=4.6), 0, 0), (capsule("metal", "g", "G"), 0, 1)),
+    "hundred_venom_gu": lambda: shape(L3, (pill("wood", main="P", light="p"), 0, 0),
+                                      (repaint(toad("water"), {"n": "p", "N": "P", "l": "m"}), 0, 1),
+                                      (repaint(viper("wood"), {"n": "p", "N": "P", "l": "m"}), 1, 1)),
+    "jade_viper": lambda: shape(S31, (snake_body("wood"), 0, 0), (snake_body("wood"), 1, 0),
+                                (repaint(viper("wood"), {"n": "l", "N": "n", "l": "w"}), 2, 0)),
+    "diamond_body_pill": lambda: shape(L3, (elixir_v("earth"), 0, 0), (pill("earth", main="w", light="c", glow=True, size=4.6), 1, 1)),
+    "pill_refining_codex": lambda: shape(S13, (book_v("fire", em_herb), 0, 0), (book("earth", em_herb), 0, 2)),
+    "vermilion_cinnabar_pill": lambda: shape(S21, (pill("fire", main="R", light="o", glow=True, size=4.6), 0, 0), (pill("fire"), 1, 0)),
+    # Mage
+    "steam_burst_scroll": lambda: shape(S12, (scroll("water", lambda c, m, d, l: (c.circle(6, 6, 1.5, "g"), c.circle(9, 7, 1.5, "w")), "c"), 0, 0),
+                                        (scroll("fire", em_flame), 0, 1)),
+    "tempest_scroll": lambda: shape(S13, (scroll_v("lightning", em_spiral, "c"), 0, 0), (scroll("lightning", em_bolt), 0, 2)),
+    "starfall_scripture": lambda: shape(S23, (scaled(lambda: book("fire", em_star)), 0, 0), (starfall_row(), 0, 2)),
+    "twin_flame_scroll": lambda: shape(S21, (scroll("fire", em_flame), 0, 0), (scroll("fire", em_flame, "y"), 1, 0)),
+    "frostfire_scroll": lambda: shape(L3, (scroll_v("fire", em_flame, "c"), 0, 0), (lotus("water"), 1, 1)),
+    "sanctum_scroll": lambda: shape(T4, (lotus("wood"), 0, 0), (scroll_v("earth", em_shield, "y"), 1, 0), (scroll("earth", em_shield), 2, 0)),
+    "celestial_orrery": lambda: shape(L3, (book_v("metal", em_star), 0, 0), (orb("lightning", glow="y"), 1, 1)),
+    "resonance_focus": lambda: shape(S12, (orb("lightning", glow="y"), 0, 0), (scroll("lightning", em_spiral), 0, 1)),
+    "steel_crane": lambda: shape(S21, (repaint(crane("lightning"), {"w": "c", "g": "b"}), 0, 0),
+                                 (flip(repaint(crane("lightning"), {"w": "c", "g": "b"})), 1, 0)),
+    "thunder_crane": lambda: shape(S31, (bird("lightning", "P", "p", beak="y", crest="y"), 0, 0),
+                                   (repaint(crane("lightning"), {"w": "y", "g": "p", "G": "P"}), 1, 0),
+                                   (flip(bird("lightning", "P", "p", beak="y", crest="y")), 2, 0)),
+    "heaven_thunder_bell": lambda: shape(L3, (scroll_v("lightning", em_bolt), 0, 0), (repaint(bell("lightning"), {"Y": "P", "u": "Y"}), 1, 1)),
+    "falling_star_scroll": lambda: shape(P5, (scaled(lambda: scroll("fire", em_star, "R")), 0, 0), (orb("metal"), 0, 2)),
+    # Formation
+    "generals_standard": lambda: shape(S12, (flag("metal", shape="banner", cloth="R", pole="Y",
+                                                  emblem=lambda c, m, d, l: (c.rect(5, 4, 9, 8, "y"), c.rect(6, 5, 8, 7, "R"))), 0, 0),
+                                       (pole(True, "Y"), 0, 1)),
+    "marshals_standard": lambda: shape(S13, (flag("metal", shape="banner", cloth="B", pole="Y", emblem=em_tiger), 0, 0),
+                                       (pole(False, "Y"), 0, 1), (pole(True, "Y"), 0, 2)),
+    "heavenly_gate_banner": lambda: shape(S23, (scaled(lambda: flag("earth", shape="banner", cloth="Y", pole="Y", emblem=em_star)), 0, 0),
+                                          (gate_row(), 0, 2)),
+    "gale_banner": lambda: shape(S12, (flag("lightning", shape="swallow", cloth="c", emblem=em_spiral), 0, 0), (pole(True), 0, 1)),
+    "beacon_banner": lambda: shape(S12, (flag("fire", shape="banner", cloth="r", emblem=em_flame), 0, 0), (pole(True), 0, 1)),
+    "sanctuary_flag": lambda: shape(S12, (flag("wood", cloth="l", emblem=em_shield), 0, 0), (pole(True), 0, 1)),
+    "steel_command_flag": lambda: shape(S12, (flag("metal", cloth="g", emblem=em_sword), 0, 0), (pole(True), 0, 1)),
+    "storm_banner": lambda: shape(L3, (flag("lightning", shape="swallow", cloth="p", emblem=em_bolt), 0, 0), (pole(True), 0, 1),
+                                  (flag("lightning", shape="tri", cloth="c"), 1, 1)),
+    "mountain_ward_flag": lambda: shape(L3, (flag("earth", shape="banner", cloth="u", emblem=em_shield), 0, 0), (pole(True), 0, 1),
+                                        (repaint(gong("earth"), {"y": "t", "Y": "u"}), 1, 1)),
+    "wildfire_beacon": lambda: shape(T4, (flame_cell("fire"), 0, 0), (flag("fire", shape="banner", cloth="o", pole="R", emblem=em_flame), 1, 0),
+                                     (pole(True, "R"), 1, 1), (flip(flame_cell("fire")), 2, 0)),
+    "bronze_lion": lambda: shape(L3, (repaint(lion_v("metal"), {"y": "o", "Y": "R", "t": "Y"}), 0, 0), (gong("metal"), 1, 1)),
+    "guardian_qilin": lambda: shape(L4, (repaint(lion_v("earth"), {"u": "n", "y": "l", "U": "N"}), 0, 0), (plinth("wood", "n"), 0, 2)),
+    "lightning_array_core": lambda: shape(S21, (array_disc("lightning"), 0, 0), (flag("lightning", shape="swallow", emblem=em_bolt), 1, 0)),
+    "landslide_talisman": lambda: shape(S12, (repaint(talisman("earth"), {"y": "U", "t": "u", "r": "k"}), 0, 0),
+                                        (repaint(gong("earth"), {"y": "t", "Y": "u"}), 0, 1)),
+    # Neutral
+    "greater_healing_pill": lambda: shape(S12, (pill("wood", main="l", light="w", glow=True, size=4.8), 0, 0), (pill("wood"), 0, 1)),
+    "black_tortoise_shell": lambda: shape(P5, (repaint(scaled(lambda: shell("metal")), {"n": "d", "l": "G", "N": "k"}), 0, 0),
+                                          (gourd("water"), 0, 2)),
+    "jade_fortune_charm": lambda: shape(S21, (coin("metal"), 0, 0), (pendant("wood", gem="y"), 1, 0)),
+}
+ITEMS.update(M32_ITEMS)
 
 # ---------- Enemies and Cultivators ----------
 

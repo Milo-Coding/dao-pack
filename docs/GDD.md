@@ -74,8 +74,8 @@ Every 6 Rounds form a **Region**: a themed place with its own enemies, its own B
 
 ### The Backpack
 
-- Full size **5 columns by 6 rows** (portrait). The Run starts with a **3 by 4** unlocked block. Each Breakthrough unlocks a side column (section 7).
-- The **top and bottom rows** are unlocked one cell at a time by **buying cells** in the shop with Spirit Stones (section 9). A bought cell must touch an unlocked cell.
+- Full size **6 columns by 7 rows** (portrait, from M32; 5 by 6 before). The Run starts with a **4 by 3** unlocked block in the middle (columns 1 to 4, rows 2 to 4). Each Breakthrough unlocks a 5-cell side column (section 7).
+- The other **20 cells** (rows 1 and 5 beside the start, then rows 0 and 6) are unlocked one at a time by **buying cells** in the shop with Spirit Stones (section 9). A bought cell must touch an unlocked cell, and a **corner** goes on sale only once its side's Breakthrough column is unlocked (see 14w).
 - Cells are either unlocked (usable) or locked (visible but unusable).
 
 ### Storage Ring
@@ -88,7 +88,7 @@ Every 6 Rounds form a **Region**: a themed place with its own enemies, its own B
 
 ### Items
 
-- An Item occupies a footprint of 1 to 4 cells: **1x1, 1x2, 2x2**, or a small **L-shape** (3 cells). Footprint is fixed per Item.
+- An Item occupies a footprint of 1 to 6 orthogonally connected cells: lines, L, T and P shapes, and blocks up to 2 by 3 (from M32, see 14w). Footprint is fixed per Item. **Merging makes an Item bigger:** an Evolved Item covers more cells than its Vessel.
 - Items are **rotated** 90 degrees with a **double tap**, in the Backpack or in the shop before buying.
 - **Adjacency is orthogonal only.** Two Items are adjacent if any of their cells share an edge. Diagonals do not count.
 
@@ -179,7 +179,7 @@ Design rules for Paths:
 
 A **Breakthrough** happens after Rounds 6 and 12 (after the Boss is beaten; the Treasure Pavilion follows in the next Round's shop).
 
-1. The Backpack **unlocks a side column** (4 cells): the left one at Breakthrough 1, the right one at Breakthrough 2.
+1. The Backpack **unlocks a side column** (5 cells since M32): the left one at Breakthrough 1, the right one at Breakthrough 2. Each also puts its side's two corners on sale.
 2. The Cultivator is **fully healed**.
 3. The player picks **1 of 3 random Boons**.
 
@@ -422,6 +422,9 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M27 | Seal on the info card, the Sword Cultivator redrawn at 64x64, and concept art for Skins (done, see 14s) |
 | M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Path (done, see 14t) |
 | M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Path (done, see 14u) |
+| M30 | Crafting scaling and the Sword Path: stat multiples, Vessel and Reagent Recipes, new effect conditions (done, see 14v) |
+| M31 | Alchemy, Mage and Formation Recipes and Evolved Items (done, see 14v) |
+| M32 | Merging makes Items bigger: every Evolved Item re-shaped, a 6 by 7 Backpack, new sprites, tuning (see 14w) |
 
 ---
 
@@ -1749,7 +1752,7 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 ### Recipes: Vessel and Reagent
 
 - A Recipe is a **Vessel** and a **Reagent**: two different Items, or two copies of one. For two copies, the copy placed first is the Vessel. Crafting stays automatic on adjacency.
-- The result **lands on the Vessel's cells** and covers **at least the Vessel's footprint**. It may grow into free neighbouring cells; otherwise the existing "no room" rules apply. The Reagent's cells are freed. A Reagent may be any size, even bigger than its Vessel.
+- The result **lands on the Vessel's cells** and covers **more cells than the Vessel, and no fewer than the Reagent** (M32, see 14w; M30 asked only for at least the Vessel's footprint). It may grow into free neighbouring cells; otherwise the existing "no room" rules apply. The Reagent's cells are freed. A Reagent may be any size, even bigger than its Vessel.
 - **Result Tier**: above both the Vessel and the Reagent, and the Vessel's Tier plus 1 or plus 2, at most 6. Content validation enforces this, replacing "one above the higher ingredient" and "at least as many cells as the larger ingredient".
 - Reagents are often tools, stones or creatures rather than Weapons.
 - Unchanged: chains up to 3 steps, Recipes hidden until crafted, the same pair never makes two results, and per-Path Recipes for shared Items.
@@ -1763,7 +1766,7 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 
 ### Backpack
 
-- Unchanged for now. Bigger footprints at Tiers 5 and 6, and a bigger grid to hold them, come as a balance feature once every Path is converted.
+- Unchanged for now. Bigger footprints at Tiers 5 and 6, and a bigger grid to hold them, come as a balance feature once every Path is converted. *(Done in M32 for every Evolved Item, see 14w.)*
 
 ### M30 plan: Sword Path
 
@@ -1840,6 +1843,57 @@ Built on 2026-11-29 from the reviewed draft (`docs/m31-path-drafts.md`). The dev
     Path averages are 5.4 points apart (8.5 after M30); Expert's widest gap is 8.0 points.
 - **Tests:** the Recipe count is 60, and a test checks the Item text of the new Tier 5 and 6 Items. Checked in the iOS Simulator on an iPhone 15 Pro Max: the app loads the new content, and a Run saved before M31 carries on.
 - **Rarely reached:** the AutoPlayer seldom reaches the Tier 6 ends of the Alchemy and Mage chains (Heaven-Fire Cauldron was never crafted in 100 Alchemy Runs), so their numbers are barely tested by the Simulator.
+
+## 14w. M32: merging makes Items bigger
+
+Decided with the developer on 2026-11-29, as in the reference game (ADR 0008): an Item grows as it is crafted. The reviewed shape table is `docs/m32-item-sizes-draft.md`.
+
+**Rules**
+- Every Recipe result covers **more cells than its Vessel** and **no fewer than its Reagent**. Content validation enforces both.
+- **Tier guide** for Evolved Items: T2 2 cells, T3 2 to 3, T4 3 to 4, T5 4 to 5, T6 6. Where the Vessel is already big, "bigger than the Vessel" wins and the result goes over its Tier's range (9 Items, all Sword blades or 2 by 2 Vessels).
+- **Footprints** may be 1 to 6 connected cells: lines (1x2, 1x3), L3, 2x2, L4, T4, P5 and 2x3. Every Tier 6 is a 2 by 3 block.
+- **Base Items keep their sizes.** No Evolved Item is 1 cell any more (32 were).
+- **Flags grow too.** Patterns already map every cell a Flag covers and count each Flag once in a Diagonal; new tests cover a pole in a Diagonal, an L walling two sides of a Ring, and poles mirrored cell by cell.
+- **Placement** is unchanged: the result covers the Vessel's cells and grows into free cells (the Reagent's count), trying all rotations; else any free spot, else the Storage Ring, else the Recipe waits.
+- **Power per cell:** a grown Item's damage, healing, shield, burn and poison are raised with its size, tuned with the Simulator (below). Auras and synergies are unchanged: a bigger Item already touches more neighbours.
+
+**Backpack: 6 columns by 7 rows**
+
+```
+row 0   $ $ $ $ $ $
+row 1   1 $ $ $ $ 2
+row 2   1 S S S S 2
+row 3   1 S S S S 2
+row 4   1 S S S S 2
+row 5   1 $ $ $ $ 2
+row 6   $ $ $ $ $ $
+```
+- **S:** 12 cells at the start (4 wide, 3 tall). **1 / 2:** Breakthrough 1 and 2 unlock the left and right columns, 5 cells each. **$:** 20 cells bought in the shop at 4, 6, 8, ... **(tune)**.
+- A bought cell must touch an unlocked cell, and a **corner** goes on sale only once its side's Breakthrough column is unlocked (`buyableAfterBreakthrough` in `balance.json`).
+- **Older saves:** a Run saved before M32 keeps its own grid size and Item shapes (both are in the save), with no schema bump. Breakthroughs and bought cells outside its 5 by 6 grid are skipped, so its Breakthrough 2 unlocks nothing. Endless is unchanged.
+
+**As built**
+- **Content:** 56 of the 60 Evolved Items changed shape in `items.json`; `balance.json` has the new grid. The four Path examples moved onto the 4 by 3 start. Formation's now shows a Mirror and a Ring around a Bronze Gong: on a 4-column start a Ring around a 1-cell Item always breaks the Mirror.
+- **Rules:** `Footprint.isValid` allows up to 6 cells, `Run.buyableCells` holds back gated corners and cells outside an older save's grid, and validation checks the new result-size rule.
+- **Sprites:** the 56 Items are redrawn in `tools/make_sprites.py` (M32 section), mostly from their ingredients' drawings, one per cell or block (Phoenix Edge is its blade and a Fire Crow), with new pieces for flag poles, plinths, flames, falling stars and a gate. 1x3 blades use `jian_v(h: 48)`.
+- **App:** the grid already sizes itself from the save; the cell-buying help text now explains the corner rule.
+
+**Simulator tuning (300 Runs each), all (tune)**
+- **Shapes alone** dropped every Path (Expert): Sword 60.3, Alchemy 49.0, Mage 53.7, Formation 39.0. Items took more room without getting stronger.
+- **The raise:** each grown Item's damage, healing, shield, burn and poison are multiplied by **1 + a x (new cells / old cells - 1)**, at most **2x**, then rounded (to 0.05, or 0.005 below 0.2; burn and poison to whole numbers). The Path an Item belongs to comes from its Recipe's ingredients.
+- One **a** for every Path did not work: a = 0.5 gave Sword 60.3 but Formation 76.0, and a = 1 broke the 8x Qi limit on Heavenly Gate Banner (1 cell to 6). Formation's Flags grew most, from 1 cell, so they gain most from the multiplier. So **a** is set per Path: **Sword 0.8, Alchemy 0.5, Mage 0.3, Formation 0.3**, neutral 0.5.
+- **All Play Styles after tuning:**
+
+  | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M31) | Average (now) |
+  |---|---|---|---|---|---|---|---|---|
+  | Sword | 67.7 | 45.0 | 3.7 | 52.3 | 15.0 | 66.3 | 44.4 | 41.7 |
+  | Alchemy | 60.3 | 33.3 | 8.0 | 87.3 | 16.7 | 65.7 | 44.2 | 45.2 |
+  | Mage | 63.0 | 41.3 | 5.3 | 83.3 | 20.3 | 64.3 | 43.3 | 46.3 |
+  | Formation | 64.0 | 43.0 | 16.3 | 75.7 | 20.7 | 61.3 | 48.8 | 46.8 |
+
+  Path averages are 5.2 points apart (5.4 after M31); Expert's widest gap is 7.3 points (8.0 after M31).
+- **Not yet measured:** the per-cell report for the new shapes, and whether 20 buyable cells at +2 Spirit Stones each are priced right (the AutoPlayer buys cells, but no Play Style was tuned for the bigger grid).
+- **Tests:** 320 pass. Checked in the iOS Simulator on an iPhone 15 Pro Max: the 6 by 7 grid with the left column open shows only the left corners for sale; Rusty Jian and Whetstone crafted a 3-cell Honed Jian over the Whetstone's cell; the 2 by 3 Heaven-Splitting Sword and the L-shaped Guardian Qilin draw across their shapes; a battle ran.
 
 ## 15. Success criteria
 
