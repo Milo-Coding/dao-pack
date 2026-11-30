@@ -92,6 +92,10 @@ _Avoid_: Category, class
 A lasting condition on a Cultivator or enemy during battle, such as burn, poison, stun, chill, weaken, shield or armor, shown as a badge with its stack count. Items and enemies can both apply them.
 _Avoid_: Buff, debuff, condition, aura
 
+**Tribulation Pressure**:
+Damage that grows every second once a battle runs long, dealt to the Cultivator and every enemy alike and ignoring shield, so no fight can stall.
+_Avoid_: Overtime, sudden death, enrage (that is an enemy's own speed-up)
+
 **Seal**:
 To mark a shop offer so it stays in the shop through rerolls and new Rounds, with its Tier and price, until it is bought or unsealed.
 _Avoid_: Lock, freeze, hold, reserve
