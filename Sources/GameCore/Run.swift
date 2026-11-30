@@ -188,43 +188,11 @@ public struct ActiveEncounter: Codable, Hashable, Sendable {
     }
 }
 
-/// One choice in a Fortuitous Encounter, with its cost and odds in plain words.
-public struct EncounterOption: Hashable, Sendable, Identifiable {
-    public var id: String
-    public var title: String
-    public var detail: String
-    /// Why it cannot be chosen now, or nil if it can.
-    public var unavailable: String?
-    /// Health it costs, taken from current health (GDD 14n).
-    public var healthCost: Int = 0
-    /// True if choosing it ends the Run: it costs all the health left. It can still be chosen.
-    public var lethal: Bool = false
-}
-
-/// What a Fortuitous Encounter choice did.
-public struct EncounterOutcome: Hashable, Sendable {
-    /// Ancient Tomb: the fight.
-    public var battle: BattleReport?
-    /// An Item gained (Hermit's Gift, or the tomb's Evolved Item on a win).
-    public var itemID: String?
-    public var refinements: [RefinementEvent] = []
-    /// Sect Library: the Recipes learned.
-    public var revealedRecipeIDs: [String] = []
-    /// Health paid for the option (GDD 14n).
-    public var healthLost = 0
-    /// Spirit Stones gained (negative when lost).
-    public var spiritStones = 0
-    public var healed = 0
-    public var maxHealth = 0
-    /// Gambling Den and Ancient Tomb: whether it went the player's way.
-    public var won: Bool?
-}
-
 /// The Run rules (GDD sections 2, 5, 7 and 9). The app and Simulator drive a Run only
 /// through these methods.
 public struct Run: Sendable {
     public let content: ContentLibrary
-    public private(set) var state: RunState
+    public internal(set) var state: RunState
 
     // MARK: Start and resume
 
@@ -527,13 +495,7 @@ public struct Run: Sendable {
     public mutating func fight() throws -> BattleReport {
         guard state.phase == .shop, !isEncounterRound else { throw RunError.wrongPhase }
         guard state.backpack.isLegal else { throw RunError.illegalArrangement }
-        let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
-                                         modifiers: modifiers, health: state.health,
-                                         enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed)
-        state.lastBattle = report
-        state.battleSeconds += report.seconds
-        for id in report.consumed { _ = try? state.backpack.remove(id) }
-        state.health = report.endHealth
+        let report = battle(state.upcomingEnemies)
 
         guard report.outcome == .victory else {
             state.phase = .defeat
@@ -569,6 +531,20 @@ public struct Run: Sendable {
         return report
     }
 
+    /// Fights `enemyIDs` with the Backpack as it stands and keeps what the battle did: its
+    /// report and length, the single-use Items spent and the health left. The caller decides
+    /// what winning or losing leads to.
+    mutating func battle(_ enemyIDs: [String], strength: Double = 1) -> BattleReport {
+        let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
+                                         modifiers: modifiers, health: state.health, enemyIDs: enemyIDs,
+                                         round: state.round, strength: strength, seed: battleSeed)
+        state.lastBattle = report
+        state.battleSeconds += report.seconds
+        for id in report.consumed { _ = try? state.backpack.remove(id) }
+        state.health = report.endHealth
+        return report
+    }
+
     /// Seeds a battle's own generator from the Run's seed and the Round, so the Run's generator
     /// is untouched and the same Backpack, enemy and seed give the same result (GDD 14n).
     var battleSeed: UInt64 { state.seed &+ UInt64(state.round) &* 0x9E37_79B9_7F4A_7C15 }
@@ -586,207 +562,6 @@ public struct Run: Sendable {
         var copy = self
         copy.state.backpack = backpack
         return copy
-    }
-
-    // MARK: Fortuitous Encounters
-
-    /// This Round's Fortuitous Encounter, if it has one instead of a battle (GDD 14k).
-    public var upcomingEncounter: EncounterDefinition? {
-        guard let plan = state.encounterPlans.first(where: { $0.round == state.round }) else { return nil }
-        return content.encounter(plan.encounterID)
-    }
-
-    public var isEncounterRound: Bool { upcomingEncounter != nil }
-
-    /// True if the Fortuitous Encounter can begin: like a battle, it starts from a Legal
-    /// Arrangement, since the Ancient Tomb is a fight.
-    public var canEnterEncounter: Bool { state.phase == .shop && isEncounterRound && state.backpack.isLegal }
-
-    /// The Encounter being faced.
-    public var activeEncounter: EncounterDefinition? { state.activeEncounter.flatMap { content.encounter($0.encounterID) } }
-
-    /// Leaves the shop for this Round's Fortuitous Encounter.
-    public mutating func enterEncounter() throws {
-        guard state.phase == .shop, let encounter = upcomingEncounter else { throw RunError.wrongPhase }
-        guard state.backpack.isLegal else { throw RunError.illegalArrangement }
-        var active = ActiveEncounter(encounterID: encounter.id)
-        switch encounter.kind {
-        case .gift:
-            // Different Items when the pool allows, drawn like the shop.
-            let count = Int(encounter.amount ?? 3)
-            active.itemIDs = drawDistinct(count) { $0.drawShopItem() }
-            // For a health cost: Items one Tier above the best free one (GDD 14n).
-            let tier = active.itemIDs.compactMap { content.item($0)?.tier }.max() ?? 1
-            if encounter.healthCostPercent != nil, shopPool.contains(where: { $0.tier == tier + 1 }) {
-                active.costlyItemIDs = drawDistinct(count) { $0.drawShopItem(tier: tier + 1) }
-            }
-        case .tomb:
-            let pool = evolvedForSale
-            if !pool.isEmpty { active.itemIDs = [pool[Int.random(in: 0..<pool.count, using: &state.rng)].id] }
-        case .spring, .library, .gamble:
-            break
-        }
-        state.activeEncounter = active
-        state.phase = .encounter
-    }
-
-    /// The choices in the Fortuitous Encounter being faced. `knownRecipes` are the Recipes
-    /// the player has discovered, which the Sect Library will not teach again.
-    public func encounterOptions(knownRecipes: Set<String> = []) -> [EncounterOption] {
-        guard state.phase == .encounter, let active = state.activeEncounter,
-              let encounter = content.encounter(active.encounterID) else { return [] }
-        let noRoom = "No room in the Backpack or the Storage Ring"
-        var options: [EncounterOption] = []
-        let amount = Int(encounter.amount ?? 0)
-        switch encounter.kind {
-        case .gift:
-            for (index, id) in active.itemIDs.enumerated() {
-                guard let def = content.item(id) else { continue }
-                options.append(EncounterOption(
-                    id: "item:\(index)", title: "Take \(def.name)",
-                    detail: "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized), free",
-                    unavailable: hasRoom(for: def) ? nil : noRoom))
-            }
-            let cost = Int((Double(maxHealth) * Double(encounter.healthCostPercent ?? 0) / 100).rounded())
-            for (index, id) in active.costlyItemIDs.enumerated() {
-                guard let def = content.item(id) else { continue }
-                options.append(costly(EncounterOption(
-                    id: "dear:\(index)", title: "Take \(def.name) for \(cost) health",
-                    detail: "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized): "
-                        + "pay \(encounter.healthCostPercent ?? 0)% of your maximum health",
-                    unavailable: hasRoom(for: def) ? nil : noRoom), cost: cost))
-            }
-        case .spring:
-            let missing = maxHealth - state.health
-            options.append(EncounterOption(id: "heal", title: "Drink",
-                                           detail: "Heal to full (+\(missing) health)", unavailable: nil))
-            options.append(EncounterOption(id: "absorb", title: "Absorb",
-                                           detail: "+\(amount) maximum health for the rest of the Run", unavailable: nil))
-        case .tomb:
-            if let id = active.itemIDs.first, let def = content.item(id), let guardian = tombGuardian {
-                options.append(EncounterOption(
-                    id: "enter", title: "Open the tomb",
-                    detail: "Fight a \(guardian.name) at \(amount)% strength to win \(def.name) (\(ContentLibrary.tierName(def.tier))). "
-                        + "Losing ends the Run, like any lost battle.",
-                    unavailable: hasRoom(for: def) ? nil : noRoom))
-            }
-        case .library:
-            let left = recipesToLearn(knownRecipes: knownRecipes).count
-            options.append(EncounterOption(
-                id: "study", title: "Study",
-                detail: left > 0 ? "Learn a Recipe you have not discovered" : "Nothing new here: sell the scraps for \(amount) Spirit Stones",
-                unavailable: nil))
-            if let cost = encounter.healthCost, left >= 2 {
-                options.append(costly(EncounterOption(
-                    id: "study2", title: "Study through the night",
-                    detail: "Learn two Recipes you have not discovered, for \(cost) health"), cost: cost))
-            }
-        case .gamble:
-            let chance = encounter.winPercent ?? 50
-            for stake in encounter.stakes ?? [] {
-                options.append(EncounterOption(
-                    id: "stake:\(stake)", title: "Stake \(stake)",
-                    detail: "\(chance)% chance to win \(stake) more, else lose \(stake)",
-                    unavailable: state.spiritStones >= stake ? nil : "Not enough Spirit Stones"))
-            }
-        }
-        options.append(EncounterOption(id: "leave", title: "Walk on", detail: "Take nothing and go on to the next Round",
-                                       unavailable: nil))
-        return options
-    }
-
-    /// Marks an option's health cost, and whether paying it ends the Run.
-    private func costly(_ option: EncounterOption, cost: Int) -> EncounterOption {
-        var option = option
-        option.healthCost = cost
-        option.lethal = cost >= state.health
-        return option
-    }
-
-    /// Resolves a Fortuitous Encounter choice, pays the Round's income and starts the next
-    /// Round. An encounter Round counts as cleared. Losing the Ancient Tomb, or paying all the
-    /// health left, ends the Run instead (GDD 14n).
-    @discardableResult
-    public mutating func chooseEncounterOption(_ optionID: String, knownRecipes: Set<String> = []) throws -> EncounterOutcome {
-        guard state.phase == .encounter, let active = state.activeEncounter,
-              let encounter = content.encounter(active.encounterID) else { throw RunError.wrongPhase }
-        guard let option = encounterOptions(knownRecipes: knownRecipes).first(where: { $0.id == optionID }),
-              option.unavailable == nil else { throw RunError.unavailableOption }
-        var outcome = EncounterOutcome()
-        let amount = Int(encounter.amount ?? 0)
-        let parts = optionID.split(separator: ":")
-        if option.healthCost > 0 {
-            outcome.healthLost = min(state.health, option.healthCost)
-            state.health -= outcome.healthLost
-            if state.health <= 0 {
-                state.activeEncounter = nil
-                state.phase = .defeat
-                return outcome
-            }
-        }
-        switch (encounter.kind, String(parts[0])) {
-        case (.gift, "item"), (.gift, "dear"):
-            let id = (parts[0] == "dear" ? active.costlyItemIDs : active.itemIDs)[Int(parts[1])!]
-            outcome.refinements = gain(id) ?? []
-            outcome.itemID = id
-        case (.spring, "heal"):
-            outcome.healed = maxHealth - state.health
-            state.health = maxHealth
-        case (.spring, "absorb"):
-            state.bonusMaxHealth += amount
-            state.health += amount
-            outcome.maxHealth = amount
-        case (.tomb, "enter"):
-            guard let guardian = tombGuardian, let reward = active.itemIDs.first else { throw RunError.unavailableOption }
-            let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
-                                             modifiers: modifiers, health: state.health, enemyIDs: [guardian.id],
-                                             round: state.round, strength: Double(amount) / 100, seed: battleSeed)
-            state.lastBattle = report
-            state.battleSeconds += report.seconds
-            for id in report.consumed { _ = try? state.backpack.remove(id) }
-            state.health = report.endHealth
-            outcome.battle = report
-            outcome.won = report.outcome == .victory
-            guard report.outcome == .victory else {
-                // Losing the tomb ends the Run like any lost battle (GDD 14n).
-                state.activeEncounter = nil
-                state.phase = .defeat
-                return outcome
-            }
-            outcome.refinements = gain(reward) ?? []
-            outcome.itemID = reward
-        case (.library, "study"), (.library, "study2"):
-            var left = recipesToLearn(knownRecipes: knownRecipes)
-            if left.isEmpty {
-                state.spiritStones += amount
-                outcome.spiritStones = amount
-            } else {
-                for _ in 0..<(parts[0] == "study2" ? 2 : 1) where !left.isEmpty {
-                    outcome.revealedRecipeIDs.append(left.remove(at: Int.random(in: 0..<left.count, using: &state.rng)).id)
-                }
-            }
-        case (.gamble, "stake"):
-            let stake = Int(parts[1])!
-            let won = Int.random(in: 0..<100, using: &state.rng) < (encounter.winPercent ?? 50)
-            state.spiritStones += won ? stake : -stake
-            outcome.spiritStones = won ? stake : -stake
-            outcome.won = won
-        default:
-            break // Walk on.
-        }
-        state.activeEncounter = nil
-        state.roundsCleared = state.round
-        state.spiritStones += income
-        nextRound()
-        return outcome
-    }
-
-    /// The Ancient Tomb's guardian: the Region's signature enemy.
-    private var tombGuardian: EnemyDefinition? { region.flatMap { content.enemy($0.signatureEnemy) } }
-
-    /// Recipes the Sect Library can teach: undiscovered, and craftable on this Run's Path.
-    public func recipesToLearn(knownRecipes: Set<String>) -> [RecipeDefinition] {
-        content.recipes.filter { !knownRecipes.contains($0.id) && isReachable($0.result) }
     }
 
     // MARK: Treasure Pavilion
@@ -825,20 +600,20 @@ public struct Run: Sendable {
         if offers.isEmpty { nextRound() } else { state.phase = .breakthrough(offers: offers) }
     }
 
-    private mutating func nextRound() {
+    mutating func nextRound() {
         state.round += 1
         state.phase = .shop
         startRound()
     }
 
     /// True if the Item fits in a free Backpack spot or a free Storage Ring slot.
-    private func hasRoom(for def: ItemDefinition) -> Bool {
+    func hasRoom(for def: ItemDefinition) -> Bool {
         state.backpack.firstFit(footprint: def.footprint) != nil || storageHasRoom
     }
 
     /// Gives the player an Item for free: the first free Backpack spot, else the Storage Ring.
     /// Returns nil if there is no room anywhere.
-    private mutating func gain(_ itemID: String) -> [RefinementEvent]? {
+    mutating func gain(_ itemID: String) -> [RefinementEvent]? {
         guard let def = content.item(itemID) else { return nil }
         if let fit = state.backpack.firstFit(footprint: def.footprint) {
             try? state.backpack.place(PlacedItem(id: takeInstanceID(), itemID: def.id, footprint: def.footprint,
@@ -989,7 +764,7 @@ public struct Run: Sendable {
     }
 
     /// Base Items the shop may offer this Run: its Path's and the neutral ones, of those unlocked.
-    private var shopPool: [ItemDefinition] {
+    var shopPool: [ItemDefinition] {
         let allowed = state.itemPool.map(Set.init)
         return content.shopItems.filter {
             ($0.paths == nil || $0.paths!.contains(state.pathID)) && (allowed?.contains($0.id) ?? true)
@@ -1013,7 +788,7 @@ public struct Run: Sendable {
     }
 
     /// Draws `count` Items with `draw`, different ones when the pool allows.
-    private mutating func drawDistinct(_ count: Int, _ draw: (inout Run) -> String) -> [String] {
+    mutating func drawDistinct(_ count: Int, _ draw: (inout Run) -> String) -> [String] {
         var ids: [String] = []
         var attempts = 0
         while ids.count < count && attempts < count * 10 {
@@ -1025,7 +800,7 @@ public struct Run: Sendable {
     }
 
     /// Draws one Base Item the way the shop does, or one of `tier` only, weighted by Element.
-    private mutating func drawShopItem(tier: Int? = nil) -> String {
+    mutating func drawShopItem(tier: Int? = nil) -> String {
         var pool = shopPool, weights = shopWeights
         if let tier {
             let keep = pool.indices.filter { pool[$0].tier == tier }

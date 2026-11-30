@@ -127,7 +127,7 @@ func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
     while !run.isOver {
         switch run.state.phase {
         case .encounter where o.freezeAfter.map { run.state.round > $0 } ?? false:
-            _ = try? run.chooseEncounterOption("leave")
+            _ = try? run.chooseEncounterOption(.walkOn)
         case .encounter:
             let before = run
             AutoPlayer.resolveEncounter(&run)
@@ -135,9 +135,10 @@ func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
             // Which option was taken: the one whose result matches.
             let taken = before.encounterOptions().first { option in
                 var copy = before
-                return (try? copy.chooseEncounterOption(option.id)) != nil && copy.state == run.state
+                return (try? copy.chooseEncounterOption(option.choice)) != nil && copy.state == run.state
             }
-            t.encounterChoices["\(name): \(taken?.title ?? "?")", default: 0] += 1
+            let title = taken.map { Describe.encounterOption($0, in: before).title } ?? "?"
+            t.encounterChoices["\(name): \(title)", default: 0] += 1
         case .pavilion:
             break // only old saves
         case .shop where o.freezeAfter.map { run.state.round > $0 } ?? false:

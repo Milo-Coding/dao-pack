@@ -185,14 +185,14 @@ public enum AutoPlayer {
     /// Run's generator.
     public static func resolveEncounter(_ run: inout Run, knownRecipes: Set<String> = []) {
         var best: (run: Run, value: Double)?
-        for option in run.encounterOptions(knownRecipes: knownRecipes)
-        where option.unavailable == nil && !option.id.hasPrefix("stake:") {
+        for option in run.encounterOptions(knownRecipes: knownRecipes) where option.blocked == nil {
+            if case .stake = option.choice { continue }
             var copy = run
-            guard (try? copy.chooseEncounterOption(option.id, knownRecipes: knownRecipes)) != nil else { continue }
+            guard (try? copy.chooseEncounterOption(option.choice, knownRecipes: knownRecipes)) != nil else { continue }
             let value = copy.isOver ? -1_000 : standing(copy)
             if value > (best?.value ?? -.infinity) { best = (copy, value) }
         }
-        if let best { run = best.run } else { _ = try? run.chooseEncounterOption("leave") }
+        if let best { run = best.run } else { _ = try? run.chooseEncounterOption(.walkOn) }
     }
 
     /// Buys the one Treasure Pavilion Item most worth its price, or Passes (GDD 14n).

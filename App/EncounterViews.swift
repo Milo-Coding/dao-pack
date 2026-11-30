@@ -24,10 +24,11 @@ struct EncounterView: View {
                     }
                 }
                 ForEach(model.encounterOptions) { option in
-                    Button { model.chooseEncounterOption(option.id) } label: {
+                    let text = model.text(of: option)
+                    Button { model.chooseEncounterOption(option.choice) } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(option.title).font(.headline)
-                            Text(option.detail).font(.subheadline).foregroundStyle(.secondary)
+                            Text(text.title).font(.headline)
+                            Text(text.detail).font(.subheadline).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             if option.healthCost > 0 {
                                 Label("Costs \(option.healthCost) health", systemImage: "heart.slash.fill")
@@ -37,8 +38,8 @@ struct EncounterView: View {
                                 Label("This will kill you: the Run ends", systemImage: "exclamationmark.triangle.fill")
                                     .font(.caption.bold()).foregroundStyle(.red)
                             }
-                            if let reason = option.unavailable {
-                                Text(reason).font(.caption.bold()).foregroundStyle(.red)
+                            if let block = option.blocked {
+                                Text(Describe.encounterBlock(block)).font(.caption.bold()).foregroundStyle(.red)
                             }
                         }
                         .padding()
@@ -47,8 +48,8 @@ struct EncounterView: View {
                         .overlay(RoundedRectangle(cornerRadius: 12).stroke(option.lethal ? Color.red : .clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
-                    .disabled(option.unavailable != nil)
-                    .opacity(option.unavailable == nil ? 1 : 0.5)
+                    .disabled(option.blocked != nil)
+                    .opacity(option.blocked == nil ? 1 : 0.5)
                 }
             }
            }
