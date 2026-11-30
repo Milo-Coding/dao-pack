@@ -52,7 +52,7 @@ final class EncounterTests: XCTestCase {
             case .shop:
                 if r.isPavilionOpen { try r.passPavilion() }
                 if r.isEncounterRound { try r.enterEncounter() } else { try r.fight() }
-            case .encounter: _ = try r.chooseEncounterOption("leave")
+            case .encounter: _ = try r.chooseEncounterOption(.walkOn)
             case .breakthrough(let boons): try r.chooseBoon(boons[0])
             case .victory: try r.cashOut()
             case .pavilion, .defeat, .cashedOut: return r
@@ -97,7 +97,7 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(r.state.round, 3)
         XCTAssertEqual(r.state.phase, .encounter, "no shop on an Encounter Round (GDD 14n)")
         XCTAssertEqual(r.state.shop, shop, "the shop was not drawn")
-        try r.chooseEncounterOption("leave")
+        try r.chooseEncounterOption(.walkOn)
         XCTAssertEqual(r.state.round, 4)
         XCTAssertEqual(r.state.phase, .shop)
     }
@@ -110,9 +110,9 @@ final class EncounterTests: XCTestCase {
         XCTAssertThrowsError(try r.fight()) { XCTAssertEqual($0 as? RunError, .wrongPhase) }
         try r.enterEncounter()
         XCTAssertEqual(r.state.phase, .encounter)
-        XCTAssertEqual(r.encounterOptions().last?.id, "leave", "walking on is always a choice")
+        XCTAssertEqual(r.encounterOptions().last?.choice, .walkOn, "walking on is always a choice")
         let income = r.income
-        try r.chooseEncounterOption("leave")
+        try r.chooseEncounterOption(.walkOn)
         XCTAssertEqual(r.state.round, 4)
         XCTAssertEqual(r.state.roundsCleared, 3)
         XCTAssertEqual(r.state.spiritStones, 50 + income)
@@ -123,11 +123,11 @@ final class EncounterTests: XCTestCase {
 
     func testHermitsGiftGivesOneOfThreeBaseItems() throws {
         var r = try entered("hermits_gift")
-        let items = r.encounterOptions().filter { $0.id.hasPrefix("item:") }
+        let items = r.encounterOptions().filter { if case .takeItem = $0.choice { true } else { false } }
         XCTAssertEqual(items.count, 3)
         let gift = r.state.activeEncounter!.itemIDs[1]
         XCTAssertFalse(content.item(gift)!.isEvolved)
-        let outcome = try r.chooseEncounterOption("item:1")
+        let outcome = try r.chooseEncounterOption(.takeItem(1))
         XCTAssertEqual(outcome.itemID, gift)
         XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == gift })
     }
@@ -139,10 +139,10 @@ final class EncounterTests: XCTestCase {
         hurt = Run(content: content, state: state)
         try hurt.enterEncounter()
         var heal = hurt, absorb = hurt
-        XCTAssertEqual(try heal.chooseEncounterOption("heal").healed, hurt.maxHealth - 40)
+        XCTAssertEqual(try heal.chooseEncounterOption(.drink).healed, hurt.maxHealth - 40)
         XCTAssertEqual(heal.state.health, heal.maxHealth)
         let before = absorb.maxHealth
-        try absorb.chooseEncounterOption("absorb")
+        try absorb.chooseEncounterOption(.absorb)
         XCTAssertEqual(absorb.maxHealth, before + 12)
         XCTAssertEqual(absorb.state.health, 52)
     }
@@ -150,15 +150,15 @@ final class EncounterTests: XCTestCase {
     func testGamblingDenShowsItsOddsAndPaysOrTakesTheStake() throws {
         let poor = try entered("gambling_den", stones: 7)
         let options = poor.encounterOptions()
-        XCTAssertEqual(options.first { $0.id == "stake:5" }?.unavailable, nil)
-        XCTAssertNotNil(options.first { $0.id == "stake:10" }?.unavailable)
-        XCTAssertTrue(options[0].detail.contains("50%"))
+        XCTAssertEqual(options.first { $0.choice == .stake(5) }?.blocked, nil)
+        XCTAssertEqual(options.first { $0.choice == .stake(10) }?.blocked, .notEnoughSpiritStones)
+        XCTAssertTrue(Describe.encounterOption(options[0], in: poor).detail.contains("50%"))
         var outcomes: Set<Int> = []
         for seed in UInt64(1)...20 {
             var state = poor.state
             state.rng = SeededGenerator(seed: seed)
             var r = Run(content: content, state: state)
-            let out = try r.chooseEncounterOption("stake:5")
+            let out = try r.chooseEncounterOption(.stake(5))
             outcomes.insert(out.spiritStones)
             XCTAssertEqual(r.state.spiritStones, 7 + out.spiritStones + r.content.balance.incomeBase + r.content.balance.incomePerRound * 3)
         }
@@ -168,7 +168,7 @@ final class EncounterTests: XCTestCase {
     func testSectLibraryTeachesAnUndiscoveredRecipeOfThePath() throws {
         var r = try entered("sect_library")
         let known: Set<String> = ["honed_jian", "phoenix_edge"]
-        let out = try r.chooseEncounterOption("study", knownRecipes: known)
+        let out = try r.chooseEncounterOption(.study, knownRecipes: known)
         XCTAssertEqual(out.revealedRecipeIDs.count, 1)
         let learned = try XCTUnwrap(out.revealedRecipeIDs.first)
         XCTAssertFalse(known.contains(learned))
@@ -176,8 +176,9 @@ final class EncounterTests: XCTestCase {
 
         var all = try entered("sect_library")
         let everything = Set(content.recipes.map(\.id))
-        XCTAssertTrue(all.encounterOptions(knownRecipes: everything)[0].detail.contains("Spirit Stones"))
-        XCTAssertEqual(try all.chooseEncounterOption("study", knownRecipes: everything).spiritStones, 6)
+        XCTAssertTrue(Describe.encounterOption(all.encounterOptions(knownRecipes: everything)[0], in: all, knownRecipes: everything)
+            .detail.contains("Spirit Stones"))
+        XCTAssertEqual(try all.chooseEncounterOption(.study, knownRecipes: everything).spiritStones, 6)
     }
 
     func testAncientTombWinsAnEvolvedItemOrEndsTheRun() throws {
@@ -186,13 +187,13 @@ final class EncounterTests: XCTestCase {
         XCTAssertTrue(content.item(reward)!.isEvolved)
         XCTAssertFalse(content.isLastStep(reward), "never the last step of a chain")
         XCTAssertTrue(strong.isReachable(reward), "one the Sword Path can craft")
-        let win = try strong.chooseEncounterOption("enter")
+        let win = try strong.chooseEncounterOption(.openTomb)
         XCTAssertEqual(win.won, true)
         XCTAssertEqual(win.battle?.enemies.first?.enemyID, content.regions[0].signatureEnemy)
         XCTAssertTrue((strong.state.backpack.items + strong.storage).contains { $0.itemID == reward })
 
         var weak = try entered("ancient_tomb")
-        let loss = try weak.chooseEncounterOption("enter")
+        let loss = try weak.chooseEncounterOption(.openTomb)
         XCTAssertEqual(loss.won, false)
         XCTAssertNil(loss.itemID)
         XCTAssertEqual(weak.state.phase, .defeat, "losing the tomb ends the Run (GDD 14n)")
@@ -205,14 +206,14 @@ final class EncounterTests: XCTestCase {
     func testHermitsGiftSellsBetterItemsForHealth() throws {
         var r = try entered("hermits_gift")
         let freeTier = r.state.activeEncounter!.itemIDs.compactMap { content.item($0)?.tier }.max()!
-        let dear = r.encounterOptions().filter { $0.id.hasPrefix("dear:") }
+        let dear = r.encounterOptions().filter { if case .takeCostlyItem = $0.choice { true } else { false } }
         XCTAssertEqual(dear.count, 3)
         let cost = Int((Double(r.maxHealth) * 0.2).rounded())
         XCTAssertTrue(dear.allSatisfy { $0.healthCost == cost && !$0.lethal })
         let ids = r.state.activeEncounter!.costlyItemIDs
         XCTAssertTrue(ids.allSatisfy { content.item($0)!.tier == freeTier + 1 && !content.item($0)!.isEvolved })
         let health = r.state.health
-        let out = try r.chooseEncounterOption("dear:0")
+        let out = try r.chooseEncounterOption(.takeCostlyItem(0))
         XCTAssertEqual(out.healthLost, cost)
         XCTAssertEqual(r.state.health, health - cost)
         XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == ids[0] })
@@ -225,27 +226,27 @@ final class EncounterTests: XCTestCase {
         state.health = 10
         low = Run(content: content, state: state)
         try low.enterEncounter()
-        let option = try XCTUnwrap(low.encounterOptions().first { $0.id == "dear:0" })
+        let option = try XCTUnwrap(low.encounterOptions().first { $0.choice == .takeCostlyItem(0) })
         XCTAssertTrue(option.lethal, "the option warns it will kill")
-        XCTAssertNil(option.unavailable, "but it can still be chosen")
-        try low.chooseEncounterOption("dear:0")
+        XCTAssertNil(option.blocked, "but it can still be chosen")
+        try low.chooseEncounterOption(.takeCostlyItem(0))
         XCTAssertEqual(low.state.phase, .defeat)
         XCTAssertEqual(low.state.health, 0)
     }
 
     func testSectLibraryTeachesTwoRecipesForHealth() throws {
         var r = try entered("sect_library")
-        let option = try XCTUnwrap(r.encounterOptions().first { $0.id == "study2" })
+        let option = try XCTUnwrap(r.encounterOptions().first { $0.choice == .studyAllNight })
         XCTAssertEqual(option.healthCost, 15)
         let health = r.state.health
-        let out = try r.chooseEncounterOption("study2")
+        let out = try r.chooseEncounterOption(.studyAllNight)
         XCTAssertEqual(out.revealedRecipeIDs.count, 2)
         XCTAssertEqual(Set(out.revealedRecipeIDs).count, 2)
         XCTAssertEqual(r.state.health, health - 15)
 
         let almostAll = Set(content.recipes.map(\.id)).subtracting([out.revealedRecipeIDs[0]])
         let one = try entered("sect_library")
-        XCTAssertNil(one.encounterOptions(knownRecipes: almostAll).first { $0.id == "study2" }, "needs two Recipes left")
+        XCTAssertNil(one.encounterOptions(knownRecipes: almostAll).first { $0.choice == .studyAllNight }, "needs two Recipes left")
     }
 
     func testTheTombIsNeverPlannedWithNothingToOffer() throws {
@@ -356,5 +357,20 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(try RunSave.decode(try RunSave.encode(r.state)), r.state)
         let p = try bossBeaten(content)
         XCTAssertEqual(try RunSave.decode(try RunSave.encode(p.state)), p.state)
+    }
+
+    /// Every choice of every Encounter has a title and a detail line (GDD 14x: Describe
+    /// writes the text, so a new choice cannot ship without it).
+    func testEveryChoiceHasText() throws {
+        for encounter in content.encounters {
+            let r = try entered(encounter.id, armed: true)
+            let options = r.encounterOptions()
+            XCTAssertFalse(options.isEmpty, encounter.id)
+            for option in options {
+                let text = Describe.encounterOption(option, in: r)
+                XCTAssertFalse(text.title.isEmpty, "\(encounter.id) \(option.choice)")
+                XCTAssertFalse(text.detail.isEmpty, "\(encounter.id) \(option.choice)")
+            }
+        }
     }
 }

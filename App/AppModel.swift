@@ -325,16 +325,22 @@ final class AppModel: ObservableObject {
     /// Encounter options, with the Recipes the player already knows.
     var encounterOptions: [EncounterOption] { run?.encounterOptions(knownRecipes: knownRecipes) ?? [] }
 
+    /// An Encounter option's title and detail line.
+    func text(of option: EncounterOption) -> (title: String, detail: String) {
+        guard let run else { return ("", "") }
+        return Describe.encounterOption(option, in: run, knownRecipes: knownRecipes)
+    }
+
     private var knownRecipes: Set<String> {
         guard let content else { return [] }
         return Set(content.recipes.map(\.id).filter(meta.isDiscovered(recipe:)))
     }
 
-    func chooseEncounterOption(_ id: String) {
+    func chooseEncounterOption(_ choice: EncounterChoice) {
         guard let content, let before = run?.state.backpack else { return }
         let known = knownRecipes
         var outcome: EncounterOutcome?
-        guard perform({ outcome = try $0.chooseEncounterOption(id, knownRecipes: known) }), let outcome else { return }
+        guard perform({ outcome = try $0.chooseEncounterOption(choice, knownRecipes: known) }), let outcome else { return }
         var notes: [String] = []
         if let item = outcome.itemID.flatMap(content.item) {
             let insight = meta.recordFound(item.id, content: content)
