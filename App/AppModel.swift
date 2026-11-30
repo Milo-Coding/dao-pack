@@ -33,6 +33,8 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
 
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    /// What the last Run action earned in the Collection Log and Insight.
+    private var lastGains = MetaGains()
     private var saveURL: URL { documents.appendingPathComponent("run.json") }
     private var metaURL: URL { documents.appendingPathComponent("meta.json") }
     private var settingsURL: URL { documents.appendingPathComponent("settings.json") }
@@ -190,11 +192,15 @@ final class AppModel: ObservableObject {
     // MARK: Run actions
 
     private func perform(_ action: (inout Run) throws -> Void) -> Bool {
-        guard var current = run else { return false }
+        guard var current = run, let content else { return false }
         do {
             try action(&current)
+            // Every action's discoveries and Recipes reach the Collection Log here (GDD 14x).
+            let events = current.takeEvents()
+            lastGains = meta.apply(events, content: content)
             run = current
             save()
+            if !events.isEmpty { saveMeta() }
             return true
         } catch let error as RunError {
             show(error)
@@ -242,9 +248,8 @@ final class AppModel: ObservableObject {
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try action(&$0) }) else { return }
         advanceTutorial(past: .move)
-        let discovered = meta.recordPurchase(offer.itemID, content: content)
+        let discovered = lastGains.itemInsight[offer.itemID] ?? 0
         if announce(refinements) { return }
-        saveMeta()
         Sound.shared.play(.buy)
         if discovered > 0, let item = content.item(offer.itemID) {
             Haptics.success()
@@ -259,8 +264,7 @@ final class AppModel: ObservableObject {
     @discardableResult
     private func announce(_ refinements: [RefinementEvent]) -> Bool {
         guard let content, let last = refinements.last, let item = content.item(last.itemID) else { return false }
-        let insight = meta.record(refinements, content: content)
-        saveMeta()
+        let insight = lastGains.recipeInsight
         Haptics.success()
         Sound.shared.play(.craft)
         let made = insight > 0 ? "New Recipe: \(item.name)! +\(insight) Insight" : "Crafted \(item.name)!"
@@ -343,12 +347,11 @@ final class AppModel: ObservableObject {
         guard perform({ outcome = try $0.chooseEncounterOption(choice, knownRecipes: known) }), let outcome else { return }
         var notes: [String] = []
         if let item = outcome.itemID.flatMap(content.item) {
-            let insight = meta.recordFound(item.id, content: content)
+            let insight = lastGains.itemInsight[item.id] ?? 0
             notes.append(insight > 0 ? "Discovered \(item.name)! +\(insight) Insight" : "Got \(item.name)")
         }
         for recipe in outcome.revealedRecipeIDs.compactMap({ content.recipe($0) }) {
             guard let result = content.item(recipe.result) else { continue }
-            meta.reveal(recipe: recipe.id)
             let names = recipe.ingredients.compactMap { content.item($0)?.name }.joined(separator: " + ")
             notes.append("Learned a Recipe: \(names) make \(result.name)")
         }
@@ -358,7 +361,6 @@ final class AppModel: ObservableObject {
         }
         if outcome.healed > 0 { notes.append("Healed \(outcome.healed)") }
         if outcome.maxHealth > 0 { notes.append("+\(outcome.maxHealth) maximum health") }
-        saveMeta()
         if !announce(outcome.refinements) {
             if outcome.won == false { Haptics.warning(); Sound.shared.play(.refused) } else { Haptics.success(); Sound.shared.play(.boon) }
             if !notes.isEmpty { toast = notes.joined(separator: ". ") }

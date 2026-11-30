@@ -193,6 +193,9 @@ public struct ActiveEncounter: Codable, Hashable, Sendable {
 public struct Run: Sendable {
     public let content: ContentLibrary
     public internal(set) var state: RunState
+    /// What the player's actions did that counts beyond this Run, oldest first, until taken
+    /// with `takeEvents()`. Not saved.
+    public internal(set) var events: [RunEvent] = []
 
     // MARK: Start and resume
 
@@ -635,6 +638,7 @@ public struct Run: Sendable {
         } else {
             return nil
         }
+        events.append(.found(itemID: itemID))
         return refineAll()
     }
 
@@ -677,6 +681,7 @@ public struct Run: Sendable {
     /// Pays for an offer. Buying from the Treasure Pavilion ends it and draws the ordinary
     /// shop (GDD 14n).
     private mutating func pay(_ offer: ShopOffer, slot: Int) {
+        events.append(.bought(itemID: offer.itemID))
         state.spiritStones -= offer.price
         if isPavilionOpen { closePavilion() } else { state.shop[slot] = nil }
     }
@@ -848,7 +853,15 @@ public struct Run: Sendable {
     /// Every action that changes what the player owns or where it sits ends here, so chains
     /// craft in one go (GDD section 5 and 14k).
     private mutating func refineAll() -> [RefinementEvent] {
-        Refinement.settle(&state.backpack, storage: &state.storage, storageSlots: storageSlots, content: content)
+        let crafted = Refinement.settle(&state.backpack, storage: &state.storage, storageSlots: storageSlots, content: content)
+        events += crafted.map(RunEvent.refined)
+        return crafted
+    }
+
+    /// Hands over the events gathered since the last call, and forgets them.
+    public mutating func takeEvents() -> [RunEvent] {
+        defer { events = [] }
+        return events
     }
 }
 
