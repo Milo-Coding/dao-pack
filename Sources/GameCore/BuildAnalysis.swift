@@ -104,6 +104,16 @@ public struct BuildAnalysis: Sendable {
     public let reach: [Int: [Int]]
     /// For each Item with an aura, the Items its auras apply to, in reading order.
     public let auraTargets: [Int: [Int]]
+    /// The Path's grid rule (GDD section 6). Only this module works out what it does.
+    public let gridRule: GridRule?
+    /// The Type the grid rule singles out, where it singles one out: the Path's boosted Type
+    /// (Pills on Alchemy, Scrolls on Mage, Flags on Formation; ADR 0010). Nil on Sword, whose
+    /// Lines go by any shared tag.
+    public let ruleType: ItemType?
+    /// Alchemy Path: for each Pill that fires (by index into `items`), the other Pills
+    /// connected to it through adjacent Pills, which fire with it.
+    public let pillChains: [Int: [Int]]
+    private let backpack: Backpack
 
     public func item(_ id: Int) -> ResolvedItem? { items.first { $0.placed.id == id } }
 
@@ -111,7 +121,9 @@ public struct BuildAnalysis: Sendable {
         let balance = content.balance
         let placed = backpack.readingOrder
         let defs = Dictionary(uniqueKeysWithValues: placed.compactMap { p in content.item(p.itemID).map { (p.id, $0) } })
-        let gridRule = content.path(pathID)?.gridRule
+        let path = content.path(pathID)
+        let gridRule = path?.gridRule
+        let ruleType: ItemType? = gridRule == .lines ? nil : path?.boostedType
         let usesLines = gridRule == .lines
         let rowLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: true) : [:]
         let columnLines = usesLines ? Self.lineSizes(placed, defs: defs, horizontal: false) : [:]
@@ -137,8 +149,8 @@ public struct BuildAnalysis: Sendable {
         let ranged = gridRule == .range
         let range = balance.scrollRange + modifiers.scrollRangeBonus
         func usesRange(_ def: ItemDefinition?) -> Bool {
-            guard let def, def.type == .scroll else { return false }
-            return !def.effects.contains { $0.kind == .triggerAdjacent }
+            guard let def, def.type == ruleType else { return false }
+            return !Self.keepsPlainAdjacency(def)
         }
         var reachSets = adjacent
         if ranged {
@@ -153,7 +165,7 @@ public struct BuildAnalysis: Sendable {
         }
         // Formation Path: fixed bonuses for Flag patterns. Not earned, so never halved.
         let patternMatch = gridRule == .patterns
-            ? PatternMatch.detect(backpack, isFlag: { defs[$0.id]?.type == .flag },
+            ? PatternMatch.detect(backpack, isFlag: { defs[$0.id]?.type == ruleType },
                                   minDiagonal: content.pattern(.diagonal)?.minFlags ?? 3,
                                   minMirror: content.pattern(.mirror)?.minFlags ?? 2)
             : PatternMatch()
@@ -307,6 +319,115 @@ public struct BuildAnalysis: Sendable {
         let order = Dictionary(uniqueKeysWithValues: placed.enumerated().map { ($1.id, $0) })
         self.reach = reachSets.mapValues { $0.sorted { order[$0]! < order[$1]! } }
         self.auraTargets = auraTargets
+        self.gridRule = gridRule
+        self.ruleType = ruleType
+        self.pillChains = gridRule == .clusters && ruleType != nil
+            ? Self.pillGroups(resolved, backpack: backpack, type: ruleType!) : [:]
+        self.backpack = backpack
+    }
+
+    /// A Mage Scroll that fires other Items keeps plain adjacency instead of Range, so Echo
+    /// Scroll does not fire half the Backpack (GDD 14n).
+    static func keepsPlainAdjacency(_ def: ItemDefinition) -> Bool {
+        def.effects.contains { $0.kind == .triggerAdjacent }
+    }
+
+    /// The Items the Path's grid rule ties to this one, for the selection highlight:
+    /// its Line or Cluster partners both ways, and on Formation, the Flags Ringing it or the
+    /// Ringed Item its Flag helps. `byAdjacency` is true when the rule grows by touching
+    /// Items, so an empty cell next to this one is where a partner could go.
+    public func gridPartners(of id: Int) -> (outgoing: Set<Int>, incoming: Set<Int>, byAdjacency: Bool) {
+        guard let me = item(id) else { return ([], [], false) }
+        let placed = items.map(\.placed)
+        let defs = Dictionary(uniqueKeysWithValues: items.map { ($0.placed.id, $0.definition) })
+        switch gridRule {
+        case .lines:
+            let partners = Self.linePartners(of: me.placed, items: placed, defs: defs)
+            return (partners, partners, true)
+        case .clusters:
+            let partners = Self.clusterPartners(of: me.placed, items: placed, defs: defs)
+            return (partners, partners, true)
+        case .patterns:
+            let ring = patterns.ringItem
+            if ring == id, let ringed = backpack.item(id) {
+                let flags = backpack.neighbors(of: ringed).filter { defs[$0.id]?.type == ruleType }.map(\.id)
+                return ([], Set(flags), false)
+            }
+            if me.definition.type == ruleType, let ring, let ringed = backpack.item(ring), backpack.areAdjacent(me.placed, ringed) {
+                return ([ring], [], false)
+            }
+            return ([], [], false)
+        case .range, nil:
+            return ([], [], false)
+        }
+    }
+
+    /// Alchemy Path: for each Item of `type` that fires (not passive), the indices of the
+    /// others connected to it through adjacent ones, in reading order.
+    static func pillGroups(_ items: [ResolvedItem], backpack: Backpack, type: ItemType) -> [Int: [Int]] {
+        let pills = items.indices.filter { items[$0].definition.type == type && items[$0].trigger != .passive }
+        // The Pills on each cell, so a neighbor is a lookup instead of a check of every pair.
+        // A cell can hold more than one Item in an illegal arrangement (ADR 0005).
+        let cells = Dictionary(uniqueKeysWithValues: pills.map { ($0, items[$0].placed.cells) })
+        var onCell: [Cell: [Int]] = [:]
+        for i in pills { for cell in cells[i]! { onCell[cell, default: []].append(i) } }
+        var groups: [Int: [Int]] = [:]
+        var seen: Set<Int> = []
+        for start in pills where !seen.contains(start) {
+            var group: [Int] = []
+            var queue = [start]
+            seen.insert(start)
+            while let i = queue.popLast() {
+                group.append(i)
+                var next: Set<Int> = []
+                for cell in cells[i]! {
+                    for n in cell.orthogonalNeighbors { for j in onCell[n] ?? [] where j != i && items[j].placed.id != items[i].placed.id { next.insert(j) } }
+                }
+                // In index order, as the pairwise check visited them.
+                for j in next.sorted() where !seen.contains(j) {
+                    seen.insert(j)
+                    queue.append(j)
+                }
+            }
+            for i in group where group.count > 1 { groups[i] = group.filter { $0 != i }.sorted() }
+        }
+        return groups
+    }
+
+    /// Sword Path: the other Items in this Item's row Line and column Line.
+    static func linePartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
+        var result: Set<Int> = []
+        for horizontal in [true, false] {
+            let roots = BuildAnalysis.lineRoots(items, defs: defs, horizontal: horizontal)
+            guard let mine = roots[me.id] else { continue }
+            for (other, root) in roots where other != me.id && root == mine { result.insert(other) }
+        }
+        return result
+    }
+
+    /// Alchemy Path: the other Items in this Item's largest Cluster.
+    static func clusterPartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
+        guard let myDef = defs[me.id] else { return [] }
+        let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
+        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        var best: Set<Int> = []
+        for tag in myDef.tags {
+            var group: Set<Int> = [me.id]
+            var queue = [me]
+            while let item = queue.popLast() {
+                for cell in item.cells {
+                    for n in cell.orthogonalNeighbors {
+                        guard let other = owner[n], !group.contains(other), defs[other]?.has(tag) ?? false,
+                              let next = byID[other] else { continue }
+                        group.insert(other)
+                        queue.append(next)
+                    }
+                }
+            }
+            if group.count > best.count { best = group }
+        }
+        best.remove(me.id)
+        return best
     }
 
     /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that

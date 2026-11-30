@@ -9,7 +9,7 @@ public enum AutoPlayer {
         let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
         // Alchemy: a Pill also echoes, weaker, whenever a connected Pill fires.
         let echo = run.content.balance.chainEchoPercent / 100
-        let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
+        let chains = analysis.pillChains
         var total = 0.0
         let weights = Weights(run.content)
         for (index, item) in analysis.items.enumerated() {
@@ -98,7 +98,7 @@ public enum AutoPlayer {
         let byID = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.placed.id, $0) })
         let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
         let echo = run.content.balance.chainEchoPercent / 100
-        let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
+        let chains = analysis.pillChains
         var parts = Array(repeating: 0.0, count: weightedKinds.count)
         /// Raw amounts by kind for one firing, with fired neighbors counted at 0.8.
         func raw(_ item: ResolvedItem, allowTrigger: Bool) -> [Double] {

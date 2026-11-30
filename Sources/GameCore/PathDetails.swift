@@ -101,8 +101,7 @@ extension ContentLibrary {
         case .clusters:
             highlighted = Set(analysis.items.filter { $0.clusterSize > 0 }.map(\.placed.id))
             if highlighted.isEmpty { problems.append("\(path.id) example: forms no Cluster") }
-            let chains = BattleSimulator.pillGroups(analysis.items, backpack: backpack)
-            if chains.isEmpty { problems.append("\(path.id) example: no Pill echoes another") }
+            if analysis.pillChains.isEmpty { problems.append("\(path.id) example: no Pill echoes another") }
         case .range:
             for item in analysis.items where item.range > 1 {
                 let distant = (analysis.reach[item.placed.id] ?? []).filter { other in
@@ -116,7 +115,7 @@ extension ContentLibrary {
             if headStart.isEmpty { problems.append("\(path.id) example: no Item has a Head Start") }
         case .patterns:
             if analysis.patterns.active.isEmpty { problems.append("\(path.id) example: forms no Pattern") }
-            highlighted = Set(analysis.items.filter { $0.definition.type == .flag }.map(\.placed.id))
+            highlighted = Set(analysis.items.filter { $0.definition.type == analysis.ruleType }.map(\.placed.id))
             if let ring = analysis.patterns.ringItem { highlighted.insert(ring) }
         }
         return PathShowcase(backpack: backpack, analysis: analysis, highlighted: highlighted,

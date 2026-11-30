@@ -18,7 +18,6 @@ public struct SelectionReach: Hashable, Sendable {
         guard let me = backpack.item(id), let myDef = content.item(me.itemID) else { return }
         let items = backpack.readingOrder
         let defs = Dictionary(uniqueKeysWithValues: items.compactMap { p in content.item(p.itemID).map { (p.id, $0) } })
-        let gridRule = content.path(pathID)?.gridRule
         let myCells = me.cells
         let myRows = Set(myCells.map(\.row)), myColumns = Set(myCells.map(\.column))
         let range = analysis.item(id)?.range ?? 1
@@ -71,28 +70,11 @@ public struct SelectionReach: Hashable, Sendable {
             }
         }
 
-        // Path grid rules.
-        switch gridRule {
-        case .lines:
-            relations.insert(.adjacent)
-            for partner in Self.linePartners(of: me, items: items, defs: defs) {
-                outgoing.insert(partner); incoming.insert(partner)
-            }
-        case .clusters:
-            relations.insert(.adjacent)
-            for partner in Self.clusterPartners(of: me, items: items, defs: defs) {
-                outgoing.insert(partner); incoming.insert(partner)
-            }
-        case .patterns:
-            let ring = analysis.patterns.ringItem
-            if ring == id, let ringed = backpack.item(id) {
-                for n in backpack.neighbors(of: ringed) where defs[n.id]?.type == .flag { incoming.insert(n.id) }
-            } else if myDef.type == .flag, let ring, let ringed = backpack.item(ring), backpack.areAdjacent(me, ringed) {
-                outgoing.insert(ring)
-            }
-        default:
-            break
-        }
+        // The Path's grid rule.
+        let grid = analysis.gridPartners(of: id)
+        outgoing.formUnion(grid.outgoing)
+        incoming.formUnion(grid.incoming)
+        if grid.byAdjacency { relations.insert(.adjacent) }
 
         let order = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, $0) })
         func sorted(_ ids: Set<Int>) -> [Int] { ids.subtracting([id]).sorted { order[$0]! < order[$1]! } }
@@ -110,42 +92,6 @@ public struct SelectionReach: Hashable, Sendable {
             if relations.contains(.sameColumn), myColumns.contains(cell.column) { cells.insert(cell) }
         }
         self.emptyCells = cells
-    }
-
-    /// Sword Path: the other Items in this Item's row Line and column Line.
-    static func linePartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
-        var result: Set<Int> = []
-        for horizontal in [true, false] {
-            let roots = BuildAnalysis.lineRoots(items, defs: defs, horizontal: horizontal)
-            guard let mine = roots[me.id] else { continue }
-            for (other, root) in roots where other != me.id && root == mine { result.insert(other) }
-        }
-        return result
-    }
-
-    /// Alchemy Path: the other Items in this Item's largest Cluster.
-    static func clusterPartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
-        guard let myDef = defs[me.id] else { return [] }
-        let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
-        let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
-        var best: Set<Int> = []
-        for tag in myDef.tags {
-            var group: Set<Int> = [me.id]
-            var queue = [me]
-            while let item = queue.popLast() {
-                for cell in item.cells {
-                    for n in cell.orthogonalNeighbors {
-                        guard let other = owner[n], !group.contains(other), defs[other]?.has(tag) ?? false,
-                              let next = byID[other] else { continue }
-                        group.insert(other)
-                        queue.append(next)
-                    }
-                }
-            }
-            if group.count > best.count { best = group }
-        }
-        best.remove(me.id)
-        return best
     }
 }
 

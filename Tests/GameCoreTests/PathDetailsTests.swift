@@ -38,7 +38,7 @@ final class PathDetailsTests: XCTestCase {
 
     func testAlchemyExampleFormsAClusterWithAPillEcho() {
         let showcase = content.showcase(pathID: "alchemy")!
-        XCTAssertFalse(BattleSimulator.pillGroups(showcase.analysis.items, backpack: showcase.backpack).isEmpty)
+        XCTAssertFalse(showcase.analysis.pillChains.isEmpty)
         XCTAssertTrue(showcase.analysis.items.contains { $0.clusterSize > 0 })
     }
 
