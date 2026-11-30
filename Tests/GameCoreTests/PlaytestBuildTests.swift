@@ -6,21 +6,22 @@ import XCTest
 final class PlaytestBuildTests: XCTestCase {
     let content = TestContent.library
 
-    /// The playtest build on the Round 6 grid (3 columns by 4 rows), plus two bought cells.
+    /// The playtest build on the Round 6 grid (the 4 by 3 start plus the 4 bought cells above it).
+    /// Steam Burst Scroll is 1 by 2 since M32, so the five of them fill a 4 by 4 block.
     var backpack: Backpack {
         var pack = Backpack(columns: content.balance.backpackColumns, rows: content.balance.backpackRows,
-                            unlocked: Set(content.balance.startingCells + [Cell(1, 0), Cell(2, 0)]))
+                            unlocked: Set(content.balance.startingCells + (1...4).map { Cell($0, 1) }))
         var id = 1
         func put(_ itemID: String, _ c: Int, _ r: Int) {
             let def = content.item(itemID)!
             try! pack.place(PlacedItem(id: id, itemID: itemID, footprint: def.footprint, origin: Cell(c, r)))
             id += 1
         }
-        // Echo Scrolls in the middle column, Steam Bursts around them.
-        put("steam_burst_scroll", 1, 0); put("steam_burst_scroll", 2, 0)
-        put("steam_burst_scroll", 1, 1); put("echo_scroll", 2, 1); put("steam_burst_scroll", 3, 1)
-        put("arcane_focus", 1, 2); put("echo_scroll", 2, 2); put("steam_burst_scroll", 3, 2)
-        put("spirit_ink_scroll", 1, 3); put("fireball_scroll", 3, 3)
+        // Echo Scrolls in the second column, Steam Bursts around them.
+        put("steam_burst_scroll", 1, 1); put("echo_scroll", 2, 1); put("steam_burst_scroll", 3, 1); put("steam_burst_scroll", 4, 1)
+        put("echo_scroll", 2, 2)
+        put("steam_burst_scroll", 1, 3); put("arcane_focus", 2, 3); put("steam_burst_scroll", 3, 3); put("spirit_ink_scroll", 4, 3)
+        put("fireball_scroll", 2, 4)
         return pack
     }
 

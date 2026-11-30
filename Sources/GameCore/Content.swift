@@ -616,6 +616,10 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     /// Locked cells that can be bought in the shop, one at a time, each touching an
     /// unlocked cell (GDD section 9).
     public var buyableCells: [Cell]?
+    /// Buyable cells that go on sale only once the matching Breakthrough's cells are unlocked,
+    /// in Breakthrough order: the corners wait for their side column (GDD 14w). Optional so
+    /// older content still loads.
+    public var buyableAfterBreakthrough: [[Cell]]?
     /// The first bought cell costs this; each later one costs `cellPriceStep` more.
     public var cellBasePrice: Int?
     public var cellPriceStep: Int?
@@ -996,8 +1000,11 @@ public struct ContentLibrary: Sendable {
             if ingredients.map(\.tier).max()! >= Self.maxTier {
                 problems.append("\(recipe.id): a Tier \(Self.maxTier) Item cannot be an ingredient")
             }
-            if result.footprint.count < vessel.footprint.count {
-                problems.append("\(recipe.id): result must cover at least as many cells as its Vessel")
+            if result.footprint.count <= vessel.footprint.count {
+                problems.append("\(recipe.id): result must cover more cells than its Vessel")
+            }
+            if let reagent = item(recipe.reagent), result.footprint.count < reagent.footprint.count {
+                problems.append("\(recipe.id): result must cover at least as many cells as its Reagent")
             }
         }
         for item in items {
@@ -1087,6 +1094,14 @@ public struct ContentLibrary: Sendable {
         }
         if Set(b.buyableCells ?? []).intersection(allCells).count > 0 {
             problems.append("balance: a buyable cell is already unlocked by the start or a Breakthrough")
+        }
+        if let gated = b.buyableAfterBreakthrough {
+            if gated.count > b.breakthroughUnlocks.count {
+                problems.append("balance: buyableAfterBreakthrough has more entries than Breakthroughs")
+            }
+            if !Set(gated.flatMap { $0 }).isSubset(of: Set(b.buyableCells ?? [])) {
+                problems.append("balance: a cell gated by a Breakthrough is not buyable")
+            }
         }
         return problems
     }

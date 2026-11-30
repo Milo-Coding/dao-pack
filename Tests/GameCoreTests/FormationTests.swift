@@ -89,6 +89,41 @@ final class FormationTests: XCTestCase {
                        "in the full 5-column Backpack the line is column 2")
     }
 
+    // MARK: Multi-cell Flags (M32, GDD 14w)
+
+    /// Analysis with bigger Flags: a 1 by 2 pole and a corner L.
+    let pole = item("pole", element: .earth, type: .flag, footprint: [Cell(0, 0), Cell(0, 1)], trigger: .passive)
+    let corner = item("corner", element: .earth, type: .flag, footprint: [Cell(0, 0), Cell(1, 0), Cell(0, 1)], trigger: .passive)
+
+    func bigFlags(_ placements: [PlacedItem], backpack: Backpack = open()) -> BuildAnalysis {
+        let content = TestContent.custom(items: [flag, core, pole, corner])
+        var pack = backpack
+        for p in placements { try! pack.place(p) }
+        return BuildAnalysis(backpack: pack, content: content, pathID: "formation", modifiers: RunModifiers())
+    }
+
+    func testABigFlagCountsOnceInADiagonal() {
+        // A pole's lower cell starts a Diagonal of three different Flags.
+        XCTAssertTrue(bigFlags([placed(1, pole, at: Cell(0, 0))] + flags([Cell(1, 2), Cell(2, 3)])).patterns.diagonal)
+        // The L at (1,1) covers (2,1) and (1,2), which with a Flag at (0,3) make three Flag
+        // cells corner to corner, but only two different Flags.
+        let lShape = bigFlags([placed(1, corner, at: Cell(1, 1))] + flags([Cell(0, 3)]))
+        XCTAssertFalse(lShape.patterns.diagonal, "two different Flags are not enough")
+    }
+
+    func testOneBigFlagCanWallTwoSidesOfARing() {
+        // The L covers the top (2,1) and the left (1,2) of the core at (2,2).
+        let a = bigFlags([placed(1, core, at: Cell(2, 2)), placed(2, corner, at: Cell(1, 1))] + flags([Cell(3, 2), Cell(2, 3)]))
+        XCTAssertEqual(a.patterns.ringItem, 1)
+    }
+
+    func testBigFlagsMirrorCellByCell() {
+        // Open 5 by 6 Backpack: the center column is 2.
+        XCTAssertTrue(bigFlags([placed(1, pole, at: Cell(1, 1)), placed(2, pole, at: Cell(3, 1))]).patterns.mirror)
+        let half = bigFlags([placed(1, pole, at: Cell(1, 1))] + flags([Cell(3, 1)]))
+        XCTAssertFalse(half.patterns.mirror, "the pole's lower cell has no mirror image")
+    }
+
     // MARK: Boons and other Paths
 
     func testPatternBoonDoublesOneBonus() {

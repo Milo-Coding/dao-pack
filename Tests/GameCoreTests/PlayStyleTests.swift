@@ -51,7 +51,7 @@ final class PlayStyleTests: XCTestCase {
         let neutral = recipe.ingredients.first { library.item($0)?.paths == nil }!
         let partner = recipe.ingredients.first { $0 != neutral }!
         let partnerItem = try XCTUnwrap(library.item(partner))
-        let holding = try shop([], backpack: [PlacedItem(id: 50, itemID: partner, footprint: partnerItem.footprint, origin: Cell(1, 1))])
+        let holding = try shop([], backpack: [PlacedItem(id: 50, itemID: partner, footprint: partnerItem.footprint, origin: Cell(1, 2))])
         XCTAssertTrue(AutoPlayer.allowed(neutral, run: holding, style: .committed), "the partner of a held Item")
     }
 
@@ -63,7 +63,7 @@ final class PlayStyleTests: XCTestCase {
     func testArrangingLeavesFixedItemsWhereTheyAre() throws {
         var run = try shop([], backpack: [
             PlacedItem(id: 1, itemID: "test_small", footprint: [Cell(0, 0)], origin: Cell(2, 2)),
-            PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 1)),
+            PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 2)),
         ])
         AutoPlayer.arrange(&run, fixed: ["test_small"])
         XCTAssertEqual(run.state.backpack.item(1)?.origin, Cell(2, 2))
@@ -72,7 +72,7 @@ final class PlayStyleTests: XCTestCase {
     func testFavoritesSwapsAWeakFavoriteAfterABoss() throws {
         let run = try shop([], round: 7, backpack: [
             PlacedItem(id: 1, itemID: "test_small", footprint: [Cell(0, 0)], origin: Cell(2, 2)),
-            PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 1)),
+            PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 2)),
         ])
         var style = PlayStyle.favorites(["test_small"])
         AutoPlayer.updateFavorites(run, &style)
@@ -97,7 +97,7 @@ final class PlayStyleTests: XCTestCase {
         let heavy = TestContent.custom(items: real.items + [Self.big], enemies: real.enemies, recipes: real.recipes) {
             $0.autoPlayerWeights = ["damage": 2]
         }
-        var state = try shop([], backpack: [PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 1))]).state
+        var state = try shop([], backpack: [PlacedItem(id: 2, itemID: "test_big", footprint: [Cell(0, 0)], origin: Cell(1, 2))]).state
         state.encounterPlans = []
         let normal = Run(content: library, state: state)
         let doubled = Run(content: heavy, state: state)

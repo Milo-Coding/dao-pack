@@ -709,7 +709,7 @@ struct HelpView: View {
                 Text("The Storage Ring holds a few Items you own but are not using. They take no space, do nothing in battle and take part in no Recipe. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Item numbers grow from your Cultivator's stats: Qi \(Int(run.content.balance.qi)) for damage, Defense \(Int(run.content.balance.defense)) for shields and maximum health for heals. \u{201C}12 damage (1.2x Qi)\u{201D} means 1.2 times your Qi.")
-                Text("Locked cells with a \u{201C}+\u{201D} on the top and bottom rows can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns.")
+                Text("Locked cells with a \u{201C}+\u{201D} next to your Backpack can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns, and each corner goes on sale once its side column is open.")
                 Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: a Vessel and a Reagent (sometimes two copies of one Item) placed side by side Refine into an Evolved Item one or two Tiers higher. It takes the Vessel's place, and the Reagent is used up, freeing its cells. Evolved Items can be Vessels and Reagents too. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)

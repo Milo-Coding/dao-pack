@@ -32,8 +32,9 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
         for recipe in content.recipes {
             let result = content.item(recipe.result)!
-            // The result covers at least as many cells as its Vessel (GDD 14v).
-            XCTAssertGreaterThanOrEqual(result.footprint.count, content.item(recipe.vessel)!.footprint.count, recipe.id)
+            // Merging makes an Item bigger: more cells than its Vessel, no fewer than its Reagent (GDD 14w).
+            XCTAssertGreaterThan(result.footprint.count, content.item(recipe.vessel)!.footprint.count, recipe.id)
+            XCTAssertGreaterThanOrEqual(result.footprint.count, content.item(recipe.reagent)!.footprint.count, recipe.id)
         }
     }
 

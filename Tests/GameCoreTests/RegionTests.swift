@@ -100,7 +100,8 @@ final class RegionTests: XCTestCase {
 
     func testBuyableCellsTouchAnUnlockedCell() {
         let run = Run(content: content, seed: 1)
-        XCTAssertEqual(run.buyableCells, [Cell(1, 0), Cell(2, 0), Cell(3, 0), Cell(1, 5), Cell(2, 5), Cell(3, 5)])
+        // The 4 by 3 start (columns 1 to 4, rows 2 to 4) touches rows 1 and 5 (GDD 14w).
+        XCTAssertEqual(run.buyableCells, [1, 2, 3, 4].flatMap { [Cell($0, 1), Cell($0, 5)] }.sorted())
     }
 
     func testBuyingCellsUnlocksThemAtRisingPrices() throws {
@@ -108,16 +109,48 @@ final class RegionTests: XCTestCase {
         state.spiritStones = 100
         var run = Run(content: content, state: state)
         XCTAssertEqual(run.cellPrice, 4)
-        try run.buyCell(Cell(1, 0))
-        XCTAssertTrue(run.state.backpack.isUnlocked(Cell(1, 0)))
+        try run.buyCell(Cell(1, 1))
+        XCTAssertTrue(run.state.backpack.isUnlocked(Cell(1, 1)))
         XCTAssertEqual(run.state.spiritStones, 96)
         XCTAssertEqual(run.cellPrice, 6)
-        // The corner now touches a bought cell.
-        XCTAssertTrue(run.buyableCells.contains(Cell(0, 0)))
-        try run.buyCell(Cell(0, 0))
+        // The top row opens once the row below it is bought.
+        XCTAssertTrue(run.buyableCells.contains(Cell(1, 0)))
+        try run.buyCell(Cell(1, 0))
         XCTAssertEqual(run.state.spiritStones, 90)
         XCTAssertEqual(run.cellPrice, 8)
         XCTAssertEqual(run.state.cellsBought, 2)
+    }
+
+    func testCornersWaitForTheirBreakthroughColumn() throws {
+        var state = Run(content: content, seed: 1).state
+        state.spiritStones = 200
+        var run = Run(content: content, state: state)
+        try run.buyCell(Cell(1, 1))
+        try run.buyCell(Cell(1, 0))
+        try run.buyCell(Cell(4, 5))
+        try run.buyCell(Cell(4, 6))
+        // Each corner touches a bought cell, but its side column is still locked.
+        XCTAssertFalse(run.buyableCells.contains(Cell(0, 0)))
+        XCTAssertFalse(run.buyableCells.contains(Cell(5, 6)))
+        XCTAssertThrowsError(try run.buyCell(Cell(0, 0))) { XCTAssertEqual($0 as? RunError, .cellNotForSale) }
+        // Breakthrough 1 opens the left column and with it the left corners only.
+        var after = run.state
+        after.backpack.unlock(content.balance.breakthroughUnlocks[0])
+        run = Run(content: content, state: after)
+        XCTAssertTrue(run.buyableCells.contains(Cell(0, 0)))
+        XCTAssertTrue(run.buyableCells.contains(Cell(0, 6)))
+        XCTAssertFalse(run.buyableCells.contains(Cell(5, 6)))
+        after.backpack.unlock(content.balance.breakthroughUnlocks[1])
+        run = Run(content: content, state: after)
+        XCTAssertTrue(run.buyableCells.contains(Cell(5, 6)))
+    }
+
+    func testOlderSmallerGridsOnlySellCellsThatFit() {
+        var state = Run(content: content, seed: 1).state
+        state.backpack = Backpack(columns: 5, rows: 6, unlocked: Set((1...3).flatMap { c in (1...4).map { Cell(c, $0) } }))
+        let run = Run(content: content, state: state)
+        XCTAssertFalse(run.buyableCells.isEmpty)
+        XCTAssertTrue(run.buyableCells.allSatisfy(run.state.backpack.contains))
     }
 
     func testCellsNotForSaleAreRefused() {
@@ -127,6 +160,7 @@ final class RegionTests: XCTestCase {
         XCTAssertThrowsError(try run.buyCell(Cell(0, 0))) { XCTAssertEqual($0 as? RunError, .cellNotForSale) }
         XCTAssertThrowsError(try run.buyCell(Cell(2, 2))) { XCTAssertEqual($0 as? RunError, .cellNotForSale) }
         XCTAssertThrowsError(try run.buyCell(Cell(0, 2))) { XCTAssertEqual($0 as? RunError, .cellNotForSale) }
+        XCTAssertThrowsError(try run.buyCell(Cell(1, 0))) { XCTAssertEqual($0 as? RunError, .cellNotForSale) }
         XCTAssertEqual(run.state.spiritStones, 100)
     }
 
@@ -134,8 +168,8 @@ final class RegionTests: XCTestCase {
         var state = Run(content: content, seed: 1).state
         state.spiritStones = 3
         var run = Run(content: content, state: state)
-        XCTAssertThrowsError(try run.buyCell(Cell(1, 0))) { XCTAssertEqual($0 as? RunError, .notEnoughSpiritStones) }
-        XCTAssertFalse(run.state.backpack.isUnlocked(Cell(1, 0)))
+        XCTAssertThrowsError(try run.buyCell(Cell(1, 1))) { XCTAssertEqual($0 as? RunError, .notEnoughSpiritStones) }
+        XCTAssertFalse(run.state.backpack.isUnlocked(Cell(1, 1)))
     }
 
     func testBoughtCellsAreSaved() throws {

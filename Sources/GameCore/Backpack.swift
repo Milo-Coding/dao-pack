@@ -58,6 +58,10 @@ public struct Backpack: Codable, Hashable, Sendable {
     }
 
     public func isUnlocked(_ cell: Cell) -> Bool { unlocked.contains(cell) }
+    /// True if the cell lies inside the grid, locked or not.
+    public func contains(_ cell: Cell) -> Bool {
+        cell.column >= 0 && cell.column < columns && cell.row >= 0 && cell.row < rows
+    }
 
     /// True if every cell is unlocked and not covered by an Item outside `ignoring`.
     public func canOccupy(_ cells: [Cell], ignoring: Set<Int> = []) -> Bool {

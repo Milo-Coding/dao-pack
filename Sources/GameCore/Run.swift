@@ -256,11 +256,20 @@ public struct Run: Sendable {
     /// What the next bought cell costs.
     public var cellPrice: Int { content.cellPrice(bought: state.cellsBought ?? 0) }
 
-    /// Locked cells that can be bought now: buyable cells touching an unlocked cell.
+    /// Locked cells that can be bought now: buyable cells inside this Run's Backpack, touching
+    /// an unlocked cell. A corner waits until its side's Breakthrough column is unlocked (GDD 14w).
+    /// Runs saved on an older, smaller grid only see the cells that fit.
     public var buyableCells: [Cell] {
         let backpack = state.backpack
-        return (content.balance.buyableCells ?? []).filter { cell in
-            !backpack.isUnlocked(cell) && cell.orthogonalNeighbors.contains(where: backpack.isUnlocked)
+        let b = content.balance
+        var waiting = Set<Cell>()
+        for (index, gated) in (b.buyableAfterBreakthrough ?? []).enumerated() {
+            let column = index < b.breakthroughUnlocks.count ? b.breakthroughUnlocks[index] : []
+            if !column.allSatisfy(backpack.isUnlocked) { waiting.formUnion(gated) }
+        }
+        return (b.buyableCells ?? []).filter { cell in
+            backpack.contains(cell) && !waiting.contains(cell) && !backpack.isUnlocked(cell)
+                && cell.orthogonalNeighbors.contains(where: backpack.isUnlocked)
         }.sorted()
     }
 

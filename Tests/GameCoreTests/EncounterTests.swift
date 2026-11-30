@@ -30,7 +30,7 @@ final class EncounterTests: XCTestCase {
         state.upcomingEnemies = []
         state.spiritStones = stones
         if armed {
-            try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+            try! state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
         }
         return Run(content: content, state: state)
     }
@@ -49,7 +49,7 @@ final class EncounterTests: XCTestCase {
     func rushed(_ library: ContentLibrary, seed: UInt64) throws -> Run {
         var state = Run(content: library, seed: seed).state
         for placed in state.backpack.items { _ = try state.backpack.remove(placed.id) }
-        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
         var r = Run(content: library, state: state)
         while !r.isOver {
             switch r.state.phase {
@@ -94,7 +94,7 @@ final class EncounterTests: XCTestCase {
         state.round = 2
         state.encounterPlans = [EncounterPlan(round: 3, encounterID: "gambling_den")]
         state.upcomingEnemies = ["wild_boar"]
-        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
         var r = Run(content: content, state: state)
         let shop = r.state.shop
         try r.fight()
@@ -268,7 +268,7 @@ final class EncounterTests: XCTestCase {
         state.encounterPlans = []
         state.upcomingEnemies = ["wild_boar"]
         state.spiritStones = stones
-        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 1)))
+        try state.backpack.place(PlacedItem(id: 999, itemID: "test_blade", footprint: [Cell(0, 0)], origin: Cell(1, 2)))
         var r = Run(content: library, state: state)
         try r.fight()
         return r

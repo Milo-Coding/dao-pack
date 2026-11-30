@@ -60,7 +60,7 @@ final class PathDetailsTests: XCTestCase {
         var paths = content.paths
         let index = paths.firstIndex { $0.id == "sword" }!
         // Two Items far apart share no Line.
-        paths[index].details!.example.items = [ExampleItem(itemID: "flying_dagger", origin: Cell(1, 1)),
+        paths[index].details!.example.items = [ExampleItem(itemID: "flying_dagger", origin: Cell(1, 2)),
                                                ExampleItem(itemID: "rusty_jian", origin: Cell(3, 3))]
         let broken = ContentLibrary(items: content.items, enemies: content.enemies, regions: content.regions,
                                     boons: content.boons, paths: paths, cosmetics: content.cosmetics,
