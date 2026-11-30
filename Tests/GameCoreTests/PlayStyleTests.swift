@@ -129,4 +129,21 @@ final class PlayStyleTests: XCTestCase {
         }
         XCTAssertGreaterThan(Set(backpacks).count, 3, "most Play Styles end the first Region with their own Backpack")
     }
+
+    /// `score()` keeps its own arithmetic for speed and so play stays the same, but it must be
+    /// the weighted sum of `scoreParts` plus `scoreRest`, or the weights the Simulator fits
+    /// would not be the weights that play (GDD 14x).
+    func testScoreIsTheWeightedSumOfItsParts() {
+        let content = TestContent.library
+        let weights = AutoPlayer.Weights(content)
+        for path in ["sword", "alchemy", "mage", "formation"] {
+            for round in [3, 9] {
+                let run = AutoPlayer.play(content: content, seed: 2, pathID: path, throughRound: round)
+                let parts = AutoPlayer.scoreParts(run)
+                let weighted = zip(AutoPlayer.weightedKinds, parts).reduce(0.0) { $0 + $1.1 * (weights.byKind[$1.0] ?? 0) }
+                let expected = weighted + AutoPlayer.scoreRest(run)
+                XCTAssertEqual(AutoPlayer.score(run), expected, accuracy: 1e-9 * max(1, abs(expected)), "\(path) Round \(round)")
+            }
+        }
+    }
 }
