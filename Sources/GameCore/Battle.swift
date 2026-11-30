@@ -189,37 +189,6 @@ public enum BattleSimulator {
         var alive: Bool { health > 0 }
     }
 
-    /// Alchemy Path: for each Pill that fires (not passive), the indices of the other Pills
-    /// connected to it through adjacent Pills, in reading order.
-    static func pillGroups(_ items: [ResolvedItem], backpack: Backpack) -> [Int: [Int]] {
-        let pills = items.indices.filter { items[$0].definition.type == .pill && items[$0].trigger != .passive }
-        // The Pills on each cell, so a neighbor is a lookup instead of a check of every pair.
-        // A cell can hold more than one Item in an illegal arrangement (ADR 0005).
-        let cells = Dictionary(uniqueKeysWithValues: pills.map { ($0, items[$0].placed.cells) })
-        var onCell: [Cell: [Int]] = [:]
-        for i in pills { for cell in cells[i]! { onCell[cell, default: []].append(i) } }
-        var groups: [Int: [Int]] = [:]
-        var seen: Set<Int> = []
-        for start in pills where !seen.contains(start) {
-            var group: [Int] = []
-            var queue = [start]
-            seen.insert(start)
-            while let i = queue.popLast() {
-                group.append(i)
-                var next: Set<Int> = []
-                for cell in cells[i]! {
-                    for n in cell.orthogonalNeighbors { for j in onCell[n] ?? [] where j != i && items[j].placed.id != items[i].placed.id { next.insert(j) } }
-                }
-                // In index order, as the pairwise check visited them.
-                for j in next.sorted() where !seen.contains(j) {
-                    seen.insert(j)
-                    queue.append(j)
-                }
-            }
-            for i in group where group.count > 1 { groups[i] = group.filter { $0 != i }.sorted() }
-        }
-        return groups
-    }
 
     public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
                            modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int,
@@ -252,7 +221,7 @@ public enum BattleSimulator {
         var cultivator = Afflictions()
         /// Stun on the Cultivator pauses one Item at a time (GDD 14p), by Item index.
         var itemStun = Array(repeating: Afflictions(), count: items.count)
-        let pillChains = content.path(pathID)?.gridRule == .clusters ? Self.pillGroups(items, backpack: backpack) : [:]
+        let pillChains = analysis.pillChains
         /// Tick of each Pill's last echo, so it echoes at most once per cooldown.
         var lastEcho: [Int: Int] = [:]
         /// How many times each Item has fired, for "every Nth firing" effects (GDD 14v).

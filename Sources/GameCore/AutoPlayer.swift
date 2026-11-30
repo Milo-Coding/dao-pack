@@ -9,7 +9,7 @@ public enum AutoPlayer {
         let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
         // Alchemy: a Pill also echoes, weaker, whenever a connected Pill fires.
         let echo = run.content.balance.chainEchoPercent / 100
-        let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
+        let chains = analysis.pillChains
         var total = 0.0
         let weights = Weights(run.content)
         for (index, item) in analysis.items.enumerated() {
@@ -98,7 +98,7 @@ public enum AutoPlayer {
         let byID = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.placed.id, $0) })
         let mirror = run.state.upcomingEnemies.compactMap { run.content.enemy($0)?.reflect }.first
         let echo = run.content.balance.chainEchoPercent / 100
-        let chains = run.path?.gridRule == .clusters ? BattleSimulator.pillGroups(analysis.items, backpack: run.state.backpack) : [:]
+        let chains = analysis.pillChains
         var parts = Array(repeating: 0.0, count: weightedKinds.count)
         /// Raw amounts by kind for one firing, with fired neighbors counted at 0.8.
         func raw(_ item: ResolvedItem, allowTrigger: Bool) -> [Double] {
@@ -149,17 +149,49 @@ public enum AutoPlayer {
     /// is played.
     public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
                             throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
-        var run = Run(content: content, seed: seed, pathID: pathID)
+        var observer = NoObserver()
+        return play(content: content, seed: seed, pathID: pathID, endless: endless, throughRound: throughRound,
+                    style: style, observer: &observer)
+    }
+
+    /// Plays one Run to the end, telling `observer` what happens (GDD 14x).
+    /// - `unlockedItemIDs`: limits the shop, as for a player who has not unlocked every Item.
+    /// - `freezeAfter`: after this Round, stop shopping and arranging: Pass the Treasure
+    ///   Pavilion, Walk on from every Encounter, and fight with the Backpack as it stands.
+    public static func play<Observer: AutoPlayObserver>(
+        content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
+        throughRound: Int? = nil, style: PlayStyle = .expert, unlockedItemIDs: Set<String>? = nil,
+        freezeAfter: Int? = nil, observer: inout Observer
+    ) -> Run {
+        var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: unlockedItemIDs)
         var style = style
         while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
+            let frozen = freezeAfter.map { run.state.round > $0 } ?? false
             switch run.state.phase {
             case .shop:
-                updateFavorites(run, &style)
-                shopPavilion(&run)
-                shopAndArrange(&run, style: style)
-                if run.isEncounterRound { try? run.enterEncounter() } else { _ = try? run.fight() }
+                if frozen {
+                    if run.isPavilionOpen { try? run.passPavilion() }
+                } else {
+                    updateFavorites(run, &style)
+                    if run.isPavilionOpen {
+                        let before = run
+                        shopPavilion(&run)
+                        observer.didVisitPavilion(before: before, after: run)
+                    }
+                    shopAndArrange(&run, style: style)
+                }
+                if run.isEncounterRound { try? run.enterEncounter(); continue }
+                let round = run.state.round
+                observer.willFight(run)
+                if let report = try? run.fight() { observer.didFight(report, round: round, shopped: !frozen) }
             case .encounter:
-                resolveEncounter(&run)
+                if frozen {
+                    _ = try? run.chooseEncounterOption(.walkOn)
+                } else {
+                    let before = run
+                    let choice = resolveEncounter(&run)
+                    observer.didChoose(choice, before: before)
+                }
             case .pavilion:
                 break // only old saves; resuming one moves on to the Boons
             case .breakthrough(let offers):
@@ -183,16 +215,20 @@ public enum AutoPlayer {
     /// Takes the Fortuitous Encounter option that leaves the Run standing best. It never
     /// gambles: a fair stake is worth nothing on average, and trying it here would peek at the
     /// Run's generator.
-    public static func resolveEncounter(_ run: inout Run, knownRecipes: Set<String> = []) {
-        var best: (run: Run, value: Double)?
+    /// Returns the choice taken.
+    @discardableResult
+    public static func resolveEncounter(_ run: inout Run, knownRecipes: Set<String> = []) -> EncounterChoice {
+        var best: (run: Run, choice: EncounterChoice, value: Double)?
         for option in run.encounterOptions(knownRecipes: knownRecipes) where option.blocked == nil {
             if case .stake = option.choice { continue }
             var copy = run
             guard (try? copy.chooseEncounterOption(option.choice, knownRecipes: knownRecipes)) != nil else { continue }
             let value = copy.isOver ? -1_000 : standing(copy)
-            if value > (best?.value ?? -.infinity) { best = (copy, value) }
+            if value > (best?.value ?? -.infinity) { best = (copy, option.choice, value) }
         }
-        if let best { run = best.run } else { _ = try? run.chooseEncounterOption(.walkOn) }
+        if let best { run = best.run; return best.choice }
+        _ = try? run.chooseEncounterOption(.walkOn)
+        return .walkOn
     }
 
     /// Buys the one Treasure Pavilion Item most worth its price, or Passes (GDD 14n).
@@ -259,12 +295,18 @@ public enum AutoPlayer {
         let full = battleValue(run.trialFight(run.state.backpack))
         var worth: [String: Double] = [:]
         for placed in run.state.backpack.items {
-            var without = run.state.backpack
-            _ = try? without.remove(placed.id)
-            let value = (full - battleValue(run.trialFight(without))) / Double(max(1, placed.footprint.count))
+            let value = worthLost(run, full: full, without: [placed.id]) / Double(max(1, placed.footprint.count))
             worth[placed.itemID] = max(worth[placed.itemID] ?? -.infinity, value)
         }
         return worth
+    }
+
+    /// What the coming battle loses when these Items are taken out of the Backpack: its
+    /// `battleValue` with them (`full`) minus without them (GDD 14q).
+    public static func worthLost(_ run: Run, full: Double, without ids: [Int]) -> Double {
+        var without = run.state.backpack
+        for id in ids { _ = try? without.remove(id) }
+        return full - battleValue(run.trialFight(without))
     }
 
     /// An expert who knows every Recipe (GDD 14k): moves one ingredient next to its partner
@@ -475,4 +517,29 @@ public enum AutoPlayer {
             if !improved { break }
         }
     }
+}
+
+/// What `AutoPlayer.play` tells whoever watches a Run, such as the Simulator counting what
+/// happened (GDD 14x). Every call has an empty default.
+public protocol AutoPlayObserver {
+    /// Before each battle, with the Run as it will fight.
+    mutating func willFight(_ run: Run)
+    /// After each battle in `round`. `shopped` is false once the Backpack is frozen.
+    mutating func didFight(_ report: BattleReport, round: Int, shopped: Bool)
+    /// After a Fortuitous Encounter: the choice taken, and the Run as it was before.
+    mutating func didChoose(_ choice: EncounterChoice, before: Run)
+    /// After a visit to the Treasure Pavilion: the Run before and after it.
+    mutating func didVisitPavilion(before: Run, after: Run)
+}
+
+public extension AutoPlayObserver {
+    mutating func willFight(_ run: Run) {}
+    mutating func didFight(_ report: BattleReport, round: Int, shopped: Bool) {}
+    mutating func didChoose(_ choice: EncounterChoice, before: Run) {}
+    mutating func didVisitPavilion(before: Run, after: Run) {}
+}
+
+/// Watches nothing.
+public struct NoObserver: AutoPlayObserver {
+    public init() {}
 }

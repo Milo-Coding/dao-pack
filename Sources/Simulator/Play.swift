@@ -85,11 +85,7 @@ func measure(_ run: Run, _ o: PlayOptions, into t: inout Tally) {
     let full = AutoPlayer.battleValue(fullReport)
     // A hard battle: lost, or won below half health. Extra damage is not wasted there.
     let hard = fullReport.outcome == .defeat || fullReport.endHealth * 2 < run.state.health
-    func loss(without ids: [Int]) -> Double {
-        var without = run.state.backpack
-        for id in ids { _ = try? without.remove(id) }
-        return full - AutoPlayer.battleValue(run.trialFight(without))
-    }
+    func loss(without ids: [Int]) -> Double { AutoPlayer.worthLost(run, full: full, without: ids) }
     if o.ablate || o.calibrate {
         let fullParts = o.calibrate ? AutoPlayer.scoreParts(run) : []
         for placed in run.state.backpack.items {
@@ -119,77 +115,62 @@ func measure(_ run: Run, _ o: PlayOptions, into t: inout Tally) {
     }
 }
 
-/// Plays the Run for one seed and tallies it.
+/// Plays the Run for one seed and tallies it. The AutoPlayer plays; this only counts.
 func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
-    var t = Tally()
-    var run = Run(content: content, seed: seed, pathID: o.pathID, unlockedItemIDs: o.startingItemsOnly ? content.startingItemIDs : nil)
-    var style = o.style
-    while !run.isOver {
-        switch run.state.phase {
-        case .encounter where o.freezeAfter.map { run.state.round > $0 } ?? false:
-            _ = try? run.chooseEncounterOption(.walkOn)
-        case .encounter:
-            let before = run
-            AutoPlayer.resolveEncounter(&run)
-            let name = before.activeEncounter?.name ?? "?"
-            // Which option was taken: the one whose result matches.
-            let taken = before.encounterOptions().first { option in
-                var copy = before
-                return (try? copy.chooseEncounterOption(option.choice)) != nil && copy.state == run.state
-            }
-            let title = taken.map { Describe.encounterOption($0, in: before).title } ?? "?"
-            t.encounterChoices["\(name): \(title)", default: 0] += 1
-        case .pavilion:
-            break // only old saves
-        case .shop where o.freezeAfter.map { run.state.round > $0 } ?? false:
-            if run.isPavilionOpen { try? run.passPavilion() }
-            if run.isEncounterRound { try? run.enterEncounter(); continue }
-            let round = run.state.round
-            measure(run, o, into: &t)
-            guard let report = try? run.fight() else { break }
-            t.healthAfterRound[round, default: []].append(report.endHealth)
-            if report.outcome == .defeat { for id in Set(report.enemies.map(\.enemyID)) { t.lossesByEnemy[id, default: 0] += 1 } }
-        case .shop:
-            AutoPlayer.updateFavorites(run, &style)
-            if run.isPavilionOpen {
-                t.pavilionVisits += 1
-                let before = Set(run.state.backpack.items.map(\.id) + run.storage.map(\.id))
-                AutoPlayer.shopPavilion(&run)
-                for item in run.state.backpack.items + run.storage where !before.contains(item.id) {
-                    t.pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
-                }
-            }
-            AutoPlayer.shopAndArrange(&run, style: style)
-            if run.isEncounterRound { try? run.enterEncounter(); continue }
-            let round = run.state.round
-            measure(run, o, into: &t)
-            guard let report = try? run.fight() else { break }
-            for (instance, c) in report.contributions {
-                guard let id = report.itemIDs[instance] else { continue }
-                t.itemDamage[id, default: 0] += c.damage
-                t.itemTotal[id, default: 0] += c.total
-            }
-            for id in Set(report.itemIDs.values) { t.itemBattles[id, default: 0] += 1 }
-            t.healthAfterRound[round, default: []].append(report.endHealth)
-            if report.outcome == .defeat, let last = report.events.last {
-                let left = zip(last.enemyHealth, report.enemies).map { Double($0) / Double($1.maxHealth) }
-                t.enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
-                t.lossNotes.append("R\(round): \(report.endNote)")
-                for id in Set(report.enemies.map(\.enemyID)) { t.lossesByEnemy[id, default: 0] += 1 }
-            }
-        case .breakthrough(let offers):
-            try? run.chooseBoon(offers.max { AutoPlayer.boonValue(run, $0) < AutoPlayer.boonValue(run, $1) }!)
-        case .victory:
-            if o.endless { try? run.continueEndless() } else { try? run.cashOut() }
-        case .defeat, .cashedOut: break
-        }
-    }
+    var counter = Counter(options: o, content: content)
+    let run = AutoPlayer.play(content: content, seed: seed, pathID: o.pathID, endless: o.endless, style: o.style,
+                              unlockedItemIDs: o.startingItemsOnly ? content.startingItemIDs : nil,
+                              freezeAfter: o.freezeAfter, observer: &counter)
+    var t = counter.tally
     if run.hasWon { t.wins += 1 }
     t.endRound[run.state.round, default: 0] += 1
     t.battleSeconds += run.state.battleSeconds
     t.cellsBought += run.state.cellsBought
     for item in run.state.backpack.items { t.finalOwned[item.itemID, default: 0] += 1 }
     return t
+}
+
+/// Counts what happens in one Run as the AutoPlayer plays it.
+struct Counter: AutoPlayObserver {
+    let options: PlayOptions
+    let content: ContentLibrary
+    var tally = Tally()
+
+    mutating func willFight(_ run: Run) { measure(run, options, into: &tally) }
+
+    mutating func didFight(_ report: BattleReport, round: Int, shopped: Bool) {
+        if shopped {
+            for (instance, c) in report.contributions {
+                guard let id = report.itemIDs[instance] else { continue }
+                tally.itemDamage[id, default: 0] += c.damage
+                tally.itemTotal[id, default: 0] += c.total
+            }
+            for id in Set(report.itemIDs.values) { tally.itemBattles[id, default: 0] += 1 }
+        }
+        tally.healthAfterRound[round, default: []].append(report.endHealth)
+        guard report.outcome == .defeat else { return }
+        if shopped, let last = report.events.last {
+            let left = zip(last.enemyHealth, report.enemies).map { Double($0) / Double($1.maxHealth) }
+            tally.enemyLeftOnLoss[round, default: []].append(left.reduce(0, +) / Double(max(1, left.count)))
+            tally.lossNotes.append("R\(round): \(report.endNote)")
+        }
+        for id in Set(report.enemies.map(\.enemyID)) { tally.lossesByEnemy[id, default: 0] += 1 }
+    }
+
+    mutating func didChoose(_ choice: EncounterChoice, before: Run) {
+        let name = before.activeEncounter?.name ?? "?"
+        let title = before.encounterOptions().first { $0.choice == choice }
+            .map { Describe.encounterOption($0, in: before).title } ?? "?"
+        tally.encounterChoices["\(name): \(title)", default: 0] += 1
+    }
+
+    mutating func didVisitPavilion(before: Run, after: Run) {
+        tally.pavilionVisits += 1
+        let had = Set(before.state.backpack.items.map(\.id) + before.storage.map(\.id))
+        for item in after.state.backpack.items + after.storage where !had.contains(item.id) {
+            tally.pavilionBuys[content.item(item.itemID)?.name ?? item.itemID, default: 0] += 1
+        }
+    }
 }
 
 /// Runs `body` for 0..<count on `jobs` worker threads and returns the results in order, so
