@@ -344,6 +344,18 @@ public struct Run: Sendable {
     /// else the shop. Slots are the same for buying.
     public var offers: [ShopOffer?] { isPavilionOpen ? pavilionOffers : state.shop }
 
+    /// True if the offer in `slot` is still there and the player has the Spirit Stones for it.
+    public func canAfford(slot: Int) -> Bool {
+        guard offers.indices.contains(slot), let offer = offers[slot] else { return false }
+        return state.spiritStones >= offer.price
+    }
+
+    /// True if the player has the Spirit Stones for the next Backpack cell.
+    public var canAffordCell: Bool { state.spiritStones >= cellPrice }
+
+    /// How much more the cell after the next one costs.
+    public var cellPriceRise: Int { content.cellPrice(bought: state.cellsBought + 1) - cellPrice }
+
     /// False when every shop slot holds a Sealed offer, or while the Treasure Pavilion is open
     /// (its button is Pass instead).
     public var canReroll: Bool {
