@@ -549,7 +549,7 @@ public enum BattleSimulator {
                 if burned { record(.burn) }
 
                 let second = tick / ticksPerSecond
-                if second > balance.pressureStartSeconds {
+                if content.isUnderPressure(atSeconds: Double(second)) {
                     let amount = Int((Double(second - balance.pressureStartSeconds) * balance.pressureDamagePerSecond).rounded())
                     hurtCultivator(amount, bypassShield: true)
                     pressureDamageTaken += amount

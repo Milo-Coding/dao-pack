@@ -185,7 +185,7 @@ struct BattleView: View {
             HStack {
                 Text(String(format: "%.1fs", tick * BattleSimulator.tickSeconds)).font(.caption.monospacedDigit())
                 Spacer()
-                if tick * BattleSimulator.tickSeconds > Double(run.content.balance.pressureStartSeconds) {
+                if run.content.isUnderPressure(atSeconds: tick * BattleSimulator.tickSeconds) {
                     Text("Tribulation Pressure!").font(.caption.bold()).foregroundStyle(.purple)
                 }
             }
@@ -612,7 +612,6 @@ struct VictoryView: View {
     let run: Run
 
     var body: some View {
-        let keeps = run.content.balance.endless.defeatKeepsPercent
         VStack(spacing: 16) {
             Spacer()
             Image(systemName: "crown.fill").font(.system(size: 50)).foregroundStyle(.yellow)
@@ -623,10 +622,7 @@ struct VictoryView: View {
                 .buttonStyle(PrimaryButtonStyle())
             Button { model.continueEndless() } label: { Label("Enter Endless", systemImage: "infinity") }
                 .buttonStyle(PrimaryButtonStyle(color: .purple))
-            Text("Endless never stops getting harder. Every \(run.content.roundsPerRegion) Rounds it takes you to a random Region, "
-                 + "ending with an Ascendant Boss that adds another Boss's trick to its own. "
-                 + "Your victory is safe, and you may Cash Out after any Round. "
-                 + "Fall, and you keep only \(keeps)% of the Insight earned in Endless.")
+            Text(Describe.endlessOffer(run.content))
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Spacer()
         }

@@ -199,4 +199,30 @@ final class RunTests: XCTestCase {
         XCTAssertTrue(old.storage.isEmpty)
         XCTAssertEqual(old.cellsBought, 0)
     }
+
+    // MARK: Questions the views ask (ADR 0009)
+
+    func testCanAffordFollowsSpiritStonesAndSoldOutSlots() throws {
+        var r = run(offers: [offer("flying_dagger"), offer("heavy_broadsword")], stones: content.price(of: "flying_dagger"))
+        XCTAssertTrue(r.canAfford(slot: 0))
+        XCTAssertEqual(r.canAfford(slot: 1), content.price(of: "heavy_broadsword") <= content.price(of: "flying_dagger"))
+        XCTAssertFalse(r.canAfford(slot: 5), "no such slot")
+        try r.buy(slot: 0)
+        XCTAssertFalse(r.canAfford(slot: 0), "sold out")
+    }
+
+    func testCellPriceRiseAndAffordability() throws {
+        var r = Run.scenario(stones: 0)
+        XCTAssertFalse(r.canAffordCell)
+        XCTAssertEqual(r.cellPriceRise, content.cellPrice(bought: 1) - content.cellPrice(bought: 0))
+        r = .scenario(stones: r.cellPrice)
+        XCTAssertTrue(r.canAffordCell)
+        XCTAssertEqual(Describe.cellOffer(r), "Yours for the rest of the Run. Next one +\(r.cellPriceRise).")
+    }
+
+    func testRuleTextIsWrittenFromTheNumbers() {
+        XCTAssertEqual(Describe.regionShape(content),
+                       "Each Region is 6 Rounds: four fights, one Fortuitous Encounter in place of a battle, then the Region's Boss.")
+        XCTAssertTrue(Describe.endlessOffer(content).contains("keep only \(content.balance.endless.defeatKeepsPercent)%"))
+    }
 }

@@ -193,6 +193,9 @@ public struct ActiveEncounter: Codable, Hashable, Sendable {
 public struct Run: Sendable {
     public let content: ContentLibrary
     public internal(set) var state: RunState
+    /// What the player's actions did that counts beyond this Run, oldest first, until taken
+    /// with `takeEvents()`. Not saved.
+    public internal(set) var events: [RunEvent] = []
 
     // MARK: Start and resume
 
@@ -343,6 +346,18 @@ public struct Run: Sendable {
     /// What the shop strip offers now: the Treasure Pavilion's Evolved Items while it is open,
     /// else the shop. Slots are the same for buying.
     public var offers: [ShopOffer?] { isPavilionOpen ? pavilionOffers : state.shop }
+
+    /// True if the offer in `slot` is still there and the player has the Spirit Stones for it.
+    public func canAfford(slot: Int) -> Bool {
+        guard offers.indices.contains(slot), let offer = offers[slot] else { return false }
+        return state.spiritStones >= offer.price
+    }
+
+    /// True if the player has the Spirit Stones for the next Backpack cell.
+    public var canAffordCell: Bool { state.spiritStones >= cellPrice }
+
+    /// How much more the cell after the next one costs.
+    public var cellPriceRise: Int { content.cellPrice(bought: state.cellsBought + 1) - cellPrice }
 
     /// False when every shop slot holds a Sealed offer, or while the Treasure Pavilion is open
     /// (its button is Pass instead).
@@ -623,6 +638,7 @@ public struct Run: Sendable {
         } else {
             return nil
         }
+        events.append(.found(itemID: itemID))
         return refineAll()
     }
 
@@ -665,6 +681,7 @@ public struct Run: Sendable {
     /// Pays for an offer. Buying from the Treasure Pavilion ends it and draws the ordinary
     /// shop (GDD 14n).
     private mutating func pay(_ offer: ShopOffer, slot: Int) {
+        events.append(.bought(itemID: offer.itemID))
         state.spiritStones -= offer.price
         if isPavilionOpen { closePavilion() } else { state.shop[slot] = nil }
     }
@@ -836,7 +853,15 @@ public struct Run: Sendable {
     /// Every action that changes what the player owns or where it sits ends here, so chains
     /// craft in one go (GDD section 5 and 14k).
     private mutating func refineAll() -> [RefinementEvent] {
-        Refinement.settle(&state.backpack, storage: &state.storage, storageSlots: storageSlots, content: content)
+        let crafted = Refinement.settle(&state.backpack, storage: &state.storage, storageSlots: storageSlots, content: content)
+        events += crafted.map(RunEvent.refined)
+        return crafted
+    }
+
+    /// Hands over the events gathered since the last call, and forgets them.
+    public mutating func takeEvents() -> [RunEvent] {
+        defer { events = [] }
+        return events
     }
 }
 

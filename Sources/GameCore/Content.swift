@@ -878,6 +878,11 @@ public struct ContentLibrary: Sendable {
     }
 
     /// What the `index`th bought cell costs (0 for the first), rising across the Run.
+    /// True once a battle has run past the point where Tribulation Pressure starts.
+    public func isUnderPressure(atSeconds seconds: Double) -> Bool {
+        seconds > Double(balance.pressureStartSeconds)
+    }
+
     public func cellPrice(bought index: Int) -> Int {
         (balance.cellBasePrice ?? 4) + (balance.cellPriceStep ?? 2) * index
     }

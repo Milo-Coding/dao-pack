@@ -345,7 +345,7 @@ struct RoundView: View {
                     Image(systemName: "square.dashed").font(.title2).foregroundStyle(Theme.stone)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Locked cell").font(.subheadline.bold())
-                        Text("Yours for the rest of the Run. Next one +\(run.content.balance.cellPriceStep ?? 2).")
+                        Text(Describe.cellOffer(run))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -359,7 +359,7 @@ struct RoundView: View {
                     }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.stone.opacity(0.35)))
                     .fixedSize()
-                    .disabled(run.state.spiritStones < run.cellPrice)
+                    .disabled(!run.canAffordCell)
                 }
             } else if let (detail, def, tier) = selected {
                 HStack(alignment: .top, spacing: 10) {
@@ -591,7 +591,7 @@ struct RoundView: View {
                     let rotation = offerRotation[slot] ?? 0
                     let isSelected: Bool = { if case .offer(let s) = selection { return s == slot } else { return false } }()
                     let dragged: Bool = { if case .offer(let s) = drag?.source { return s == slot } else { return false } }()
-                    ShopCard(def: def, offer: offer, resonance: resonance, affordable: offer.price <= run.state.spiritStones,
+                    ShopCard(def: def, offer: offer, resonance: resonance, affordable: run.canAfford(slot: slot),
                              rotation: rotation, selected: isSelected)
                         .opacity(dragged ? 0.4 : 1)
                         .contentShape(RoundedRectangle(cornerRadius: 10))
@@ -709,7 +709,7 @@ struct HelpView: View {
                 Text("The Storage Ring holds a few Items you own but are not using. They take no space, do nothing in battle and take part in no Recipe. Drag an Item off the Backpack to store it, and onto the shop to sell it.")
                 Text("Your Cultivator fights on their own: every Item fires when its cooldown completes.")
                 Text("Item numbers grow from your Cultivator's stats: Qi \(Int(run.content.balance.qi)) for damage, Defense \(Int(run.content.balance.defense)) for shields and maximum health for heals. \u{201C}12 damage (1.2x Qi)\u{201D} means 1.2 times your Qi.")
-                Text("Locked cells with a \u{201C}+\u{201D} next to your Backpack can be bought: tap one to see its price. Each costs \(run.content.balance.cellPriceStep ?? 2) Spirit Stones more than the last. Breakthroughs unlock the side columns, and each corner goes on sale once its side column is open.")
+                Text("Locked cells with a \u{201C}+\u{201D} next to your Backpack can be bought: tap one to see its price. \(Describe.cellPricing(run)) Breakthroughs unlock the side columns, and each corner goes on sale once its side column is open.")
                 Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: a Vessel and a Reagent (sometimes two copies of one Item) placed side by side Refine into an Evolved Item one or two Tiers higher. It takes the Vessel's place, and the Reagent is used up, freeing its cells. Evolved Items can be Vessels and Reagents too. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
                     Text("\(path.name) Path").font(.headline)
@@ -724,7 +724,7 @@ struct HelpView: View {
                 if let region = run.region {
                     Text(region.name).font(.headline)
                     Text(region.flavor)
-                    Text("\(region.favoredElement.rawValue.capitalized) Items show up \(String(format: "%g", run.content.balance.regionFavoredWeight ?? 1))x as often in the shop here. Each Region is \(run.content.roundsPerRegion) Rounds: four fights, one Fortuitous Encounter in place of a battle, then the Region's Boss. Beating a Boss opens the Treasure Pavilion, a one-time shop of Evolved Items.")
+                    Text("\(region.favoredElement.rawValue.capitalized) Items show up \(String(format: "%g", run.content.balance.regionFavoredWeight ?? 1))x as often in the shop here. \(Describe.regionShape(run.content)) Beating a Boss opens the Treasure Pavilion, a one-time shop of Evolved Items.")
                 }
                 Text("Elements").font(.headline)
                 Text("An Item next to an Element that counters it gets only half its bonuses. Wood > Earth > Water > Fire > Metal > Wood. Lightning is neutral.")

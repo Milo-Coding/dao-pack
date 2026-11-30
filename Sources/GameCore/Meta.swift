@@ -209,6 +209,27 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         refinements.reduce(0) { $0 + recordRecipe($1.recipeID, content: content) }
     }
 
+    /// Applies what happened in a Run to the Collection Log and Insight: a bought or found
+    /// Item is discovered the first time, a crafted Recipe pays the first time, and a Recipe
+    /// learned at a Sect Library becomes known (GDD sections 5 and 12). Returns what was gained.
+    @discardableResult
+    public mutating func apply(_ events: [RunEvent], content: ContentLibrary) -> MetaGains {
+        var gains = MetaGains()
+        for event in events {
+            switch event {
+            case .bought(let id):
+                gains.itemInsight[id, default: 0] += recordPurchase(id, content: content)
+            case .found(let id):
+                gains.itemInsight[id, default: 0] += recordFound(id, content: content)
+            case .refined(let refinement):
+                gains.recipeInsight += recordRecipe(refinement.recipeID, content: content)
+            case .revealed(let id):
+                reveal(recipe: id)
+            }
+        }
+        return gains
+    }
+
     // MARK: Run rewards
 
     /// Pays Insight for a Run that has ended and updates the totals. Call once per Run.
@@ -348,4 +369,28 @@ public struct MetaSave: Codable {
         }
         return save.meta
     }
+}
+
+/// Something a player's action did in a Run that counts beyond it, for `MetaProgress.apply`.
+public enum RunEvent: Hashable, Sendable {
+    /// An Item bought from the shop or the Treasure Pavilion.
+    case bought(itemID: String)
+    /// An Item gained without buying it (Hermit's Gift, Ancient Tomb).
+    case found(itemID: String)
+    /// A Recipe crafted.
+    case refined(RefinementEvent)
+    /// A Recipe learned at a Sect Library without crafting it.
+    case revealed(recipeID: String)
+}
+
+/// What `MetaProgress.apply` earned.
+public struct MetaGains: Hashable, Sendable {
+    /// Insight for Items discovered, by Item id. Zero for Items seen before.
+    public var itemInsight: [String: Int] = [:]
+    /// Insight for Recipes crafted for the first time.
+    public var recipeInsight = 0
+
+    public init() {}
+
+    public var insight: Int { itemInsight.values.reduce(0, +) + recipeInsight }
 }

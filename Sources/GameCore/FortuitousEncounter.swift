@@ -202,7 +202,9 @@ extension Run {
                 outcome.spiritStones = amount
             } else {
                 for _ in 0..<(choice == .studyAllNight ? 2 : 1) where !left.isEmpty {
-                    outcome.revealedRecipeIDs.append(left.remove(at: Int.random(in: 0..<left.count, using: &state.rng)).id)
+                    let recipe = left.remove(at: Int.random(in: 0..<left.count, using: &state.rng))
+                    outcome.revealedRecipeIDs.append(recipe.id)
+                    events.append(.revealed(recipeID: recipe.id))
                 }
             }
         case .stake(let stake):
