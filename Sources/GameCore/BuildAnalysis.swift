@@ -1,4 +1,4 @@
-/// Run-wide modifiers from the chosen Path and the Boons taken.
+/// Run-wide modifiers from the chosen Path, the Boons taken and the Cultivator's Innate.
 public struct RunModifiers: Hashable, Sendable {
     public var maxHealth: Double = 0
     public var linePercentBonus: Double = 0
@@ -14,29 +14,60 @@ public struct RunModifiers: Hashable, Sendable {
     public var freeRerolls: Int = 0
     public var income: Int = 0
     public var startShield: Double = 0
+    /// Percent more power for each Element's Items (Innates, GDD 14y).
+    public var elementPower: [Element: Double] = [:]
+    /// Chances to put a Status on an enemy hit for damage (Innates, GDD 14y).
+    public var hitStatuses: [HitStatus] = []
+    /// Stacks of each Status on the front enemy when a battle starts (Innates, GDD 14y).
+    public var openingStatuses: [StatusKind: Int] = [:]
+
+    /// A chance on hit: `chance` percent to put `stacks` of `status` on the enemy hit, for Items
+    /// of `element` or `type` only when either is set.
+    public struct HitStatus: Hashable, Sendable {
+        public var chance: Int
+        public var status: StatusKind
+        public var stacks: Int
+        public var element: Element?
+        public var type: ItemType?
+
+        public func applies(to item: ItemDefinition) -> Bool {
+            (element == nil || item.element == element) && (type == nil || item.type == type)
+        }
+    }
 
     public init() {}
 
-    public init(path: PathDefinition?, boons: [BoonDefinition], balance: BalanceConfig) {
+    /// The Path's Type boost, then every Boon's modifiers, then the Cultivator's Innate.
+    public init(path: PathDefinition?, boons: [BoonDefinition], innate: InnateDefinition? = nil, balance: BalanceConfig) {
         if let path {
             typePower[path.boostedType, default: 0] += path.typePowerPercent ?? balance.pathTypePowerPercent
             typeSpeed[path.boostedType, default: 0] += balance.pathTypeSpeedPercent
         }
-        for modifier in boons.flatMap(\.modifiers) {
-            switch modifier.kind {
-            case .maxHealth: maxHealth += modifier.amount
-            case .linePercent: linePercentBonus += modifier.amount
-            case .clusterPercent: clusterPercentBonus += modifier.amount
-            case .scrollRange: scrollRangeBonus += Int(modifier.amount)
-            case .headStart: headStartBonus += modifier.amount
-            case .patternBonus: if let p = modifier.pattern { patternBonus[p, default: 0] += modifier.amount }
-            case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
-            case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
-            case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
-            case .freeRerolls: freeRerolls += Int(modifier.amount)
-            case .income: income += Int(modifier.amount)
-            case .startShield: startShield += modifier.amount
+        for modifier in boons.flatMap(\.modifiers) + (innate?.modifiers ?? []) { apply(modifier) }
+    }
+
+    public mutating func apply(_ modifier: BoonModifier) {
+        switch modifier.kind {
+        case .maxHealth: maxHealth += modifier.amount
+        case .linePercent: linePercentBonus += modifier.amount
+        case .clusterPercent: clusterPercentBonus += modifier.amount
+        case .scrollRange: scrollRangeBonus += Int(modifier.amount)
+        case .headStart: headStartBonus += modifier.amount
+        case .patternBonus: if let p = modifier.pattern { patternBonus[p, default: 0] += modifier.amount }
+        case .typePower: if let t = modifier.type { typePower[t, default: 0] += modifier.amount }
+        case .typeSpeed: if let t = modifier.type { typeSpeed[t, default: 0] += modifier.amount }
+        case .typeDamage: if let t = modifier.type { typeDamage[t, default: 0] += modifier.amount }
+        case .freeRerolls: freeRerolls += Int(modifier.amount)
+        case .income: income += Int(modifier.amount)
+        case .startShield: startShield += modifier.amount
+        case .elementPower: if let e = modifier.element { elementPower[e, default: 0] += modifier.amount }
+        case .hitStatus:
+            if let status = modifier.status, let stacks = modifier.stacks {
+                hitStatuses.append(HitStatus(chance: Int(modifier.amount.rounded()), status: status, stacks: stacks,
+                                             element: modifier.element, type: modifier.type))
             }
+        case .openingStatus:
+            if let status = modifier.status { openingStatuses[status, default: 0] += Int(modifier.amount.rounded()) }
         }
     }
 }
@@ -272,7 +303,7 @@ public struct BuildAnalysis: Sendable {
             let countered = counteredItems.contains(item.id)
             let bonuses = allBonuses[item.id] ?? [:]
 
-            let power = (bonuses[.power] ?? 0) + (modifiers.typePower[def.type] ?? 0)
+            let power = (bonuses[.power] ?? 0) + (modifiers.typePower[def.type] ?? 0) + (modifiers.elementPower[def.element] ?? 0)
             let speed = min(balance.maxSpeedPercent, (bonuses[.speed] ?? 0) + (modifiers.typeSpeed[def.type] ?? 0))
             let typeDamage = modifiers.typeDamage[def.type] ?? 0
 

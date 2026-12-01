@@ -7,7 +7,7 @@ import GameCore
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID|all] [--style ID|all] [--content PATH]
 //                                  [--starting-items] [--endless] [--freeze-after R] [--ablate] [--jobs N]
 //                                  [--compare PATH] [--until-sure] [--favorites] [--snapshot FILE]
-//                                  [--bench FILE] [--calibrate]
+//                                  [--bench FILE] [--calibrate] [--cultivator ID|all]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 // --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
@@ -24,6 +24,8 @@ import GameCore
 // --favorites measures each Path's Favorites list and writes it to Sources/Simulator/favorites.json.
 // --snapshot FILE saves the Backpack before the battles of Rounds 4, 10 and 16 of each Run.
 // --bench FILE fights only the battles saved in FILE, with the current content (and --compare's).
+// --cultivator ID plays that Cultivator on their Path (GDD 14y); without it each Path plays its
+//   Disciple. --cultivator all prints a table with a row per Cultivator of the --path Paths.
 // --calibrate fits the AutoPlayer's effect weights to measured Worth and prints them for
 //   balance.json (M26f).
 
@@ -35,6 +37,7 @@ var firstSeed: UInt64 = 1
 var contentPath = "Content"
 var comparePath: String?
 var pathArg = "sword"
+var cultivatorArg: String?
 var styleArg = "expert"
 var options = PlayOptions()
 var untilSure = false
@@ -58,6 +61,7 @@ while let arg = args.next() {
     case "--runs": runs = Int(args.next() ?? "")
     case "--seed": firstSeed = UInt64(args.next() ?? "") ?? firstSeed
     case "--path": pathArg = args.next() ?? pathArg
+    case "--cultivator": cultivatorArg = args.next()
     case "--style": styleArg = args.next() ?? styleArg
     case "--content": contentPath = args.next() ?? contentPath
     case "--compare": comparePath = args.next()
@@ -86,8 +90,17 @@ func load(_ path: String) -> ContentLibrary {
 let content = load(contentPath)
 let other = comparePath.map(load)
 
+// A single Cultivator plays on their own Path.
+if let id = cultivatorArg, id != "all" {
+    guard let c = content.cultivator(id) else { print("Unknown Cultivator \(id)"); exit(2) }
+    pathArg = c.path
+    options.cultivatorID = id
+}
 let pathIDs = pathArg == "all" ? content.paths.map(\.id) : [pathArg]
 for id in pathIDs where content.path(id) == nil { print("Unknown Path \(id)"); exit(2) }
+let tableRows: [TableRow] = cultivatorArg == "all"
+    ? pathIDs.flatMap { p in content.cultivators(path: p).map { TableRow(label: $0.id, pathID: p, cultivatorID: $0.id) } }
+    : pathIDs.map { TableRow(label: $0, pathID: $0, cultivatorID: nil) }
 let favorites = FavoritesFile.load(favoritesFile)
 func styles(for pathID: String) -> [PlayStyle] {
     let all = PlayStyle.all(favorites: favorites?.paths[pathID] ?? [])
@@ -107,8 +120,8 @@ if fingerprintMode {
     print("Wrote \(favoritesFile)")
 } else if calibrateMode {
     calibrate(pathIDs: pathIDs, content: content, runs: runs ?? 100, firstSeed: firstSeed, jobs: jobs)
-} else if pathIDs.count > 1 || styleArg == "all" {
-    runTable(pathIDs: pathIDs, styles: styles, content: content, other: other, options: options,
+} else if tableRows.count > 1 || styleArg == "all" {
+    runTable(rows: tableRows, styles: styles, content: content, other: other, options: options,
              runs: runs ?? 100, firstSeed: firstSeed, untilSure: untilSure, jobs: jobs)
 } else {
     var o = options
@@ -119,6 +132,7 @@ if fingerprintMode {
     let result = playPaired(content: content, other: other, options: o, runs: runs ?? (untilSure ? 400 : 200),
                             firstSeed: firstSeed, untilSure: untilSure && other != nil, jobs: jobs)
     print("\(GameCore.title) Simulator: \(result.n) \(path.name) Path Runs from seed \(firstSeed)"
+          + (o.cultivatorID.flatMap { content.cultivator($0)?.name }.map { " as \($0)" } ?? "")
           + (o.style.id == "expert" ? "" : ", \(o.style.name) Play Style")
           + (o.startingItemsOnly ? ", starting Items only" : ", all Items") + (o.endless ? ", into Endless" : "")
           + (o.freezeAfter.map { ", Backpack frozen after Round \($0)" } ?? ""))

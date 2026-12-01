@@ -147,23 +147,24 @@ public enum AutoPlayer {
     /// Plays one Run to the end. After Boss 3 it Cashes Out, or with `endless` carries on
     /// into Endless until the Cultivator falls. With `throughRound` it stops once that Round
     /// is played.
-    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
-                            throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil,
+                            endless: Bool = false, throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
         var observer = NoObserver()
-        return play(content: content, seed: seed, pathID: pathID, endless: endless, throughRound: throughRound,
-                    style: style, observer: &observer)
+        return play(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID, endless: endless,
+                    throughRound: throughRound, style: style, observer: &observer)
     }
 
     /// Plays one Run to the end, telling `observer` what happens (GDD 14x).
+    /// - `cultivatorID`: who plays; nil plays the Path's Disciple.
     /// - `unlockedItemIDs`: limits the shop, as for a player who has not unlocked every Item.
     /// - `freezeAfter`: after this Round, stop shopping and arranging: Pass the Treasure
     ///   Pavilion, Walk on from every Encounter, and fight with the Backpack as it stands.
     public static func play<Observer: AutoPlayObserver>(
-        content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
+        content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil, endless: Bool = false,
         throughRound: Int? = nil, style: PlayStyle = .expert, unlockedItemIDs: Set<String>? = nil,
         freezeAfter: Int? = nil, observer: inout Observer
     ) -> Run {
-        var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: unlockedItemIDs)
+        var run = Run(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID, unlockedItemIDs: unlockedItemIDs)
         var style = style
         while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
             let frozen = freezeAfter.map { run.state.round > $0 } ?? false

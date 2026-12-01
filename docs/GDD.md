@@ -1978,6 +1978,17 @@ Built on 2026-11-30.
 - **App:** `CultivatorSelectView.swift` holds Cultivator Select, shown in the Path details sheet after **Choose Cultivator**. A Random Path pick shows its seeded Cultivator and begins with **Begin Run as …**. The Wardrobe and its Home button are removed until per-Cultivator Skins exist. In a Run, the Cultivator's sprite and name show in the arena, the Round header, Help and the Run Summary.
 - **Unchanged play:** the fixed-seed `--fingerprint --path all --style all --runs 10 --seed 1` report matches the pre-M34 one line for line. Checked in the iOS Simulator on an iPhone 15 Pro Max: an old save continued as the Sword Disciple, the equipped Skin became the preselected Cultivator, buying the Flying-Sword Prodigy (96 to 16 Insight), and a Run as her (header, arena).
 
+### M35 as built
+
+Built on 2026-11-30.
+
+- **Content:** a Cultivator may have an `innate`: a name, one sentence of `text`, and Boon-style `modifiers`. It stays optional until M36 gives every Cultivator one.
+- **New modifier kinds** (usable by Boons too): `elementPower` (`element`, `amount` percent), `hitStatus` (`amount` percent chance, `status`, `stacks`, optionally only for one `element` or `type`), and `openingStatus` (`status`, `amount` stacks). Validation checks each one's fields.
+- **Rules in `GameCore`:** `RunModifiers` takes the Innate after the Path and Boons. Element power adds to an Item's power like the Path's Type boost, and is not halved when countered. A chance on hit is rolled on the battle's seeded generator once for each enemy an Item hits for damage (echoes and `damageAll` included), and what it does is credited to that Item. **Opening Statuses go on the front enemy only**, like an Item's Status (provisional: GDD 14y said "the enemy"). They are credited to no Item. A Cultivator can't start with armor, because armor is not a Cultivator Status; an opening shield uses the existing `startShield` kind. `InnateTests` covers each kind, seeding, filters and validation.
+- **Simulator:** `--cultivator ID` plays one Cultivator on their Path. `--cultivator all` prints the win-rate table with a row per Cultivator of the `--path` Paths. Without it, each Path plays its Disciple, so earlier reports are unchanged.
+- **App:** each Cultivator Select card shows the Innate's name and text under the stat line.
+- **Unchanged play:** no content has an Innate yet, and the fingerprint matches the pre-M34 one.
+
 ---
 
 ## 15. Success criteria

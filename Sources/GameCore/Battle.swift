@@ -211,7 +211,7 @@ public enum BattleSimulator {
         var pressureDamageTaken = 0
         var reflectTaken = 0
         var poisonTaken = 0
-        // The only chance in a battle (Mirror Skin), seeded so the same battle always plays the
+        // Chance in a battle (Mirror Skin, enemy stuns, Innate chances on hit), seeded so the same battle always plays the
         // same way (GDD 14n, ADR 0004).
         var rng = SeededGenerator(seed: seed)
         let rules = balance.statusRules
@@ -307,6 +307,22 @@ public enum BattleSimulator {
             }
         }
 
+        /// Puts any Status on an enemy, burn included.
+        func applyStatus(_ index: Int, _ status: StatusKind, _ stacks: Int, source: Int) {
+            guard enemies[index].alive, stacks > 0 else { return }
+            if status == .burn { burnEnemy(index, stacks, source: source) }
+            else if let kind = EffectKind(rawValue: status.rawValue) { afflictEnemy(index, kind, stacks, source: source) }
+        }
+
+        /// An Innate's chances on hit (GDD 14y), rolled on the battle's generator for each enemy
+        /// an Item hits for damage. What they do is credited to the Item that hit.
+        func rollHitStatuses(_ index: Int, _ item: ResolvedItem, source: Int) {
+            for h in modifiers.hitStatuses where h.applies(to: item.definition) {
+                guard enemies[index].alive else { return }
+                if Int.random(in: 0..<100, using: &rng) < h.chance { applyStatus(index, h.status, h.stacks, source: source) }
+            }
+        }
+
         /// Puts a Status from an enemy on the Cultivator. Stun pauses one seeded random Item
         /// that can be stunned, never the whole Backpack (GDD 14p).
         func afflictCultivator(_ kind: EnemyAbilityKind, _ amount: Int) {
@@ -385,11 +401,13 @@ public enum BattleSimulator {
                 case .damage:
                     if let target = frontEnemy(), effect.amount > 0 {
                         hitEnemy(target, weakened(effect.amount, by: cultivator), source: source)
+                        rollHitStatuses(target, item, source: source)
                         hit = true
                     }
                 case .damageAll:
                     for target in enemies.indices where enemies[target].alive && effect.amount > 0 {
                         hitEnemy(target, weakened(effect.amount, by: cultivator), source: source)
+                        rollHitStatuses(target, item, source: source)
                         hit = true
                     }
                 case .poison, .stun, .chill, .weaken:
@@ -431,6 +449,12 @@ public enum BattleSimulator {
 
         // Battle start.
         if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
+        // An Innate's opening Statuses (GDD 14y), credited to no Item (source 0 is never an Item).
+        if let front = frontEnemy() {
+            for status in StatusKind.allCases {
+                if let stacks = modifiers.openingStatuses[status] { applyStatus(front, status, stacks, source: 0) }
+            }
+        }
         for (i, item) in items.enumerated() where item.trigger == .battleStart && !fired.contains(item.placed.id) {
             fire(i, allowTrigger: true)
         }

@@ -1,0 +1,120 @@
+import XCTest
+@testable import GameCore
+
+/// Innates (GDD 14y): each Cultivator's one special ability, written as Boon-style modifiers.
+final class InnateTests: XCTestCase {
+    let fire = item("ember", element: .fire, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.5)])
+    let metal = item("blade", element: .metal, cooldown: 1.0, effects: [.init(kind: .damage, amount: 0.5)])
+
+    func battle(_ items: [ItemDefinition], innate: [BoonModifier], seed: UInt64 = 1,
+                enemies: [EnemyDefinition] = [enemy("dummy", health: 400, attack: 0)]) -> BattleReport {
+        let content = TestContent.custom(items: items, enemies: enemies)
+        var pack = open()
+        for (i, def) in items.enumerated() { try! pack.place(placed(i + 1, def, at: Cell(i, 0))) }
+        let modifiers = RunModifiers(path: nil, boons: [], innate: InnateDefinition(name: "Test", text: "", modifiers: innate),
+                                     balance: content.balance)
+        return BattleSimulator.run(backpack: pack, content: content, pathID: "none", modifiers: modifiers,
+                                   health: 100, enemyIDs: enemies.map(\.id), round: 1, seed: seed)
+    }
+
+    func statusEver(_ r: BattleReport, _ status: StatusKind) -> Bool {
+        r.events.contains { $0.enemyStatus(status, 0) > 0 }
+    }
+
+    // MARK: Element power
+
+    func testElementPowerBoostsOnlyThatElement() {
+        let content = TestContent.custom(items: [fire, metal])
+        var pack = open()
+        try! pack.place(placed(1, fire, at: Cell(0, 0)))
+        try! pack.place(placed(2, metal, at: Cell(2, 0)))
+        var m = RunModifiers()
+        m.apply(BoonModifier(kind: .elementPower, amount: 50, element: .fire))
+        let analysis = BuildAnalysis(backpack: pack, content: content, pathID: "none", modifiers: m)
+        let power = Dictionary(uniqueKeysWithValues: analysis.items.map { ($0.definition.id, $0.powerPercent) })
+        XCTAssertEqual(power["ember"], 50)
+        XCTAssertEqual(power["blade"], 0)
+    }
+
+    // MARK: Opening Status
+
+    func testOpeningStatusIsOnTheFrontEnemyFromTheStart() {
+        let r = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 3, status: .poison)],
+                       enemies: [enemy("a", health: 400, attack: 0), enemy("b", health: 400, attack: 0)])
+        XCTAssertEqual(r.events.first?.enemyStatus(.poison, 0), 3)
+        XCTAssertEqual(r.events.first?.enemyStatus(.poison, 1), 0, "only the front enemy")
+    }
+
+    func testOpeningBurnBurns() {
+        let short = [enemy("dummy", health: 60, attack: 0)]
+        let none = battle([metal], innate: [], enemies: short)
+        let burned = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 5, status: .burn)], enemies: short)
+        XCTAssertGreaterThan(burned.events.first?.enemyBurn?.first ?? 0, 0)
+        XCTAssertLessThan(burned.ticks, none.ticks, "the burn ends the fight sooner")
+    }
+
+    // MARK: Chance on hit
+
+    func testACertainChanceOnHitAlwaysApplies() {
+        let r = battle([metal], innate: [BoonModifier(kind: .hitStatus, amount: 100, status: .chill, stacks: 2)])
+        let firstHit = r.events.first { if case .itemFired = $0.kind { return true } else { return false } }!
+        XCTAssertEqual(firstHit.enemyStatus(.chill, 0), 2)
+    }
+
+    func testChanceOnHitHonorsItsElement() {
+        let r = battle([metal], innate: [BoonModifier(kind: .hitStatus, amount: 100, element: .fire, status: .chill, stacks: 2)])
+        XCTAssertFalse(statusEver(r, .chill), "a Metal Item never chills")
+        let f = battle([fire], innate: [BoonModifier(kind: .hitStatus, amount: 100, element: .fire, status: .chill, stacks: 2)])
+        XCTAssertTrue(statusEver(f, .chill))
+    }
+
+    func testChanceOnHitIsSeeded() {
+        let innate = [BoonModifier(kind: .hitStatus, amount: 30, status: .weaken, stacks: 1)]
+        XCTAssertEqual(battle([metal], innate: innate, seed: 4), battle([metal], innate: innate, seed: 4))
+        /// The firings whose hit put weaken on: the weaken count rose at that event.
+        func landed(_ r: BattleReport) -> [Int] {
+            var last = 0, ticks: [Int] = []
+            for e in r.events {
+                let now = e.enemyStatus(.weaken, 0)
+                if case .itemFired = e.kind, now > last { ticks.append(e.tick) }
+                last = now
+            }
+            return ticks
+        }
+        let rolls = (UInt64(1)...8).map { landed(battle([metal], innate: innate, seed: $0)) }
+        XCTAssertGreaterThan(Set(rolls).count, 1, "different seeds roll differently")
+        let fired = battle([metal], innate: innate, seed: 4).events.filter { if case .itemFired = $0.kind { return true } else { return false } }.count
+        XCTAssertTrue(rolls.allSatisfy { !$0.isEmpty && $0.count < fired }, "30% lands sometimes, not every time")
+    }
+
+    // MARK: In a Run and in content
+
+    func testARunUsesItsCultivatorsInnate() {
+        let base = TestContent.library
+        let cultivators = base.cultivators.map { c -> CultivatorDefinition in
+            var c = c
+            if c.id == "sword_wanderer" {
+                c.innate = InnateDefinition(name: "Rain", text: "Water Items gain +20% power.",
+                                            modifiers: [BoonModifier(kind: .elementPower, amount: 20, element: .water)])
+            }
+            return c
+        }
+        let lib = ContentLibrary(items: base.items, enemies: base.enemies, regions: base.regions, boons: base.boons,
+                                 paths: base.paths, cosmetics: base.cosmetics, recipes: base.recipes, patterns: base.patterns,
+                                 encounters: base.encounters, cultivators: cultivators, balance: base.balance)
+        XCTAssertEqual(Run(content: lib, seed: 1, pathID: "sword", cultivatorID: "sword_wanderer").modifiers.elementPower[.water], 20)
+        XCTAssertNil(Run(content: lib, seed: 1, pathID: "sword").modifiers.elementPower[.water])
+    }
+
+    func testBadInnatesAreCaught() {
+        let bad: [BoonModifier] = [
+            BoonModifier(kind: .elementPower, amount: 10),
+            BoonModifier(kind: .hitStatus, amount: 150, status: .burn, stacks: 1),
+            BoonModifier(kind: .hitStatus, amount: 20, status: .burn),
+            BoonModifier(kind: .openingStatus, amount: 0, status: .chill),
+        ]
+        XCTAssertEqual(bad.flatMap(\.problems), ["elementPower needs an element", "hitStatus needs a chance from 1 to 100",
+                                                 "hitStatus needs a status and positive stacks",
+                                                 "openingStatus needs a status and positive stacks"])
+    }
+}

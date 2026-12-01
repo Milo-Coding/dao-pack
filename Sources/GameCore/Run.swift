@@ -245,7 +245,7 @@ public struct Run: Sendable {
     public var cultivator: CultivatorDefinition? { content.cultivator(state.cultivatorID) }
     public var boons: [BoonDefinition] { state.boonIDs.compactMap(content.boon) }
     public var modifiers: RunModifiers {
-        var m = RunModifiers(path: path, boons: boons, balance: content.balance)
+        var m = RunModifiers(path: path, boons: boons, innate: cultivator?.innate, balance: content.balance)
         m.maxHealth += Double(state.bonusMaxHealth)
         return m
     }

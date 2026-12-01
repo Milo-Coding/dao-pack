@@ -46,8 +46,8 @@ struct CultivatorSelectView: View {
     }
 }
 
-/// One Cultivator: sprite, name, flavor and stat differences, picked by a tap when owned, with
-/// Buy when not.
+/// One Cultivator: sprite, name, flavor, stat differences and Innate, picked by a tap when owned,
+/// with Buy when not.
 private struct CultivatorCard: View {
     @EnvironmentObject var model: AppModel
     let cultivator: CultivatorDefinition
@@ -66,6 +66,11 @@ private struct CultivatorCard: View {
                 Text(cultivator.flavor).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(statLine).font(.caption.bold()).foregroundStyle(Theme.accent)
+                if let innate = cultivator.innate {
+                    (Text(innate.name + ": ").bold() + Text(innate.text))
+                        .font(.caption).foregroundStyle(Theme.insight)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 4)
             if picked {

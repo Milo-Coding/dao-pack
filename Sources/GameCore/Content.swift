@@ -442,8 +442,18 @@ public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
 
 // MARK: Boons and Paths
 
+/// What a Boon or an Innate changes (GDD section 7, 14y).
 public enum BoonModifierKind: String, Codable, Sendable {
     case maxHealth, linePercent, clusterPercent, scrollRange, headStart, patternBonus, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+    /// `amount` percent more power for Items of `element` (GDD 14y).
+    case elementPower
+    /// Each time one of the Cultivator's Items hits an enemy for damage, an `amount` percent
+    /// chance to put `stacks` of `status` on that enemy. Limited to Items of `element` or
+    /// `type` when either is set (GDD 14y).
+    case hitStatus
+    /// Every battle starts with `amount` stacks of `status` on the front enemy (GDD 14y). A
+    /// stun's `amount` is in tenths of a second, as for Items.
+    case openingStatus
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
@@ -452,6 +462,32 @@ public struct BoonModifier: Codable, Hashable, Sendable {
     public var type: ItemType?
     /// For `patternBonus`: the pattern whose bonus grows by `amount` percent.
     public var pattern: PatternKind?
+    /// For `elementPower`, and to limit `hitStatus`.
+    public var element: Element?
+    /// For `hitStatus` and `openingStatus`.
+    public var status: StatusKind?
+    /// For `hitStatus`: stacks put on per success.
+    public var stacks: Int?
+
+    public init(kind: BoonModifierKind, amount: Double, type: ItemType? = nil, pattern: PatternKind? = nil,
+                element: Element? = nil, status: StatusKind? = nil, stacks: Int? = nil) {
+        self.kind = kind; self.amount = amount; self.type = type; self.pattern = pattern
+        self.element = element; self.status = status; self.stacks = stacks
+    }
+
+    /// What is wrong with it, if anything, for content validation.
+    public var problems: [String] {
+        var p: [String] = []
+        if [.typePower, .typeSpeed, .typeDamage].contains(kind) && type == nil { p.append("\(kind) needs a type") }
+        if kind == .patternBonus && pattern == nil { p.append("patternBonus needs a pattern") }
+        if kind == .elementPower && element == nil { p.append("elementPower needs an element") }
+        if kind == .hitStatus {
+            if status == nil || (stacks ?? 0) <= 0 { p.append("hitStatus needs a status and positive stacks") }
+            if amount <= 0 || amount > 100 { p.append("hitStatus needs a chance from 1 to 100") }
+        }
+        if kind == .openingStatus && (status == nil || amount <= 0) { p.append("openingStatus needs a status and positive stacks") }
+        return p
+    }
 }
 
 public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
@@ -566,6 +602,18 @@ public struct CultivatorStats: Codable, Hashable, Sendable {
     }
 }
 
+/// A Cultivator's one special ability (GDD 14y): a name, one sentence of rule text, and the
+/// Boon-style modifiers that do it.
+public struct InnateDefinition: Codable, Hashable, Sendable {
+    public var name: String
+    public var text: String
+    public var modifiers: [BoonModifier]
+
+    public init(name: String, text: String, modifiers: [BoonModifier]) {
+        self.name = name; self.text = text; self.modifiers = modifiers
+    }
+}
+
 /// One named hero the player can play (GDD 14y). Each belongs to one Path and may differ from
 /// `balance.json` in its starting numbers. Each Path's Disciple is owned from the start and
 /// drawn with the Path's Cultivator sprite; the others are bought with Insight.
@@ -579,6 +627,8 @@ public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     /// Insight to buy it on Cultivator Select; nil for a Path's Disciple.
     public var unlockCost: Int?
     public var stats: CultivatorStats?
+    /// Their one special ability. Optional until every Cultivator has one (M36).
+    public var innate: InnateDefinition?
 
     public var isDisciple: Bool { unlockCost == nil }
 
@@ -1101,12 +1151,7 @@ public struct ContentLibrary: Sendable {
         }
         for boon in boons {
             if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Path \(path)") }
-            for m in boon.modifiers where [.typePower, .typeSpeed, .typeDamage].contains(m.kind) && m.type == nil {
-                problems.append("\(boon.id): \(m.kind) needs a type")
-            }
-            for m in boon.modifiers where m.kind == .patternBonus && m.pattern == nil {
-                problems.append("\(boon.id): patternBonus needs a pattern")
-            }
+            for m in boon.modifiers { problems += m.problems.map { "\(boon.id): \($0)" } }
         }
 
         let b = balance
@@ -1128,6 +1173,10 @@ public struct ContentLibrary: Sendable {
         for c in cultivators {
             if path(c.path) == nil { problems.append("\(c.id): unknown Path \(c.path)") }
             if (c.unlockCost ?? 1) <= 0 { problems.append("\(c.id): unlockCost must be positive") }
+            if let innate = c.innate {
+                if innate.modifiers.isEmpty { problems.append("\(c.id): an Innate needs a modifier") }
+                for m in innate.modifiers { problems += m.problems.map { "\(c.id): \($0)" } }
+            }
             if let stats = c.stats {
                 let b = stats.applied(to: balance)
                 if b.qi <= 0 || b.defense <= 0 || b.baseMaxHealth <= 0 || b.startingSpiritStones < 0
