@@ -2036,6 +2036,10 @@ Built on 2026-11-30, from the draft in `docs/m36-cultivators-draft.md` after the
 - **New player:** the Sword Disciple with starting Items only (Expert, 200 Runs) wins **36%**, above the "about 25%" bound (24% when last measured, in 14l, before later Item and Innate changes).
 - **Attuned against Expert:** within about 6 points either way for every Cultivator, from the Sword Disciple (77 against 71) to the Formation Disciple (64 against 69). It does little for the Element Cultivators, because few Items of their Element reach their Path's shop.
 
+### M37 concept art (for sign-off)
+
+Made on 2026-11-30. `tools/overhaul_concepts.py` draws seven subjects once as shapes (the Sword Disciple; the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag; the Fang Wolf; the Jade Serpent Matriarch) and renders each in five candidate styles beside the game's current drawing: **A** pixel 64 redrawn natively in the shared palette, **B** pixel 128 with dithered shading, **C** soft cel, **D** flat vector, **E** ink-wash. Output is in `docs/concept-art/m37/`: one PNG per subject and style, `overview.png` and `index.html`. Nothing goes into the game. **Waiting on the developer's pick**, which sets the style for M38 and later.
+
 ---
 
 ## 15. Success criteria
