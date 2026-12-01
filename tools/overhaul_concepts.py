@@ -193,13 +193,68 @@ STYLES = [
 
 # MARK: Rendering
 
+def scale2x(img):
+    """Scale2x (EPX): doubles a pixel drawing, rounding its stair-step edges into smoother
+    diagonals and curves while keeping hard pixels and the same colors."""
+    import numpy as np
+    a = np.array(img.convert("RGBA")).astype(np.uint32)
+    c = (a[..., 0] << 24) | (a[..., 1] << 16) | (a[..., 2] << 8) | a[..., 3]
+    p = np.pad(c, 1, mode="edge")
+    P, A, B, C, D = p[1:-1, 1:-1], p[:-2, 1:-1], p[1:-1, 2:], p[1:-1, :-2], p[2:, 1:-1]
+    e0 = np.where((C == A) & (C != D) & (A != B), A, P)
+    e1 = np.where((A == B) & (A != C) & (B != D), B, P)
+    e2 = np.where((D == C) & (D != B) & (C != A), C, P)
+    e3 = np.where((B == D) & (B != A) & (D != C), D, P)
+    h, w = c.shape
+    out = np.zeros((2 * h, 2 * w), np.uint32)
+    out[0::2, 0::2], out[0::2, 1::2], out[1::2, 0::2], out[1::2, 1::2] = e0, e1, e2, e3
+    rgba = np.dstack([(out >> 24) & 255, (out >> 16) & 255, (out >> 8) & 255, out & 255]).astype(np.uint8)
+    return Image.fromarray(rgba)
+
+
+def region_shade(img, k):
+    """Pixel 256's shading on a remastered drawing: inside every area of one color, a thin
+    highlight on its upper left edge and a shadow on its lower right, solid then dithered."""
+    import numpy as np
+    a = np.array(img).astype(float)
+    c = np.array(img).astype(np.uint32)
+    key = (c[..., 0] << 24) | (c[..., 1] << 16) | (c[..., 2] << 8) | c[..., 3]
+    filled = c[..., 3] > 0
+    dark = a[..., :3].mean(axis=2) < 45   # outlines stay as they are
+    yy, xx = np.mgrid[0:key.shape[0], 0:key.shape[1]]
+    def differs(dx, dy):
+        return np.roll(np.roll(key, -dy, axis=0), -dx, axis=1) != key
+    lit = np.zeros_like(filled)
+    for t in range(1, max(1, k // 2) + 1):
+        lit |= differs(-t, -t)
+    solid = np.zeros_like(filled)
+    for t in range(1, max(1, k // 2) + 1):
+        solid |= differs(t, t)
+    soft = np.zeros_like(filled)
+    for t in range(1, 2 * k + 1):
+        soft |= differs(t, t)
+    shade = (solid | (soft & ((xx + yy) % 2 == 0))) & ~lit
+    ok = filled & ~dark
+    rgb = a[..., :3]
+    rgb[lit & ok] = rgb[lit & ok] + (255 - rgb[lit & ok]) * 0.22
+    rgb[shade & ok] = rgb[shade & ok] * 0.72 + np.array([20, 12, 40]) * 0.28
+    return Image.fromarray(np.dstack([rgb, a[..., 3]]).astype("uint8"))
+
+
 def remaster(img, k=1, bold=False, dither=False):
-    """The game's own drawing with the other styles' treatment: enlarged k times by whole pixels,
-    then (bold) saturated with a hard highlight and shadow and a thicker black outline, and
-    (dither) a soft shadow band dithered into the lower right of the silhouette, as in Pixel 256."""
+    """The game's own drawing with the other styles' treatment: enlarged k times, then (bold)
+    saturated with a hard highlight and shadow and a thicker black outline. With dither (the 256
+    remaster) the enlarging is Scale2x, so edges and curves get finer pixels, and every color area
+    gets Pixel 256's highlight and dithered shadow."""
     import numpy as np
     from PIL import ImageFilter
-    img = img.resize((img.size[0] * k, img.size[1] * k), Image.NEAREST)
+    if dither:
+        m = 1
+        while m < k:
+            img, m = scale2x(img), m * 2
+        img = region_shade(img, k)
+    else:
+        img = img.resize((img.size[0] * k, img.size[1] * k), Image.NEAREST)
     pad = 2 * k + 2
     canvas = Image.new("RGBA", (img.size[0] + 2 * pad, img.size[1] + 2 * pad), (0, 0, 0, 0))
     canvas.alpha_composite(img, (pad, pad))
@@ -221,16 +276,11 @@ def remaster(img, k=1, bold=False, dither=False):
     if bold:
         for t in range(1, k + 1):
             shade |= outside_at(t, 0) | outside_at(0, t) | outside_at(t, t)
-    if dither:
-        band = np.zeros_like(inside)
-        for t in range(1, 3 * k + 1):
-            band |= outside_at(t, t)
-        shade |= band & ((xx + yy) % 2 == 0)
     shade &= inside & ~lit
     if bold:
         rgb[lit] = rgb[lit] + (255 - rgb[lit]) * 0.3
-    elif dither:
-        rgb[lit] = rgb[lit] + (255 - rgb[lit]) * 0.15
+    else:
+        lit[:] = False
     rgb[shade] = rgb[shade] * 0.68 + np.array([20, 12, 40]) * 0.32
     out = Image.fromarray(np.dstack([rgb, a[..., 3]]).astype("uint8"))
     if bold:
