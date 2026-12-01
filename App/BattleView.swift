@@ -640,7 +640,7 @@ struct SummaryView: View {
             Text(won ? "Ascended!" : "Run Over").font(.largeTitle.bold()).foregroundStyle(won ? .yellow : .red)
             Text(subtitle)
             if let cultivator = run.cultivator, let path = run.path {
-                Text("\(cultivator.name) · \(path.name) Path").font(.subheadline.bold()).foregroundStyle(Theme.accent)
+                Text("\(cultivator.name) · \(path.name) Sect").font(.subheadline.bold()).foregroundStyle(Theme.accent)
             }
             if let note = run.state.lastBattle?.endNote { Text(note).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             BackpackView(backpack: run.state.backpack, content: run.content).padding(.horizontal, 30)

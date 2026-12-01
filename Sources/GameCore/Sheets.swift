@@ -77,7 +77,7 @@ public struct SheetIndex: Codable, Hashable, Sendable {
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
                   id, directory, &problems)
         }
-        // Disciples are checked with the Path Cultivators above.
+        // Disciples are checked with the Sect Cultivators above.
         for c in content.cultivators where !c.isDisciple {
             guard let sheet = characters[c.sprite] else { problems.append("\(c.id): no sheet \(c.sprite)"); continue }
             for pose in Pose.required(cultivator: true) where !sheet.poses.contains(pose.rawValue) {

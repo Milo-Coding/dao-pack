@@ -7,7 +7,7 @@ final class ContentTests: XCTestCase {
         XCTAssertEqual(content.validate(), [])
     }
 
-    /// The Status Items of GDD 14p (M20), all available from the start, by the Paths they belong to.
+    /// The Status Items of GDD 14p (M20), all available from the start, by the Sects they belong to.
     static let statusItems: [String: Int] = ["sword": 2, "alchemy": 2, "mage": 2, "formation": 2]
 
     func testSwordShopHas25FirstPlayableItemsPlusItsStatusItems() {

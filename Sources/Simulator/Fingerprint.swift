@@ -3,7 +3,7 @@ import GameCore
 
 /// `--fingerprint` (GDD 14x): one line per Run that changes whenever any battle, shop choice,
 /// Refinement or Encounter in it plays out differently. A refactor that changes nothing about
-/// play must print the same lines before and after. Every Path and Play Style is played, and
+/// play must print the same lines before and after. Every Sect and Play Style is played, and
 /// a few Runs carry on into Endless.
 func printFingerprint(pathIDs: [String], styles: (String) -> [PlayStyle], content: ContentLibrary,
                       runs: Int, firstSeed: UInt64, jobs: Int) {
@@ -22,7 +22,7 @@ func printFingerprint(pathIDs: [String], styles: (String) -> [PlayStyle], conten
                                   throughRound: job.endless ? 30 : nil, style: job.style)
         return "\(job.pathID) \(job.style.id) \(job.seed)\(job.endless ? " endless" : ""): " + fingerprint(run)
     }
-    print("\(GameCore.title) Simulator fingerprint: \(runs) Runs per Path and Play Style from seed \(firstSeed)")
+    print("\(GameCore.title) Simulator fingerprint: \(runs) Runs per Sect and Play Style from seed \(firstSeed)")
     for line in lines { print(line) }
 }
 

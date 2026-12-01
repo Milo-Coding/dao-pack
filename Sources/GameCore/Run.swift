@@ -158,7 +158,7 @@ extension RunState {
         activeEncounter = try c.decodeIfPresent(ActiveEncounter.self, forKey: .activeEncounter)
         pavilion = try c.decodeIfPresent([ShopOffer?].self, forKey: .pavilion)
         bonusMaxHealth = try c.decodeIfPresent(Int.self, forKey: .bonusMaxHealth) ?? 0
-        // Saves from before M34 played the Path's only Cultivator, now its Disciple.
+        // Saves from before M34 played the Sect's only Cultivator, now its Disciple.
         cultivatorID = try c.decodeIfPresent(String.self, forKey: .cultivatorID)
             ?? CultivatorDefinition.discipleID(path: pathID)
     }
@@ -205,7 +205,7 @@ public struct Run: Sendable {
     // MARK: Start and resume
 
     /// `unlockedItemIDs` limits the shop to unlocked Items; nil offers every Item. A nil
-    /// `cultivatorID` plays the Path's Disciple.
+    /// `cultivatorID` plays the Sect's Disciple.
     public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil,
                 unlockedItemIDs: Set<String>? = nil) {
         let cultivatorID = cultivatorID ?? CultivatorDefinition.discipleID(path: pathID)
@@ -593,7 +593,7 @@ public struct Run: Sendable {
     // MARK: Treasure Pavilion
 
     /// Evolved Items the Treasure Pavilion and the Ancient Tomb may offer (GDD 14k): ones this
-    /// Run's Path can craft, except the last step of a Recipe chain, which must be crafted.
+    /// Run's Sect can craft, except the last step of a Recipe chain, which must be crafted.
     public var evolvedForSale: [ItemDefinition] {
         content.items.filter { $0.isEvolved && !content.isLastStep($0.id) && isReachable($0.id) }
     }
@@ -791,7 +791,7 @@ public struct Run: Sendable {
         state.encounterPlans = state.encounterPlans + [EncounterPlan(round: state.round + place - 1, encounterID: kind.id)]
     }
 
-    /// Base Items the shop may offer this Run: its Path's and the neutral ones, of those unlocked.
+    /// Base Items the shop may offer this Run: its Sect's and the neutral ones, of those unlocked.
     var shopPool: [ItemDefinition] {
         let allowed = state.itemPool.map(Set.init)
         return content.shopItems.filter {

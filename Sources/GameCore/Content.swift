@@ -216,7 +216,7 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var bonuses: [Bonus]?
     public var synergies: [Synergy]?
     public var auras: [Aura]?
-    /// Paths whose shop offers this Item. Nil means every Path (neutral).
+    /// Sects whose shop offers this Item. Nil means every Sect (neutral).
     public var paths: [String]?
     /// Insight needed to unlock the Item. Nil means it is available from the start.
     public var unlockCost: Int?
@@ -440,7 +440,7 @@ public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-// MARK: Boons and Paths
+// MARK: Boons and Sects
 
 /// What a Boon or an Innate changes (GDD section 7, 14y).
 public enum BoonModifierKind: String, Codable, Sendable {
@@ -494,12 +494,12 @@ public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var text: String
-    /// Nil means any Path.
+    /// Nil means any Sect.
     public var path: String?
     public var modifiers: [BoonModifier]
 }
 
-/// A Formation Path Flag pattern and its fixed bonus (GDD section 14f). `amount` means:
+/// A Formation Sect Flag pattern and its fixed bonus (GDD section 14f). `amount` means:
 /// diagonal, speed percent for every Item; ring, power percent for the enclosed Item;
 /// mirror, shield at the start of each battle.
 public struct PatternDefinition: Codable, Hashable, Identifiable, Sendable {
@@ -516,7 +516,7 @@ public struct PatternDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// The one grid rule a Path changes (GDD section 6).
+/// The one grid rule a Sect changes (GDD section 6).
 public enum GridRule: String, Codable, Sendable {
     /// Sword: Items side by side in a row or column that share a tag form a Line.
     case lines
@@ -535,19 +535,19 @@ public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     public var boostedType: ItemType
     public var rule: String
     public var gridRule: GridRule
-    /// Total Bosses defeated, across all Runs, needed to unlock the Path.
+    /// Total Bosses defeated, across all Runs, needed to unlock the Sect.
     public var unlockAfterBosses: Int
-    /// False for Paths not built yet in this version.
+    /// False for Sects not built yet in this version.
     public var playable: Bool
-    /// The Path details sheet's text and example (GDD 14j). Required for playable Paths.
+    /// The Sect details sheet's text and example (GDD 14j). Required for playable Sects.
     public var details: PathDetails?
-    /// Percent power for the Path's boosted type. Missing means `pathTypePowerPercent` in
-    /// `balance.json`, so each Path can be tuned on its own (GDD 14r).
+    /// Percent power for the Sect's boosted type. Missing means `pathTypePowerPercent` in
+    /// `balance.json`, so each Sect can be tuned on its own (GDD 14r).
     public var typePowerPercent: Double?
 }
 
 extension ContentLibrary {
-    /// The power bonus a Path's boosted type gets.
+    /// The power bonus a Sect's boosted type gets.
     public func typePowerPercent(_ path: PathDefinition) -> Double { path.typePowerPercent ?? balance.pathTypePowerPercent }
 }
 
@@ -614,9 +614,9 @@ public struct InnateDefinition: Codable, Hashable, Sendable {
     }
 }
 
-/// One named hero the player can play (GDD 14y). Each belongs to one Path and may differ from
-/// `balance.json` in its starting numbers. Each Path's Disciple is owned from the start and
-/// drawn with the Path's Cultivator sprite; the others are bought with Insight.
+/// One named hero the player can play (GDD 14y). Each belongs to one Sect and may differ from
+/// `balance.json` in its starting numbers. Each Sect's Disciple is owned from the start and
+/// drawn with the Sect's Cultivator sprite; the others are bought with Insight.
 public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var path: String
@@ -624,7 +624,7 @@ public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     public var flavor: String
     /// The character sheet it is drawn with, in `sheets.json`.
     public var sprite: String
-    /// Insight to buy it on Cultivator Select; nil for a Path's Disciple.
+    /// Insight to buy it on Cultivator Select; nil for a Sect's Disciple.
     public var unlockCost: Int?
     public var stats: CultivatorStats?
     /// Their one special ability. Optional until every Cultivator has one (M36).
@@ -632,7 +632,7 @@ public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
 
     public var isDisciple: Bool { unlockCost == nil }
 
-    /// The id of a Path's Disciple.
+    /// The id of a Sect's Disciple.
     public static func discipleID(path: String) -> String { "\(path)_disciple" }
 }
 
@@ -668,20 +668,20 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var tierOdds: [TierOdds]
     public var pathTypePowerPercent: Double
     public var pathTypeSpeedPercent: Double
-    /// Sword Path: power percent per other Item in the same Line.
+    /// Sword Sect: power percent per other Item in the same Line.
     public var linePercent: Double
-    /// Alchemy Path: power percent per other Item in the same Cluster.
+    /// Alchemy Sect: power percent per other Item in the same Cluster.
     public var clusterPercent: Double
-    /// Alchemy Path: a Pill set off by a connected Pill fires at this percent of its power.
+    /// Alchemy Sect: a Pill set off by a connected Pill fires at this percent of its power.
     public var chainEchoPercent: Double
     /// How poison, stun, chill and weaken work (GDD 14p). Missing means the standard values.
     public var statuses: StatusBalance?
     public var statusRules: StatusBalance { statuses ?? .standard }
-    /// Mage Path: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
+    /// Mage Sect: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
     public var scrollRange: Int
-    /// Mage Path: percent of its cooldown an Item in the top-left unlocked corner starts with.
+    /// Mage Sect: percent of its cooldown an Item in the top-left unlocked corner starts with.
     public var headStartPercent: Double
-    /// Mage Path: head start lost per step away from that corner.
+    /// Mage Sect: head start lost per step away from that corner.
     public var headStartFalloffPercent: Double
     /// Bonuses on a countered Item are multiplied by this.
     public var counteredBonusFactor: Double
@@ -842,7 +842,7 @@ public struct ContentLibrary: Sendable {
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
     public func cultivator(_ id: String) -> CultivatorDefinition? { cultivators.first { $0.id == id } }
-    /// A Path's Cultivators, its Disciple first.
+    /// A Sect's Cultivators, its Disciple first.
     public func cultivators(path: String) -> [CultivatorDefinition] {
         cultivators.filter { $0.path == path }.sorted { ($0.isDisciple ? 0 : 1) < ($1.isDisciple ? 0 : 1) }
     }
@@ -1079,7 +1079,7 @@ public struct ContentLibrary: Sendable {
                 }
             }
             for path in item.paths ?? [] where !pathIDs.contains(path) {
-                problems.append("\(item.id): unknown Path \(path)")
+                problems.append("\(item.id): unknown Sect \(path)")
             }
         }
 
@@ -1150,7 +1150,7 @@ public struct ContentLibrary: Sendable {
             problems.append("patterns.json needs every pattern kind")
         }
         for boon in boons {
-            if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Path \(path)") }
+            if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Sect \(path)") }
             for m in boon.modifiers { problems += m.problems.map { "\(boon.id): \($0)" } }
         }
 
@@ -1171,11 +1171,11 @@ public struct ContentLibrary: Sendable {
         if Set(cosmetics.map(\.id)).count != cosmetics.count { problems.append("Duplicate cosmetic ids") }
         if Set(cultivators.map(\.id)).count != cultivators.count { problems.append("Duplicate Cultivator ids") }
         for c in cultivators {
-            if path(c.path) == nil { problems.append("\(c.id): unknown Path \(c.path)") }
+            if path(c.path) == nil { problems.append("\(c.id): unknown Sect \(c.path)") }
             if (c.unlockCost ?? 1) <= 0 { problems.append("\(c.id): unlockCost must be positive") }
             // Every Cultivator has exactly one Innate (GDD 14y).
             if c.innate == nil { problems.append("\(c.id): needs an Innate") }
-            // A Disciple plays on the Path's starting numbers (GDD 14y).
+            // A Disciple plays on the Sect's starting numbers (GDD 14y).
             if c.isDisciple, !(c.stats?.isEmpty ?? true) { problems.append("\(c.id): a Disciple has no stat differences") }
             if let innate = c.innate {
                 if innate.modifiers.isEmpty { problems.append("\(c.id): an Innate needs a modifier") }
@@ -1198,7 +1198,7 @@ public struct ContentLibrary: Sendable {
                         problems.append("\(d.id): a Disciple's id is \(CultivatorDefinition.discipleID(path: p.id))")
                     }
                     if d.sprite != SpriteSheet.cultivatorID(path: p.id) {
-                        problems.append("\(d.id): a Disciple uses the Path's Cultivator sprite")
+                        problems.append("\(d.id): a Disciple uses the Sect's Cultivator sprite")
                     }
                 }
             }

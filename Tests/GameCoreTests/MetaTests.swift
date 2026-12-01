@@ -6,7 +6,7 @@ final class MetaTests: XCTestCase {
 
     // MARK: Unlocks
 
-    // MARK: Random Path (GDD 14k)
+    // MARK: Random Sect (GDD 14k)
 
     func testRandomPathPicksOnlyStartablePaths() {
         var meta = MetaProgress()
@@ -18,7 +18,7 @@ final class MetaTests: XCTestCase {
         let startable = Set(meta.startablePaths(content).map(\.id))
         XCTAssertEqual(startable, Set(content.paths.filter(\.playable).map(\.id)))
         let picked = Set((UInt64(1)...200).compactMap { meta.randomPath(seed: $0, content: content)?.id })
-        XCTAssertEqual(picked, startable, "every startable Path comes up across 200 seeds")
+        XCTAssertEqual(picked, startable, "every startable Sect comes up across 200 seeds")
     }
 
     func testRandomPathIsDeterministicPerSeed() {

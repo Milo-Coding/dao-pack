@@ -1,10 +1,10 @@
 import XCTest
 @testable import GameCore
 
-/// A Path's grid rule acts on its boosted Type, and only BuildAnalysis works it out (GDD 14x,
+/// A Sect's grid rule acts on its boosted Type, and only BuildAnalysis works it out (GDD 14x,
 /// ADR 0010).
 final class PathRuleTests: XCTestCase {
-    /// The real content with the given Items, and the Path's boosted Type changed.
+    /// The real content with the given Items, and the Sect's boosted Type changed.
     func content(_ items: [ItemDefinition], path id: String, boosting type: ItemType) -> ContentLibrary {
         let base = TestContent.custom(items: items)
         let paths = base.paths.map { p -> PathDefinition in

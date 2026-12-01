@@ -29,7 +29,7 @@ struct SnapshotFile: Codable {
 }
 
 /// --bench: fights only the saved battles, with the current content and the compared one, and
-/// reports by Path and Round. Seconds instead of minutes, for checking an Item change.
+/// reports by Sect and Round. Seconds instead of minutes, for checking an Item change.
 func runBench(_ path: String, content: ContentLibrary, other: ContentLibrary?, jobs: Int) {
     let states = SnapshotFile.load(path).snapshots
     func fight(_ state: RunState, _ c: ContentLibrary) -> (win: Int, value: Double) {

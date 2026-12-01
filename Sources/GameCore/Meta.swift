@@ -98,7 +98,7 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     /// Cultivators bought on Cultivator Select (GDD 14y). Disciples are not listed. Optional so
     /// older saves load; `MetaSave.decode` carries Skins bought before M34 over into it.
     public var ownedCultivators: Set<String>?
-    /// The last Cultivator played on each Path id; a Path missing here starts on its Disciple.
+    /// The last Cultivator played on each Sect id; a Sect missing here starts on its Disciple.
     public var lastCultivators: [String: String]?
 
     public init() {}
@@ -119,32 +119,32 @@ public struct MetaProgress: Codable, Hashable, Sendable {
             throw content.item(itemID) == nil ? MetaError.unknownItem : MetaError.alreadyUnlocked
         }
         guard !unlockedItemIDs.contains(itemID) else { throw MetaError.alreadyUnlocked }
-        // Items that only appear on locked Paths wait until a Path that offers them unlocks.
+        // Items that only appear on locked Sects wait until a Sect that offers them unlocks.
         guard canUseInSomePath(item, content: content) else { throw MetaError.pathLocked }
         guard insight >= cost else { throw MetaError.notEnoughInsight }
         insight -= cost
         unlockedItemIDs.insert(itemID)
     }
 
-    /// True if the Item is neutral or belongs to at least one unlocked Path.
+    /// True if the Item is neutral or belongs to at least one unlocked Sect.
     public func canUseInSomePath(_ item: ItemDefinition, content: ContentLibrary) -> Bool {
         guard let paths = item.paths else { return true }
         return paths.contains { id in content.path(id).map(isUnlocked) ?? false }
     }
 
-    /// Paths unlock by total Bosses defeated across all Runs.
+    /// Sects unlock by total Bosses defeated across all Runs.
     public func isUnlocked(_ path: PathDefinition) -> Bool {
         bossesDefeated >= path.unlockAfterBosses
     }
 
-    /// Paths a new Run can begin on: unlocked and playable, in content order.
+    /// Sects a new Run can begin on: unlocked and playable, in content order.
     public func startablePaths(_ content: ContentLibrary) -> [PathDefinition] {
         content.paths.filter { isUnlocked($0) && $0.playable }
     }
 
-    /// The Random Path pick (GDD 14k): one startable Path, chosen from the new Run's seed, so the
-    /// same seed and unlocks always pick the same Path. It draws from its own generator, so the
-    /// Run itself is the same as one started on that Path directly. Nil if no Path can begin.
+    /// The Random Sect pick (GDD 14k): one startable Sect, chosen from the new Run's seed, so the
+    /// same seed and unlocks always pick the same Sect. It draws from its own generator, so the
+    /// Run itself is the same as one started on that Sect directly. Nil if no Sect can begin.
     public func randomPath(seed: UInt64, content: ContentLibrary) -> PathDefinition? {
         let paths = startablePaths(content)
         guard !paths.isEmpty else { return nil }
@@ -315,7 +315,7 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         cultivator.isDisciple || (ownedCultivators ?? []).contains(cultivator.id)
     }
 
-    /// Buys a Cultivator with Insight. Only an unlocked Path's Cultivators are for sale.
+    /// Buys a Cultivator with Insight. Only an unlocked Sect's Cultivators are for sale.
     public mutating func buy(cultivator id: String, content: ContentLibrary) throws {
         guard let cultivator = content.cultivator(id) else { throw MetaError.unknownCultivator }
         guard let cost = cultivator.unlockCost, !owns(cultivator) else { throw MetaError.alreadyUnlocked }
@@ -325,12 +325,12 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         ownedCultivators = (ownedCultivators ?? []).union([id])
     }
 
-    /// Owned Cultivators of a Path, its Disciple first.
+    /// Owned Cultivators of a Sect, its Disciple first.
     public func ownedCultivators(path: String, content: ContentLibrary) -> [CultivatorDefinition] {
         content.cultivators(path: path).filter(owns)
     }
 
-    /// Remembers the Cultivator a Run was begun with, so their Path shows them next time.
+    /// Remembers the Cultivator a Run was begun with, so their Sect shows them next time.
     public mutating func choose(cultivator id: String, content: ContentLibrary) throws {
         guard let cultivator = content.cultivator(id) else { throw MetaError.unknownCultivator }
         guard owns(cultivator) else { throw MetaError.notOwned }
@@ -340,18 +340,18 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         lastCultivators = last.isEmpty ? nil : last
     }
 
-    /// The Cultivator a Path shows: the last one played if still owned, else its Disciple.
+    /// The Cultivator a Sect shows: the last one played if still owned, else its Disciple.
     public func lastCultivator(path: String, content: ContentLibrary) -> CultivatorDefinition? {
         if let id = lastCultivators?[path], let c = content.cultivator(id), c.path == path, owns(c) { return c }
         return content.cultivators(path: path).first(where: \.isDisciple)
     }
 
-    /// The character sheet to draw a Path's Cultivator with outside a Run.
+    /// The character sheet to draw a Sect's Cultivator with outside a Run.
     public func cultivatorSprite(path: String, content: ContentLibrary) -> String {
         lastCultivator(path: path, content: content)?.sprite ?? SpriteSheet.cultivatorID(path: path)
     }
 
-    /// The Random Path pick's Cultivator: one owned Cultivator of `path`, chosen from the new
+    /// The Random Sect pick's Cultivator: one owned Cultivator of `path`, chosen from the new
     /// Run's seed on its own generator, so the Run itself is unchanged.
     public func randomCultivator(path: String, seed: UInt64, content: ContentLibrary) -> CultivatorDefinition? {
         let owned = ownedCultivators(path: path, content: content)
@@ -384,7 +384,7 @@ public struct MetaSave: Codable {
         }
         var meta = save.meta
         // Before M34 the named looks were Skins (GDD 14y): each one bought is now an owned
-        // Cultivator with the same id, and the equipped one is the Path's last Cultivator.
+        // Cultivator with the same id, and the equipped one is the Sect's last Cultivator.
         if meta.ownedCultivators == nil && meta.lastCultivators == nil,
            let old = try? JSONDecoder().decode(SkinSave.self, from: data).meta {
             meta.ownedCultivators = old.ownedSkins

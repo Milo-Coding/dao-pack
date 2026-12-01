@@ -1,53 +1,47 @@
 import GameCore
 import SwiftUI
 
-/// Cultivator Select (GDD 14y): the Path's Cultivators, to pick one and begin the Run, or to buy
-/// one with Insight. Shown in the Path details sheet after Choose Cultivator. Everything shown
-/// comes from GameCore.
+/// Cultivator Select (GDD 11, 14y): the first page of the Sect sheet. Tapping an owned
+/// Cultivator opens the Sect's details for them; one not yet owned can be bought with Insight.
+/// The last one played on this Sect is marked. Everything shown comes from GameCore.
 struct CultivatorSelectView: View {
     @EnvironmentObject var model: AppModel
     let path: PathDefinition
-    let back: () -> Void
-    let begin: (CultivatorDefinition) -> Void
-    /// The picked Cultivator; starts on the Path's last one.
-    @State private var pickedID: String?
+    let close: () -> Void
+    let choose: (CultivatorDefinition) -> Void
 
     var body: some View {
         let content = model.content
         let cultivators = content?.cultivators(path: path.id) ?? []
-        let picked = cultivators.first { $0.id == pickedID }
-            ?? content.flatMap { model.meta.lastCultivator(path: path.id, content: $0) }
+        let last = content.flatMap { model.meta.lastCultivator(path: path.id, content: $0) }
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Button(action: back) { Image(systemName: "chevron.left") }
-                    .accessibilityLabel("Back to the \(path.name) Path")
-                Text("\(path.name) Cultivators").font(.title2.bold())
+                Button(action: close) { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Back to Sect Select")
+                Text("\(path.name) Sect").font(.title2.bold())
                 Spacer()
                 Label("\(model.meta.insight)", systemImage: "sparkles")
                     .font(.headline).foregroundStyle(Theme.insight)
             }
-            Text("Each Cultivator starts a little differently and has their own Innate.")
+            Text("Choose a Cultivator. Each starts a little differently and has their own Innate.")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(cultivators) { cultivator in
-                        CultivatorCard(cultivator: cultivator, picked: cultivator.id == picked?.id) {
-                            pickedID = cultivator.id
+                        CultivatorCard(cultivator: cultivator, picked: cultivator.id == last?.id) {
                             Haptics.light()
+                            choose(cultivator)
                         }
                     }
                 }
             }
-            if let picked, model.meta.owns(picked) {
-                Button("Begin Run as \(picked.name)") { begin(picked) }
-                    .buttonStyle(PrimaryButtonStyle())
-            }
+            if !model.meta.isUnlocked(path) { PathLockLabel(path: path) }
         }
     }
 }
 
-/// One Cultivator: sprite, name, flavor, stat differences and Innate, picked by a tap when owned,
-/// with Buy when not.
+/// One Cultivator: sprite, name, flavor, stat differences and Innate. A tap on an owned one opens
+/// their details; one not owned has Buy. The last one played has a check mark.
 private struct CultivatorCard: View {
     @EnvironmentObject var model: AppModel
     let cultivator: CultivatorDefinition
@@ -73,10 +67,11 @@ private struct CultivatorCard: View {
                 }
             }
             Spacer(minLength: 4)
-            if picked {
-                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+            if owned {
+                Image(systemName: picked ? "checkmark.circle.fill" : "chevron.right")
+                    .font(picked ? .title2 : .headline).foregroundStyle(picked ? Theme.accent : .secondary)
                     .accessibilityHidden(true)
-            } else if !owned, let cost = cultivator.unlockCost {
+            } else if let cost = cultivator.unlockCost {
                 Button { model.buyCultivator(cultivator.id) } label: {
                     Label("\(cost)", systemImage: "sparkles").font(.subheadline.bold())
                 }
@@ -97,6 +92,6 @@ private struct CultivatorCard: View {
     private var statLine: String {
         guard let balance = model.content?.balance else { return "" }
         let lines = Describe.cultivatorStats(cultivator, balance: balance)
-        return lines.isEmpty ? "The Path's starting numbers" : lines.joined(separator: " · ")
+        return lines.isEmpty ? "The Sect's starting numbers" : lines.joined(separator: " · ")
     }
 }

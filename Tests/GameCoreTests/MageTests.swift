@@ -1,7 +1,7 @@
 import XCTest
 @testable import GameCore
 
-/// The Mage Path's grid rule: Scroll range and the head start from the top-left corner
+/// The Mage Sect's grid rule: Scroll range and the head start from the top-left corner
 /// (GDD sections 6 and 14e).
 final class MageTests: XCTestCase {
     let balance = TestContent.library.balance
@@ -30,7 +30,7 @@ final class MageTests: XCTestCase {
         XCTAssertEqual(mage.item(1)!.range, 2)
         XCTAssertEqual(mage.reach[1], [2])
         let other = analysis([booster, blade], placements, path: "none")
-        XCTAssertEqual(other.item(2)!.powerPercent, 0, "plain adjacency on other Paths")
+        XCTAssertEqual(other.item(2)!.powerPercent, 0, "plain adjacency on other Sects")
     }
 
     func testRangeIsCountedInStepsNotDiagonals() {

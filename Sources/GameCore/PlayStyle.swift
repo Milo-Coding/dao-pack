@@ -20,7 +20,7 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
     public var cheapestFirst = false
     /// Moves ingredients next to each other to craft Recipes.
     public var craftsRecipes = true
-    /// Buys only its Path's Items, and Items that make a Recipe with one it holds.
+    /// Buys only its Sect's Items, and Items that make a Recipe with one it holds.
     public var pathOnly = false
     /// Item ids bought before any other offer, never sold and never moved away (Favorites).
     public var favorites: [String] = []
@@ -65,7 +65,7 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
         return s
     }()
 
-    /// Buys only its Path's Items and Recipe partners, and rerolls to find them.
+    /// Buys only its Sect's Items and Recipe partners, and rerolls to find them.
     public static let committed: PlayStyle = {
         var s = PlayStyle(id: "committed", name: "Committed")
         s.pathOnly = true
@@ -88,7 +88,7 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
     }()
 
     /// The developer's own way of playing: a few powerful Items, as many copies as possible.
-    /// `favorites` comes from the Simulator's measured list for the Path.
+    /// `favorites` comes from the Simulator's measured list for the Sect.
     public static func favorites(_ ids: [String]) -> PlayStyle {
         var s = PlayStyle(id: "favorites", name: "Favorites")
         s.favorites = ids

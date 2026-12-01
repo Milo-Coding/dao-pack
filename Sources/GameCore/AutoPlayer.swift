@@ -155,7 +155,7 @@ public enum AutoPlayer {
     }
 
     /// Plays one Run to the end, telling `observer` what happens (GDD 14x).
-    /// - `cultivatorID`: who plays; nil plays the Path's Disciple.
+    /// - `cultivatorID`: who plays; nil plays the Sect's Disciple.
     /// - `unlockedItemIDs`: limits the shop, as for a player who has not unlocked every Item.
     /// - `freezeAfter`: after this Round, stop shopping and arranging: Pass the Treasure
     ///   Pavilion, Walk on from every Encounter, and fight with the Backpack as it stands.

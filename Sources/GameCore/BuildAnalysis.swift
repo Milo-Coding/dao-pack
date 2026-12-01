@@ -1,11 +1,11 @@
-/// Run-wide modifiers from the chosen Path, the Boons taken and the Cultivator's Innate.
+/// Run-wide modifiers from the chosen Sect, the Boons taken and the Cultivator's Innate.
 public struct RunModifiers: Hashable, Sendable {
     public var maxHealth: Double = 0
     public var linePercentBonus: Double = 0
     public var clusterPercentBonus: Double = 0
     public var scrollRangeBonus: Int = 0
     public var headStartBonus: Double = 0
-    /// Formation Path: percent added to each pattern's bonus.
+    /// Formation Sect: percent added to each pattern's bonus.
     public var patternBonus: [PatternKind: Double] = [:]
     public var typePower: [ItemType: Double] = [:]
     public var typeSpeed: [ItemType: Double] = [:]
@@ -37,7 +37,7 @@ public struct RunModifiers: Hashable, Sendable {
 
     public init() {}
 
-    /// The Path's Type boost, then every Boon's modifiers, then the Cultivator's Innate.
+    /// The Sect's Type boost, then every Boon's modifiers, then the Cultivator's Innate.
     public init(path: PathDefinition?, boons: [BoonDefinition], innate: InnateDefinition? = nil, balance: BalanceConfig) {
         if let path {
             typePower[path.boostedType, default: 0] += path.typePowerPercent ?? balance.pathTypePowerPercent
@@ -102,15 +102,15 @@ public struct ResolvedItem: Hashable, Sendable {
     public var speedPercent: Double
     public var powerPercent: Double
     public var effects: [ResolvedEffect]
-    /// Number of other Items in this Item's row Line and column Line (Sword Path).
+    /// Number of other Items in this Item's row Line and column Line (Sword Sect).
     public var lineLength: Int
-    /// Number of other Items in this Item's largest Cluster (Alchemy Path).
+    /// Number of other Items in this Item's largest Cluster (Alchemy Sect).
     public var clusterSize: Int = 0
-    /// Steps this Item's "adjacent" rules reach: 1, or more for Scrolls on the Mage Path.
+    /// Steps this Item's "adjacent" rules reach: 1, or more for Scrolls on the Mage Sect.
     public var range: Int = 1
-    /// Percent of its cooldown already filled when the battle starts (Mage Path).
+    /// Percent of its cooldown already filled when the battle starts (Mage Sect).
     public var headStartPercent: Double = 0
-    /// Enclosed by a Ring of Flags (Formation Path).
+    /// Enclosed by a Ring of Flags (Formation Sect).
     public var inRing: Bool = false
     /// An adjacent Item's Element counters this one, so its bonuses are reduced.
     public var countered: Bool
@@ -121,27 +121,27 @@ public struct ResolvedItem: Hashable, Sendable {
     }
 }
 
-/// Applies synergies, auras, Path rules, Boons and Tiers to a Backpack (GDD sections 3 and 6).
+/// Applies synergies, auras, Sect rules, Boons and Tiers to a Backpack (GDD sections 3 and 6).
 /// Pure function of its inputs.
 public struct BuildAnalysis: Sendable {
     public let items: [ResolvedItem]
     public let maxHealth: Int
     public let incomeBonus: Int
     public let startShield: Int
-    /// Formation Path: the Flag patterns this Backpack forms.
+    /// Formation Sect: the Flag patterns this Backpack forms.
     public let patterns: PatternMatch
     /// For each Item, the Items its "adjacent" rules reach, in reading order: its neighbors,
-    /// or every Item within range for a Scroll on the Mage Path.
+    /// or every Item within range for a Scroll on the Mage Sect.
     public let reach: [Int: [Int]]
     /// For each Item with an aura, the Items its auras apply to, in reading order.
     public let auraTargets: [Int: [Int]]
-    /// The Path's grid rule (GDD section 6). Only this module works out what it does.
+    /// The Sect's grid rule (GDD section 6). Only this module works out what it does.
     public let gridRule: GridRule?
-    /// The Type the grid rule singles out, where it singles one out: the Path's boosted Type
+    /// The Type the grid rule singles out, where it singles one out: the Sect's boosted Type
     /// (Pills on Alchemy, Scrolls on Mage, Flags on Formation; ADR 0010). Nil on Sword, whose
     /// Lines go by any shared tag.
     public let ruleType: ItemType?
-    /// Alchemy Path: for each Pill that fires (by index into `items`), the other Pills
+    /// Alchemy Sect: for each Pill that fires (by index into `items`), the other Pills
     /// connected to it through adjacent Pills, which fire with it.
     public let pillChains: [Int: [Int]]
     private let backpack: Backpack
@@ -175,7 +175,7 @@ public struct BuildAnalysis: Sendable {
             }
         }
 
-        // Mage Path: a Scroll's "adjacent" rules reach every Item within range, except a
+        // Mage Sect: a Scroll's "adjacent" rules reach every Item within range, except a
         // Scroll that fires other Items (Echo Scroll), which keeps plain adjacency (GDD 14n).
         let ranged = gridRule == .range
         let range = balance.scrollRange + modifiers.scrollRangeBonus
@@ -194,7 +194,7 @@ public struct BuildAnalysis: Sendable {
                 }.map(\.id))
             }
         }
-        // Formation Path: fixed bonuses for Flag patterns. Not earned, so never halved.
+        // Formation Sect: fixed bonuses for Flag patterns. Not earned, so never halved.
         let patternMatch = gridRule == .patterns
             ? PatternMatch.detect(backpack, isFlag: { defs[$0.id]?.type == ruleType },
                                   minDiagonal: content.pattern(.diagonal)?.minFlags ?? 3,
@@ -204,7 +204,7 @@ public struct BuildAnalysis: Sendable {
             (content.pattern(kind)?.amount ?? 0) * (1 + (modifiers.patternBonus[kind] ?? 0) / 100)
         }
 
-        // Mage Path head start: measured from the top-left corner of the unlocked region.
+        // Mage Sect head start: measured from the top-left corner of the unlocked region.
         let corner = Cell(backpack.unlocked.map(\.column).min() ?? 0, backpack.unlocked.map(\.row).min() ?? 0)
 
         func matches(_ a: PlacedItem, _ b: PlacedItem, _ relation: Relation) -> Bool {
@@ -218,7 +218,7 @@ public struct BuildAnalysis: Sendable {
         }
 
         // Collect bonuses per Item. Bonuses from synergies, auras and Lines are "earned"
-        // and halved when countered; Path and Boon bonuses are not.
+        // and halved when countered; Sect and Boon bonuses are not.
         var earned: [Int: [BonusStat: Double]] = [:]
         var baseBonuses: [Int: [BonusStat: Double]] = [:]
         var cultivatorMaxHealth = Double(balance.baseMaxHealth) + modifiers.maxHealth
@@ -363,7 +363,7 @@ public struct BuildAnalysis: Sendable {
         def.effects.contains { $0.kind == .triggerAdjacent }
     }
 
-    /// The Items the Path's grid rule ties to this one, for the selection highlight:
+    /// The Items the Sect's grid rule ties to this one, for the selection highlight:
     /// its Line or Cluster partners both ways, and on Formation, the Flags Ringing it or the
     /// Ringed Item its Flag helps. `byAdjacency` is true when the rule grows by touching
     /// Items, so an empty cell next to this one is where a partner could go.
@@ -393,7 +393,7 @@ public struct BuildAnalysis: Sendable {
         }
     }
 
-    /// Alchemy Path: for each Item of `type` that fires (not passive), the indices of the
+    /// Alchemy Sect: for each Item of `type` that fires (not passive), the indices of the
     /// others connected to it through adjacent ones, in reading order.
     static func pillGroups(_ items: [ResolvedItem], backpack: Backpack, type: ItemType) -> [Int: [Int]] {
         let pills = items.indices.filter { items[$0].definition.type == type && items[$0].trigger != .passive }
@@ -425,7 +425,7 @@ public struct BuildAnalysis: Sendable {
         return groups
     }
 
-    /// Sword Path: the other Items in this Item's row Line and column Line.
+    /// Sword Sect: the other Items in this Item's row Line and column Line.
     static func linePartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
         var result: Set<Int> = []
         for horizontal in [true, false] {
@@ -436,7 +436,7 @@ public struct BuildAnalysis: Sendable {
         return result
     }
 
-    /// Alchemy Path: the other Items in this Item's largest Cluster.
+    /// Alchemy Sect: the other Items in this Item's largest Cluster.
     static func clusterPartners(of me: PlacedItem, items: [PlacedItem], defs: [Int: ItemDefinition]) -> Set<Int> {
         guard let myDef = defs[me.id] else { return [] }
         let owner = Dictionary(items.flatMap { item in item.cells.map { ($0, item.id) } }, uniquingKeysWith: { a, _ in a })
@@ -461,7 +461,7 @@ public struct BuildAnalysis: Sendable {
         return best
     }
 
-    /// Alchemy Path Clusters: for each tag, the orthogonally connected groups of Items that
+    /// Alchemy Sect Clusters: for each tag, the orthogonally connected groups of Items that
     /// all have that tag. Returns the size of each Item's largest Cluster (1 if alone).
     static func clusterSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition]) -> [Int: Int] {
         // Each Item's cells once: they are recomputed from the footprint on every read.
@@ -491,7 +491,7 @@ public struct BuildAnalysis: Sendable {
         return best
     }
 
-    /// Sword Path Lines: chains of Items that touch side by side along a row (or column)
+    /// Sword Sect Lines: chains of Items that touch side by side along a row (or column)
     /// and share a tag with the neighbor they touch. Returns the chain size for each Item.
     static func lineSizes(_ items: [PlacedItem], defs: [Int: ItemDefinition], horizontal: Bool) -> [Int: Int] {
         let roots = lineRoots(items, defs: defs, horizontal: horizontal)
@@ -500,7 +500,7 @@ public struct BuildAnalysis: Sendable {
         return roots.mapValues { sizes[$0]! }
     }
 
-    /// Sword Path Lines: for each Item, an id shared by every Item in the same Line.
+    /// Sword Sect Lines: for each Item, an id shared by every Item in the same Line.
     static func lineRoots(_ items: [PlacedItem], defs: [Int: ItemDefinition], horizontal: Bool) -> [Int: Int] {
         var parent = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.id) })
         func find(_ x: Int) -> Int {

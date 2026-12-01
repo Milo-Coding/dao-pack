@@ -4,7 +4,7 @@ import GameCore
 /// What the Simulator does with each Run besides playing it.
 struct PlayOptions: Sendable {
     var pathID = "sword"
-    /// Who plays; nil plays the Path's Disciple (GDD 14y).
+    /// Who plays; nil plays the Sect's Disciple (GDD 14y).
     var cultivatorID: String?
     var style = PlayStyle.expert
     var startingItemsOnly = false

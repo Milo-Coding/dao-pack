@@ -1,7 +1,7 @@
 import Foundation
 import GameCore
 
-/// The full report for one Path and Play Style: the M16 to M25 Simulator output.
+/// The full report for one Sect and Play Style: the M16 to M25 Simulator output.
 func printReport(_ total: Tally, content: ContentLibrary, pathID: String, runs: Int, endless: Bool) {
     let wins = total.wins, endRound = total.endRound, battleSeconds = total.battleSeconds
     let itemDamage = total.itemDamage, itemTotal = total.itemTotal, itemBattles = total.itemBattles
@@ -38,7 +38,7 @@ func printReport(_ total: Tally, content: ContentLibrary, pathID: String, runs: 
 
     print("\nItems (per battle fielded: damage, all contribution; battles fielded; held at the end).")
     print("Passive Items show 0: their value appears in the Items they boost.")
-    /// Items this Path can get: from its shop, or crafted from Items its shop offers.
+    /// Items this Sect can get: from its shop, or crafted from Items its shop offers.
     func offered(_ item: ItemDefinition) -> Bool { isOffered(item, content: content, pathID: pathID) }
     for item in content.items.filter(offered).sorted(by: { (itemTotal[$0.id] ?? 0) * 1000 / max(1, itemBattles[$0.id] ?? 0) > (itemTotal[$1.id] ?? 0) * 1000 / max(1, itemBattles[$1.id] ?? 0) }) {
         let battles = itemBattles[item.id] ?? 0
@@ -86,7 +86,7 @@ func printReport(_ total: Tally, content: ContentLibrary, pathID: String, runs: 
     }
 }
 
-/// Items this Path can get: from its shop, or crafted from Items its shop offers.
+/// Items this Sect can get: from its shop, or crafted from Items its shop offers.
 func isOffered(_ item: ItemDefinition, content: ContentLibrary, pathID: String) -> Bool {
     guard item.isEvolved else { return item.paths?.contains(pathID) ?? true }
     return content.recipe(making: item.id)?.ingredients.allSatisfy { id in

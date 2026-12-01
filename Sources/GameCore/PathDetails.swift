@@ -1,8 +1,8 @@
-/// The text and worked example shown in a Path's details sheet on Path Select (GDD 14j).
+/// The text and worked example shown in a Sect's details sheet on Sect Select (GDD 14j).
 public struct PathDetails: Codable, Hashable, Sendable {
     /// How the grid rule works, a few sentences.
     public var rule: String
-    /// What the boosted Type gets on this Path.
+    /// What the boosted Type gets on this Sect.
     public var boostedType: String
     /// 2 or 3 short tips.
     public var tips: [String]
@@ -13,7 +13,7 @@ public struct PathDetails: Codable, Hashable, Sendable {
     }
 }
 
-/// A small Backpack that shows a Path's grid rule at work, drawn on the starting cells.
+/// A small Backpack that shows a Sect's grid rule at work, drawn on the starting cells.
 public struct PathExample: Codable, Hashable, Sendable {
     public var caption: String
     public var items: [ExampleItem]
@@ -32,20 +32,20 @@ public struct ExampleItem: Codable, Hashable, Sendable {
     }
 }
 
-/// A Path's example Backpack with its rule worked out, ready to draw.
+/// A Sect's example Backpack with its rule worked out, ready to draw.
 public struct PathShowcase: Sendable {
     public let backpack: Backpack
     public let analysis: BuildAnalysis
-    /// Items the Path's rule acts on: a Line, a Cluster, a Scroll's distant reach or the Flags
+    /// Items the Sect's rule acts on: a Line, a Cluster, a Scroll's distant reach or the Flags
     /// of a Pattern.
     public let highlighted: Set<Int>
-    /// Mage Path: how much of each Item's cooldown is charged when a battle starts (0 to 1).
+    /// Mage Sect: how much of each Item's cooldown is charged when a battle starts (0 to 1).
     public let headStart: [Int: Double]
     /// Empty when the example shows its rule; otherwise what is missing.
     public let problems: [String]
 }
 
-/// Everything the Stats tab shows. The same for every Path today (GDD 14j); a per-Path
+/// Everything the Stats tab shows. The same for every Sect today (GDD 14j); a per-Sect
 /// override would change only this.
 public struct PathStartingStats: Hashable, Sendable {
     public var maxHealth: Int
@@ -73,7 +73,7 @@ extension ContentLibrary {
             breakthroughCells: b.breakthroughUnlocks.map(Set.init))
     }
 
-    /// The Path's example Backpack and what its rule does there. Nil if the Path has no details.
+    /// The Sect's example Backpack and what its rule does there. Nil if the Sect has no details.
     public func showcase(pathID: String) -> PathShowcase? {
         guard let path = path(pathID), let example = path.details?.example else { return nil }
         let b = balance
@@ -122,7 +122,7 @@ extension ContentLibrary {
                             headStart: headStart, problems: problems)
     }
 
-    /// Problems with the Path details: missing text, or an example that does not show its rule.
+    /// Problems with the Sect details: missing text, or an example that does not show its rule.
     func validatePathDetails() -> [String] {
         var problems: [String] = []
         for path in paths where path.playable {
@@ -134,7 +134,7 @@ extension ContentLibrary {
                 guard let def = item(entry.itemID) else { continue }
                 if def.isEvolved { problems.append("\(path.id) example: \(def.id) is evolved") }
                 if let only = def.paths, !only.contains(path.id) {
-                    problems.append("\(path.id) example: \(def.id) is not sold on this Path")
+                    problems.append("\(path.id) example: \(def.id) is not sold on this Sect")
                 }
             }
             problems += showcase(pathID: path.id)?.problems ?? []

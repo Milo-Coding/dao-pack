@@ -163,8 +163,8 @@ final class AppModel: ObservableObject {
     /// A new Run's seed. Picking it is the only system randomness; everything after uses the Run's generator.
     func newRunSeed() -> UInt64 { UInt64.random(in: 1...999_999_999) }
 
-    /// Starts a Run as `cultivatorID`, remembered as the Path's last Cultivator (GDD 14y). The
-    /// Random Path card passes the seed it picked the Path and Cultivator with (GDD 14k).
+    /// Starts a Run as `cultivatorID`, remembered as the Sect's last Cultivator (GDD 14y). The
+    /// Random Sect card passes the seed it picked the Sect and Cultivator with (GDD 14k).
     func startRun(pathID: String, cultivatorID: String, seed: UInt64? = nil) {
         guard let content else { return }
         // A saved Run that is replaced counts as abandoned and pays partial rewards (GDD section 2).
@@ -483,7 +483,7 @@ final class AppModel: ObservableObject {
             toast = "\(content.item(itemID)?.name ?? "Item") now appears in the shop"
         } catch MetaError.pathLocked {
             Haptics.warning()
-            toast = "Unlock its Path first"
+            toast = "Unlock its Sect first"
         } catch {
             Haptics.warning()
             toast = "Not enough Insight"
@@ -492,7 +492,7 @@ final class AppModel: ObservableObject {
 
     // MARK: Cultivators (GDD 14y)
 
-    /// The character sheet a Path's Cultivator is drawn with outside a Run: the last one played.
+    /// The character sheet a Sect's Cultivator is drawn with outside a Run: the last one played.
     func cultivatorSprite(path: String) -> String {
         guard let content else { return SpriteSheet.cultivatorID(path: path) }
         return meta.cultivatorSprite(path: path, content: content)
@@ -512,7 +512,7 @@ final class AppModel: ObservableObject {
             toast = "\(cultivator.name) joins you"
         } catch MetaError.pathLocked {
             Haptics.warning()
-            toast = "Unlock their Path first"
+            toast = "Unlock their Sect first"
         } catch {
             Haptics.warning()
             toast = "Not enough Insight"

@@ -1,7 +1,7 @@
 import XCTest
 @testable import GameCore
 
-/// Cultivators (GDD 14y): named heroes, 4 per Path, each with their own starting numbers.
+/// Cultivators (GDD 14y): named heroes, 4 per Sect, each with their own starting numbers.
 /// Disciples are owned from the start; the others are bought with Insight on Cultivator Select.
 final class CultivatorTests: XCTestCase {
     let content = TestContent.library
@@ -44,7 +44,7 @@ final class CultivatorTests: XCTestCase {
                                  cultivators: cultivators, balance: content.balance)
         let problems = bad.validate()
         XCTAssertTrue(problems.contains("sword: needs exactly one Disciple"), "\(problems)")
-        XCTAssertTrue(problems.contains("ghost: unknown Path nowhere"))
+        XCTAssertTrue(problems.contains("ghost: unknown Sect nowhere"))
         XCTAssertTrue(problems.contains("ghost: unlockCost must be positive"))
         XCTAssertTrue(problems.contains("frail: stats leave a starting number at or below zero"))
         XCTAssertTrue(problems.contains("sword_extra: a Disciple has no stat differences"))
@@ -110,7 +110,7 @@ final class CultivatorTests: XCTestCase {
         try meta.choose(cultivator: "sword_wanderer", content: content)
         XCTAssertEqual(meta.lastCultivator(path: "sword", content: content)?.id, "sword_wanderer")
         XCTAssertEqual(meta.cultivatorSprite(path: "sword", content: content), "skin_sword_wanderer")
-        // Other Paths keep their own.
+        // Other Sects keep their own.
         XCTAssertEqual(meta.cultivatorSprite(path: "alchemy", content: content), "cultivator_alchemy")
         try meta.choose(cultivator: "sword_disciple", content: content)
         XCTAssertEqual(meta.cultivatorSprite(path: "sword", content: content), "cultivator_sword")
@@ -129,7 +129,7 @@ final class CultivatorTests: XCTestCase {
         meta.lastCultivators = ["sword": "sword_wanderer", "mage": "alchemy_refiner"]
         XCTAssertEqual(meta.cultivatorSprite(path: "sword", content: content), "cultivator_sword", "not owned")
         meta.ownedCultivators = ["alchemy_refiner"]
-        XCTAssertEqual(meta.cultivatorSprite(path: "mage", content: content), "cultivator_mage", "another Path's")
+        XCTAssertEqual(meta.cultivatorSprite(path: "mage", content: content), "cultivator_mage", "another Sect's")
     }
 
     func testRandomCultivatorIsOwnedAndSeeded() {

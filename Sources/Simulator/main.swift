@@ -21,15 +21,15 @@ import GameCore
 // --compare PATH plays the same seeds with the content in PATH as well, and reports the change.
 // --until-sure (with --compare) stops once the change is clear, after at least 50 Runs and at
 //   most --runs (default 400).
-// --favorites measures each Path's Favorites list and writes it to Sources/Simulator/favorites.json.
+// --favorites measures each Sect's Favorites list and writes it to Sources/Simulator/favorites.json.
 // --snapshot FILE saves the Backpack before the battles of Rounds 4, 10 and 16 of each Run.
 // --bench FILE fights only the battles saved in FILE, with the current content (and --compare's).
-// --cultivator ID plays that Cultivator on their Path (GDD 14y); without it each Path plays its
-//   Disciple. --cultivator all prints a table with a row per Cultivator of the --path Paths.
+// --cultivator ID plays that Cultivator on their Sect (GDD 14y); without it each Sect plays its
+//   Disciple. --cultivator all prints a table with a row per Cultivator of the --path Sects.
 // --calibrate fits the AutoPlayer's effect weights to measured Worth and prints them for
 //   balance.json (M26f).
 
-// Line by line even into a file, so a long table shows each Path as it finishes.
+// Line by line even into a file, so a long table shows each Sect as it finishes.
 setvbuf(stdout, nil, _IOLBF, 0)
 
 var runs: Int?
@@ -90,14 +90,14 @@ func load(_ path: String) -> ContentLibrary {
 let content = load(contentPath)
 let other = comparePath.map(load)
 
-// A single Cultivator plays on their own Path.
+// A single Cultivator plays on their own Sect.
 if let id = cultivatorArg, id != "all" {
     guard let c = content.cultivator(id) else { print("Unknown Cultivator \(id)"); exit(2) }
     pathArg = c.path
     options.cultivatorID = id
 }
 let pathIDs = pathArg == "all" ? content.paths.map(\.id) : [pathArg]
-for id in pathIDs where content.path(id) == nil { print("Unknown Path \(id)"); exit(2) }
+for id in pathIDs where content.path(id) == nil { print("Unknown Sect \(id)"); exit(2) }
 let tableRows: [TableRow] = cultivatorArg == "all"
     ? pathIDs.flatMap { p in content.cultivators(path: p).map { TableRow(label: $0.id, pathID: p, cultivatorID: $0.id) } }
     : options.cultivatorID.map { [TableRow(label: $0, pathID: pathArg, cultivatorID: $0)] }
@@ -132,7 +132,7 @@ if fingerprintMode {
     let path = content.path(o.pathID)!
     let result = playPaired(content: content, other: other, options: o, runs: runs ?? (untilSure ? 400 : 200),
                             firstSeed: firstSeed, untilSure: untilSure && other != nil, jobs: jobs)
-    print("\(GameCore.title) Simulator: \(result.n) \(path.name) Path Runs from seed \(firstSeed)"
+    print("\(GameCore.title) Simulator: \(result.n) \(path.name) Sect Runs from seed \(firstSeed)"
           + (o.cultivatorID.flatMap { content.cultivator($0)?.name }.map { " as \($0)" } ?? "")
           + (o.style.id == "expert" ? "" : ", \(o.style.name) Play Style")
           + (o.startingItemsOnly ? ", starting Items only" : ", all Items") + (o.endless ? ", into Endless" : "")

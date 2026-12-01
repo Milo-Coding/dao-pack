@@ -1,7 +1,7 @@
 import XCTest
 @testable import GameCore
 
-/// The Formation Path's grid rule: Flag patterns (GDD sections 6 and 14f).
+/// The Formation Sect's grid rule: Flag patterns (GDD sections 6 and 14f).
 final class FormationTests: XCTestCase {
     let library = TestContent.library
     let flag = item("flag", element: .earth, type: .flag, trigger: .passive)
@@ -124,7 +124,7 @@ final class FormationTests: XCTestCase {
         XCTAssertFalse(half.patterns.mirror, "the pole's lower cell has no mirror image")
     }
 
-    // MARK: Boons and other Paths
+    // MARK: Boons and other Sects
 
     func testPatternBoonDoublesOneBonus() {
         var mods = RunModifiers()

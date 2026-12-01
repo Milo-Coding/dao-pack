@@ -87,20 +87,20 @@ func printWorthChanges(_ a: Tally, _ b: Tally, content: ContentLibrary, other: C
     }
 }
 
-/// One row of the win-rate table: a Path played by its Disciple, or one Cultivator (GDD 14y).
+/// One row of the win-rate table: a Sect played by its Disciple, or one Cultivator (GDD 14y).
 struct TableRow {
     var label: String
     var pathID: String
     var cultivatorID: String?
 }
 
-/// --path all, --style all or --cultivator all: win rate by row (Path or Cultivator) and Play
+/// --path all, --style all or --cultivator all: win rate by row (Sect or Cultivator) and Play
 /// Style, each row's average over the Play Styles, and the flags of GDD 14r.
 func runTable(rows: [TableRow], styles: (String) -> [PlayStyle], content: ContentLibrary, other: ContentLibrary?,
               options: PlayOptions, runs: Int, firstSeed: UInt64, untilSure: Bool, jobs: Int) {
     var o = options
     let pathIDs = rows.map(\.label)
-    let noun = rows.contains { $0.cultivatorID != nil } ? "Cultivator" : "Path"
+    let noun = rows.contains { $0.cultivatorID != nil } ? "Cultivator" : "Sect"
     let labelWidth = max(11, (rows.map(\.label.count).max() ?? 0) + 2)
     let header = styles(rows[0].pathID).map(\.id)
     print("\(GameCore.title) Simulator: up to \(runs) Runs per \(noun) and Play Style from seed \(firstSeed)"
@@ -133,7 +133,7 @@ func runTable(rows: [TableRow], styles: (String) -> [PlayStyle], content: Conten
             + cells.map { $0.padding(toLength: other == nil ? 10 : 15, withPad: " ", startingAt: 0) }.joined()
             + String(format: "%5.1f", average)
         lines.append(line)
-        print(line) // as each Path finishes, since a full table takes a while
+        print(line) // as each Sect finishes, since a full table takes a while
     }
     let width = other == nil ? 10 : 15
     print("\n" + noun.padding(toLength: labelWidth, withPad: " ", startingAt: 0)
@@ -143,8 +143,8 @@ func runTable(rows: [TableRow], styles: (String) -> [PlayStyle], content: Conten
 
     print("\nFlags:")
     var flags: [String] = []
-    // Cultivators (GDD 14y): each Disciple inside 40 to 60% and the Disciples, like the Paths,
-    // within 10 points; every other Cultivator 0 to 20 points above their Path's Disciple.
+    // Cultivators (GDD 14y): each Disciple inside 40 to 60% and the Disciples, like the Sects,
+    // within 10 points; every other Cultivator 0 to 20 points above their Sect's Disciple.
     let disciples = Dictionary(uniqueKeysWithValues: rows.filter { $0.cultivatorID == CultivatorDefinition.discipleID(path: $0.pathID) }
         .map { ($0.pathID, $0.label) })
     for row in rows where noun == "Cultivator" {

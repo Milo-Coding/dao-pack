@@ -202,7 +202,7 @@ public enum BattleSimulator {
         var shields: [(source: Int?, amount: Int)] = []
         var contributions: [Int: Contribution] = [:]
         var events: [BattleEvent] = []
-        // Mage Path: cooldowns can start partly filled.
+        // Mage Sect: cooldowns can start partly filled.
         var progress = items.map { item in Int(Double(item.cooldownTicks ?? 0) * item.headStartPercent) }
         var usedOnce = Set<String>()
         var fired = Set<Int>()

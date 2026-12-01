@@ -138,7 +138,7 @@ public struct SoundBank: Codable, Hashable, Sendable {
 
 extension SoundBank {
     /// Which music plays where (GDD 14j). Menu plays outside a Run; the app picks it for Home,
-    /// Path Select, the Collection Log, Themes and Settings.
+    /// Sect Select, the Collection Log, Themes and Settings.
     public enum Track: String, CaseIterable, Sendable {
         case menu, shop, battle
 

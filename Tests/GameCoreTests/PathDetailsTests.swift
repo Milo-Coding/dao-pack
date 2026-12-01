@@ -1,7 +1,7 @@
 import XCTest
 @testable import GameCore
 
-/// The Path details sheet (GDD 14j): its text, worked examples and starting stats.
+/// The Sect details sheet (GDD 14j): its text, worked examples and starting stats.
 final class PathDetailsTests: XCTestCase {
     let content = TestContent.library
 
