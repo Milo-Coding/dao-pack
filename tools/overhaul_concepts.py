@@ -8,12 +8,15 @@ drawn once as shapes in the 64-unit art box (as in tools/concept_art.py) and ren
 candidate style, beside how it looks in the game today:
 
 - Now: the current sheet, idle frame (characters) or the Item drawing.
-- Pixel 64: a native redraw in the current pixel style and shared palette.
 - Pixel 128: high-detail pixel with dithered shading.
-- Cel, Vector, Ink: the M27c alternate styles.
 - Bold pixel: chunky pixels, a thick outline and saturated colors, inspired by bold mobile pixel
   auto-battlers such as Overgeared Hero (the developer's reference), with dao touches. Also drawn
-  in play as bold-in-play.png. G and H are the same style at 2x and 3x the resolution.
+  in play as bold-in-play.png.
+- Four combinations of those three (developer's request, 2026-12-01): the current drawings made
+  bold; the current drawings remastered at 2x with Pixel 128's dithered shading; Pixel 128 made
+  bold; and all three together.
+
+The renderers for the other M27c styles (Pixel 64, cel, vector, ink) stay in concept_art.py.
 
 Writes docs/concept-art/m37/<subject>-<style>.png, overview.png (every subject and style on one
 sheet) and index.html. Everything is seeded, so a rerun gives the same images.
@@ -179,26 +182,78 @@ SUBJECTS = [
 
 STYLES = [
     ("now", "Now in the game"),
-    ("pixel64", "A. Pixel 64, redrawn"),
-    ("pixel128", "B. Pixel 128"),
-    ("cel", "C. Soft cel"),
-    ("vector", "D. Flat vector"),
-    ("ink", "E. Ink-wash"),
-    ("bold", "F. Bold pixel"),
-    ("bold2x", "G. Bold pixel, 2x"),
-    ("bold3x", "H. Bold pixel, 3x"),
+    ("pixel128", "Pixel 128"),
+    ("bold", "Bold pixel"),
+    ("now_bold", "1. Now + Bold"),
+    ("now_128", "2. Now + 128"),
+    ("bold128", "3. 128 + Bold"),
+    ("now_128_bold", "4. All three"),
 ]
 
 
 # MARK: Rendering
 
-def current(root, sheet, frame):
-    """The game's own drawing today, scaled by a whole number to fill most of a cell."""
+def remaster(img, k=1, bold=False, dither=False):
+    """The game's own drawing with the other styles' treatment: enlarged k times by whole pixels,
+    then (bold) saturated with a hard highlight and shadow and a thicker black outline, and
+    (dither) a soft shadow band dithered into the lower right of the silhouette, as in Pixel 128."""
+    import numpy as np
+    from PIL import ImageFilter
+    img = img.resize((img.size[0] * k, img.size[1] * k), Image.NEAREST)
+    pad = 2 * k + 2
+    canvas = Image.new("RGBA", (img.size[0] + 2 * pad, img.size[1] + 2 * pad), (0, 0, 0, 0))
+    canvas.alpha_composite(img, (pad, pad))
+    a = np.array(canvas).astype(float)
+    inside = a[..., 3] > 0
+    rgb = a[..., :3]
+    if bold:
+        grey = rgb.mean(axis=2, keepdims=True)
+        rgb[:] = np.clip((grey + (rgb - grey) * 1.3) * 1.06, 0, 255)
+    def outside_at(dx, dy):
+        return ~np.roll(np.roll(inside, -dy, axis=0), -dx, axis=1)
+    h, w = inside.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    lit = np.zeros_like(inside)
+    for t in range(1, k + 1):
+        lit |= outside_at(-t, 0) | outside_at(0, -t)
+    lit &= inside
+    shade = np.zeros_like(inside)
+    if bold:
+        for t in range(1, k + 1):
+            shade |= outside_at(t, 0) | outside_at(0, t) | outside_at(t, t)
+    if dither:
+        band = np.zeros_like(inside)
+        for t in range(1, 3 * k + 1):
+            band |= outside_at(t, t)
+        shade |= band & ((xx + yy) % 2 == 0)
+    shade &= inside & ~lit
+    if bold:
+        rgb[lit] = rgb[lit] + (255 - rgb[lit]) * 0.3
+    elif dither:
+        rgb[lit] = rgb[lit] + (255 - rgb[lit]) * 0.15
+    rgb[shade] = rgb[shade] * 0.68 + np.array([20, 12, 40]) * 0.32
+    out = Image.fromarray(np.dstack([rgb, a[..., 3]]).astype("uint8"))
+    if bold:
+        alpha = out.getchannel("A").point(lambda v: 255 if v else 0)
+        ring = alpha.filter(ImageFilter.MaxFilter(2 * k + 1))
+        back = Image.new("RGBA", out.size, (10, 8, 16, 0))
+        back.putalpha(ring)
+        out = Image.alpha_composite(back, out)
+    return out
+
+
+def current(root, sheet, frame, k=1, bold=False, dither=False):
+    """The game's own drawing today (or remastered), scaled by a whole number to fill most of a cell."""
     img = Image.open(root / "Content" / "sheets" / sheet).convert("RGBA")
     if frame:
         img = img.crop((0, 0, frame, frame))
-    k = max(1, int(CELL * 0.85 // max(img.size)))
-    img = img.resize((img.size[0] * k, img.size[1] * k), Image.NEAREST)
+    img = img.crop(img.getbbox())
+    # One even scale for every version of a drawing, so the remastered ones line up with Now.
+    shown = max(2, 2 * int(CELL * 0.8 // (2 * max(img.size))))
+    if k > 1 or bold or dither:
+        img = remaster(img, k, bold, dither)
+    step = shown // k
+    img = img.resize((img.size[0] * step, img.size[1] * step), Image.NEAREST)
     card = Image.new("RGBA", (CELL, CELL), NIGHT + (255,))
     card.alpha_composite(img, ((CELL - img.size[0]) // 2, (CELL - img.size[1]) // 2))
     return card
@@ -265,8 +320,11 @@ def bold_res(sid):
 
 def styled(char, style, palette, sid=""):
     if style.startswith("bold"):
-        scale = {"bold": 1, "bold2x": 2, "bold3x": 3}[style]
-        art = render_bold(char, bold_res(sid) * scale, scale).resize((CELL, CELL), Image.NEAREST)
+        art = render_bold(char, bold_res(sid)).resize((CELL, CELL), Image.NEAREST)
+        return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
+    if style == "bold128":
+        # Pixel 128's grid (160 pixels to the 80-unit frame) with the bold treatment.
+        art = render_bold(char, 160, 3).resize((CELL, CELL), Image.NEAREST)
         return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
     pixelated = style.startswith("pixel")
     art = render(char, style, palette, 0 if pixelated else CELL * 2)
@@ -286,6 +344,9 @@ def main(repo):
     root = Path(repo)
     out = root / "docs" / "concept-art" / "m37"
     out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*-*.png"):
+        if old.name != "bold-in-play.png":
+            old.unlink()
     palette = json.loads((root / "Content" / "sprites.json").read_text())["palette"]
     gap, name_w = 12, 230
     sheet = Image.new("RGBA", (name_w + len(STYLES) * (CELL + gap) + gap,
@@ -299,7 +360,11 @@ def main(repo):
         d.text((gap, y + CELL // 2 - 10), title, fill=(230, 226, 240), font=f)
         char = make()
         for c, (style, _) in enumerate(STYLES):
-            img = current(root, path, frame) if style == "now" else styled(char, style, palette, sid)
+            if style.startswith("now"):
+                img = current(root, path, frame, k=2 if "128" in style else 1,
+                              bold="bold" in style, dither="128" in style)
+            else:
+                img = styled(char, style, palette, sid)
             img.save(out / f"{sid}-{style}.png")
             sheet.paste(img, (name_w + c * (CELL + gap), y))
     sheet.save(out / "overview.png")
@@ -405,7 +470,7 @@ table {{ border-spacing: 10px; }} th {{ text-align: left; font-weight: 600; }}
 td img {{ width: 200px; height: 200px; image-rendering: pixelated; border-radius: 8px; display: block; }}
 </style>
 <h1>Art overhaul concepts (GDD 14y, M37)</h1>
-<p>Pick one style for the overhaul. Columns B to E are redraws of the same shapes, so they differ only in style.</p>
+<p>Pick one style for the overhaul. Pixel 128, Bold pixel and 3 are new drawings of the same shapes; 1, 2 and 4 keep the current drawings and change only their treatment.</p>
 <table><tr><th></th>{head}</tr>{rows}</table>
 <h2>F in play</h2>
 <p>The bold style at its real pixel size, enlarged 4x: an arena, a Backpack on Tier tiles, and a shop offer on a talisman tag.</p>
