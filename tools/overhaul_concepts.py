@@ -426,8 +426,47 @@ def main(repo):
             sheet.paste(img, (name_w + c * (CELL + gap), y))
     sheet.save(out / "overview.png")
     write_mock(out, {sid: make() for sid, _, make, _ in SUBJECTS})
+    write_bold_compare(out)
     write_page(out)
     print("Wrote", len(SUBJECTS) * len(STYLES), "images to", out)
+
+
+# MARK: All three on the bold designs
+
+BASE = 40  # the bold drawing's grid: 40 pixels to the 80-unit frame, so 4x is 128 art and 8x is 256
+
+
+def bold_remaster(char, k):
+    """The bold design, enlarged k times with Scale2x and given Pixel 256's per-area highlight and
+    dithered shadow: "All three" on the new drawings instead of today's."""
+    img = remaster(render_bold(char, BASE), k, bold=False, dither=True)
+    pad = 2 * k + 2
+    return img.crop((pad, pad, pad + BASE * k, pad + BASE * k))
+
+
+def write_bold_compare(out):
+    """bold-all-three.png: each subject's bold design as drawn, then All three at 128 and 256, and
+    the bold treatment drawn natively at 256 for reference."""
+    cols = [("Bold pixel (the design)", lambda c: render_bold(c, BASE)),
+            ("All three, 128", lambda c: bold_remaster(c, 4)),
+            ("All three, 256", lambda c: bold_remaster(c, 8)),
+            ("256 + Bold, redrawn", lambda c: render_bold(c, 320, 6))]
+    gap, name_w = 12, 300
+    sheet = Image.new("RGBA", (name_w + len(cols) * (CELL + gap) + gap,
+                               LABEL + gap * 2 + len(SUBJECTS) * (CELL + gap) + gap), (12, 10, 18, 255))
+    d = ImageDraw.Draw(sheet)
+    f = font(26)
+    for c, (title, _) in enumerate(cols):
+        d.text((name_w + c * (CELL + gap) + 4, gap), title, fill=(230, 226, 240), font=f)
+    for r, (sid, title, make, _) in enumerate(SUBJECTS):
+        y = LABEL + gap * 3 + r * (CELL + gap)
+        d.text((gap, y + CELL // 2 - 14), title, fill=(230, 226, 240), font=f)
+        char = make()
+        for c, (_, draw) in enumerate(cols):
+            art = draw(char).resize((CELL, CELL), Image.NEAREST)
+            sheet.paste(Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art),
+                        (name_w + c * (CELL + gap), y))
+    sheet.save(out / "bold-all-three.png")
 
 
 # MARK: F in play
