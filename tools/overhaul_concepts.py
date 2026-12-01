@@ -11,6 +11,9 @@ candidate style, beside how it looks in the game today:
 - Pixel 64: a native redraw in the current pixel style and shared palette.
 - Pixel 128: high-detail pixel with dithered shading.
 - Cel, Vector, Ink: the M27c alternate styles.
+- Bold pixel: chunky pixels, a thick outline and saturated colors, inspired by bold mobile pixel
+  auto-battlers such as Overgeared Hero (the developer's reference), with dao touches. Also drawn
+  in play as bold-in-play.png.
 
 Writes docs/concept-art/m37/<subject>-<style>.png, overview.png (every subject and style on one
 sheet) and index.html. Everything is seeded, so a rerun gives the same images.
@@ -181,6 +184,7 @@ STYLES = [
     ("cel", "C. Soft cel"),
     ("vector", "D. Flat vector"),
     ("ink", "E. Ink-wash"),
+    ("bold", "F. Bold pixel"),
 ]
 
 
@@ -198,7 +202,60 @@ def current(root, sheet, frame):
     return card
 
 
-def styled(char, style, palette):
+# MARK: F. Bold pixel
+
+# Style-level inspiration from bold mobile pixel auto-battlers (the developer pointed to Overgeared
+# Hero): chunky low-resolution pixels, a thick black outline, saturated colors with a hard
+# highlight and shadow, and art that fills its cell. Nothing is copied from that game; the dao
+# touches (Tier tiles in jade and gold, talisman price tags, cloud corners) are our own.
+
+def saturate(rgb, amount=1.3, lift=1.06):
+    grey = sum(rgb) / 3
+    return tuple(max(0, min(255, int((grey + (c - grey) * amount) * lift))) for c in rgb)
+
+
+def render_bold(char, res):
+    """The shapes on a res x res pixel grid (the 80-unit frame), with per-part highlight and
+    shadow and a 1-pixel black outline, which reads as thick once enlarged."""
+    from concept_art import draw_mask, hexrgb, mix
+    parts = Image.new("L", (res, res), 0)
+    d = ImageDraw.Draw(parts)
+    colors = [None]
+    for sh in char["shapes"]:
+        if sh.get("soft") or sh.get("detail"):
+            continue
+        if sh.get("cut"):
+            draw_mask(d, sh, res / 80, 0)
+            continue
+        colors.append(saturate(hexrgb(char["colors"][sh["role"]])))
+        draw_mask(d, sh, res / 80, len(colors) - 1)
+    px = parts.load()
+    out = Image.new("RGBA", (res, res), (0, 0, 0, 0))
+    o = out.load()
+    get = lambda x, y: px[x, y] if 0 <= x < res and 0 <= y < res else 0
+    for y in range(res):
+        for x in range(res):
+            i = px[x, y]
+            if i:
+                c = colors[i]
+                if get(x - 1, y) != i or get(x, y - 1) != i:
+                    c = mix(c, (255, 255, 255), 0.35)
+                elif get(x + 1, y) != i or get(x, y + 1) != i or get(x + 1, y + 1) != i:
+                    c = mix(c, (20, 12, 40), 0.35)
+                o[x, y] = c + (255,)
+            elif any(get(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1))):
+                o[x, y] = (10, 8, 16, 255)
+    return out
+
+
+def bold_res(sid):
+    return 48 if sid in ("sword_disciple", "fang_wolf", "jade_serpent") else 36
+
+
+def styled(char, style, palette, sid=""):
+    if style == "bold":
+        art = render_bold(char, bold_res(sid)).resize((CELL, CELL), Image.NEAREST)
+        return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
     pixelated = style.startswith("pixel")
     art = render(char, style, palette, 0 if pixelated else CELL * 2)
     art = art.resize((CELL, CELL), Image.NEAREST if pixelated else Image.LANCZOS)
@@ -230,12 +287,97 @@ def main(repo):
         d.text((gap, y + CELL // 2 - 10), title, fill=(230, 226, 240), font=f)
         char = make()
         for c, (style, _) in enumerate(STYLES):
-            img = current(root, path, frame) if style == "now" else styled(char, style, palette)
+            img = current(root, path, frame) if style == "now" else styled(char, style, palette, sid)
             img.save(out / f"{sid}-{style}.png")
             sheet.paste(img, (name_w + c * (CELL + gap), y))
     sheet.save(out / "overview.png")
+    write_mock(out, {sid: make() for sid, _, make, _ in SUBJECTS})
     write_page(out)
     print("Wrote", len(SUBJECTS) * len(STYLES), "images to", out)
+
+
+# MARK: F in play
+
+TIER = {1: (120, 128, 150), 2: (70, 170, 110), 3: (70, 130, 220), 4: (170, 90, 210), 5: (235, 180, 60)}
+
+
+def pixel_text(draw, xy, text, fill, outline=(10, 8, 16)):
+    f = ImageFont.load_default()
+    draw.fontmode = "1"  # no smoothing: crisp pixel letters
+    x, y = xy
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)):
+        draw.text((x + dx, y + dy), text, fill=outline, font=f)
+    draw.text((x, y), text, fill=fill, font=f)
+
+
+def tier_tile(img, x, y, w, h, tier):
+    """A Backpack cell: a dark slot tinted by Tier, a bevel, and a small cloud curl in one corner."""
+    d = ImageDraw.Draw(img)
+    from concept_art import mix
+    c = TIER[tier]
+    d.rectangle((x, y, x + w - 1, y + h - 1), fill=mix(c, (16, 13, 26), 0.62), outline=(10, 8, 16))
+    d.line((x + 1, y + 1, x + w - 2, y + 1), fill=mix(c, (255, 255, 255), 0.15))
+    d.line((x + 1, y + 1, x + 1, y + h - 2), fill=mix(c, (255, 255, 255), 0.15))
+    d.line((x + 1, y + h - 2, x + w - 2, y + h - 2), fill=mix(c, (0, 0, 0), 0.5))
+    d.arc((x + w - 8, y + h - 8, x + w - 3, y + h - 3), 180, 450, fill=mix(c, (255, 255, 255), 0.25))
+
+
+def write_mock(out, chars):
+    """The bold style in play, at its real pixel size, then enlarged 4x: an arena strip and a
+    Backpack, with a shop offer on a talisman tag."""
+    W, H = 176, 230
+    img = Image.new("RGBA", (W, H), NIGHT + (255,))
+    d = ImageDraw.Draw(img)
+    # Arena: a floor line, the Disciple facing the wolf, a slash and a damage number.
+    d.rectangle((0, 70, W, 74), fill=(40, 34, 58))
+    hero = render_bold(chars["sword_disciple"], 56)
+    wolf = render_bold(chars["fang_wolf"], 56)
+    img.alpha_composite(hero, (4, 22))
+    img.alpha_composite(wolf, (100, 22))
+    d.arc((86, 18, 130, 66), 200, 300, fill=(255, 255, 255), width=3)
+    d.arc((88, 20, 128, 64), 205, 290, fill=(255, 240, 160), width=1)
+    pixel_text(d, (116, 4), "-12", (255, 214, 64))
+    # Health bars.
+    for x, frac, col in ((6, 0.9, (90, 210, 110)), (118, 0.55, (220, 70, 70))):
+        d.rectangle((x, 80, x + 50, 85), fill=(10, 8, 16))
+        d.rectangle((x + 1, 81, x + 1 + int(48 * frac), 84), fill=col)
+    # Backpack: 5 x 3 cells of 26 pixels, Items on Tier tiles.
+    ox, oy, cs = 23, 100, 26
+    layout = {(0, 0): ("rusty_jian", 1, 2), (1, 0): ("fire_pill", 2, 1), (2, 0): ("fireball_scroll", 3, 1),
+              (3, 0): ("command_flag", 4, 1), (2, 1): ("fire_pill", 2, 1), (4, 2): ("fireball_scroll", 5, 1)}
+    covered = {(0, 1)}
+    for r in range(3):
+        for c in range(5):
+            if (c, r) in covered:
+                continue
+            item = layout.get((c, r))
+            h = item[2] if item else 1
+            tier_tile(img, ox + c * cs, oy + r * cs, cs, cs * h, item[1] if item else 1)
+            if not item:
+                d.rectangle((ox + c * cs + 2, oy + r * cs + 2, ox + c * cs + cs - 3, oy + r * cs + cs - 3),
+                            fill=(20, 17, 30))
+                continue
+            art = render_bold(chars[item[0]], 30)
+            if h == 2:
+                # The jian is drawn corner to corner; stand it upright to fill its 1x2 footprint.
+                art = render_bold(chars[item[0]], 44).rotate(45, Image.NEAREST, expand=True)
+                art = art.crop(art.getbbox())
+                k = (2 * cs - 4) / art.size[1]
+                art = art.resize((max(1, int(art.size[0] * k)), 2 * cs - 4), Image.NEAREST)
+                img.alpha_composite(art, (ox + c * cs + (cs - art.size[0]) // 2, oy + r * cs + 2))
+            else:
+                img.alpha_composite(art, (ox + c * cs - 2, oy + r * cs - 2))
+    # A shop offer: the Item on a talisman tag with its price in Spirit Stones.
+    tx, ty = 23, 186
+    d.polygon([(tx, ty), (tx + 40, ty), (tx + 40, ty + 34), (tx + 20, ty + 40), (tx, ty + 34)],
+              fill=(214, 196, 150), outline=(10, 8, 16))
+    d.rectangle((tx + 3, ty + 3, tx + 37, ty + 6), fill=(200, 56, 58))
+    img.alpha_composite(render_bold(chars["command_flag"], 30), (tx + 5, ty + 5))
+    d.polygon([(tx + 46, ty + 9), (tx + 50, ty + 5), (tx + 54, ty + 9), (tx + 50, ty + 13)], fill=(127, 224, 192),
+              outline=(10, 8, 16))
+    pixel_text(d, (tx + 58, ty + 3), "6", (255, 255, 255))
+    pixel_text(d, (tx + 46, ty + 24), "Command Flag", (242, 193, 78))
+    img.resize((W * 4, H * 4), Image.NEAREST).save(out / "bold-in-play.png")
 
 
 def write_page(out):
@@ -253,6 +395,9 @@ td img {{ width: 200px; height: 200px; image-rendering: pixelated; border-radius
 <h1>Art overhaul concepts (GDD 14y, M37)</h1>
 <p>Pick one style for the overhaul. Columns B to E are redraws of the same shapes, so they differ only in style.</p>
 <table><tr><th></th>{head}</tr>{rows}</table>
+<h2>F in play</h2>
+<p>The bold style at its real pixel size, enlarged 4x: an arena, a Backpack on Tier tiles, and a shop offer on a talisman tag.</p>
+<img src="bold-in-play.png" alt="Bold pixel style in play" style="width:600px;image-rendering:pixelated">
 """)
 
 
