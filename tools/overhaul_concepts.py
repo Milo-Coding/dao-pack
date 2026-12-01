@@ -13,7 +13,7 @@ candidate style, beside how it looks in the game today:
 - Cel, Vector, Ink: the M27c alternate styles.
 - Bold pixel: chunky pixels, a thick outline and saturated colors, inspired by bold mobile pixel
   auto-battlers such as Overgeared Hero (the developer's reference), with dao touches. Also drawn
-  in play as bold-in-play.png.
+  in play as bold-in-play.png. G and H are the same style at 2x and 3x the resolution.
 
 Writes docs/concept-art/m37/<subject>-<style>.png, overview.png (every subject and style on one
 sheet) and index.html. Everything is seeded, so a rerun gives the same images.
@@ -185,6 +185,8 @@ STYLES = [
     ("vector", "D. Flat vector"),
     ("ink", "E. Ink-wash"),
     ("bold", "F. Bold pixel"),
+    ("bold2x", "G. Bold pixel, 2x"),
+    ("bold3x", "H. Bold pixel, 3x"),
 ]
 
 
@@ -214,15 +216,18 @@ def saturate(rgb, amount=1.3, lift=1.06):
     return tuple(max(0, min(255, int((grey + (c - grey) * amount) * lift))) for c in rgb)
 
 
-def render_bold(char, res):
+def render_bold(char, res, scale=1):
     """The shapes on a res x res pixel grid (the 80-unit frame), with per-part highlight and
-    shadow and a 1-pixel black outline, which reads as thick once enlarged."""
+    shadow and a black outline, which reads as thick once enlarged. `scale` is the detail level:
+    at 2 and 3 the grid is that much finer, the small detail shapes are drawn, and the outline,
+    highlight and shadow bands grow by the same factor so the look stays as bold."""
+    from PIL import ImageFilter
     from concept_art import draw_mask, hexrgb, mix
     parts = Image.new("L", (res, res), 0)
     d = ImageDraw.Draw(parts)
     colors = [None]
     for sh in char["shapes"]:
-        if sh.get("soft") or sh.get("detail"):
+        if sh.get("soft") or (sh.get("detail") and scale == 1):
             continue
         if sh.get("cut"):
             draw_mask(d, sh, res / 80, 0)
@@ -230,21 +235,27 @@ def render_bold(char, res):
         colors.append(saturate(hexrgb(char["colors"][sh["role"]])))
         draw_mask(d, sh, res / 80, len(colors) - 1)
     px = parts.load()
+    filled = parts.point(lambda v: 255 if v else 0)
+    ring = filled.filter(ImageFilter.MaxFilter(2 * scale + 1)).load()
     out = Image.new("RGBA", (res, res), (0, 0, 0, 0))
     o = out.load()
     get = lambda x, y: px[x, y] if 0 <= x < res and 0 <= y < res else 0
     for y in range(res):
         for x in range(res):
             i = px[x, y]
-            if i:
-                c = colors[i]
-                if get(x - 1, y) != i or get(x, y - 1) != i:
-                    c = mix(c, (255, 255, 255), 0.35)
-                elif get(x + 1, y) != i or get(x, y + 1) != i or get(x + 1, y + 1) != i:
-                    c = mix(c, (20, 12, 40), 0.35)
-                o[x, y] = c + (255,)
-            elif any(get(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1))):
-                o[x, y] = (10, 8, 16, 255)
+            if not i:
+                if ring[x, y]:
+                    o[x, y] = (10, 8, 16, 255)
+                continue
+            c = colors[i]
+            lit = any(get(x - k, y) != i or get(x, y - k) != i for k in range(1, scale + 1))
+            dark = next((k for k in range(1, 2 * scale + 1)
+                         if get(x + k, y) != i or get(x, y + k) != i or get(x + k, y + k) != i), None)
+            if lit:
+                c = mix(c, (255, 255, 255), 0.35)
+            elif dark is not None and (dark <= scale or (scale > 1 and (x + y) % 2 == 0)):
+                c = mix(c, (20, 12, 40), 0.35)
+            o[x, y] = c + (255,)
     return out
 
 
@@ -253,8 +264,9 @@ def bold_res(sid):
 
 
 def styled(char, style, palette, sid=""):
-    if style == "bold":
-        art = render_bold(char, bold_res(sid)).resize((CELL, CELL), Image.NEAREST)
+    if style.startswith("bold"):
+        scale = {"bold": 1, "bold2x": 2, "bold3x": 3}[style]
+        art = render_bold(char, bold_res(sid) * scale, scale).resize((CELL, CELL), Image.NEAREST)
         return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
     pixelated = style.startswith("pixel")
     art = render(char, style, palette, 0 if pixelated else CELL * 2)
