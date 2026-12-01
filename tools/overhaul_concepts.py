@@ -324,23 +324,33 @@ def saturate(rgb, amount=1.3, lift=1.06):
     return tuple(max(0, min(255, int((grey + (c - grey) * amount) * lift))) for c in rgb)
 
 
-def render_bold(char, res, scale=1):
+def render_bold(char, res, scale=1, sat=1.3, lift=1.06, palette=None, hl=0.35, shadow=0.35,
+                outline=(10, 8, 16), detail=None):
     """The shapes on a res x res pixel grid (the 80-unit frame), with per-part highlight and
     shadow and a black outline, which reads as thick once enlarged. `scale` is the detail level:
     at 2 and 3 the grid is that much finer, the small detail shapes are drawn, and the outline,
-    highlight and shadow bands grow by the same factor so the look stays as bold."""
+    highlight and shadow bands grow by the same factor so the look stays as bold.
+
+    The keywords mix in the current game's look (the variants): `palette` snaps every color to
+    the game's shared palette, `sat` and `lift` set how much colors are pushed, `hl` and `shadow` how
+    strong the highlight and shadow are, `outline` its color, and `detail` whether the small
+    detail shapes are drawn (by default only above scale 1)."""
     from PIL import ImageFilter
-    from concept_art import draw_mask, hexrgb, mix
+    from concept_art import draw_mask, hexrgb, mix, nearest_symbol
+    show_detail = scale > 1 if detail is None else detail
     parts = Image.new("L", (res, res), 0)
     d = ImageDraw.Draw(parts)
     colors = [None]
     for sh in char["shapes"]:
-        if sh.get("soft") or (sh.get("detail") and scale == 1):
+        if sh.get("soft") or (sh.get("detail") and not show_detail):
             continue
         if sh.get("cut"):
             draw_mask(d, sh, res / 80, 0)
             continue
-        colors.append(saturate(hexrgb(char["colors"][sh["role"]])))
+        rgb = hexrgb(char["colors"][sh["role"]])
+        if palette:
+            rgb = hexrgb(palette[nearest_symbol(rgb, palette)])
+        colors.append(saturate(rgb, sat, lift))
         draw_mask(d, sh, res / 80, len(colors) - 1)
     px = parts.load()
     filled = parts.point(lambda v: 255 if v else 0)
@@ -353,16 +363,16 @@ def render_bold(char, res, scale=1):
             i = px[x, y]
             if not i:
                 if ring[x, y]:
-                    o[x, y] = (10, 8, 16, 255)
+                    o[x, y] = tuple(outline) + (255,)
                 continue
             c = colors[i]
             lit = any(get(x - k, y) != i or get(x, y - k) != i for k in range(1, scale + 1))
             dark = next((k for k in range(1, 2 * scale + 1)
                          if get(x + k, y) != i or get(x, y + k) != i or get(x + k, y + k) != i), None)
             if lit:
-                c = mix(c, (255, 255, 255), 0.35)
+                c = mix(c, (255, 255, 255), hl)
             elif dark is not None and (dark <= scale or (scale > 1 and (x + y) % 2 == 0)):
-                c = mix(c, (20, 12, 40), 0.35)
+                c = mix(c, (20, 12, 40), shadow)
             o[x, y] = c + (255,)
     return out
 
@@ -427,6 +437,7 @@ def main(repo):
     sheet.save(out / "overview.png")
     write_mock(out, {sid: make() for sid, _, make, _ in SUBJECTS})
     write_bold_compare(out)
+    write_variants(out, root, palette)
     write_page(out)
     print("Wrote", len(SUBJECTS) * len(STYLES), "images to", out)
 
@@ -467,6 +478,60 @@ def write_bold_compare(out):
             sheet.paste(Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art),
                         (name_w + c * (CELL + gap), y))
     sheet.save(out / "bold-all-three.png")
+
+
+# MARK: Bold pixel mixed with the current look
+
+GAME_OUTLINE = (27, 22, 38)  # the shared palette's outline color, k
+
+
+def variants(palette):
+    """Five mixes of Bold pixel and the current art, each drawn from the same shapes."""
+    big = lambda sid: sid in ("sword_disciple", "fang_wolf", "jade_serpent")
+    return [
+        ("a. Bold, game colors",
+         "Bold's chunky grid and hard shading, in the game's own palette",
+         lambda c, sid: render_bold(c, bold_res(sid), sat=1.0, lift=1.0, palette=palette)),
+        ("b. Bold at game size",
+         "Bold's colors and outline at the game's sprite size (64 px art)",
+         lambda c, sid: render_bold(c, 80, 2, detail=True)),
+        ("c. Game look, bold outline",
+         "The game's palette and soft shading at its size, with a thick black outline",
+         lambda c, sid: render_bold(c, 80, 2, sat=1.0, lift=1.0, palette=palette, hl=0.18, shadow=0.25, detail=True)),
+        ("d. Soft bold",
+         "Halfway: a little chunkier than the game, colors pushed a little, the game's navy outline",
+         lambda c, sid: render_bold(c, 64 if big(sid) else 52, sat=1.15, lift=1.03, hl=0.25, shadow=0.3,
+                                    outline=GAME_OUTLINE, detail=True)),
+        ("e. Chunky game",
+         "Bold's chunky grid with the game's palette, soft shading and navy outline",
+         lambda c, sid: render_bold(c, bold_res(sid), sat=1.0, lift=1.0, palette=palette, hl=0.2, shadow=0.25,
+                                    outline=GAME_OUTLINE)),
+    ]
+
+
+def write_variants(out, root, palette):
+    """bold-variants.png: today's art, Bold pixel, then the five mixes."""
+    cols = [("Now in the game", None), ("Bold pixel", lambda c, sid: render_bold(c, bold_res(sid)))]
+    cols += [(t, f) for t, _, f in variants(palette)]
+    gap, name_w = 12, 300
+    sheet = Image.new("RGBA", (name_w + len(cols) * (CELL + gap) + gap,
+                               LABEL + gap * 3 + len(SUBJECTS) * (CELL + gap) + gap), (12, 10, 18, 255))
+    d = ImageDraw.Draw(sheet)
+    f = font(26)
+    for c, (title, _) in enumerate(cols):
+        d.text((name_w + c * (CELL + gap) + 4, gap), title, fill=(230, 226, 240), font=f)
+    for r, (sid, title, make, (path, frame)) in enumerate(SUBJECTS):
+        y = LABEL + gap * 3 + r * (CELL + gap)
+        d.text((gap, y + CELL // 2 - 14), title, fill=(230, 226, 240), font=f)
+        char = make()
+        for c, (_, draw) in enumerate(cols):
+            if draw is None:
+                card = current(root, path, frame)
+            else:
+                art = draw(char, sid).resize((CELL, CELL), Image.NEAREST)
+                card = Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
+            sheet.paste(card, (name_w + c * (CELL + gap), y))
+    sheet.save(out / "bold-variants.png")
 
 
 # MARK: F in play
