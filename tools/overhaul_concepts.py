@@ -480,6 +480,116 @@ def write_bold_compare(out):
     sheet.save(out / "bold-all-three.png")
 
 
+# MARK: Today's proportions
+
+# The same seven subjects redrawn as shapes after the game's current drawings: a big head with a
+# bob and closed eyes, a boxy wolf facing right, the Boss coiled in a ring, an upright jian, a
+# hanging scroll and a square flag. Used by the variant that keeps today's proportions.
+
+def today_disciple():
+    colors = dict(skin="f1c9a2", hair="8a5a2b", robe="4f8ce0", inner="f6f1e6", boot="4b4f5c", wood="9c6b3b",
+                  metal="bcc1cc", accent="d9473d", gold="f7d14e", eye="1b1626", blush="f28db3", mouth="8c2533")
+    s = [
+        L("boot", (27, 55), (27, 60), 5), L("boot", (37, 55), (37, 60), 5),
+        P("inner", [(22, 48), (42, 48), (42, 56), (22, 56)]),
+        P("robe", [(22, 29), (42, 29), (44, 50), (20, 50)]),
+        P("inner", [(27, 29), (37, 29), (32, 37)]),
+        L("inner", (27, 31), (39, 43), 3),
+        L("wood", (19, 46), (11, 62), 3),
+        L("robe", (22, 32), (18, 45), 7), E("skin", 15, 43, 21, 49),
+        L("metal", (46, 47), (47, 62), 3), L("accent", (45, 39), (46, 47), 3), L("gold", (42, 47), (50, 47), 2),
+        L("robe", (42, 32), (45, 43), 7), E("skin", 42, 41, 48, 47),
+        E("skin", 20, 6, 44, 30),
+        P("hair", [(19, 22), (19, 10), (23, 5), (32, 3), (41, 5), (45, 10), (45, 22), (43, 22), (43, 14), (21, 14), (21, 22)]),
+        L("eye", (25, 20), (28, 20), 1.2, flat=True), L("eye", (36, 20), (39, 20), 1.2, flat=True),
+        E("blush", 22, 22, 25, 24.5, flat=True, detail=True), E("blush", 39, 22, 42, 24.5, flat=True, detail=True),
+        L("mouth", (31, 25), (33, 25), 1, flat=True),
+    ]
+    return dict(colors=colors, shapes=s, accent={"accent", "blush"})
+
+
+def today_jian():
+    colors = dict(blade="b07a45", edge="e3c493", guard="bcc1cc", grip="5c3b21", grip2="9c6b3b", accent="d9473d")
+    s = [
+        P("blade", [(29, 6), (32, 0), (35, 6), (35, 42), (29, 42)]),
+        L("edge", (33, 4), (33, 42), 1.5, flat=True),
+        L("guard", (20, 44), (44, 44), 3),
+        L("grip", (32, 46), (32, 58), 4),
+        L("grip2", (30, 50), (34, 50), 1, flat=True), L("grip2", (30, 54), (34, 54), 1, flat=True),
+        L("guard", (28, 60), (36, 60), 2),
+        L("accent", (36, 60), (41, 64), 1.5),
+    ]
+    return dict(colors=colors, shapes=s, accent={"accent"})
+
+
+def today_pill():
+    colors = dict(rim="f28db3", pill="d9473d", spot="f28c33")
+    s = [E("rim", 8, 8, 56, 56), E("pill", 8, 10.5, 56, 56), E("spot", 14, 15, 28, 29)]
+    return dict(colors=colors, shapes=s, accent={"rim", "pill", "spot"})
+
+
+def today_scroll():
+    colors = dict(wood="9c6b3b", tan="e3c493", paper="f6f1e6", grey="7c8291", fire="f28c33", sun="f7d14e",
+                  accent="d9473d")
+    s = [
+        P("tan", [(8, 8), (56, 8), (56, 52), (8, 52)]),
+        P("paper", [(12, 10), (52, 10), (52, 50), (12, 50)]),
+        L("grey", (18, 25), (26, 25), 3, flat=True), L("grey", (18, 33), (26, 33), 3, flat=True),
+        L("grey", (38, 25), (46, 25), 3, flat=True), L("grey", (38, 33), (46, 33), 3, flat=True),
+        P("fire", [(32, 12), (35, 22), (42, 33), (22, 33), (29, 22)]),
+        E("sun", 27, 22, 37, 32),
+        L("wood", (5, 6), (59, 6), 7), L("wood", (5, 54), (59, 54), 7),
+        P("accent", [(28, 56), (36, 56), (36, 64), (28, 64)]),
+    ]
+    return dict(colors=colors, shapes=s, accent={"fire", "sun", "accent"})
+
+
+def today_flag():
+    colors = dict(wood="9c6b3b", tip="f6f1e6", cloth="d9473d", pink="f28db3", grey="7c8291", gold="f7d14e")
+    s = [
+        L("wood", (8, 2), (8, 64), 4), E("tip", 6, 0, 10, 4),
+        P("cloth", [(10, 8), (62, 8), (62, 40), (10, 40)]),
+        P("pink", [(10, 8), (62, 8), (62, 11), (10, 11)]),
+        P("grey", [(10, 36), (62, 36), (62, 40), (10, 40)]),
+        E("gold", 26, 17, 44, 31),
+    ]
+    return dict(colors=colors, shapes=s, accent={"cloth", "pink"})
+
+
+def today_wolf():
+    colors = dict(fur="6b7080", eye="f7d14e")
+    s = [
+        L("fur", (8, 27), (1, 22), 5),
+        L("fur", (12, 42), (12, 58), 7), L("fur", (24, 44), (24, 58), 6),
+        L("fur", (38, 42), (38, 58), 7), L("fur", (46, 42), (46, 56), 6),
+        E("fur", 4, 20, 52, 48),
+        P("fur", [(44, 14), (46, 0), (50, 12)]), P("fur", [(54, 12), (58, 0), (60, 14)]),
+        E("fur", 40, 11, 62, 33),
+        P("fur", [(56, 19), (64, 23), (64, 30), (56, 30)]),
+        E("eye", 51, 18, 55, 22, flat=True),
+    ]
+    return dict(colors=colors, shapes=s, accent={"eye"})
+
+
+def today_serpent():
+    colors = dict(body="3f9b4b", light="5fbf5a", dark="25613b", eye="f7d14e", tongue="d9473d")
+    s = [
+        E("body", 14, 14, 62, 60),
+        E("light", 21, 21, 55, 53),
+        E("light", 28, 28, 48, 46, cut=True),
+        P("dark", [(12, 18), (28, 10), (34, 24), (20, 30)]),
+        E("dark", 1, 1, 30, 26),
+        E("eye", 8, 8, 13, 13, flat=True), E("eye", 17, 8, 22, 13, flat=True),
+        L("tongue", (4, 22), (1, 26), 1, flat=True), L("tongue", (1, 26), (0, 24), 1, flat=True),
+    ]
+    return dict(colors=colors, shapes=s, accent={"tongue", "eye"})
+
+
+TODAY = {"sword_disciple": today_disciple, "rusty_jian": today_jian, "fire_pill": today_pill,
+         "fireball_scroll": today_scroll, "command_flag": today_flag, "fang_wolf": today_wolf,
+         "jade_serpent": today_serpent}
+
+
 # MARK: Bold pixel mixed with the current look
 
 GAME_OUTLINE = (27, 22, 38)  # the shared palette's outline color, k
@@ -506,6 +616,9 @@ def variants(palette):
          "Bold's chunky grid with the game's palette, soft shading and navy outline",
          lambda c, sid: render_bold(c, bold_res(sid), sat=1.0, lift=1.0, palette=palette, hl=0.2, shadow=0.25,
                                     outline=GAME_OUTLINE)),
+        ("f. b with today's shapes",
+         "Bold at the game's size, drawn with today's proportions (big head, closed eyes, upright jian)",
+         lambda c, sid: render_bold(TODAY[sid](), 80, 2, detail=True)),
     ]
 
 
