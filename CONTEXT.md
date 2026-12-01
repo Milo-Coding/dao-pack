@@ -45,8 +45,12 @@ _Avoid_: Quit, retire
 ### Building
 
 **Cultivator**:
-The player's hero, who fights automatically using the Items in the Backpack.
+One of the named heroes the player can play, who fights automatically using the Items in the Backpack. Each Cultivator belongs to one Path and has their own stats and Innate. Every Path starts with its Disciple; the other Cultivators are bought with Insight.
 _Avoid_: Hero, avatar, character
+
+**Innate**:
+A Cultivator's one special ability, stated in one sentence, such as more power for one Element, a chance to apply a Status on hit, or starting each battle with Status stacks.
+_Avoid_: Talent, perk, passive, trait
 
 **Qi**:
 The Cultivator's attack strength. Item damage is stated as a multiple of it, such as "1.5x Qi".
@@ -139,7 +143,7 @@ _Avoid_: Boss shop, special shop, reward shop, loadout
 ### Paths and progression
 
 **Path**:
-A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked. Each Path favors one Type, its boosted Type, and wherever its grid rule singles out a Type (Pills on Alchemy, Scrolls on Mage, Flags on Formation), it is that one.
+A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked. Each Path has its own Cultivators. Each Path favors one Type, its boosted Type, and wherever its grid rule singles out a Type (Pills on Alchemy, Scrolls on Mage, Flags on Formation), it is that one.
 _Avoid_: Class, build, archetype
 
 **Line**:
@@ -183,8 +187,12 @@ A reward granted once per calendar day for opening the game, giving currency and
 _Avoid_: Login bonus, streak reward
 
 **Skin**:
-A look for one Path's Cultivator, covering every Pose. Each Path starts with its default Skin; others are bought with Insight in the Wardrobe and equipped one per Path. Cosmetic only.
+A look for one Cultivator, covering every Pose. Each Cultivator starts with their own look; Skins are bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
 _Avoid_: Outfit, costume
+
+**Cultivator Select**:
+The screen after a Path's details where the player picks which of that Path's Cultivators to play, or buys one, before the Run begins.
+_Avoid_: Character select, hero select, roster
 
 **Wardrobe**:
 The main-menu screen where the player buys Skins with Insight and equips them.

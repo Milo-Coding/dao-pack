@@ -157,7 +157,7 @@ Refinement is **by Recipe only** (from M13, ADR 0006). Three identical Items no 
 
 ## 6. Paths
 
-At the start of each Run the player chooses a **Path**. A Path does two things: it boosts its own Item Type, and it changes **one grid rule** that is stated in one sentence.
+At the start of each Run the player chooses a **Path**, then one of that Path's **Cultivators** (14y). A Path does two things: it boosts its own Item Type, and it changes **one grid rule** that is stated in one sentence.
 
 | Path | Boosted Type | Grid rule | Unlock |
 |---|---|---|---|
@@ -171,6 +171,7 @@ Design rules for Paths:
 - A Path rule must change **how the player arranges Items**, not only which Items appear.
 - Each Path's rule must be learnable in one Run.
 - Each Path has about 15 Items at full launch, plus shared neutral Items.
+- Each Path has 4 Cultivators, sidegrades with their own stats and Innate (14y).
 - Further Paths (for example beast tamer, body cultivation) are post-launch ideas.
 
 ---
@@ -254,13 +255,13 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 **Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Paths **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
 
-- A **new player** (starting Items only) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
+- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
 - With **every Item unlocked**, each Path stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
 
 The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
-- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), and cosmetics.
+- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), Cultivators (bought with Insight; sidegrades, never stronger than a Path's Disciple, see 14y), and cosmetics.
 - **Collection Log:** a persistent record of every Item and Recipe discovered, with flavor text and stats.
 - **Partial rewards:** a Run that ends in defeat still pays Insight scaled by the deepest Round reached.
 
@@ -274,11 +275,11 @@ The Simulator checks both: `--starting-items` for the first, a normal run for th
 
 ## 11. UX and screen flow
 
-Screens: **Home, Path Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
+Screens: **Home, Path Select, Cultivator Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
 
 ### Path Select
 
-Tapping a Path opens its **Path details** sheet; the Run starts from the sheet's **Begin Run** button. Locked Paths open too, showing unlock progress in place of Begin Run. The sheet has an **Info** tab (the grid rule explained, the boosted Type, tips, and a worked example Backpack) and a **Stats** tab (starting health, Spirit Stones, Storage Ring, rerolls and the Backpack's growth). See 14j.
+Tapping a Path opens its **Path details** sheet; its **Choose Cultivator** button opens **Cultivator Select**, where the Run starts (14y). Locked Paths open too, showing unlock progress in place of the button. The sheet has an **Info** tab (the grid rule explained, the boosted Type, tips, and a worked example Backpack) and a **Stats** tab (starting health, Spirit Stones, Storage Ring, rerolls and the Backpack's growth). See 14j.
 
 ### Round screen (portrait)
 
@@ -1726,7 +1727,7 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 
 ### Cultivator stats
 
-- The Cultivator has **Qi** (10), **Defense** (10) and **maximum health** (100). Qi and Defense are the same for every Path and do not change during a Run. A later milestone may let them grow between Runs, moving away from section 9's "no hero XP" rule.
+- The Cultivator has **Qi** (10), **Defense** (10) and **maximum health** (100). (Superseded by 14y: each Cultivator may differ from these.) Qi and Defense are the same for every Path and do not change during a Run. A later milestone may let them grow between Runs, moving away from section 9's "no hero XP" rule.
 - **damage** and **damageAll** are multiples of Qi; **heal** is a multiple of maximum health; **shield** is a multiple of Defense.
 - Defense only scales shields. It **never reduces incoming damage**.
 - **Statuses** (burn, poison, chill, weaken, stun) keep flat stack counts. **Enemies** keep flat numbers and their per-Round scaling.
@@ -1914,6 +1915,62 @@ Not done: splitting the battle engine into steps and a single `Build` value. Rev
 
 ---
 
+## 14y. M34 to M38 decisions: Cultivators, Innates and the art overhaul
+
+Decided with the developer on 2026-11-30. These supersede the parts of sections 6, 10, 11, 14t, 14u and 14v they contradict. Numbers are **(tune)**.
+
+### Cultivators
+
+- **Cultivator** now means one named hero the player can play. Each belongs to one Path, which stays the class: the grid rule and the boosted Type. "Character" stays an avoided word.
+- The **16 current looks become the 16 Cultivators**, 4 per Path: the Disciple, the M28 character and the two M29b characters. Each Path's **Disciple** is owned from the start and is its starting Cultivator.
+- **Sidegrades, not upgrades:** a Disciple is as strong as any bought Cultivator. Section 10's "unlocks, not stats" holds unchanged.
+- **Unlock:** each non-Disciple Cultivator costs **80 Insight**, bought only on Cultivator Select, so a locked Path's Cultivators wait until the Path unlocks. Skins already owned become owned Cultivators; the ids stay the same.
+
+### Cultivator stats
+
+- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Path's job.
+- Content lists only the **differences** from `balance.json` (for example Qi +2, maximum health -15). This replaces 14v's "Qi and Defense are the same for every Path".
+- **Balance:** there is no point budget. Every Cultivator must land inside **40 to 60%** in the Simulator on their own. Each Path's `typePowerPercent` (its Path bonus) is retuned first, so its Disciple sits near the middle of that range, then the other Cultivators are tuned around it.
+- The new-player bound (section 10) becomes: a new player as the **Sword Disciple** wins about 25%.
+
+### Innates
+
+- Every Cultivator, the Disciple included, has exactly **one Innate**, stated in one sentence like a Boon and written as Boon-style `modifiers` in JSON. A Disciple's Innate is plain, such as a small bonus to the Path's Type.
+- **New modifier kinds**, on top of every kind Boons already have:
+  1. **Element power:** +X% power for Items of one Element.
+  2. **Chance on hit:** whenever one of the Cultivator's Items deals damage (any Item, not only Weapons), an X% chance to apply N stacks of a Status, optionally only for one Element or Type. Rolled on the battle's seeded generator.
+  3. **Opening Status:** start every battle with N stacks of a Status on the Cultivator (shield, armor) or on the enemy (burn, poison, chill, weaken).
+- **Sign-off first:** a draft table of all 16 Cultivators (stat differences and Innate, fitted to each one's look and flavor) goes to the developer before any numbers go into content.
+
+### Screens
+
+- **Path Select, then Path details, then Cultivator Select.** The Path details sheet keeps the **Info** and **Stats** tabs. Its Skins tab is removed, and **Begin Run** becomes **Choose Cultivator**. A locked Path still shows unlock progress and no button.
+- **Cultivator Select** shows the Path's 4 Cultivators as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
+- Each Path **remembers its last-played Cultivator** (replacing `equippedSkins`): preselected on Cultivator Select and drawn on the Path Select card and the Path details sheet.
+- **Random Path** picks a random Path and a random owned Cultivator of it, and starts the Run at once.
+- The Path details **Stats** tab keeps the Path's base numbers. In a Run, the Cultivator's name shows where the Path name does today (Round screen header, Run Summary). The Simulator reports win rates per Cultivator.
+
+### Skins
+
+- A **Skin** is now a look for **one Cultivator**, bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
+- No Skins exist once the 16 looks become Cultivators. The **Wardrobe is hidden** until the first per-Cultivator Skins arrive with the art overhaul, so nothing is drawn twice.
+
+### Art overhaul
+
+- A separate milestone after the Cultivator work. It starts with a **concept-art sign-off** (style, with sample Items, enemies and one Cultivator), as in M27c and M29b. The style is the developer's call at that sign-off: redraw natively in the current pixel style, or move to one of the M27c alternate styles.
+
+### Milestones
+
+One PR each, in this order:
+
+- **M34:** Cultivators replace Skins: content, rules, the `meta.json` conversion, Cultivator Select, stat differences (all zero at first), the hidden Wardrobe, and glossary and GDD updates.
+- **M35:** the Innate modifier kinds in `GameCore`, and Simulator support for one Cultivator (`--cultivator`). Then the 16-Cultivator draft table for sign-off.
+- **M36:** the approved table goes into content, then a Simulator balance pass on Path bonuses and Cultivators.
+- **M37:** art overhaul concept-art sign-off.
+- **M38 and later:** the art overhaul in batches, with the first per-Cultivator Skins.
+
+---
+
 ## 15. Success criteria
 
 **First playable**
@@ -1936,8 +1993,8 @@ Daily seed Run, achievements, branching paths on the Region Map (14p), additiona
 
 From M11 (see 14j):
 
-- **Skins** per Path: the first four are in (M28, see 14t), and eight more (M29b, see 14u). More Skins, and the M27c alternate styles, are open.
-- **Per-Path starting stats**, each Path overriding `balance.json`, decided with a Simulator pass.
+- **Skins:** the 16 looks of M28 and M29b became Cultivators (14y). Per-Cultivator Skins come with the art overhaul (M38 and later).
+- **Per-Path starting stats:** replaced by per-Cultivator stats (14y).
 - A **Boss battle** music track, and a Shop track per Region.
 - Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
 
