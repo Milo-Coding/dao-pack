@@ -33,6 +33,8 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
     public var testBattleShortlist = 3
     /// Passes over the Backpack when arranging.
     public var arrangePasses = 2
+    /// Multiplies the gain of a buy whose Item the Cultivator's Innate boosts (Attuned).
+    public var innateGainFactor = 1.0
 
     public init(id: String, name: String) {
         self.id = id
@@ -93,8 +95,16 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
         return s
     }
 
+    /// Expert that plays to its Cultivator's Innate: it leans toward the Items of the Element
+    /// or Type the Innate boosts, as a player who chose that Cultivator would (GDD 14y).
+    public static let attuned: PlayStyle = {
+        var s = PlayStyle(id: "attuned", name: "Attuned")
+        s.innateGainFactor = 1.5
+        return s
+    }()
+
     /// Every Play Style, Favorites with the given list.
     public static func all(favorites ids: [String]) -> [PlayStyle] {
-        [.expert, .tempo, .greedy, .committed, .novice, .favorites(ids)]
+        [.expert, .tempo, .greedy, .committed, .novice, .favorites(ids), .attuned]
     }
 }

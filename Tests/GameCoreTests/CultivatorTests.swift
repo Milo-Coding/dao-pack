@@ -33,7 +33,8 @@ final class CultivatorTests: XCTestCase {
 
     func testCultivatorContentIsValidated() {
         var cultivators = content.cultivators
-        cultivators.append(CultivatorDefinition(id: "sword_extra", path: "sword", name: "X", flavor: "", sprite: "cultivator_sword"))
+        cultivators.append(CultivatorDefinition(id: "sword_extra", path: "sword", name: "X", flavor: "", sprite: "cultivator_sword",
+                                                stats: CultivatorStats(qi: 1)))
         cultivators.append(CultivatorDefinition(id: "ghost", path: "nowhere", name: "X", flavor: "", sprite: "x", unlockCost: 0))
         cultivators.append(CultivatorDefinition(id: "frail", path: "sword", name: "X", flavor: "", sprite: "x", unlockCost: 5,
                                                 stats: CultivatorStats(maxHealth: -100)))
@@ -46,6 +47,9 @@ final class CultivatorTests: XCTestCase {
         XCTAssertTrue(problems.contains("ghost: unknown Path nowhere"))
         XCTAssertTrue(problems.contains("ghost: unlockCost must be positive"))
         XCTAssertTrue(problems.contains("frail: stats leave a starting number at or below zero"))
+        XCTAssertTrue(problems.contains("sword_extra: a Disciple has no stat differences"))
+        XCTAssertTrue(problems.contains("ghost: needs an Innate"))
+        XCTAssertFalse(problems.contains { $0.hasPrefix("sword_disciple") }, "the real content is valid")
     }
 
     // MARK: Buying and choosing
@@ -223,8 +227,8 @@ final class CultivatorTests: XCTestCase {
     }
 
     func testTheDisciplesRunIsTheSameAsBefore() {
-        // A Cultivator who differs in nothing leaves the content untouched.
-        let run = Run(content: content, seed: 11, pathID: "sword", cultivatorID: "sword_wanderer")
+        // A Disciple differs in no stat, so their content is untouched.
+        let run = Run(content: content, seed: 11, pathID: "sword", cultivatorID: "sword_disciple")
         XCTAssertEqual(run.content.balance, content.balance)
         XCTAssertEqual(run.state.shop, Run(content: content, seed: 11, pathID: "sword").state.shop)
     }

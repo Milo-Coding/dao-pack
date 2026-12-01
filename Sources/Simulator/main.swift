@@ -16,7 +16,7 @@ import GameCore
 // --ablate fights each battle again without each Item, and reports what every Item adds
 //   per cell, passive and Status Items included (GDD 14q).
 // --jobs N plays N Runs at once (default: one per performance core). The report is the same for any N.
-// --style picks a Play Style (GDD 14r): expert (default), tempo, greedy, committed, novice,
+// --style picks a Play Style (GDD 14r): expert (default), tempo, greedy, committed, novice, attuned,
 //   favorites, or all. --path all or --style all prints a table of win rates instead of the report.
 // --compare PATH plays the same seeds with the content in PATH as well, and reports the change.
 // --until-sure (with --compare) stops once the change is clear, after at least 50 Runs and at
@@ -100,7 +100,8 @@ let pathIDs = pathArg == "all" ? content.paths.map(\.id) : [pathArg]
 for id in pathIDs where content.path(id) == nil { print("Unknown Path \(id)"); exit(2) }
 let tableRows: [TableRow] = cultivatorArg == "all"
     ? pathIDs.flatMap { p in content.cultivators(path: p).map { TableRow(label: $0.id, pathID: p, cultivatorID: $0.id) } }
-    : pathIDs.map { TableRow(label: $0, pathID: $0, cultivatorID: nil) }
+    : options.cultivatorID.map { [TableRow(label: $0, pathID: pathArg, cultivatorID: $0)] }
+    ?? pathIDs.map { TableRow(label: $0, pathID: $0, cultivatorID: nil) }
 let favorites = FavoritesFile.load(favoritesFile)
 func styles(for pathID: String) -> [PlayStyle] {
     let all = PlayStyle.all(favorites: favorites?.paths[pathID] ?? [])

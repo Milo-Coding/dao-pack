@@ -26,7 +26,7 @@ struct CultivatorSelectView: View {
                 Label("\(model.meta.insight)", systemImage: "sparkles")
                     .font(.headline).foregroundStyle(Theme.insight)
             }
-            Text("Each Cultivator starts a little differently. None is stronger than the others.")
+            Text("Each Cultivator starts a little differently and has their own Innate.")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 VStack(spacing: 10) {

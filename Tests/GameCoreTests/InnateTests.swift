@@ -117,4 +117,33 @@ final class InnateTests: XCTestCase {
                                                  "hitStatus needs a status and positive stacks",
                                                  "openingStatus needs a status and positive stacks"])
     }
+
+    // MARK: The Attuned Play Style
+
+    func run(_ cultivatorID: String) -> Run {
+        Run(content: TestContent.library, seed: 1, pathID: "sword", cultivatorID: cultivatorID)
+    }
+
+    func testAttunedFavorsWhatTheInnateBoosts() {
+        // An Element boost favors that Element.
+        XCTAssertTrue(AutoPlayer.innateBoosts("ghost_needle", run: run("sword_wanderer")))
+        XCTAssertFalse(AutoPlayer.innateBoosts("rusty_jian", run: run("sword_wanderer")))
+        // A Type boost, such as the Sword Disciple's, favors that Type.
+        XCTAssertTrue(AutoPlayer.innateBoosts("rusty_jian", run: run("sword_disciple")))
+        XCTAssertFalse(AutoPlayer.innateBoosts("sword_scripture", run: run("sword_disciple")))
+        // A chance on hit favors the Items that can roll it: hits of the right Type.
+        XCTAssertTrue(AutoPlayer.innateBoosts("rusty_jian", run: run("sword_blind_elder")))
+        XCTAssertFalse(AutoPlayer.innateBoosts("sword_scripture", run: run("sword_blind_elder")))
+        // An opening Status works whatever the Backpack holds, so it favors nothing.
+        XCTAssertFalse(AutoPlayer.innateBoosts("rusty_jian", run: run("sword_flying_prodigy")))
+    }
+
+    func testAttunedIsExpertPlusTheInnate() {
+        var expert = PlayStyle.attuned
+        expert.id = "expert"
+        expert.name = "Expert"
+        expert.innateGainFactor = 1
+        XCTAssertEqual(expert, .expert, "Attuned differs from Expert only in leaning toward the Innate")
+        XCTAssertGreaterThan(PlayStyle.attuned.innateGainFactor, 1)
+    }
 }

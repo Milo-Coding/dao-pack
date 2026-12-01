@@ -410,6 +410,7 @@ public enum AutoPlayer {
             for candidate in candidates {
                 var gain = (score(candidate.run) - base) / Double(max(1, candidate.cost))
                 if candidate.cost > offer.price { gain *= style.cellGainFactor }
+                if style.innateGainFactor != 1, gain > 0, innateBoosts(offer.itemID, run: run) { gain *= style.innateGainFactor }
                 // A favorite that reaches the Backpack beats any other offer.
                 if fixed.contains(offer.itemID), candidate.run.storage.count <= run.storage.count {
                     if gain > (bestFavorite?.gain ?? -.infinity) { bestFavorite = (candidate.run, gain) }
@@ -450,6 +451,24 @@ public enum AutoPlayer {
         }
         run = pick.run
         return true
+    }
+
+    /// Whether the Cultivator's Innate boosts `itemID`: an Element or Type boost for its Element
+    /// or Type, or a chance on hit that its hits can roll. Opening Statuses and Innates for
+    /// every Item favor nothing.
+    public static func innateBoosts(_ itemID: String, run: Run) -> Bool {
+        guard let item = run.content.item(itemID), let innate = run.cultivator?.innate else { return false }
+        return innate.modifiers.contains { m in
+            switch m.kind {
+            case .elementPower: return m.element == item.element
+            case .typePower, .typeSpeed, .typeDamage: return m.type == item.type
+            case .hitStatus:
+                guard m.element != nil || m.type != nil else { return false }
+                let hits = item.effects.contains { $0.kind == .damage || $0.kind == .damageAll }
+                return hits && (m.element == nil || m.element == item.element) && (m.type == nil || m.type == item.type)
+            default: return false
+            }
+        }
     }
 
     /// Whether `style` would consider buying `itemID` at all.

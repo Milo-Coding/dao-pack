@@ -1173,6 +1173,10 @@ public struct ContentLibrary: Sendable {
         for c in cultivators {
             if path(c.path) == nil { problems.append("\(c.id): unknown Path \(c.path)") }
             if (c.unlockCost ?? 1) <= 0 { problems.append("\(c.id): unlockCost must be positive") }
+            // Every Cultivator has exactly one Innate (GDD 14y).
+            if c.innate == nil { problems.append("\(c.id): needs an Innate") }
+            // A Disciple plays on the Path's starting numbers (GDD 14y).
+            if c.isDisciple, !(c.stats?.isEmpty ?? true) { problems.append("\(c.id): a Disciple has no stat differences") }
             if let innate = c.innate {
                 if innate.modifiers.isEmpty { problems.append("\(c.id): an Innate needs a modifier") }
                 for m in innate.modifiers { problems += m.problems.map { "\(c.id): \($0)" } }

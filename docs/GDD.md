@@ -261,7 +261,7 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
-- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), Cultivators (bought with Insight; sidegrades, never stronger than a Path's Disciple, see 14y), and cosmetics.
+- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), Cultivators (bought with Insight; a bought Cultivator may win up to about 20 points more than the Path's Disciple, see 14y), and cosmetics.
 - **Collection Log:** a persistent record of every Item and Recipe discovered, with flavor text and stats.
 - **Partial rewards:** a Run that ends in defeat still pays Insight scaled by the deepest Round reached.
 
@@ -1469,6 +1469,7 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | Committed | Buys only its Path's core Items and Recipe ingredients once it has one, rerolls to find them |
 | Novice | Buys the cheapest Item that helps at all, never rerolls, crafts only Recipes it stumbles into |
 | Favorites | The developer's own way of playing: finds 3 or 4 powerful Items and buys as many copies of them as it can. Path Lines, Clusters and Patterns come second |
+| Attuned | Expert, leaning toward the Items its Cultivator's Innate boosts (added in M36, see 14y) |
 
 - **Favorites in detail (draft):**
   - **It knows its favorites before the Run starts,** as a player does who has learned what is strong. For each Path it brings a short list of Items that are disproportionately strong together, for example on Mage today Echo Scroll with Meteor Scroll and shield Scrolls such as Mirror Ward Scroll.
@@ -1529,6 +1530,7 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | Committed | Only its Path's Items and Recipe partners of Items it holds, up to 5 rerolls |
 | Novice | The cheapest offer that helps, no rerolls, no cells, no Recipe moves, no test battles, one arranging pass |
 | Favorites | Expert, but a favorite that reaches the Backpack is bought before any other offer; favorites are never sold, never moved by arranging or Recipe moves; one swap at the first shop after each Boss |
+| Attuned | Expert, with the gain of a buy the Innate boosts multiplied by `innateGainFactor` 1.5 (M36) |
 
 - `--style <id>` and `--style all`, `--path all`. The table prints win rate by Path and Play Style, each Path's average, and the 14r flags.
 - **Favorites lists** (`--favorites`, written to `Sources/Simulator/favorites.json`, measured from 100 Expert Runs per Path with the M26f weights):
@@ -1923,14 +1925,14 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 
 - **Cultivator** now means one named hero the player can play. Each belongs to one Path, which stays the class: the grid rule and the boosted Type. "Character" stays an avoided word.
 - The **16 current looks become the 16 Cultivators**, 4 per Path: the Disciple, the M28 character and the two M29b characters. Each Path's **Disciple** is owned from the start and is its starting Cultivator.
-- **Sidegrades, not upgrades:** a Disciple is as strong as any bought Cultivator. Section 10's "unlocks, not stats" holds unchanged.
+- **Bought Cultivators may be a little stronger** (changed on 2026-11-30, see Balance below): a bought Cultivator wins 0 to 20 points more than their Path's Disciple. This is a further loosening of section 10's "unlocks, not stats", like the one for Items.
 - **Unlock:** each non-Disciple Cultivator costs **80 Insight**, bought only on Cultivator Select, so a locked Path's Cultivators wait until the Path unlocks. Skins already owned become owned Cultivators; the ids stay the same.
 
 ### Cultivator stats
 
 - A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Path's job.
 - Content lists only the **differences** from `balance.json` (for example Qi +2, maximum health -15). This replaces 14v's "Qi and Defense are the same for every Path".
-- **Balance:** there is no point budget. Every Cultivator must land inside **40 to 60%** in the Simulator on their own. Each Path's `typePowerPercent` (its Path bonus) is retuned first, so its Disciple sits near the middle of that range, then the other Cultivators are tuned around it.
+- **Balance:** there is no point budget. Each Path's **Disciple** has no stat differences and must land inside **40 to 60%** in the Simulator (section 15), with the Disciples within 10 points of each other as the Paths were. Each Path's `typePowerPercent` (its Path bonus) is retuned first if a Disciple falls outside. Every **bought Cultivator** lands **0 to 20 points above** their Path's Disciple (or close to it), so buying one is never a step down (decided by the developer on 2026-11-30, replacing "every Cultivator inside 40 to 60%"). Win rates are averages over all Play Styles, **Attuned** included (see Innates).
 - The new-player bound (section 10) becomes: a new player as the **Sword Disciple** wins about 25%.
 
 ### Innates
@@ -1940,7 +1942,9 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
   1. **Element power:** +X% power for Items of one Element.
   2. **Chance on hit:** whenever one of the Cultivator's Items deals damage (any Item, not only Weapons), an X% chance to apply N stacks of a Status, optionally only for one Element or Type. Rolled on the battle's seeded generator.
   3. **Opening Status:** start every battle with N stacks of a Status on the Cultivator (shield, armor) or on the enemy (burn, poison, chill, weaken).
-- **Sign-off first:** a draft table of all 16 Cultivators (stat differences and Innate, fitted to each one's look and flavor) goes to the developer before any numbers go into content.
+- **Sign-off first:** a draft table of all 16 Cultivators (stat differences and Innate, fitted to each one's look and flavor) goes to the developer before any numbers go into content. Signed off on 2026-11-30 with the developer leaving the numbers to the Simulator.
+- **Opening Statuses hit the front enemy only** (confirmed by the developer on 2026-11-30).
+- **The Attuned Play Style** (decided 2026-11-30): Expert that plays to its Cultivator's Innate. It values a buy of an Item the Innate boosts (its Element or Type, or the hits a chance on hit rolls for) at **1.5 times (tune)** its gain. Innates that work on any Backpack, such as opening Statuses, change nothing for it. It is one of the Play Styles in every `--style all` table (14r).
 
 ### Screens
 
@@ -1988,6 +1992,49 @@ Built on 2026-11-30.
 - **Simulator:** `--cultivator ID` plays one Cultivator on their Path. `--cultivator all` prints the win-rate table with a row per Cultivator of the `--path` Paths. Without it, each Path plays its Disciple, so earlier reports are unchanged.
 - **App:** each Cultivator Select card shows the Innate's name and text under the stat line.
 - **Unchanged play:** no content has an Innate yet, and the fingerprint matches the pre-M34 one.
+
+### M36 as built
+
+Built on 2026-11-30, from the draft in `docs/m36-cultivators-draft.md` after the developer's answers: numbers left to the Simulator, Opening Statuses on the front enemy only, and an AutoPlayer that plays to the Innate.
+
+- **Content:** every Cultivator in `Content/cultivators.json` has an Innate, and content validation now requires one. Disciples have no stat differences, also checked by validation.
+- **Attuned Play Style** (`PlayStyle.attuned`, `AutoPlayer.innateBoosts`): Expert with `innateGainFactor` 1.5 on buys the Innate boosts. It joins `--style all`.
+- **Simulator:** with `--cultivator all` the flags check each Disciple against 40 to 60%, the Disciples against each other (10 points), and each bought Cultivator against their Disciple (0 to +20). Fixed in passing: `--cultivator ID --style all` played the Disciple.
+- **No Path bonus changed:** every Disciple already landed inside 40 to 60%.
+
+**The 16 Cultivators** (all numbers **(tune)**):
+
+| Cultivator | Stat differences | Innate |
+|---|---|---|
+| Sword Disciple | none | Sword Heart Seed: Weapons fire 5% faster |
+| Wandering Swordswoman | Spirit Stones +3, Qi +1, health +10 | Rain-Walker: Water Items +30% power |
+| Blind Sword Elder | Qi +2 | Unseen Strike: each Weapon hit, 20% chance of 2 weaken |
+| Flying-Sword Prodigy | Defense −3, Spirit Stones +2 | First Glint: front enemy starts stunned 1.5 s |
+| Alchemy Disciple | none | Pill Sense: Pills +5% power |
+| Old Pill-Refiner | health +20, Spirit Stones −2 | Cauldron Patience: Pills fire 10% faster |
+| Herb-Gatherer | income +1 | Bitter Root: each Wood hit, 30% chance of 2 poison |
+| Furnace Apprentice | Qi +1 | Flame Wisps: front enemy starts with 5 burn |
+| Mage Disciple | none | Scroll Sense: Scrolls +5% power |
+| Young Scholar | free rerolls +1 | Annotated Margins: Scrolls +15% power |
+| Thunder Sage | Qi +2, Defense −3 | Storm Fan: Lightning Items +25% power |
+| Moon Priestess | Defense +3 | Moon Tide: front enemy starts with 6 chill |
+| Formation Disciple | none | Flag Sense: Flags +5% power |
+| Array Master | Spirit Stones +2 | Weak Spot: front enemy starts with 4 weaken |
+| Talisman Monk | Defense +3, Qi −2 | Prayer Wall: every battle starts with 15 shield |
+| Jade-Disc Girl | Storage Ring +1 | Rune Stones: Earth Items +30% power |
+
+**Balance (Simulator, 100 Runs per Cultivator and Play Style, seed 1, 7 Play Styles):**
+
+| Path | Disciple | Bought Cultivators (points above the Disciple) |
+|---|---|---|
+| Sword | 48.1 | Swordswoman 56.0 (+7.9), Blind Elder 54.6 (+6.5), Prodigy 58.3 (+10.2) |
+| Alchemy | 50.4 | Pill-Refiner 61.6 (+11.2), Herb-Gatherer 52.6 (+2.2), Furnace Apprentice 55.4 (+5.0) |
+| Mage | 54.7 | Scholar 56.1 (+1.4), Thunder Sage 57.1 (+2.4), Moon Priestess 56.0 (+1.3) |
+| Formation | 52.3 | Array Master 55.9 (+3.6), Talisman Monk 58.9 (+6.6), Jade-Disc Girl 54.9 (+2.6) |
+
+- The Disciples are inside 40 to 60% and **6.6 points** apart. Every bought Cultivator is 1 to 11 points above their Disciple. An average over 700 Runs moves by about 2 points between seeds, so the three Mage Cultivators at +1 to +2 are level with their Disciple within noise.
+- **New player:** the Sword Disciple with starting Items only (Expert, 200 Runs) wins **36%**, above the "about 25%" bound (24% when last measured, in 14l, before later Item and Innate changes).
+- **Attuned against Expert:** within about 6 points either way for every Cultivator, from the Sword Disciple (77 against 71) to the Formation Disciple (64 against 69). It does little for the Element Cultivators, because few Items of their Element reach their Path's shop.
 
 ---
 

@@ -143,12 +143,28 @@ func runTable(rows: [TableRow], styles: (String) -> [PlayStyle], content: Conten
 
     print("\nFlags:")
     var flags: [String] = []
-    let averages = pathIDs.map { ($0, rate[$0]!["average"]!) }
-    if pathIDs.count > 1, let hi = averages.max(by: { $0.1 < $1.1 }), let lo = averages.min(by: { $0.1 < $1.1 }) {
+    // Cultivators (GDD 14y): each Disciple inside 40 to 60% and the Disciples, like the Paths,
+    // within 10 points; every other Cultivator 0 to 20 points above their Path's Disciple.
+    let disciples = Dictionary(uniqueKeysWithValues: rows.filter { $0.cultivatorID == CultivatorDefinition.discipleID(path: $0.pathID) }
+        .map { ($0.pathID, $0.label) })
+    for row in rows where noun == "Cultivator" {
+        let average = rate[row.label]!["average"]!
+        if disciples[row.pathID] == row.label {
+            if average < 40 || average > 60 { flags.append(String(format: "%@ averages %.1f%%, outside 40 to 60%%  OUT", row.label, average)) }
+        } else if let d = disciples[row.pathID], let base = rate[d]?["average"] {
+            let lead = average - base
+            if lead < 0 || lead > 20 {
+                flags.append(String(format: "%@ is %+.1f points from %@ (0 to +20 wanted)  OUT", row.label, lead, d))
+            }
+        }
+    }
+    let averaged = noun == "Cultivator" && disciples.count > 1 ? Array(disciples.values).sorted() : pathIDs
+    let averages = averaged.map { ($0, rate[$0]!["average"]!) }
+    if averaged.count > 1, let hi = averages.max(by: { $0.1 < $1.1 }), let lo = averages.min(by: { $0.1 < $1.1 }) {
         let gap = hi.1 - lo.1
         flags.append(String(format: "%@ averages are %.1f points apart, %@ to %@ (section 15 asks for 10 or fewer)%@",
-                            noun, gap, lo.0, hi.0, gap > 10 ? "  OVER" : ""))
-        let experts = pathIDs.compactMap { id in rate[id]!["expert"].map { (id, $0) } }
+                            averaged == pathIDs ? noun : "Disciple", gap, lo.0, hi.0, gap > 10 ? "  OVER" : ""))
+        let experts = averaged.compactMap { id in rate[id]!["expert"].map { (id, $0) } }
         if let eh = experts.max(by: { $0.1 < $1.1 }), let el = experts.min(by: { $0.1 < $1.1 }) {
             flags.append(String(format: "Expert's widest gap: %.1f points, %@ to %@ (kept as small as possible)", eh.1 - el.1, el.0, eh.0))
         }

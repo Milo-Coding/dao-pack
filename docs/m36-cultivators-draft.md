@@ -1,5 +1,7 @@
 # M36 draft: the 16 Cultivators (for review)
 
+> **Superseded.** The developer answered on 2026-11-30 and M36 tuned the numbers. The final table and results are in GDD 14y, "M36 as built". This draft stays as the record of the first pass.
+
 GDD 14y decided that every Cultivator is a sidegrade with stat differences and one Innate. This draft gives each of the 16 their numbers, fitted to their look and flavor, for the developer to approve before anything goes into `Content/cultivators.json`.
 
 - **Every number is (tune).** M36 tunes them with the Simulator after approval: every Cultivator must land inside 40 to 60% on their own, and each Path's Disciple near the middle.
