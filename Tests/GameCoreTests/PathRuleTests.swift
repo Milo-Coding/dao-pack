@@ -14,7 +14,7 @@ final class PathRuleTests: XCTestCase {
         }
         return ContentLibrary(items: base.items, enemies: base.enemies, regions: base.regions, boons: base.boons,
                               paths: paths, cosmetics: base.cosmetics, recipes: base.recipes, patterns: base.patterns,
-                              encounters: base.encounters, skins: base.skins, balance: base.balance)
+                              encounters: base.encounters, cultivators: base.cultivators, balance: base.balance)
     }
 
     func analysis(_ content: ContentLibrary, _ placements: [PlacedItem], path: String) -> BuildAnalysis {

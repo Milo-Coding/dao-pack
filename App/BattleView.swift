@@ -270,7 +270,7 @@ struct BattleView: View {
 
     private func cultivator(_ s: BattleEvent?, size: CGFloat) -> some View {
         let hp = s?.cultivatorHealth ?? report.startHealth
-        let spriteID = model.cultivatorSprite(path: run.state.pathID)
+        let spriteID = model.cultivatorSprite(run: run)
         let hasPoses = PixelArt.hasCharacter(spriteID)
         // Enemies can put Statuses on the Cultivator from M20 (GDD 14p).
         let afflictions = StatusKind.allCases.filter { (s?.cultivatorStatus($0) ?? 0) > 0 }
@@ -293,7 +293,7 @@ struct BattleView: View {
             .overlay { if let fx = actionEffect(onEnemy: nil) { PixelSprite(id: fx).frame(width: 48, height: 48).opacity(0.9) } }
             .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: nil)) }
             HStack {
-                Text("Cultivator").font(.caption.bold())
+                Text(run.cultivator?.name ?? "Cultivator").font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer()
                 // Burn bounced back by Mirror Skin (GDD 14n), and enemy Statuses (GDD 14p).
                 ForEach(StatusKind.allCases, id: \.self) { status in
@@ -639,6 +639,9 @@ struct SummaryView: View {
         VStack(spacing: 14) {
             Text(won ? "Ascended!" : "Run Over").font(.largeTitle.bold()).foregroundStyle(won ? .yellow : .red)
             Text(subtitle)
+            if let cultivator = run.cultivator, let path = run.path {
+                Text("\(cultivator.name) · \(path.name) Path").font(.subheadline.bold()).foregroundStyle(Theme.accent)
+            }
             if let note = run.state.lastBattle?.endNote { Text(note).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center) }
             BackpackView(backpack: run.state.backpack, content: run.content).padding(.horizontal, 30)
             if !run.boons.isEmpty {

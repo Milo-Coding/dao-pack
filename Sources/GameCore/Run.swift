@@ -115,6 +115,8 @@ public struct RunState: Codable, Hashable, Sendable {
     public internal(set) var pavilion: [ShopOffer?]?
     /// Maximum health gained outside Items and Boons (Spirit Spring).
     public internal(set) var bonusMaxHealth: Int = 0
+    /// The Cultivator played (GDD 14y).
+    public internal(set) var cultivatorID: String = ""
 }
 
 extension RunState {
@@ -156,6 +158,9 @@ extension RunState {
         activeEncounter = try c.decodeIfPresent(ActiveEncounter.self, forKey: .activeEncounter)
         pavilion = try c.decodeIfPresent([ShopOffer?].self, forKey: .pavilion)
         bonusMaxHealth = try c.decodeIfPresent(Int.self, forKey: .bonusMaxHealth) ?? 0
+        // Saves from before M34 played the Path's only Cultivator, now its Disciple.
+        cultivatorID = try c.decodeIfPresent(String.self, forKey: .cultivatorID)
+            ?? CultivatorDefinition.discipleID(path: pathID)
     }
 }
 
@@ -199,8 +204,12 @@ public struct Run: Sendable {
 
     // MARK: Start and resume
 
-    /// `unlockedItemIDs` limits the shop to unlocked Items; nil offers every Item.
-    public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword", unlockedItemIDs: Set<String>? = nil) {
+    /// `unlockedItemIDs` limits the shop to unlocked Items; nil offers every Item. A nil
+    /// `cultivatorID` plays the Path's Disciple.
+    public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil,
+                unlockedItemIDs: Set<String>? = nil) {
+        let cultivatorID = cultivatorID ?? CultivatorDefinition.discipleID(path: pathID)
+        let content = content.forCultivator(content.cultivator(cultivatorID))
         self.content = content
         let b = content.balance
         self.state = RunState(
@@ -210,7 +219,7 @@ public struct Run: Sendable {
             shop: [], rerollsThisRound: 0, boonIDs: [], upcomingEnemies: [], nextInstanceID: 1,
             lastBattle: nil, battleSeconds: 0,
             itemPool: unlockedItemIDs.map { ids in content.shopItems.map(\.id).filter(ids.contains) },
-            bossesDefeated: 0)
+            bossesDefeated: 0, cultivatorID: cultivatorID)
         // One Region per slot. The generator is only used when a slot has a choice.
         state.regionIDs = content.regionSlots.map { slot in
             slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
@@ -219,7 +228,7 @@ public struct Run: Sendable {
     }
 
     public init(content: ContentLibrary, state: RunState) {
-        self.content = content
+        self.content = content.forCultivator(content.cultivator(state.cultivatorID))
         self.state = state
         // A save from before M17 waiting in the separate Pavilion: its offers open in the next
         // Round's shop instead (GDD 14n).
@@ -232,6 +241,8 @@ public struct Run: Sendable {
     // MARK: Derived values
 
     public var path: PathDefinition? { content.path(state.pathID) }
+    /// The Cultivator played. Nil only for content without Cultivators (some tests).
+    public var cultivator: CultivatorDefinition? { content.cultivator(state.cultivatorID) }
     public var boons: [BoonDefinition] { state.boonIDs.compactMap(content.boon) }
     public var modifiers: RunModifiers {
         var m = RunModifiers(path: path, boons: boons, balance: content.balance)

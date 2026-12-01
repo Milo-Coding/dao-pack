@@ -55,12 +55,6 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                Button {
-                    model.screen = .wardrobe
-                } label: {
-                    Label("Wardrobe", systemImage: "tshirt.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
             }
             Spacer().frame(height: 12)
         }

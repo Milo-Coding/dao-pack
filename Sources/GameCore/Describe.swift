@@ -163,6 +163,26 @@ public enum Describe {
         if item.countered { parts.append("countered: bonuses halved") }
         return parts.joined(separator: " · ")
     }
+
+    /// A Cultivator's starting numbers that differ from `balance.json`, each with its worked
+    /// value and the difference, such as "Qi 12 (+2)" (GDD 14y). Empty for one who differs in nothing.
+    public static func cultivatorStats(_ cultivator: CultivatorDefinition, balance: BalanceConfig) -> [String] {
+        guard let s = cultivator.stats else { return [] }
+        let b = s.applied(to: balance)
+        func line(_ name: String, _ value: Double, _ change: Double?) -> String? {
+            guard let change, change != 0 else { return nil }
+            return "\(name) \(number(value)) (\(change > 0 ? "+" : "\u{2212}")\(number(abs(change))))"
+        }
+        return [
+            line("Qi", b.qi, s.qi),
+            line("Defense", b.defense, s.defense),
+            line("Health", Double(b.baseMaxHealth), s.maxHealth.map(Double.init)),
+            line("Spirit Stones", Double(b.startingSpiritStones), s.spiritStones.map(Double.init)),
+            line("Income", Double(b.incomeBase), s.income.map(Double.init)),
+            line("Storage Ring", Double(b.storageRingSlots ?? 3), s.storageSlots.map(Double.init)),
+            line("Free rerolls", Double(b.freeRerollsPerRound), s.freeRerolls.map(Double.init)),
+        ].compactMap { $0 }
+    }
 }
 
 extension String {

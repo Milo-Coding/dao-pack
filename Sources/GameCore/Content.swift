@@ -527,19 +527,63 @@ public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
     public var starting: Bool
 }
 
-/// An alternate look for one Path's Cultivator, covering every Pose (GDD 14s). Cosmetic only.
-/// Each Path has one default Skin, owned from the start, drawn with its Cultivator sprite.
-public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
+/// How one Cultivator's starting numbers differ from `balance.json` (GDD 14y). Every field is
+/// added to its `balance.json` value; a missing field means no difference.
+public struct CultivatorStats: Codable, Hashable, Sendable {
+    public var qi: Double?
+    public var defense: Double?
+    public var maxHealth: Int?
+    /// Spirit Stones at the start of the Run.
+    public var spiritStones: Int?
+    /// Spirit Stones added to every Round's income.
+    public var income: Int?
+    public var storageSlots: Int?
+    public var freeRerolls: Int?
+
+    public init(qi: Double? = nil, defense: Double? = nil, maxHealth: Int? = nil, spiritStones: Int? = nil,
+                income: Int? = nil, storageSlots: Int? = nil, freeRerolls: Int? = nil) {
+        self.qi = qi; self.defense = defense; self.maxHealth = maxHealth; self.spiritStones = spiritStones
+        self.income = income; self.storageSlots = storageSlots; self.freeRerolls = freeRerolls
+    }
+
+    /// True when nothing differs from `balance.json`.
+    public var isEmpty: Bool {
+        (qi ?? 0) == 0 && (defense ?? 0) == 0 && (maxHealth ?? 0) == 0 && (spiritStones ?? 0) == 0
+            && (income ?? 0) == 0 && (storageSlots ?? 0) == 0 && (freeRerolls ?? 0) == 0
+    }
+
+    /// `balance` with these differences added.
+    public func applied(to balance: BalanceConfig) -> BalanceConfig {
+        var b = balance
+        b.qi += qi ?? 0
+        b.defense += defense ?? 0
+        b.baseMaxHealth += maxHealth ?? 0
+        b.startingSpiritStones += spiritStones ?? 0
+        b.incomeBase += income ?? 0
+        b.storageRingSlots = (balance.storageRingSlots ?? 3) + (storageSlots ?? 0)
+        b.freeRerollsPerRound += freeRerolls ?? 0
+        return b
+    }
+}
+
+/// One named hero the player can play (GDD 14y). Each belongs to one Path and may differ from
+/// `balance.json` in its starting numbers. Each Path's Disciple is owned from the start and
+/// drawn with the Path's Cultivator sprite; the others are bought with Insight.
+public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var path: String
     public var name: String
     public var flavor: String
     /// The character sheet it is drawn with, in `sheets.json`.
     public var sprite: String
-    /// Insight to buy it in the Wardrobe; nil for a Path's default Skin.
+    /// Insight to buy it on Cultivator Select; nil for a Path's Disciple.
     public var unlockCost: Int?
+    public var stats: CultivatorStats?
 
-    public var isDefault: Bool { unlockCost == nil }
+    public var isDisciple: Bool { unlockCost == nil }
+
+    /// The id of a Path's Disciple.
+    public static func discipleID(path: String) -> String { "\(path)_disciple" }
 }
 
 // MARK: Balance
@@ -673,7 +717,7 @@ public struct ContentLibrary: Sendable {
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
-    public let skins: [SkinDefinition]
+    public let cultivators: [CultivatorDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
@@ -684,9 +728,9 @@ public struct ContentLibrary: Sendable {
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
-                encounters: [EncounterDefinition] = [], skins: [SkinDefinition] = [], balance: BalanceConfig) {
+                encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [], balance: BalanceConfig) {
         self.items = items
-        self.skins = skins
+        self.cultivators = cultivators
         self.encounters = encounters
         self.recipes = recipes
         self.patterns = patterns
@@ -747,10 +791,20 @@ public struct ContentLibrary: Sendable {
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
-    public func skin(_ id: String) -> SkinDefinition? { skins.first { $0.id == id } }
-    /// A Path's Skins, its default first.
-    public func skins(path: String) -> [SkinDefinition] {
-        skins.filter { $0.path == path }.sorted { ($0.isDefault ? 0 : 1) < ($1.isDefault ? 0 : 1) }
+    public func cultivator(_ id: String) -> CultivatorDefinition? { cultivators.first { $0.id == id } }
+    /// A Path's Cultivators, its Disciple first.
+    public func cultivators(path: String) -> [CultivatorDefinition] {
+        cultivators.filter { $0.path == path }.sorted { ($0.isDisciple ? 0 : 1) < ($1.isDisciple ? 0 : 1) }
+    }
+
+    /// The same content with `balance` holding this Cultivator's starting numbers (GDD 14y), so
+    /// every rule and every line of Item text reads that Cultivator's Qi, Defense and the rest.
+    /// Returns itself when the Cultivator differs in nothing.
+    public func forCultivator(_ cultivator: CultivatorDefinition?) -> ContentLibrary {
+        guard let stats = cultivator?.stats, !stats.isEmpty else { return self }
+        return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
+                              cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
+                              cultivators: cultivators, balance: stats.applied(to: balance))
     }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
@@ -909,7 +963,7 @@ public struct ContentLibrary: Sendable {
     // MARK: Loading
 
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
-    /// `paths.json`, `cosmetics.json`, `skins.json` and `balance.json` from a directory, then validates them.
+    /// `paths.json`, `cosmetics.json`, `cultivators.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -926,7 +980,7 @@ public struct ContentLibrary: Sendable {
             recipes: try decode("recipes.json", as: [RecipeDefinition].self),
             patterns: try decode("patterns.json", as: [PatternDefinition].self),
             encounters: try decode("encounters.json", as: [EncounterDefinition].self),
-            skins: try decode("skins.json", as: [SkinDefinition].self),
+            cultivators: try decode("cultivators.json", as: [CultivatorDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -1070,17 +1124,29 @@ public struct ContentLibrary: Sendable {
         if startingItemIDs.count < b.shopSize { problems.append("Fewer starting Items than shop slots") }
         if !cosmetics.isEmpty && !cosmetics.contains(where: \.starting) { problems.append("No starting cosmetic") }
         if Set(cosmetics.map(\.id)).count != cosmetics.count { problems.append("Duplicate cosmetic ids") }
-        if Set(skins.map(\.id)).count != skins.count { problems.append("Duplicate Skin ids") }
-        for skin in skins {
-            if path(skin.path) == nil { problems.append("\(skin.id): unknown Path \(skin.path)") }
-            if (skin.unlockCost ?? 1) <= 0 { problems.append("\(skin.id): unlockCost must be positive") }
+        if Set(cultivators.map(\.id)).count != cultivators.count { problems.append("Duplicate Cultivator ids") }
+        for c in cultivators {
+            if path(c.path) == nil { problems.append("\(c.id): unknown Path \(c.path)") }
+            if (c.unlockCost ?? 1) <= 0 { problems.append("\(c.id): unlockCost must be positive") }
+            if let stats = c.stats {
+                let b = stats.applied(to: balance)
+                if b.qi <= 0 || b.defense <= 0 || b.baseMaxHealth <= 0 || b.startingSpiritStones < 0
+                    || (b.storageRingSlots ?? 0) < 0 || b.freeRerollsPerRound < 0 {
+                    problems.append("\(c.id): stats leave a starting number at or below zero")
+                }
+            }
         }
-        if !skins.isEmpty {
+        if !cultivators.isEmpty {
             for p in paths {
-                let defaults = skins.filter { $0.path == p.id && $0.isDefault }
-                if defaults.count != 1 { problems.append("\(p.id): needs exactly one default Skin") }
-                if let d = defaults.first, d.sprite != SpriteSheet.cultivatorID(path: p.id) {
-                    problems.append("\(d.id): a default Skin uses the Path's Cultivator sprite")
+                let disciples = cultivators.filter { $0.path == p.id && $0.isDisciple }
+                if disciples.count != 1 { problems.append("\(p.id): needs exactly one Disciple") }
+                if let d = disciples.first {
+                    if d.id != CultivatorDefinition.discipleID(path: p.id) {
+                        problems.append("\(d.id): a Disciple's id is \(CultivatorDefinition.discipleID(path: p.id))")
+                    }
+                    if d.sprite != SpriteSheet.cultivatorID(path: p.id) {
+                        problems.append("\(d.id): a Disciple uses the Path's Cultivator sprite")
+                    }
                 }
             }
         }

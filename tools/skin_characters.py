@@ -285,7 +285,7 @@ def jade_disc_girl():
     return dict(colors=colors, shapes=s, accent={"jade", "tie", "blush"})
 
 
-# Skin sprite id -> character. The ids match `sprite` in Content/skins.json.
+# Skin sprite id -> character. The ids match `sprite` in Content/cultivators.json (the M28 and M29b Skins became Cultivators in M34).
 CHARACTERS = {
     "skin_sword_blind_elder": blind_elder,
     "skin_sword_flying_prodigy": flying_prodigy,

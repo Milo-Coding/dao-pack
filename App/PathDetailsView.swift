@@ -1,8 +1,9 @@
 import GameCore
 import SwiftUI
 
-/// The Path details sheet on Path Select (GDD 14j): the Cultivator, Info and Stats tabs, and
-/// Begin Run, or the unlock progress for a locked Path. Everything shown comes from GameCore.
+/// The Path details sheet on Path Select (GDD 14j, 14y): the Info and Stats tabs, then Choose
+/// Cultivator, or the unlock progress for a locked Path. A Random Path pick begins its Run here
+/// with the Cultivator the seed picked. Everything shown comes from GameCore.
 struct PathDetailsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -10,17 +11,42 @@ struct PathDetailsView: View {
     /// Set when the Random Path card picked this Path: the Run begins with the seed that picked it.
     var randomSeed: UInt64? = nil
 
-    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats", skins = "Skins" }
+    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
     @State private var tab: Tab = .info
+    /// True while Cultivator Select is shown in place of the details.
+    @State private var choosing = false
+
+    /// The Random Path pick's Cultivator, chosen from the same seed.
+    private var randomCultivator: CultivatorDefinition? {
+        guard let randomSeed, let content = model.content else { return nil }
+        return model.meta.randomCultivator(path: path.id, seed: randomSeed, content: content)
+    }
 
     var body: some View {
+        Group {
+            if choosing {
+                CultivatorSelectView(path: path) { choosing = false } begin: { cultivator in
+                    dismiss()
+                    model.startRun(pathID: path.id, cultivatorID: cultivator.id)
+                }
+            } else {
+                details
+            }
+        }
+        .padding()
+        .presentationDetents([.large])
+        .presentationBackground(Theme.panel)
+    }
+
+    private var details: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop)
+                PixelSprite(character: randomCultivator?.sprite ?? model.cultivatorSprite(path: path.id), pose: .idleShop)
                     .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
                     if randomSeed != nil {
-                        Label("Random pick", systemImage: "dice.fill").font(.caption.bold()).foregroundStyle(Theme.insight)
+                        Label("Random pick\(randomCultivator.map { ": \($0.name)" } ?? "")", systemImage: "dice.fill")
+                            .font(.caption.bold()).foregroundStyle(Theme.insight)
                     }
                     Text("\(path.name) Path").font(.title2.bold())
                     Label("Boosts \(path.boostedType.rawValue.capitalized) Items", systemImage: Theme.symbol(path.boostedType))
@@ -37,15 +63,11 @@ struct PathDetailsView: View {
                     switch tab {
                     case .info: PathInfoTab(path: path, content: content)
                     case .stats: PathStatsTab(stats: content.startingStats(pathID: path.id))
-                    case .skins: PathSkinsTab(path: path, content: content)
                     }
                 }
             }
             footer
         }
-        .padding()
-        .presentationDetents([.large])
-        .presentationBackground(Theme.panel)
     }
 
     @ViewBuilder
@@ -60,11 +82,16 @@ struct PathDetailsView: View {
                 .font(.subheadline).foregroundStyle(Theme.insight)
                 .padding(.vertical, 12)
         } else {
-            Button("Begin Run") {
-                dismiss()
-                model.startRun(pathID: path.id, seed: randomSeed)
+            if let randomSeed, let cultivator = randomCultivator {
+                Button("Begin Run as \(cultivator.name)") {
+                    dismiss()
+                    model.startRun(pathID: path.id, cultivatorID: cultivator.id, seed: randomSeed)
+                }
+                .buttonStyle(PrimaryButtonStyle())
+            } else {
+                Button("Choose Cultivator") { choosing = true }
+                    .buttonStyle(PrimaryButtonStyle())
             }
-            .buttonStyle(PrimaryButtonStyle())
         }
     }
 }

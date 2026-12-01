@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, themes, wardrobe, settings }
+    enum Screen { case home, pathSelect, run, collection, themes, settings }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -163,8 +163,9 @@ final class AppModel: ObservableObject {
     /// A new Run's seed. Picking it is the only system randomness; everything after uses the Run's generator.
     func newRunSeed() -> UInt64 { UInt64.random(in: 1...999_999_999) }
 
-    /// Starts a Run. The Random Path card passes the seed it picked the Path with (GDD 14k).
-    func startRun(pathID: String, seed: UInt64? = nil) {
+    /// Starts a Run as `cultivatorID`, remembered as the Path's last Cultivator (GDD 14y). The
+    /// Random Path card passes the seed it picked the Path and Cultivator with (GDD 14k).
+    func startRun(pathID: String, cultivatorID: String, seed: UInt64? = nil) {
         guard let content else { return }
         // A saved Run that is replaced counts as abandoned and pays partial rewards (GDD section 2).
         if let old = loadSave(), !Run(content: content, state: old).isOver {
@@ -173,7 +174,8 @@ final class AppModel: ObservableObject {
         }
         clearPlayback()
         askToContinue = false
-        run = Run(content: content, seed: seed ?? newRunSeed(), pathID: pathID,
+        try? meta.choose(cultivator: cultivatorID, content: content)
+        run = Run(content: content, seed: seed ?? newRunSeed(), pathID: pathID, cultivatorID: cultivatorID,
                   unlockedItemIDs: meta.availableItemIDs(content))
         lastRewards = nil
         save()
@@ -488,40 +490,32 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Skins (GDD 14s)
+    // MARK: Cultivators (GDD 14y)
 
-    /// The character sheet a Path's Cultivator is drawn with: its equipped Skin.
+    /// The character sheet a Path's Cultivator is drawn with outside a Run: the last one played.
     func cultivatorSprite(path: String) -> String {
         guard let content else { return SpriteSheet.cultivatorID(path: path) }
         return meta.cultivatorSprite(path: path, content: content)
     }
 
-    func buySkin(_ id: String) {
-        guard let content, let skin = content.skin(id) else { return }
+    /// The character sheet the Run's own Cultivator is drawn with.
+    func cultivatorSprite(run: Run) -> String {
+        run.cultivator?.sprite ?? cultivatorSprite(path: run.state.pathID)
+    }
+
+    func buyCultivator(_ id: String) {
+        guard let content, let cultivator = content.cultivator(id) else { return }
         do {
-            try meta.buy(skin: id, content: content)
-            // A Skin for an unlocked Path is put on right away.
-            if let path = content.path(skin.path), meta.isUnlocked(path) { try? meta.equip(skin: id, content: content) }
+            try meta.buy(cultivator: id, content: content)
             saveMeta()
             Haptics.success()
-            toast = "\(skin.name) is yours"
+            toast = "\(cultivator.name) joins you"
+        } catch MetaError.pathLocked {
+            Haptics.warning()
+            toast = "Unlock their Path first"
         } catch {
             Haptics.warning()
             toast = "Not enough Insight"
-        }
-    }
-
-    func equipSkin(_ id: String) {
-        guard let content else { return }
-        do {
-            try meta.equip(skin: id, content: content)
-            saveMeta()
-            Haptics.light()
-        } catch MetaError.pathLocked {
-            Haptics.warning()
-            toast = "Unlock its Path first"
-        } catch {
-            Haptics.warning()
         }
     }
 

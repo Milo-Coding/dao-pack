@@ -1969,6 +1969,15 @@ One PR each, in this order:
 - **M37:** art overhaul concept-art sign-off.
 - **M38 and later:** the art overhaul in batches, with the first per-Cultivator Skins.
 
+### M34 as built
+
+Built on 2026-11-30.
+
+- **Content:** `Content/cultivators.json` replaces `skins.json`. Each entry has an id, its Path, name, flavor, sprite, `unlockCost` (none for a Disciple) and optional `stats`: differences in `qi`, `defense`, `maxHealth`, `spiritStones`, `income`, `storageSlots` and `freeRerolls`. All are empty for now; M36 fills them. Disciples have the ids `<path>_disciple`. The other twelve keep their old Skin ids and sheets (`skin_<path>_<name>`), so bought Skins carry over.
+- **Rules in `GameCore`:** `CultivatorDefinition` and `CultivatorStats`. `ContentLibrary.forCultivator(_:)` returns the content with `balance` holding that Cultivator's numbers, so every rule and every line of Item text reads their Qi, Defense and the rest. It returns itself unchanged for a Cultivator with no differences. `Run` takes a `cultivatorID` (nil plays the Disciple) and keeps it in `RunState`. A `run.json` without one reads as the Path's Disciple, with no schema bump. `MetaProgress` has `ownedCultivators`, `lastCultivators`, `buy(cultivator:)` (unlocked Paths only), `choose(cultivator:)`, `lastCultivator(path:)` and `randomCultivator(path:seed:)`. `MetaSave.decode` moves a pre-M34 `ownedSkins` and `equippedSkins` into them. Content validation: one Disciple per Path with the Path's id and sprite, known Paths, positive prices, no starting number at or below zero. `Describe.cultivatorStats` writes the stat line. `CultivatorTests` covers all of it.
+- **App:** `CultivatorSelectView.swift` holds Cultivator Select, shown in the Path details sheet after **Choose Cultivator**. A Random Path pick shows its seeded Cultivator and begins with **Begin Run as …**. The Wardrobe and its Home button are removed until per-Cultivator Skins exist. In a Run, the Cultivator's sprite and name show in the arena, the Round header, Help and the Run Summary.
+- **Unchanged play:** the fixed-seed `--fingerprint --path all --style all --runs 10 --seed 1` report matches the pre-M34 one line for line. Checked in the iOS Simulator on an iPhone 15 Pro Max: an old save continued as the Sword Disciple, the equipped Skin became the preselected Cultivator, buying the Flying-Sword Prodigy (96 to 16 Insight), and a Run as her (header, arena).
+
 ---
 
 ## 15. Success criteria
