@@ -8,12 +8,12 @@ drawn once as shapes in the 64-unit art box (as in tools/concept_art.py) and ren
 candidate style, beside how it looks in the game today:
 
 - Now: the current sheet, idle frame (characters) or the Item drawing.
-- Pixel 128: high-detail pixel with dithered shading.
+- Pixel 256: high-detail pixel with dithered shading, 256 pixels to the art box.
 - Bold pixel: chunky pixels, a thick outline and saturated colors, inspired by bold mobile pixel
   auto-battlers such as Overgeared Hero (the developer's reference), with dao touches. Also drawn
   in play as bold-in-play.png.
 - Four combinations of those three (developer's request, 2026-12-01): the current drawings made
-  bold; the current drawings remastered at 2x with Pixel 128's dithered shading; Pixel 128 made
+  bold; the current drawings remastered at 4x with Pixel 256's dithered shading; Pixel 256 made
   bold; and all three together.
 
 The renderers for the other M27c styles (Pixel 64, cel, vector, ink) stay in concept_art.py.
@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_sheets  # noqa: E402,F401  (first: it imports concept_art through skin_characters)
 from concept_art import E, L, NIGHT, P, bezier, render  # noqa: E402
 
-CELL = 200   # each image on the overview sheet
+CELL = 320   # each image on the overview sheet: the full 80-unit frame at Pixel 256's size
 LABEL = 28   # the label strip under each row's name and above each column
 
 
@@ -182,12 +182,12 @@ SUBJECTS = [
 
 STYLES = [
     ("now", "Now in the game"),
-    ("pixel128", "Pixel 128"),
+    ("pixel256", "Pixel 256"),
     ("bold", "Bold pixel"),
     ("now_bold", "1. Now + Bold"),
-    ("now_128", "2. Now + 128"),
-    ("bold128", "3. 128 + Bold"),
-    ("now_128_bold", "4. All three"),
+    ("now_256", "2. Now + 256"),
+    ("bold256", "3. 256 + Bold"),
+    ("now_256_bold", "4. All three"),
 ]
 
 
@@ -196,7 +196,7 @@ STYLES = [
 def remaster(img, k=1, bold=False, dither=False):
     """The game's own drawing with the other styles' treatment: enlarged k times by whole pixels,
     then (bold) saturated with a hard highlight and shadow and a thicker black outline, and
-    (dither) a soft shadow band dithered into the lower right of the silhouette, as in Pixel 128."""
+    (dither) a soft shadow band dithered into the lower right of the silhouette, as in Pixel 256."""
     import numpy as np
     from PIL import ImageFilter
     img = img.resize((img.size[0] * k, img.size[1] * k), Image.NEAREST)
@@ -249,7 +249,10 @@ def current(root, sheet, frame, k=1, bold=False, dither=False):
         img = img.crop((0, 0, frame, frame))
     img = img.crop(img.getbbox())
     # One even scale for every version of a drawing, so the remastered ones line up with Now.
-    shown = max(2, 2 * int(CELL * 0.8 // (2 * max(img.size))))
+    shown = max(1, int(CELL * 0.85 // max(img.size)))
+    # The remaster can't be finer than the screen shows it: a big drawing (the Boss) gets 2x.
+    while k > 1 and shown % k:
+        k //= 2
     if k > 1 or bold or dither:
         img = remaster(img, k, bold, dither)
     step = shown // k
@@ -319,12 +322,16 @@ def bold_res(sid):
 
 
 def styled(char, style, palette, sid=""):
-    if style.startswith("bold"):
+    if style == "bold256":
+        # Pixel 256's grid (320 pixels to the 80-unit frame) with the bold treatment.
+        art = render_bold(char, 320, 6).resize((CELL, CELL), Image.NEAREST)
+        return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
+    if style == "bold":
         art = render_bold(char, bold_res(sid)).resize((CELL, CELL), Image.NEAREST)
         return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
-    if style == "bold128":
-        # Pixel 128's grid (160 pixels to the 80-unit frame) with the bold treatment.
-        art = render_bold(char, 160, 3).resize((CELL, CELL), Image.NEAREST)
+    if style == "pixel256":
+        from concept_art import render_pixel
+        art = render_pixel(char, palette, 4).resize((CELL, CELL), Image.NEAREST)
         return Image.alpha_composite(Image.new("RGBA", (CELL, CELL), NIGHT + (255,)), art)
     pixelated = style.startswith("pixel")
     art = render(char, style, palette, 0 if pixelated else CELL * 2)
@@ -348,11 +355,11 @@ def main(repo):
         if old.name != "bold-in-play.png":
             old.unlink()
     palette = json.loads((root / "Content" / "sprites.json").read_text())["palette"]
-    gap, name_w = 12, 230
+    gap, name_w = 12, 300
     sheet = Image.new("RGBA", (name_w + len(STYLES) * (CELL + gap) + gap,
                                LABEL + gap + len(SUBJECTS) * (CELL + gap) + gap), (12, 10, 18, 255))
     d = ImageDraw.Draw(sheet)
-    f = font(18)
+    f = font(26)
     for c, (_, title) in enumerate(STYLES):
         d.text((name_w + c * (CELL + gap) + 4, gap), title, fill=(230, 226, 240), font=f)
     for r, (sid, title, make, (path, frame)) in enumerate(SUBJECTS):
@@ -361,8 +368,8 @@ def main(repo):
         char = make()
         for c, (style, _) in enumerate(STYLES):
             if style.startswith("now"):
-                img = current(root, path, frame, k=2 if "128" in style else 1,
-                              bold="bold" in style, dither="128" in style)
+                img = current(root, path, frame, k=4 if "256" in style else 1,
+                              bold="bold" in style, dither="256" in style)
             else:
                 img = styled(char, style, palette, sid)
             img.save(out / f"{sid}-{style}.png")
@@ -467,10 +474,10 @@ def write_page(out):
 <style>
 body {{ background: #0c0a12; color: #e6e2f0; font: 15px -apple-system, system-ui, sans-serif; margin: 24px; }}
 table {{ border-spacing: 10px; }} th {{ text-align: left; font-weight: 600; }}
-td img {{ width: 200px; height: 200px; image-rendering: pixelated; border-radius: 8px; display: block; }}
+td img {{ width: 320px; height: 320px; image-rendering: pixelated; border-radius: 8px; display: block; }}
 </style>
 <h1>Art overhaul concepts (GDD 14y, M37)</h1>
-<p>Pick one style for the overhaul. Pixel 128, Bold pixel and 3 are new drawings of the same shapes; 1, 2 and 4 keep the current drawings and change only their treatment.</p>
+<p>Pick one style for the overhaul. Pixel 256, Bold pixel and 3 are new drawings of the same shapes; 1, 2 and 4 keep the current drawings and change only their treatment.</p>
 <table><tr><th></th>{head}</tr>{rows}</table>
 <h2>F in play</h2>
 <p>The bold style at its real pixel size, enlarged 4x: an arena, a Backpack on Tier tiles, and a shop offer on a talisman tag.</p>
