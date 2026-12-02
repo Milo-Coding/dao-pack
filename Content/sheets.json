@@ -15,9 +15,9 @@
    ]
   },
   "blood_demon": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/blood_demon.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -57,9 +57,9 @@
    ]
   },
   "boss_endless_mirror": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_endless_mirror.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -113,9 +113,9 @@
    ]
   },
   "boss_mirror_sovereign": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_mirror_sovereign.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -155,9 +155,9 @@
    ]
   },
   "bronze_sentinel": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/bronze_sentinel.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -169,9 +169,9 @@
    ]
   },
   "core_disciple": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/core_disciple.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -243,9 +243,9 @@
    ]
   },
   "demonic_cultivator": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/demonic_cultivator.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -299,9 +299,9 @@
    ]
   },
   "inner_disciple": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/inner_disciple.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -327,9 +327,9 @@
    ]
   },
   "jiangshi": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/jiangshi.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -411,9 +411,9 @@
    ]
   },
   "rakshasa": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/rakshasa.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -633,9 +633,9 @@
    ]
   },
   "stone_golem": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/stone_golem.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -647,9 +647,9 @@
    ]
   },
   "taotie": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/taotie.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -661,9 +661,9 @@
    ]
   },
   "terracotta_soldier": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/terracotta_soldier.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",

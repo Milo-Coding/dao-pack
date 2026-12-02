@@ -6,7 +6,8 @@ Regular enemies get a hand-drawn `idle` (4 frames of breathing) and the other Po
 Type's transforms, like the old sprites:
 - beast (Wild Boar, Kui, Nian): `attack` charges forward and dips the head, `slain` rolls onto its
   back in grey, `victory` hops with sparkles.
-- brute (Iron-Back Ape): `attack` leans into a heavy swing, `slain` topples backward in grey.
+- brute (Iron-Back Ape): `attack` leans into a heavy swing, `slain` rears up and tips over backward onto
+  its iron back in grey.
 - figure (Outer Disciple): `attack` lunges, `slain` falls backward in grey.
 Bosses get every Pose hand-drawn: the Lesser and Greater Heavenly Tribulation, storm clouds with
 eyes that throw lightning.
@@ -82,19 +83,36 @@ def with_sparkles(img, pts, col=(255, 240, 180)):
     return out
 
 
+def topple(img, angle, pivot=(118, 150), size=160, margin=2):
+    """Tip a facing-left brute backward (away from the Cultivator) about its back heel, so it lands on its
+    back: the heel stays put but never past the frame's edge, and it stands on the ground."""
+    pad = size // 2
+    big = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    big.alpha_composite(img, (pad, pad))
+    big = big.rotate(angle, Image.NEAREST, center=(pivot[0] + pad, pivot[1] + pad))
+    x0, y0, x1, y1 = big.getbbox()
+    dx = min(max(pad, x0 - margin), x1 + margin - size)
+    return big.crop((dx, y1 - GROUND, dx + size, y1 - GROUND + size))
+
+
 ATTACK = {"beast": [(-4, 3), (-10, 7), (-14, 9), (-8, 5)], "brute": [(-2, 4), (-6, 10), (-8, 12), (-4, 6)],
           "figure": [(-4, 4), (-10, 8), (-14, 10), (-8, 6)]}
 
 
-def transforms(kind, idle, size=160):
-    """attack, slain and victory from the idle frames, by Body Type."""
+def transforms(kind, idle, size=160, fall=(-30, -65, -90, -90)):
+    """attack, slain and victory from the idle frames, by Body Type. A brute tips backward through the
+    `fall` angles: an upright brute stops at 90 degrees, one on all fours goes on over onto its back."""
     pivot = (size // 2, GROUND)
     attack = [inside(lean(f, a, pivot), dx) for f, (dx, a) in zip(idle, ATTACK[kind])]
-    if kind in ("beast", "brute"):
-        down = ground(grey(ImageOps.flip(idle[0])))
+    if kind == "brute":
+        slain = [grey(topple(idle[0], a, size=size)) for a in fall]
+        slain[3] = lp.nudge(slain[3], 0, 1)
     else:
-        down = centre(ground(grey(idle[0].rotate(-90, Image.NEAREST, center=(size // 2, size // 2)))), size)
-    slain = [lp.nudge(down, 0, dy) for dy in (-4, -1, 0, 0)]
+        if kind == "beast":
+            down = ground(grey(ImageOps.flip(idle[0])))
+        else:
+            down = centre(ground(grey(idle[0].rotate(-90, Image.NEAREST, center=(size // 2, size // 2)))), size)
+        slain = [lp.nudge(down, 0, dy) for dy in (-4, -1, 0, 0)]
     sp = [[(30, 40), (128, 30)], [(24, 60), (134, 44)], [(36, 30), (122, 56)], [(28, 50), (130, 36)]]
     victory = [with_sparkles(lp.hop(f, -d), s) for f, d, s in zip(idle, (0, 4, 6, 4), sp)]
     return attack, slain, victory
@@ -282,7 +300,7 @@ def ape(d=0):
 
 def ape_poses():
     idle = [ape(d) for d in (0, 1, 2, 1)]
-    return (idle, *transforms("brute", idle))
+    return (idle, *transforms("brute", idle, fall=(-50, -110, -150, -155)))
 
 
 # MARK: Outer Disciple (figure), drawn facing right on a Cultivator rig and mirrored
