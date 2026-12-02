@@ -15,7 +15,7 @@ Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth 
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
 Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
-M27b). Characters and Items in tools/lantern_poses.py (M38a, GDD 14y "M37 sign-off") are the
+M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b, GDD 14y "M37 sign-off") are the
 Lantern pixel art: characters on a 160-pixel frame (Bosses 240) with the drawing 4/5 of it, as
 before, so they show at the same size with twice the detail. Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
 changes in the drawings, not in the PNGs.
@@ -27,6 +27,7 @@ from pathlib import Path
 from PIL import Image
 
 import lantern_poses
+import lantern_sword
 import native_art
 import skin_art
 
@@ -191,6 +192,8 @@ def main(repo):
         kind = "items" if sid in items else "effects"
         if sid in lantern_poses.ITEMS:
             img = lantern_poses.item_art(sid)
+        elif sid in lantern_sword.ITEMS:
+            img = lantern_sword.item_art(sid)
         else:
             img = to_image(shade(upscale(rows, OLD_ITEM_CELL // 16)), palette)
             img = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
@@ -201,12 +204,12 @@ def main(repo):
     # Skins (GDD 14s) have no 16-pixel drawing: they exist only as native drawings.
     native_table = dict(native_art.NATIVE, **skin_art.SKINS)
     characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
-    lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS}
+    lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS + lantern_sword.SUBJECTS}
     for cid, poses in sorted(characters.items()):
         if cid in lantern:
             frame_size, fn, back = lantern[cid]
             frames = lantern_poses.poses(fn, back)
-            if cid.startswith("cultivator_"):
+            if back < 0:  # a Cultivator (they face right, away from -1): the shop Pose is idle
                 frames["idle_shop"] = frames["idle"]
             if back > 0:  # enemies are drawn facing left, as in the arena; the data faces right
                 frames = {k: [f.transpose(Image.FLIP_LEFT_RIGHT) for f in v] for k, v in frames.items()}
