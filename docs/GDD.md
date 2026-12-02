@@ -2071,6 +2071,7 @@ Signed off by the developer on 2026-12-02.
 **Batches** (one PR each):
 
 1. **M38a:** the four Disciples, the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag, the Fang Wolf and the Jade Serpent (the Coiled Matriarch), plus the resolution change. The Sword Disciple's and Formation Disciple's approved poses become their `attack`, with a calmer new `idle`. The Mage Disciple's and Alchemy Disciple's approved poses stay their `idle`, with a new `attack`. The Fang Wolf and Jade Serpent get the full hand-drawn Poses.
+   - **Pose contact sheet** (2026-12-02, waiting on the developer's approval): `tools/lantern_poses.py` turns each M37 drawing into a rig (joint positions, a head tilt, props that follow the hand) and draws every Pose. Output in `docs/concept-art/m38/`: `poses-key.png` (all six subjects, all six Poses), one `poses-<id>.png` per subject (all 4 frames, 2x) and `poses.gif` (the loops at the game's 6 frames a second). **One change from the plan:** the Formation Disciple's approved pose points *away* from the enemy, so it stays `idle`, and `attack` is a new lunge that thrusts the flag at the enemy with an array ring at its tip.
 2. **Later batches:** one Sect at a time, Sword first: its three bought Cultivators and its Items. Enemies come in their own batches, one per Region.
 
 ---
