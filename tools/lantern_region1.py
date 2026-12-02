@@ -93,12 +93,19 @@ def transforms(kind, idle, size=160):
 
 # MARK: Legs: one jointed shape each, so thigh, shin and foot show no seams
 
-def beast_leg(p, hip, knee, paw, w, t, shade, foot=None, cut=None):
+def beast_leg(p, hip, knee, paw, w, t, shade, foot=None, cut=None, hock=None):
     """A whole leg on one group layer (thigh, knee, shin and the foot), with a single outline round
     it. `foot(q, x, y)` paints the hoof or paw inside the same layer; `cut` tucks the top into the
-    body with no line across it."""
+    body with no line across it. A hind leg passes `hock`: the knee bends forward, the hock back,
+    and the foot comes straight down from the hock, as on a real beast."""
     def draw(q):
-        leg(q, hip, knee, paw, *w, t, shade)
+        if hock:
+            leg(q, hip, knee, hock, *w, t, shade)
+            hx, hy = hock
+            q.ell((hx - w[2] / 2, hy - w[2] / 2, hx + w[2] / 2, hy + w[2] / 2), t["base"])
+            q.limb(hock, paw, w[2], w[2] - 1, t, shade)
+        else:
+            leg(q, hip, knee, paw, *w, t, shade)
         if foot:
             foot(q, *paw)
     group(p, draw, OUTLINE, cut=cut)
@@ -128,8 +135,9 @@ def boar(d=0, tail=0):
     fur, dark, snout, hoof = tones("6b4226"), tones("3a2a20"), tones("c98b7a"), tones("2b2a33")
     far = tones("4e301b")
     beast_leg(p, (68, 112), (64, 132), (66, 145), (16, 11, 10), far, 1, hoof_of(hoof["base"], 10))
-    beast_leg(p, (116, 108), (124, 130), (118, 145), (18, 11, 10), far, 1, hoof_of(hoof["base"], 10))
-    for x in (66, 118):
+    beast_leg(p, (118, 108), (110, 124), (122, 145), (18, 12, 10), far, 1, hoof_of(hoof["base"], 10),
+              hock=(122, 134))
+    for x in (66, 122):
         p.line([(x, 145), (x, 149)], hoof["light"])
 
     def bodyshape(g):
@@ -153,8 +161,9 @@ def boar(d=0, tail=0):
     p.line([(26, 120 + d), (20, 114 + d), (18, 104 + d)], FANG, 3)
     p.line([(134, 92 + d), (142, 86 + d + tail), (140, 80 + d + tail), (146, 78 + d + tail)], dark["base"], 2)
     beast_leg(p, (82, 110 + d), (78, 132), (80, 145), (18, 12, 11), fur, 1, hoof_of(hoof["base"], 11), cut=120)
-    beast_leg(p, (128, 106 + d), (136, 130), (130, 145), (20, 12, 11), fur, 1, hoof_of(hoof["base"], 11), cut=118)
-    for x in (80, 130):
+    beast_leg(p, (128, 106 + d), (120, 124), (134, 145), (20, 13, 11), fur, 1, hoof_of(hoof["base"], 11), cut=118,
+              hock=(134, 134))
+    for x in (80, 134):
         p.line([(x, 145), (x, 149)], hoof["light"])
     return p.finish()
 
@@ -224,8 +233,8 @@ def ape(d=0):
         g.ell((18, 58 + d, 64, 104 + d), fur["base"])
     group(p, bodyshape, OUTLINE)
     p.d.chord((44, 46 + d, 134, 124 + d), 30, 150, fill=fur["shadow"] + (255,))
-    beast_leg(p, (114, 104 + d), (124, 128), (116, 142), (30, 22, 18), fur, 1, paw_of(fur, 24), cut=116)
-    toes(p, 116, 24, fur["line"])
+    beast_leg(p, (118, 104 + d), (106, 126), (118, 142), (30, 22, 18), fur, 1, paw_of(fur, 24), cut=116)
+    toes(p, 118, 24, fur["line"])
     for k, (x0, y0) in enumerate(((70, 50), (92, 52), (112, 62))):
         p.poly([(x0, y0 + 8 + d), (x0 + 8, y0 + d), (x0 + 26, y0 + 2 + d), (x0 + 30, y0 + 16 + d), (x0 + 6, y0 + 20 + d)],
                iron["base"], iron["line"])
@@ -291,7 +300,7 @@ def nian(d=0, tail=0):
     hide, mane, horn = tones("c0392b"), tones("f2c94c"), tones("d8dde6")
     far = tones("8c2533")
     beast_leg(p, (72, 108), (66, 130), (68, 144), (18, 12, 11), far, 1, paw_of(far, 14))
-    beast_leg(p, (120, 106), (128, 128), (122, 144), (20, 12, 11), far, 1, paw_of(far, 14))
+    beast_leg(p, (122, 106), (114, 122), (126, 144), (20, 13, 11), far, 1, paw_of(far, 14), hock=(126, 133))
     p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], OUTLINE, 6)
     p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], hide["base"], 3)
     p.ell((142, 38 + d + tail, 158, 56 + d + tail), mane["base"], mane["line"])
@@ -320,8 +329,9 @@ def nian(d=0, tail=0):
         p.poly([(x, 80 + d), (x + 4, 80 + d), (x + 2, 88 + d)], FANG, OUTLINE)
     p.ell((8, 70 + d, 18, 80 + d), tones("2b2a33")["base"], OUTLINE)
     beast_leg(p, (86, 108 + d), (80, 130), (82, 144), (20, 13, 12), hide, 1, paw_of(hide, 15), cut=118)
-    beast_leg(p, (132, 104 + d), (140, 128), (134, 144), (22, 13, 12), hide, 1, paw_of(hide, 15), cut=116)
-    for x in (82, 134):
+    beast_leg(p, (132, 104 + d), (124, 122), (138, 144), (22, 14, 12), hide, 1, paw_of(hide, 15), cut=116,
+              hock=(138, 133))
+    for x in (82, 138):
         toes(p, x, 15)
     return p.finish()
 
