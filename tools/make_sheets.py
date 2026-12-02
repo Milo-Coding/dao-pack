@@ -33,6 +33,7 @@ import lantern_mage
 import lantern_region1
 import lantern_region2
 import lantern_region3
+import lantern_alternate
 import lantern_sword
 import native_art
 import skin_art
@@ -219,7 +220,7 @@ def main(repo):
     lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS + lantern_sword.SUBJECTS
                + lantern_alchemy.SUBJECTS + lantern_mage.SUBJECTS
                + lantern_formation.SUBJECTS + lantern_region1.SUBJECTS + lantern_region2.SUBJECTS
-               + lantern_region3.SUBJECTS}
+               + lantern_region3.SUBJECTS + lantern_alternate.SUBJECTS}
     for cid, poses in sorted(characters.items()):
         if cid in lantern:
             frame_size, fn, back = lantern[cid]

@@ -1,9 +1,9 @@
 {
  "characters": {
   "bi_fang": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/bi_fang.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -29,9 +29,9 @@
    ]
   },
   "boss_bamboo_elder": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_bamboo_elder.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -43,9 +43,9 @@
    ]
   },
   "boss_bronze_colossus": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_bronze_colossus.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -127,9 +127,9 @@
    ]
   },
   "boss_molten_tortoise": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_molten_tortoise.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -397,9 +397,9 @@
    ]
   },
   "qing_she": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/qing_she.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -703,9 +703,9 @@
    ]
   },
   "xue_seng": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/xue_seng.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
