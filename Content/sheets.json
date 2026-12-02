@@ -85,9 +85,9 @@
    ]
   },
   "boss_endless_tribulation": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_endless_tribulation.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -141,9 +141,9 @@
    ]
   },
   "boss_tribulation": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_tribulation.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -313,9 +313,9 @@
    ]
   },
   "iron_back_ape": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/iron_back_ape.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -341,9 +341,9 @@
    ]
   },
   "kui": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/kui.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -369,9 +369,9 @@
    ]
   },
   "nian": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/nian.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -383,9 +383,9 @@
    ]
   },
   "outer_disciple": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/outer_disciple.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -689,9 +689,9 @@
    ]
   },
   "wild_boar": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/wild_boar.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
