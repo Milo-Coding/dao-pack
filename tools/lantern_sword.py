@@ -163,14 +163,15 @@ def cane(p, top, angle=0, blade_out=False):
 
 
 def cane_blade(p, grip, angle):
-    """The blade drawn from the cane: a thin straight blade with a wooden grip and no guard."""
+    """The blade drawn from the cane: a thin straight blade and a short wooden grip that ends just
+    past the fist (drawn before the arm, so the hand closes over it), with no guard."""
     f = xf(JIAN_GRIP, angle - JIAN_ANGLE, grip)
     jian_blade(XPen(p, f))
     wood = tones("8a5a2b")
     x = XPen(p, f)
-    x.line([(124, 64), (112, 78)], wood["line"], 6)
-    x.line([(124, 64), (112, 78)], wood["base"], 4)
-    x.ell((108, 76, 116, 84), wood["base"], wood["line"])
+    x.line([(124, 64), (118, 71)], wood["line"], 6)
+    x.line([(124, 64), (118, 71)], wood["base"], 4)
+    x.ell((115, 69, 121, 75), wood["base"], wood["line"])
 
 
 def slash_arc(p, box, a0, a1, col, width=3):
@@ -227,7 +228,7 @@ WANDERER_VICTORY = dict(
 
 def wanderer_poses():
     idle = [wanderer_draw(shift(WANDERER_IDLE, lp.UPPER, 0, d)) for d in (0, 1, 2, 1)]
-    attack = [wanderer_draw(with_(shift(WANDERER_ATTACK, ["front"], dx, -dx // 2),
+    attack = [wanderer_draw(with_(lp.reach(WANDERER_ATTACK, "front", dx, -dx // 2),
                                   drops=[(x + dx, y + k) for x, y in WANDERER_ATTACK["drops"]]))
               for k, dx in enumerate((0, 2, 4, 2))]
     slain = [wanderer_draw(shift(WANDERER_SLAIN, ["shoulders", "neck", "back"], 0, d)) for d in (0, 0, 1, 1)]
@@ -279,7 +280,7 @@ ELDER_VICTORY = with_(ELDER_BASE, tilt=6, back=((66, 58), (72, 76), (82, 74), Fa
 
 def elder_poses():
     idle = [elder_draw(shift(ELDER_IDLE, lp.UPPER + ["cane"], 0, d)) for d in (0, 1, 1, 0)]
-    attack = [elder_draw(with_(shift(ELDER_ATTACK, ["front"], dx, -dx // 2), draw=48 + dx * 2)) for dx in (0, 2, 4, 2)]
+    attack = [elder_draw(with_(lp.reach(ELDER_ATTACK, "front", dx, -dx // 2), draw=48 + dx * 2)) for dx in (0, 2, 4, 2)]
     slain = [elder_draw(shift(ELDER_SLAIN, ["shoulders", "neck", "back", "front"], 0, d)) for d in (0, 0, 1, 1)]
     victory = []
     for k, d in enumerate((0, 1, 2, 1)):
