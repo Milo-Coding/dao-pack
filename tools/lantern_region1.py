@@ -83,7 +83,7 @@ def with_sparkles(img, pts, col=(255, 240, 180)):
     return out
 
 
-def topple(img, angle, pivot=(118, 150), size=160, margin=2):
+def topple(img, angle, pivot=(118, 150), size=160, margin=2, ground=GROUND):
     """Tip a facing-left brute backward (away from the Cultivator) about its back heel, so it lands on its
     back: the heel stays put but never past the frame's edge, and it stands on the ground."""
     pad = size // 2
@@ -92,7 +92,8 @@ def topple(img, angle, pivot=(118, 150), size=160, margin=2):
     big = big.rotate(angle, Image.NEAREST, center=(pivot[0] + pad, pivot[1] + pad))
     x0, y0, x1, y1 = big.getbbox()
     dx = min(max(pad, x0 - margin), x1 + margin - size)
-    return big.crop((dx, y1 - GROUND, dx + size, y1 - GROUND + size))
+    dy = min(y1 - ground, y0 - margin)  # a tall subject partway over stays whole, a little off the ground
+    return big.crop((dx, dy, dx + size, dy + size))
 
 
 ATTACK = {"beast": [(-4, 3), (-10, 7), (-14, 9), (-8, 5)], "brute": [(-2, 4), (-6, 10), (-8, 12), (-4, 6)],

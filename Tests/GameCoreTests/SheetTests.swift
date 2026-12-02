@@ -25,7 +25,7 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(size.height, 128, "a 1x2 Item is two cells tall")
     }
 
-    /// M38a to M38h: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
+    /// M38a to M38i: every Lantern pixel subject has every Pose on the bigger frame, and no character is left on the old one.
     func testLanternSubjectsAreOnTheBiggerFrame() throws {
         let sheets = try SheetIndex.load(from: TestContent.directory)
         for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf",
@@ -36,18 +36,21 @@ final class SheetTests: XCTestCase {
                    "wild_boar", "kui", "iron_back_ape", "outer_disciple", "nian",
                    "spirit_wisp", "hungry_ghost", "lesser_imp", "fox_spirit", "weeping_ghost", "yaksha", "shui_gui",
                    "terracotta_soldier", "blood_demon", "jiangshi", "inner_disciple", "bronze_sentinel", "core_disciple",
-                   "stone_golem", "rakshasa", "demonic_cultivator", "taotie"] {
+                   "stone_golem", "rakshasa", "demonic_cultivator", "taotie", "qing_she", "bi_fang", "xue_seng"] {
             let sheet = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(sheet.frameSize, 160, id)
             XCTAssertEqual(sheet.artSize, 128, id)
         }
         for id in ["boss_jade_serpent", "boss_tribulation", "boss_endless_tribulation", "boss_endless_serpent",
-                   "boss_mirror_sovereign", "boss_endless_mirror"] {
+                   "boss_mirror_sovereign", "boss_endless_mirror",
+                   "boss_bamboo_elder", "boss_molten_tortoise", "boss_bronze_colossus"] {
             let boss = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(boss.frameSize, 240, id)
             XCTAssertEqual(boss.artSize, 192, id)
         }
-        XCTAssertEqual(sheets.characters["bi_fang"]?.frameSize, 80, "not yet redrawn")
+        for (id, sheet) in sheets.characters {
+            XCTAssertTrue([160, 240].contains(sheet.frameSize), "\(id) is still on the old frame")
+        }
     }
 
     func testArtMustBeFourFifthsOfItsFrame() {
