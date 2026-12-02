@@ -46,6 +46,15 @@ def ground(img, y=GROUND):
     return lp.nudge(img, 0, y - bb[3]) if bb else img
 
 
+def inside(img, dx, margin=2):
+    """Nudge by dx, but never past the frame's edge: a lunge stops where the snout would be cut off."""
+    bb = img.getbbox()
+    if bb:
+        dx = max(dx, margin - bb[0]) if dx < 0 else min(dx, img.width - margin - bb[2])
+        return lp.nudge(img, dx, min(0, img.height - margin - bb[3]))
+    return img
+
+
 def centre(img, size):
     bb = img.getbbox()
     return lp.nudge(img, size // 2 - (bb[0] + bb[2]) // 2) if bb else img
@@ -80,7 +89,7 @@ ATTACK = {"beast": [(-4, 3), (-10, 7), (-14, 9), (-8, 5)], "brute": [(-2, 4), (-
 def transforms(kind, idle, size=160):
     """attack, slain and victory from the idle frames, by Body Type."""
     pivot = (size // 2, GROUND)
-    attack = [lp.nudge(lean(f, a, pivot), dx) for f, (dx, a) in zip(idle, ATTACK[kind])]
+    attack = [inside(lean(f, a, pivot), dx) for f, (dx, a) in zip(idle, ATTACK[kind])]
     if kind in ("beast", "brute"):
         down = ground(grey(ImageOps.flip(idle[0])))
     else:
@@ -195,7 +204,7 @@ def boar_poses():
 def kui(d=0, k=0):
     p = Pen()
     hide, horn, drum, gold = tones("5b3f8f"), tones("d8dde6"), tones("a0703e"), tones("f2c94c")
-    zig = [(128, 82), (140, 70), (134, 66), (148, 52), (142, 50), (152, 36)]
+    zig = [(126, 82), (137, 70), (131, 66), (144, 52), (138, 50), (147, 36)]
     p.line([(x + (k % 2) * 2, y) for x, y in zig], OUTLINE, 7)
     p.line([(x + (k % 2) * 2, y) for x, y in zig], gold["base"], 4)
     for base, ctrl, tip in (((48, 68), (68, 52), (56, 30)), ((36, 70), (12, 54), (24, 32))):
@@ -227,7 +236,7 @@ def kui(d=0, k=0):
     for a in range(0, 360, 45):
         r = math.radians(a)
         p.px(cx + math.cos(r) * 19, cy + math.sin(r) * 17, gold["light"])
-    for sx, sy in ((8, 56), (84, 46), (150, 96))[k % 2::2]:
+    for sx, sy in ((8, 56), (84, 46), (146, 98))[k % 2::2]:
         lp.bolt(p, [(sx - 4, sy - 4), (sx, sy - 1), (sx - 2, sy + 1), (sx + 4, sy + 4)])
     return p.finish()
 
@@ -318,9 +327,9 @@ def nian(d=0, tail=0):
     far = tones("8c2533")
     beast_leg(p, (72, 108), (66, 130), (68, 144), (18, 12, 11), far, 1, paw_of(far, 14))
     beast_leg(p, (122, 106), (114, 122), (126, 144), (20, 13, 11), far, 1, paw_of(far, 14), hock=(126, 133))
-    p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], OUTLINE, 6)
-    p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], hide["base"], 3)
-    p.ell((142, 38 + d + tail, 158, 56 + d + tail), mane["base"], mane["line"])
+    p.line([(136, 84 + d), (144, 66 + d), (145, 52 + d + tail)], OUTLINE, 6)
+    p.line([(136, 84 + d), (144, 66 + d), (145, 52 + d + tail)], hide["base"], 3)
+    p.ell((137, 38 + d + tail, 153, 56 + d + tail), mane["base"], mane["line"])
 
     def bodyshape(g):
         g.ell((48, 64 + d, 140, 122 + d), hide["base"])
@@ -354,7 +363,7 @@ def nian(d=0, tail=0):
 
 
 def nian_poses():
-    idle = [nian(d, t) for d, t in ((0, 0), (1, -2), (2, -3), (1, -2))]
+    idle = [lp.nudge(nian(d, t), -3) for d, t in ((0, 0), (1, -2), (2, -3), (1, -2))]
     return (idle, *transforms("beast", idle))
 
 
@@ -424,7 +433,7 @@ def tribulation(col, eye_col, bolt_col, crowned, mood, k):
     p = Pen(240)
     dy = (0, 2, 3, 2)[k]
     if mood == "slain":
-        cloud(p, "8e95a3", spread=0.12 + k * 0.06, alpha=255 - k * 40)
+        cloud(p, "8e95a3", spread=0.06 + k * 0.035, alpha=255 - k * 40)
         storm_eyes(p, (120, 120, 130), "slain", k * 3)
         return p.finish()
     hang = [(118, 140 + dy), (108, 156 + dy), (120, 160 + dy), (110, 176 + dy)]
@@ -432,9 +441,9 @@ def tribulation(col, eye_col, bolt_col, crowned, mood, k):
         big_bolt(p, hang if k % 2 == 0 else [(x + 4, y) for x, y in hang], bolt_col, 6)
     cloud(p, col, puff=(0, 2, 3, 2)[k] if mood != "victory" else 4)
     if mood == "attack":
-        strike = [(96, 132), (70, 160), (84, 166), (52, 196), (66, 200), (30, 232)]
+        strike = [(96, 132), (72, 158), (85, 163), (56, 192), (69, 196), (36, 222)]
         big_bolt(p, [(x + (k % 2) * 3, y) for x, y in strike], bolt_col, 6 + k * 2)
-        fx, fy = 30 + (k % 2) * 3, 232
+        fx, fy = 36 + (k % 2) * 3, 224
         for a in range(0, 180, 30):
             r = math.radians(a)
             p.line([(fx - math.cos(r) * (10 + k * 3), fy - math.sin(r) * (6 + k * 2)), (fx, fy)],
