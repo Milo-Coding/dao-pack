@@ -1959,6 +1959,12 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 
 - A **Skin** is now a look for **one Cultivator**, bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
 - No Skins exist once the 16 looks become Cultivators. The **Wardrobe is hidden** until the first per-Cultivator Skins arrive with the art overhaul, so nothing is drawn twice.
+- **Decided with the developer on 2026-12-02 (M38j to M38m):**
+  - **One Skin for each of the 16 Cultivators.** Four batches of one Sect each, in the order Sword, Alchemy, Mage, Formation. Each batch shows a contact sheet first, as in M38.
+  - **A Skin is a new outfit on the same rig:** new clothes, hair accessories and colors, and sometimes a recolored prop. It keeps the Cultivator's face and every Pose. It is not a palette swap and not a new character.
+  - **Price: 60 Insight (tune)** each, below a Cultivator's 80.
+  - **Where:** the **Wardrobe** returns on the main menu and lists every Skin, with Buy, Equip or Equipped. **Cultivator Select** also lets the player switch between a Cultivator's owned looks before a Run. Any Skin can be bought, including one for a Cultivator who is not owned yet, and it can be equipped once that Cultivator is owned.
+  - **Milestones:** M38j brings the rules (Skins in the content, owned and equipped Skins in `meta.json` as optional fields, with no schema bump), the Wardrobe, the picker on Cultivator Select and the Sword Sect's four Skins. M38k, M38l and M38m add the Alchemy, Mage and Formation Skins.
 
 ### Art overhaul
 
@@ -2126,6 +2132,11 @@ Signed off by the developer on 2026-12-02.
    - **Bronze Colossus** (240 frame): a temple-gate guardian in bronze with dark red lacquered limbs, a green tiled roof for a hat, glowing yellow eyes, a lion face with a gold door ring on its chest, rivets and green patina. It attacks by raising a fist and slamming it down, with a shockwave and stun stars. Slain, it cracks, goes grey and tips over onto its back like the other brutes. On victory it raises both fists.
    - `topple` (the brutes' backward fall in `tools/lantern_region1.py`) now keeps a tall subject whole partway over, lifting it a little off the ground instead of cutting off its top. The sheets already in the game are unchanged.
    - **As built (2026-12-02):** `tools/make_sheets.py` also takes `tools/lantern_alternate.py`. Only the six alternate-Region sheets changed: three enemies on the 160 frame and three Bosses on the 240 frame. Every character is now on the Lantern frame, and `SheetTests` checks that none is left on the old one. Checked in the iOS Simulator on an iPhone 15 Pro Max: battles against the Withering Bamboo Elder, the Molten Tortoise and the Bronze Colossus.
+11. **M38j, the Sword Sect's Skins** (contact sheet 2026-12-02, **waiting on the developer's approval**): `tools/lantern_skins.py` draws one Skin for each Sword Cultivator on that Cultivator's own rig, so the face and every Pose stay theirs. A Skin sets the colors and hooks the rig reads while its frames are drawn (robe colors, hair ties, the hat, the jian's tassel, a hair ornament); each Cultivator's own sheet is unchanged. Output in `docs/concept-art/m38/`: `skins-sword-key.png` (each Cultivator above their Skin), one `skins-sword-<id>.png` per Skin and `skins-sword.gif`.
+   - **Maple Duelist** (Sword Disciple): a maple-red robe with a gold hem, a dark sash, grey trousers, a gold tassel and a maple-leaf clip in the hair.
+   - **Night Rain Wanderer** (Wandering Swordswoman): an indigo robe with a violet panel, a black lacquered hat with gauze curtains at the sides and back, a silver hair tie and a violet tassel. The curtains are left off the hat when it falls in `slain`.
+   - **Ink-Wash Elder** (Blind Sword Elder): an ink-black robe with a white hem and a red sash, a red blindfold, a red pin through the topknot and a black cane with silver bands.
+   - **Jade Lotus Prodigy** (Flying-Sword Prodigy): a pale robe with jade trim, pink ribbons, a lotus on her bun, and a jade glow and a pink tassel on her flying jian.
 
 ---
 

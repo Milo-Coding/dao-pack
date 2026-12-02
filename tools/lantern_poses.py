@@ -33,6 +33,7 @@ BODY = ["shoulders", "waist", "neck", "tilt", "back_leg", "front_leg", "panel_l"
 UPPER = ["shoulders", "neck", "back", "front"]
 GLINT = (255, 252, 236)
 RED = (217, 71, 61)
+TASSEL = RED  # the jian's tassel; a Skin may change it (tools/lantern_skins.py)
 
 
 # MARK: Transforms
@@ -186,7 +187,8 @@ def jian_hilt(p, f):
     x.poly([(116, 58), (120, 55), (132, 66), (129, 69)], gold["base"], gold["line"])
     x.line([(122, 66), (116, 72)], hilt["base"], 3)
     tx, ty = f(116, 72)
-    p.poly([(tx - 1, ty - 1), (tx + 2, ty), (tx + 1, ty + 12), (tx - 3, ty + 11)], RED, (120, 30, 30))
+    c = (RED, (120, 30, 30)) if TASSEL == RED else (tones(TASSEL)["base"], tones(TASSEL)["line"])
+    p.poly([(tx - 1, ty - 1), (tx + 2, ty), (tx + 1, ty + 12), (tx - 3, ty + 11)], *c)
 
 
 def sword_draw(q):
