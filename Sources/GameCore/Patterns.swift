@@ -1,4 +1,4 @@
-/// Formation Path Flag patterns (GDD sections 6 and 14f). Pure geometry over the Backpack:
+/// Formation Sect Flag patterns (GDD sections 6 and 14f). Pure geometry over the Backpack:
 /// which patterns the Flags currently form. Numbers live in `patterns.json`.
 public enum PatternKind: String, Codable, Sendable, CaseIterable {
     /// Flags corner to corner in a diagonal line. Every Item fires faster.

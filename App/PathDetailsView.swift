@@ -1,28 +1,60 @@
 import GameCore
 import SwiftUI
 
-/// The Path details sheet on Path Select (GDD 14j): the Cultivator, Info and Stats tabs, and
-/// Begin Run, or the unlock progress for a locked Path. Everything shown comes from GameCore.
+/// The Sect sheet on Sect Select (GDD 11, 14y): it opens on Cultivator Select, and picking a
+/// Cultivator shows the Sect's details for them (Info and Stats tabs) with Begin Run. A locked
+/// Sect shows its unlock progress instead. A Random Sect pick opens straight on the details of the
+/// Cultivator the seed picked. Everything shown comes from GameCore.
 struct PathDetailsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let path: PathDefinition
-    /// Set when the Random Path card picked this Path: the Run begins with the seed that picked it.
+    /// Set when the Random Sect card picked this Sect: the Run begins with the seed that picked it.
     var randomSeed: UInt64? = nil
 
-    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats", skins = "Skins" }
+    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
     @State private var tab: Tab = .info
+    /// The Cultivator whose details are shown; nil shows Cultivator Select.
+    @State private var chosenID: String?
+
+    /// The Random Sect pick's Cultivator, chosen from the same seed.
+    private var randomCultivator: CultivatorDefinition? {
+        guard let randomSeed, let content = model.content else { return nil }
+        return model.meta.randomCultivator(path: path.id, seed: randomSeed, content: content)
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
+        Group {
+            if let id = chosenID, let cultivator = model.content?.cultivator(id) {
+                details(cultivator)
+            } else {
+                CultivatorSelectView(path: path) { dismiss() } choose: { cultivator in
+                    tab = .info
+                    chosenID = cultivator.id
+                }
+            }
+        }
+        .padding()
+        .presentationDetents([.large])
+        .presentationBackground(Theme.panel)
+        .onAppear { if chosenID == nil { chosenID = randomCultivator?.id } }
+    }
+
+    private func details(_ cultivator: CultivatorDefinition) -> some View {
+        let isRandomPick = randomSeed != nil && cultivator.id == randomCultivator?.id
+        return VStack(spacing: 12) {
             HStack(spacing: 12) {
-                PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop)
+                Button { chosenID = nil } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Back to the \(path.name) Cultivators")
+                PixelSprite(character: cultivator.sprite, pose: .idleShop)
                     .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
-                    if randomSeed != nil {
-                        Label("Random pick", systemImage: "dice.fill").font(.caption.bold()).foregroundStyle(Theme.insight)
+                    if isRandomPick {
+                        Label("Random pick", systemImage: "dice.fill")
+                            .font(.caption.bold()).foregroundStyle(Theme.insight)
                     }
-                    Text("\(path.name) Path").font(.title2.bold())
+                    Text(cultivator.name).font(.title2.bold())
+                    Text("\(path.name) Sect").font(.subheadline.bold()).foregroundStyle(.secondary)
                     Label("Boosts \(path.boostedType.rawValue.capitalized) Items", systemImage: Theme.symbol(path.boostedType))
                         .font(.caption).foregroundStyle(Theme.accent)
                 }
@@ -36,40 +68,46 @@ struct PathDetailsView: View {
                 if let content = model.content {
                     switch tab {
                     case .info: PathInfoTab(path: path, content: content)
-                    case .stats: PathStatsTab(stats: content.startingStats(pathID: path.id))
-                    case .skins: PathSkinsTab(path: path, content: content)
+                    case .stats: PathStatsTab(stats: content.forCultivator(cultivator).startingStats(pathID: path.id))
                     }
                 }
             }
-            footer
+            footer(cultivator, seed: isRandomPick ? randomSeed : nil)
         }
-        .padding()
-        .presentationDetents([.large])
-        .presentationBackground(Theme.panel)
     }
 
     @ViewBuilder
-    private var footer: some View {
+    private func footer(_ cultivator: CultivatorDefinition, seed: UInt64?) -> some View {
         if !model.meta.isUnlocked(path) {
-            Label("Defeat \(path.unlockAfterBosses) Bosses to unlock · \(model.meta.bossesDefeated)/\(path.unlockAfterBosses)",
-                  systemImage: "lock.fill")
-                .font(.subheadline).foregroundStyle(.secondary)
-                .padding(.vertical, 12)
+            PathLockLabel(path: path)
         } else if !path.playable {
             Label("Unlocked · coming in a later update", systemImage: "hourglass")
                 .font(.subheadline).foregroundStyle(Theme.insight)
                 .padding(.vertical, 12)
         } else {
-            Button("Begin Run") {
+            Button("Begin Run as \(cultivator.name)") {
                 dismiss()
-                model.startRun(pathID: path.id, seed: randomSeed)
+                model.startRun(pathID: path.id, cultivatorID: cultivator.id, seed: seed)
             }
             .buttonStyle(PrimaryButtonStyle())
         }
     }
 }
 
-/// How the Path's grid rule works, with its worked example Backpack.
+/// How far a locked Sect is from unlocking.
+struct PathLockLabel: View {
+    @EnvironmentObject var model: AppModel
+    let path: PathDefinition
+
+    var body: some View {
+        Label("Defeat \(path.unlockAfterBosses) Bosses to unlock · \(model.meta.bossesDefeated)/\(path.unlockAfterBosses)",
+              systemImage: "lock.fill")
+            .font(.subheadline).foregroundStyle(.secondary)
+            .padding(.vertical, 12)
+    }
+}
+
+/// How the Sect's grid rule works, with its worked example Backpack.
 private struct PathInfoTab: View {
     let path: PathDefinition
     let content: ContentLibrary

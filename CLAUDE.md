@@ -11,7 +11,7 @@ Use the terms in `CONTEXT.md` exactly, in code, comments, content and docs. For 
 - Game rules live in the pure Swift package **`GameCore`**. It must not import UIKit, SwiftUI or SpriteKit. See ADR 0001.
 - The SwiftUI app is a thin layer: it renders `GameCore` state and forwards player actions. No game rules in views.
 - The **`Simulator`** command-line target depends only on `GameCore`.
-- All content (Items, Recipes, enemies, Bosses, Boons, Paths, shop tables) is JSON in `Content/`. Adding an Item must not need a code change.
+- All content (Items, Recipes, enemies, Bosses, Boons, Sects, shop tables) is JSON in `Content/`. Adding an Item must not need a code change.
 - Everything random uses the Run's seeded generator. Never call the system random number generator inside `GameCore`. The same Backpack, enemy and seed must give the same battle result.
 - Save files are versioned JSON with a schema version from the first commit.
 
@@ -25,6 +25,6 @@ Use the terms in `CONTEXT.md` exactly, in code, comments, content and docs. For 
 
 ## Process
 
-- Work in the milestone order in GDD section 14 (M0 to M7). The first playable is the end of M4 and is **Sword Path only**.
+- Work in the milestone order in GDD section 14 (M0 to M7). The first playable is the end of M4 and is **Sword Sect only**.
 - Keep changes small and runnable. Run the tests before saying something works.
 - When a design question comes up that the GDD does not answer, ask rather than invent. Update the GDD when a decision is made.

@@ -58,7 +58,7 @@ def skin_frames(make):
     return draw
 
 
-# Skin sprite id -> frames by Pose. The ids match `sprite` in Content/skins.json.
+# Skin sprite id -> frames by Pose. The ids match `sprite` in Content/cultivators.json (the M28 and M29b Skins became Cultivators in M34).
 SKINS = {
     "skin_sword_wanderer": skin_frames(ca.swordswoman),
     "skin_alchemy_refiner": skin_frames(ca.pill_refiner),

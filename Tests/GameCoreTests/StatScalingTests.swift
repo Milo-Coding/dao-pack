@@ -89,7 +89,7 @@ final class StatScalingTests: XCTestCase {
         XCTAssertTrue(ward.contains("Below half health: 9 shield (0.85x Defense)."), "\(ward)")
     }
 
-    /// M31's Evolved Items for the other Paths read the same way.
+    /// M31's Evolved Items for the other Sects read the same way.
     func testOtherPathEvolvedItemsDescribeTheirConditions() {
         let content = TestContent.library
         let cauldron = Describe.rules(for: content.item("heaven_fire_cauldron")!, content: content)

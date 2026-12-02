@@ -93,7 +93,7 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
             + [sealSpriteID]
     }
 
-    /// The sprite id for a Path's Cultivator.
+    /// The sprite id for a Sect's Cultivator.
     public static func cultivatorID(path: String) -> String { "cultivator_\(path)" }
 
     public func sprite(_ id: String) -> [String]? { sprites[id] }
@@ -116,7 +116,7 @@ public struct SpriteSheet: Codable, Hashable, Sendable {
     }
 
     /// Every problem found: missing sprites for Items, missing characters or required Poses for
-    /// enemies and Path Cultivators, wrong sizes, unknown colors. Empty means the sheet is valid.
+    /// enemies and Sect Cultivators, wrong sizes, unknown colors. Empty means the sheet is valid.
     public func validate(against content: ContentLibrary) -> [String] {
         var problems: [String] = []
         if version != Self.currentVersion { problems.append("sprites.json version \(version) is not \(Self.currentVersion)") }

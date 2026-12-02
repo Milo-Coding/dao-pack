@@ -14,7 +14,7 @@ Numbers marked **(tune)** are starting values chosen to get a first playable run
 - **Audience:** the developer, for personal enjoyment. No store release, no monetization, no accounts.
 - **Run length:** about 10 minutes, with an optional Endless continuation.
 - **Play pattern:** several short sessions a day, roughly two hours apart.
-- **Tone:** lighthearted anime adventure with cultivation (xianxia) flavor. The theme applies where it fits (Paths, Breakthroughs, Tribulation Bosses) and standard fantasy and anime tropes fill the rest.
+- **Tone:** lighthearted anime adventure with cultivation (xianxia) flavor. The theme applies where it fits (Sects, Breakthroughs, Tribulation Bosses) and standard fantasy and anime tropes fill the rest.
 
 ### Core fantasy
 
@@ -23,7 +23,7 @@ Numbers marked **(tune)** are starting values chosen to get a first playable run
 ### Design pillars
 
 1. **Arrangement is the skill.** Where an Item sits matters as much as which Item it is. The player cannot act mid-battle, so all skill is expressed in the Backpack.
-2. **Every Run produces a distinct build.** Random shops, Path choice, Recipes and Boons push each Run in a different direction.
+2. **Every Run produces a distinct build.** Random shops, Sect choice, Recipes and Boons push each Run in a different direction.
 3. **Losses teach, not frustrate.** Every defeat shows why it happened (damage breakdown), progress persists through unlocks, and there are no timer-only or resource-wall losses.
 
 ### Out of scope for the first version
@@ -115,7 +115,7 @@ Every Item is data (JSON) and has:
 
 - Synergy text always references exactly **one tag and one relationship**. Example: "+20% damage while adjacent to a Fire Item."
 - **Element interaction** is deliberately simple: an Item "countered" by an adjacent opposing element receives a reduced bonus, with no hidden multipliers. The counter wheel is Wood > Earth > Water > Fire > Metal > Wood, with Lightning neutral (tune).
-- Each Path boosts its own Type: Sword boosts Weapon, Alchemy boosts Pill, Formation boosts Flag, Mage boosts Scroll. Charm and Beast are cross-Path Types.
+- Each Sect boosts its own Type: Sword boosts Weapon, Alchemy boosts Pill, Formation boosts Flag, Mage boosts Scroll. Charm and Beast are cross-Sect Types.
 
 ### Tiers
 
@@ -130,7 +130,7 @@ Every Item is data (JSON) and has:
 Combat is deterministic, automatic and real-time-simulated on a fixed tick.
 
 - **Tick:** 0.1 seconds of battle time per simulation step.
-- **Item triggers:** each Item in the Backpack runs its own cooldown. When the cooldown completes, the effect fires and the cooldown restarts. If several Items fire on the same tick, they resolve in reading order (left to right, top to bottom). Mage Path rules may change that order (section 6).
+- **Item triggers:** each Item in the Backpack runs its own cooldown. When the cooldown completes, the effect fires and the cooldown restarts. If several Items fire on the same tick, they resolve in reading order (left to right, top to bottom). Mage Sect rules may change that order (section 6).
 - **The Cultivator and the enemy** each have health, and may have armor or shield. Enemies also run cooldown-based attacks or abilities.
 - **Victory** comes when the enemy health reaches 0. **Defeat** comes when the Cultivator reaches 0.
 - **Stalemate protection ("Tribulation Pressure"):** after **40 seconds** of battle time, both sides take escalating damage each second, so no fight lasts longer than about 60 seconds (tune).
@@ -151,27 +151,28 @@ Refinement is **by Recipe only** (from M13, ADR 0006). Three identical Items no 
 - **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to **3 steps** from Base Items. A chain crafts in one go when its pieces already sit together. The same pair of Items never makes two different results.
 - **Where the result goes:** on the Vessel's cells, growing into free cells (the Reagent's among them) if it is bigger, else any free legal spot, else the **Storage Ring**; with no room anywhere the Recipe **waits**, and both ingredients show a "no room" mark until something is moved, stored or sold.
 - Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player owns both ingredients of a Recipe, both glow, with a "?" while it is undiscovered; a shop offer that would complete a pair is marked too.
-- Target: about **40 Recipes**, 8 to 10 per Path (M16).
+- Target: about **40 Recipes**, 8 to 10 per Sect (M16).
 
 ---
 
-## 6. Paths
+## 6. Sects
 
-At the start of each Run the player chooses a **Path**. A Path does two things: it boosts its own Item Type, and it changes **one grid rule** that is stated in one sentence.
+At the start of each Run the player chooses a **Sect**, then one of that Sect's **Cultivators** (14y). A Sect does two things: it boosts its own Item Type, and it changes **one grid rule** that is stated in one sentence.
 
-| Path | Boosted Type | Grid rule | Unlock |
+| Sect | Boosted Type | Grid rule | Unlock |
 |---|---|---|---|
 | **Sword** | Weapon | **Lines:** Items in the same row or column that share a Type or Element chain bonuses along the line | Start |
 | **Alchemy** | Pill | **Clusters:** connected groups of Items sharing a tag grow stronger, and chain reactions trigger when a Pill fires | 5 Bosses defeated |
 | **Mage** | Scroll | **Range and order:** Scroll effects can target a distant Item, and the cooldown trigger order runs from the top-left corner, so placement controls timing | 15 Bosses defeated |
 | **Formation** | Flag | **Patterns:** specific Flag arrangements (symmetry, rings, diagonals-of-Flags) grant fixed bonuses | 30 Bosses defeated |
 
-Design rules for Paths:
+Design rules for Sects:
 
-- A Path rule must change **how the player arranges Items**, not only which Items appear.
-- Each Path's rule must be learnable in one Run.
-- Each Path has about 15 Items at full launch, plus shared neutral Items.
-- Further Paths (for example beast tamer, body cultivation) are post-launch ideas.
+- A Sect rule must change **how the player arranges Items**, not only which Items appear.
+- Each Sect's rule must be learnable in one Run.
+- Each Sect has about 15 Items at full launch, plus shared neutral Items.
+- Each Sect has 4 Cultivators, sidegrades with their own stats and Innate (14y).
+- Further Sects (for example beast tamer, body cultivation) are post-launch ideas.
 
 ---
 
@@ -183,13 +184,13 @@ A **Breakthrough** happens after Rounds 6 and 12 (after the Boss is beaten; the 
 2. The Cultivator is **fully healed**.
 3. The player picks **1 of 3 random Boons**.
 
-**Boons** are Path-flavored upgrades, a mix of grid-rule changes and flat bonuses. Examples:
+**Boons** are Sect-flavored upgrades, a mix of grid-rule changes and flat bonuses. Examples:
 
 - Sword: "Line bonuses also apply along the perpendicular line."
 - Alchemy: "Pills in a cluster of 4 or more fire 20% faster."
 - Mage: "Scroll range increases by 1."
 - Formation: "One Flag pattern bonus is doubled."
-- Any Path: "+15 maximum health," "reroll is free this Round," and similar flat bonuses.
+- Any Sect: "+15 maximum health," "reroll is free this Round," and similar flat bonuses.
 
 ---
 
@@ -252,15 +253,15 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 ## 10. Meta-progression
 
-**Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Paths **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
+**Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Sects **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
 
-- A **new player** (starting Items only) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
-- With **every Item unlocked**, each Path stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
+- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
+- With **every Item unlocked**, each Sect stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
 
 The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
 - **Insight** is the meta currency, earned from Runs (more for deeper Rounds and victories) and from discoveries (a first-time Recipe, a first-time Item). It is spent on unlocks.
-- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Paths (at 5, 15 and 30 **Bosses defeated** in total across all Runs), and cosmetics.
+- **Unlockables:** Items (bought with Insight, a few at a time over the first 20 Runs), Sects (at 5, 15 and 30 **Bosses defeated** in total across all Runs), Cultivators (bought with Insight; a bought Cultivator may win up to about 20 points more than the Sect's Disciple, see 14y), and cosmetics.
 - **Collection Log:** a persistent record of every Item and Recipe discovered, with flavor text and stats.
 - **Partial rewards:** a Run that ends in defeat still pays Insight scaled by the deepest Round reached.
 
@@ -274,11 +275,11 @@ The Simulator checks both: `--starting-items` for the first, a normal run for th
 
 ## 11. UX and screen flow
 
-Screens: **Home, Path Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
+Screens: **Home, Sect Select, Cultivator Select, Round (shop and Backpack), Battle, Breakthrough, Run Summary, Collection Log, Settings.**
 
-### Path Select
+### Sect Select
 
-Tapping a Path opens its **Path details** sheet; the Run starts from the sheet's **Begin Run** button. Locked Paths open too, showing unlock progress in place of Begin Run. The sheet has an **Info** tab (the grid rule explained, the boosted Type, tips, and a worked example Backpack) and a **Stats** tab (starting health, Spirit Stones, Storage Ring, rerolls and the Backpack's growth). See 14j.
+Tapping a Sect opens a sheet on **Cultivator Select**, its Cultivators to pick or buy. Tapping an owned Cultivator shows the **Sect details** for them, with **Begin Run as …** (decided 2026-12-01, flipping 14y's order). Locked Sects open too, showing unlock progress in place of the button. The details have an **Info** tab (the grid rule explained, the boosted Type, tips, and a worked example Backpack) and a **Stats** tab (that Cultivator's starting health, Spirit Stones, Storage Ring and rerolls, and the Backpack's growth). See 14j.
 
 ### Round screen (portrait)
 
@@ -286,7 +287,7 @@ Tapping a Path opens its **Path details** sheet; the Run starts from the sheet's
 - **Middle:** the Backpack grid.
 - **Bottom (thumb reach):** the shop strip, with buy, reroll and sell controls.
 - **Beside the Backpack:** the Storage Ring's slots.
-- **Interactions:** drag to move, **tap to select**, **hold to open the Item overlay** (see 14n), **double-tap to rotate**. The same gestures work on shop cards, and dragging a shop card buys it. Info screens exist for every Item, Path and Breakthrough Boon.
+- **Interactions:** drag to move, **tap to select**, **hold to open the Item overlay** (see 14n), **double-tap to rotate**. The same gestures work on shop cards, and dragging a shop card buys it. Info screens exist for every Item, Sect and Breakthrough Boon.
 - **Selection:** a selected Item shows its details in a fixed info card (not a modal sheet) and highlights its reach:
   - **Outgoing** (one color): the Items and cells its rules reach (auras, synergies, Lines, Scroll Range, Rings). Empty cells in reach are lit more faintly, to show where a partner could go.
   - **Incoming** (a second color): the Items whose rules boost it right now.
@@ -351,7 +352,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 ### Content pipeline
 
-- All content (Items, Recipes, enemies, Bosses, Boons, Paths, shop tables) is **JSON** in `Content/`, loaded at startup. Adding an Item should never require a code change.
+- All content (Items, Recipes, enemies, Bosses, Boons, Sects, shop tables) is **JSON** in `Content/`, loaded at startup. Adding an Item should never require a code change.
 - Content is validated by tests (every Recipe references real Items, every Item has a valid footprint and tags, and so on).
 
 ### Persistence
@@ -364,7 +365,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 - **Unit tests** for grid placement, adjacency, cooldown order, Refinement, Recipes and economy.
 - **Determinism tests:** the same seed gives the same Run.
-- **Simulator:** runs batches of Runs, reports win rate by Path, Round-by-Round death rates and per-Item contribution, to find overpowered or useless Items.
+- **Simulator:** runs batches of Runs, reports win rate by Sect, Round-by-Round death rates and per-Item contribution, to find overpowered or useless Items.
 
 ---
 
@@ -372,7 +373,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 ### First playable (milestone 1)
 
-- **Sword Path only**
+- **Sword Sect only**
 - Rounds 1 to 12 (no Endless yet)
 - **25 Items**
 - Tier Refinement (no Recipes yet)
@@ -384,7 +385,7 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 
 1. Daily Check-In and Collection Log
 2. Recipes
-3. Remaining Paths, one at a time (Alchemy, then Mage, then Formation)
+3. Remaining Sects, one at a time (Alchemy, then Mage, then Formation)
 4. Endless
 5. Real art, audio, polish
 
@@ -398,13 +399,13 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M3 | Run loop: shop, economy, Rounds 1 to 12, enemies, Bosses, health, Breakthroughs (headless first) |
 | M4 | SwiftUI shell: Round screen, battle view, Run Summary, save and resume. **First playable.** |
 | M5 | Meta: Insight, unlocks, Collection Log, Daily Check-In |
-| M6 | Recipes, then Alchemy, Mage and Formation Paths |
+| M6 | Recipes, then Alchemy, Mage and Formation Sects |
 | M7 | Endless, real art, audio, polish (done, see 14g and 14h) |
 | M8 | Backpack feel: Legal Arrangement and free arrangement, Storage Ring, tap to select and double-tap to rotate, selection reach highlight, drag to buy, rotate and preview in the shop, L-shape touch fix (done, see 14i) |
 | M9 | Regions: three Regions with their enemies and Bosses, Region shop weighting, buying top and bottom row cells, Simulator pass (done, see 14i) |
 | M10 | Living sprites, in four steps: app icon, footprint-sized Item sprites, Poses and Body Types, battle feedback (numbers, Status badges, cooldown fills, effect sprites) (done, see 14i) |
-| M11 | Path details, music and Seal, in three steps: a Path details sheet on Path Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
-| M12 | Quick wins: the new app icon and a Random Path card on Path Select (done, see 14k) |
+| M11 | Sect details, music and Seal, in three steps: a Sect details sheet on Sect Select, Menu, Shop and Battle music tracks, Sealing shop offers (see 14j) |
+| M12 | Quick wins: the new app icon and a Random Sect card on Sect Select (done, see 14k) |
 | M13 | Recipe rules: fixed Tiers 1 to 6, no copy Refinement, Recipe chains and copy Recipes, the result-size rule, save migration (done, see 14k, ADR 0006) |
 | M14 | Run structure: 6-Round Regions, Fortuitous Encounters, the Treasure Pavilion, Endless every 6 Rounds (done, see 14k) |
 | M15 | Item info overlay: stats instead of price, the Recipe strip with silhouettes, tapping through to other Items (done, see 14k) |
@@ -420,9 +421,9 @@ Haptics toggle, sound toggle, reset save, and basic accessibility (Dynamic Type;
 | M25 | Item worth per cell (`--ablate`), the Sword trim and LOW Item buffs (done, see 14q) |
 | M26 | Play Styles and faster simulation: faster tests, parallel and paired Simulator runs, Play Styles, test battles when buying, a Backpack bench, a calibrated score (done, see 14r) |
 | M27 | Seal on the info card, the Sword Cultivator redrawn at 64x64, and concept art for Skins (done, see 14s) |
-| M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Path (done, see 14t) |
-| M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Path (done, see 14u) |
-| M30 | Crafting scaling and the Sword Path: stat multiples, Vessel and Reagent Recipes, new effect conditions (done, see 14v) |
+| M28 | Skins: the M27c characters as Skins bought with Insight in the Wardrobe, equipped per Sect (done, see 14t) |
+| M29 | The Alchemy, Mage and Formation Cultivators redrawn at 64x64, the Sword hand sign removed, and two more Skins per Sect (done, see 14u) |
+| M30 | Crafting scaling and the Sword Sect: stat multiples, Vessel and Reagent Recipes, new effect conditions (done, see 14v) |
 | M31 | Alchemy, Mage and Formation Recipes and Evolved Items (done, see 14v) |
 | M32 | Merging makes Items bigger: every Evolved Item re-shaped, a 6 by 7 Backpack, new sprites, tuning (see 14w) |
 | M33 | Architecture: deepen GameCore modules with no change to play (see 14x) |
@@ -436,8 +437,8 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 **Rules**
 
 - **Sword Lines:** Items that touch side by side along a row (or column) and share a Type or Element with the Item they touch form a Line. Each Item gains **+8% power** (tune) per other Item in its row Line and column Line.
-- **Path boost:** the Path's Type gets **+15% power** (tune). "Power" multiplies every effect amount (damage, shield, heal, burn).
-- **Countering:** an Item next to an Item whose Element counters it gets **half** its earned bonuses (synergies, auras, Lines). Path and Boon bonuses are not reduced.
+- **Sect boost:** the Sect's Type gets **+15% power** (tune). "Power" multiplies every effect amount (damage, shield, heal, burn).
+- **Countering:** an Item next to an Item whose Element counters it gets **half** its earned bonuses (synergies, auras, Lines). Sect and Boon bonuses are not reduced.
 - **Tiers:** Tier 2 and 3 multiply effects and bonuses by **2.2** and **4.5** (tune). Prices double per Tier (3, 6, 12).
 - **Refinement is automatic:** the moment three identical Items of the same Tier are owned, they Refine into the oldest copy's spot. Buying the third copy works even with no room.
 - **No holding area:** a bought Item goes to the first spot it fits; if none fits (and it does not complete a set), the purchase is refused. *(Superseded in M8 by the Storage Ring and drag to buy, see 14i.)*
@@ -457,7 +458,7 @@ The first build needed answers the GDD did not give. These are **provisional**: 
 Decided with the developer on 2026-11-21. Numbers live in `Content/balance.json`, `Content/items.json` and `Content/cosmetics.json` and are **(tune)**.
 
 - **Item unlocks are bought with Insight.** 13 Items are available from the start; the other 12 cost 10 to 35 Insight each and are unlocked from the Collection Log. An unlocked Item can appear in the shop from the next Run (each Run fixes its shop pool when it starts).
-- **Path unlocks count Bosses defeated** in total across all Runs (5, 15, 30), not completed Runs. Alchemy, Mage and Formation show "Unlocked, coming in a later update" until M6 builds them.
+- **Sect unlocks count Bosses defeated** in total across all Runs (5, 15, 30), not completed Runs. Alchemy, Mage and Formation show "Unlocked, coming in a later update" until M6 builds them.
 - **Insight per Run:** 2 per Round cleared, 5 per Boss defeated, 15 for victory. Defeats and abandoned Runs still pay for Rounds cleared and Bosses beaten (partial rewards). **Discovery:** 2 Insight the first time each Item is bought. Starting a new Run while one is saved abandons the saved one.
 - **Daily Check-In:** days 1 to 6 give 5, 5, 8, 8, 10 and 12 Insight; day 7 gives the next Backpack theme not yet owned (20 Insight once all are owned). One claim per calendar day on the device clock.
 - **Cosmetics are Backpack color themes** until real art (M7): background, panel, cell and accent colors, chosen on the Themes screen. 1 starting theme, 4 to earn.
@@ -475,7 +476,7 @@ Decided with the developer on 2026-11-21. Recipes are in `Content/recipes.json`;
 - **Evolved Items** never appear in the shop, are never unlocked with Insight, and are never ingredients (no chaining). Recipe ingredients may be locked Items.
 - **Hints:** when both ingredients are owned but apart, both glow with a "?" (undiscovered) or a sparkle (discovered). The Item details say "something resonates" for undiscovered Recipes and name the partner for discovered ones.
 - **Discovery:** **5 Insight** the first time each Recipe is crafted. The Collection Log lists every Recipe, as "??? + ???" until crafted.
-- **Count:** 6 Recipes now, built from Sword Path and neutral Items. About 4 more arrive with the Alchemy, Mage and Formation Items, for about 10 in total.
+- **Count:** 6 Recipes now, built from Sword Sect and neutral Items. About 4 more arrive with the Alchemy, Mage and Formation Items, for about 10 in total.
 
 | Recipe | Ingredients | Evolved Item |
 |---|---|---|
@@ -498,9 +499,9 @@ Decided with the developer on 2026-11-21. Recipes are in `Content/recipes.json`;
 - **Honed Jian** was the main cause: its per-Weapon damage bonus and damage aura pushed it and its neighbors past the threshold. It now gains **speed** per Weapon in the same row and has no aura. It is still the strongest evolved Item by damage.
 - **Boss 3's reflect threshold** rose from **40 to 45**. At 40 it punished nearly every late build, not "a single giant hit"; 45 keeps it the main Round 12 threat. 50 gave 60% (top of the target) and 60 gave 72%.
 - Starting-Items Runs are still below the 40 to 60% target (see the 14b note on unlocks adding power through variety).
-- Living Staff and Thousand Cuts Canon are rarely crafted or used; worth a look when the other Paths add Recipes.
+- Living Staff and Thousand Cuts Canon are rarely crafted or used; worth a look when the other Sects add Recipes.
 
-## 14d. M6 decisions: Alchemy Path
+## 14d. M6 decisions: Alchemy Sect
 
 Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 
@@ -509,10 +510,10 @@ Decided with the developer on 2026-11-22. Numbers are **(tune)**.
   - *Why:* the first version made chained Pills fire and restart their cooldowns, so a group fired together at the pace of its fastest Pill (96% simulated win rate). Echoes without a limit grow with the square of the group size (95%+ at any echo power). The developer chose the once-per-cooldown limit on 2026-11-22.
 - **Pills:** most Alchemy Pills fire on a cooldown and stay in the Backpack. Golden Core Pill is a single-use battle-start Pill that sets off its chain at the start of the fight.
 - **Simulator:** `--path alchemy` runs Alchemy; the AutoPlayer values Clusters and echoes.
-- **Items:** 12 Alchemy Items. 6 come with the Path (Qi Condensing Pill, Fire Pill, Thunder Pellet, Iron Bone Pill, Alchemy Furnace, Herb Basket); 6 cost 15 to 25 Insight (Venom Pill, Golden Core Pill, Cauldron Toad, Thousand Herbs Manual, Nine Turn Elixir, Cinnabar Pill). Path Items can only be unlocked once their Path is unlocked.
+- **Items:** 12 Alchemy Items. 6 come with the Sect (Qi Condensing Pill, Fire Pill, Thunder Pellet, Iron Bone Pill, Alchemy Furnace, Herb Basket); 6 cost 15 to 25 Insight (Venom Pill, Golden Core Pill, Cauldron Toad, Thousand Herbs Manual, Nine Turn Elixir, Cinnabar Pill). Sect Items can only be unlocked once their Sect is unlocked.
 - **Recipes:** Fire Pill + Thunder Pellet make **Thunderfire Pill**; Qi Condensing Pill + Herb Basket make **Spirit Spring Pill**. That brings the total to 8.
 - **Boons:** Dense Clusters (Cluster bonuses +50%), Quickened Pills (Pills fire 15% faster), Furnace Mastery (Pills +20% power), Volatile Mixtures (Pills +2 damage). The four neutral Boons are offered too.
-- **Paths in content:** each Path names its grid rule (`lines`, `clusters`, `range`, `patterns`) in `paths.json`, so the rules no longer depend on a Path's id.
+- **Sects in content:** each Sect names its grid rule (`lines`, `clusters`, `range`, `patterns`) in `paths.json`, so the rules no longer depend on a Sect's id.
 
 **Balance (Simulator, 300 Runs, AutoPlayer):**
 
@@ -524,24 +525,24 @@ Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 | Sword, for comparison | 48.7% | 32.0% |
 
 - Tuning, in order of effect: the echo rule above (35% power, once per cooldown); **halved healing and shields** on every Alchemy Item, since sustain let Alchemy outlast Tribulation Pressure and arrive at Boss 3 near full health; Cluster bonus **8% to 4%**, since every Pill shares the Pill tag and a Backpack of 1x1 Pills formed one huge Cluster; **Thunderfire Pill** damage to all 3 to 2 and cooldown 2.0s to 3.0s.
-- Alchemy is within 10 points of Sword with all Items, which meets the "Paths within 10%" goal so far.
+- Alchemy is within 10 points of Sword with all Items, which meets the "Sects within 10%" goal so far.
 - Starting-Items Alchemy is stronger than all-Items Alchemy: a smaller shop pool repeats Fire Pill and Thunder Pellet, so Tier Refinement and Thunderfire Pill come more often. The opposite of Sword's pattern; worth watching as more Items unlock.
 - Alchemy's many small hits never trigger Boss 3's reflect, which is by design (Boss 3 rewards spread damage). Its Runs die earlier instead, mostly at Rounds 8, 10 and 11.
 - **Run length:** Alchemy battles total about 100 to 125 seconds per Run at 1x, about twice Sword's 50 seconds, because echoes and healing stretch fights. Check that a real Run still fits the 10 +/- 2 minute target.
 
-## 14e. M6 decisions: Mage Path
+## 14e. M6 decisions: Mage Sect
 
 Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 
-- **Range:** on the Mage Path, every "adjacent" rule on a **Scroll** (its auras, its synergies, and "fire adjacent Items") reaches any Item within **3 steps**, counted cell to cell without diagonals (first drafted as 2). Plain adjacency is a Range of 1. Other Types keep plain adjacency, and countering and Recipes always use plain adjacency.
+- **Range:** on the Mage Sect, every "adjacent" rule on a **Scroll** (its auras, its synergies, and "fire adjacent Items") reaches any Item within **3 steps**, counted cell to cell without diagonals (first drafted as 2). Plain adjacency is a Range of 1. Other Types keep plain adjacency, and countering and Recipes always use plain adjacency.
 - **Head Start:** at battle start, each cooldown Item begins with part of its cooldown charged: **55%** in the top-left corner, **10% less per step** away, never below 0. The corner is the top-left of the **unlocked** region (the Backpack's real corner starts locked), so it moves when a Breakthrough unlocks the left column. Slow, heavy Items want the corner; Scrolls can sit further out because Range lets them still reach.
-- **Items:** 12 Mage Items, mostly Scrolls. 6 come with the Path (Fireball Scroll, Ice Lance Scroll, Spirit Ink Scroll, Echo Scroll, Arcane Focus, Mana Spring); 6 cost 15 to 25 Insight (Chain Lightning Scroll, Barrier Scroll, Meteor Scroll, Healing Sutra, Star Chart, Paper Crane).
+- **Items:** 12 Mage Items, mostly Scrolls. 6 come with the Sect (Fireball Scroll, Ice Lance Scroll, Spirit Ink Scroll, Echo Scroll, Arcane Focus, Mana Spring); 6 cost 15 to 25 Insight (Chain Lightning Scroll, Barrier Scroll, Meteor Scroll, Healing Sutra, Star Chart, Paper Crane).
 - **Recipe:** Fireball Scroll + Ice Lance Scroll make **Steam Burst Scroll**, for 9 in total. Formation adds the 10th.
 - **Boons:** Far Sight (Range +1), First Strike (every Head Start +20%), Arcane Power (Scrolls +20% power), Quick Casting (Scrolls fire 15% faster).
 
 **Balance (Simulator, 300 Runs on the same seeds, AutoPlayer):**
 
-| Path | All Items | Starting Items | Battle time per Run |
+| Sect | All Items | Starting Items | Battle time per Run |
 |---|---|---|---|
 | Sword | 48.7% | 32.3% | 50s |
 | Alchemy | 40.7% | 52.3% | 101s |
@@ -550,10 +551,10 @@ Decided with the developer on 2026-11-22. Numbers are **(tune)**.
 
 - **Range 2 to 3** was the lever that helped with all Items: Scrolls could not reach enough to matter in a full Backpack. More Scroll damage alone barely moved the win rate.
 - **Head Start 50% to 55%:** Head Start is a strong lever with starting Items (70% gave 78%), so it moved only a little.
-- All three Paths are within 8.4 points of each other with all Items, which meets the "within 10%" goal so far. Sword with starting Items (32%) is still below the target, as at M5.
+- All three Sects are within 8.4 points of each other with all Items, which meets the "within 10%" goal so far. Sword with starting Items (32%) is still below the target, as at M5.
 - **Steam Burst Scroll** (the Mage Recipe) deals about 3 times the damage of any other Mage Item and is held in most winning Backpacks. Worth a look if Mage depends on it too much.
 
-## 14f. M6 decisions: Formation Path
+## 14f. M6 decisions: Formation Sect
 
 Decided with the developer on 2026-11-22. Patterns are in `Content/patterns.json`; numbers are **(tune)**.
 
@@ -563,14 +564,14 @@ Decided with the developer on 2026-11-22. Patterns are in `Content/patterns.json
   - **Mirror:** 2 or more Flags, and every Flag cell has a Flag at its mirror image across the center of the unlocked region (left to right). Start every battle with **15 shield**. The center moves when a Breakthrough unlocks a column.
 - Pattern bonuses are fixed: they are not earned bonuses, so countering does not halve them.
 - **Flags** are small and mostly cheap (2 to 3 Spirit Stones), 1x1, some passive with an aura and some with a weak cooldown effect. Their main value is completing Patterns. Non-Flag Formation Items (Array Core, Five Element Array, Bronze Gong, Guardian Lion) are what a Ring is for.
-- **Items:** 12 Formation Items. 6 come with the Path (Command Flag, War Banner, Ward Flag, Wind Pennant, Array Core, Bronze Gong); 6 cost 15 to 25 Insight (Healing Flag, Thunder Flag, Signal Fire Flag, Tiger Banner, Guardian Lion, Five Element Array).
+- **Items:** 12 Formation Items. 6 come with the Sect (Command Flag, War Banner, Ward Flag, Wind Pennant, Array Core, Bronze Gong); 6 cost 15 to 25 Insight (Healing Flag, Thunder Flag, Signal Fire Flag, Tiger Banner, Guardian Lion, Five Element Array).
 - **Recipe:** Command Flag + Ward Flag make **General's Standard**, the 10th Recipe and the GDD's target.
 - **Boons:** True Diagonal, Iron Ring and Still Lake (each doubles one Pattern), Battle Standard (Flags +20% power).
 - The Round screen shows which Patterns are active, and Help lists them.
 
-**Balance (Simulator, 300 Runs on the same seeds, AutoPlayer). All four Paths, end of M6:**
+**Balance (Simulator, 300 Runs on the same seeds, AutoPlayer). All four Sects, end of M6:**
 
-| Path | All Items | Starting Items | Battle time per Run |
+| Sect | All Items | Starting Items | Battle time per Run |
 |---|---|---|---|
 | Sword | 48.7% | 32.3% | 50s |
 | Alchemy | 41.3% | 52.0% | 102s |
@@ -578,9 +579,9 @@ Decided with the developer on 2026-11-22. Patterns are in `Content/patterns.json
 | **Formation (shipped)** | **40.7%** | **55.3%** | 85s |
 | Formation first draft | 26.7% | 58.0% | 95s (150 Runs) |
 
-- All four Paths are within **8 points** of each other with all Items, which meets the GDD's "within 10%" goal in simulation. Sword with starting Items (32%) is still below the target, as at M5.
+- All four Sects are within **8 points** of each other with all Items, which meets the GDD's "within 10%" goal in simulation. Sword with starting Items (32%) is still below the target, as at M5.
 - **Why the first draft was weak with all Items:** Formation depends on owning several Flags, and the full shop pool adds 12 Items that compete with Flags, so Patterns formed less often (Ring in 21% of battles against 40% with starting Items). Raising Pattern bonuses or every Flag pushed starting-Items Runs to about 77%.
-- **Tuning:** the six Insight-unlock Formation Items (which only appear once unlocked) are **1.5x** stronger, auras and synergies included, and the six Formation Items that come with the Path are **0.9x**. Pattern bonuses are unchanged.
+- **Tuning:** the six Insight-unlock Formation Items (which only appear once unlocked) are **1.5x** stronger, auras and synergies included, and the six Formation Items that come with the Sect are **0.9x**. Pattern bonuses are unchanged.
 - The AutoPlayer forms Patterns by moving one Item at a time; it found a Diagonal in 57% of battles, a Ring in 21% and a Mirror in 24% (all Items). A person may form them more often, so Formation may play stronger than simulated.
 - The AutoPlayer now also values start-of-battle shield (Mirror, and the Golden Bell Boon); that moved Alchemy and Mage by under 1 point.
 
@@ -599,7 +600,7 @@ Decided with the developer on 2026-11-22. Numbers live in `Content/balance.json`
 
 **Balance (Simulator, 300 Runs on the same seeds, all Items, `--endless`):** win rates are unchanged from 14f. Where the winning Runs fall:
 
-| Path | Winners | Fall at 13 | 14 to 15 | 16 to 19 | 20 | 21+ | Deepest |
+| Sect | Winners | Fall at 13 | 14 to 15 | 16 to 19 | 20 | 21+ | Deepest |
 |---|---|---|---|---|---|---|---|
 | Sword | 146 | 54 | 49 | 12 | 30 | 1 | 23 |
 | Alchemy | 124 | 28 | 56 | 35 | 0 | 5 | 26 |
@@ -608,15 +609,15 @@ Decided with the developer on 2026-11-22. Numbers live in `Content/balance.json`
 
 - About **two thirds** of winning Runs fall by Round 15, in their first 3 Endless Rounds (about half for Mage). Round 13 is the steepest step, since it adds two Rounds of scaling at once.
 - The first Endless Boss (Round 16) almost never ends a Run, so it is weaker than the ordinary Rounds around it. Worth tuning up.
-- **Jade Serpent Empress** (Round 20) ends almost every Sword Run that reaches it, through Mirror Skin, as Boss 3 does. The other Paths spread damage and pass it.
+- **Jade Serpent Empress** (Round 20) ends almost every Sword Run that reaches it, through Mirror Skin, as Boss 3 does. The other Sects spread damage and pass it.
 - Mage goes deepest (some Runs reach Round 30 or more).
 
 ## 14h. M7 decisions: art, audio and polish
 
 Decided with the developer on 2026-11-22.
 
-- **Art is original pixel art, stored as data.** Instead of a downloaded CC0 pack, every Item, enemy and Path Cultivator has a 16x16 sprite in `Content/sprites.json`: rows of characters keyed into one shared 23-color palette (`.` is transparent), so the set stays consistent. The app draws them with hard pixel edges. `tools/make_sprites.py` draws the sprites from simple shapes with an automatic dark outline and writes the JSON plus a preview sheet. Content tests require a sprite for every Item, enemy and Path; a missing one falls back to the old symbols in the app.
-- **Where sprites appear:** Backpack tiles (a rectangular Item gets one sprite across its whole footprint; other shapes get it in the cell nearest the center), shop cards, Item details, the Collection Log, Path Select and the battle arena. Tiles keep a small Element symbol so they stay color-blind safe; the Item's name moves to its details.
+- **Art is original pixel art, stored as data.** Instead of a downloaded CC0 pack, every Item, enemy and Sect Cultivator has a 16x16 sprite in `Content/sprites.json`: rows of characters keyed into one shared 23-color palette (`.` is transparent), so the set stays consistent. The app draws them with hard pixel edges. `tools/make_sprites.py` draws the sprites from simple shapes with an automatic dark outline and writes the JSON plus a preview sheet. Content tests require a sprite for every Item, enemy and Sect; a missing one falls back to the old symbols in the app.
+- **Where sprites appear:** Backpack tiles (a rectangular Item gets one sprite across its whole footprint; other shapes get it in the cell nearest the center), shop cards, Item details, the Collection Log, Sect Select and the battle arena. Tiles keep a small Element symbol so they stay color-blind safe; the Item's name moves to its details.
 - **Battle arena:** the Cultivator faces the enemies, which are mirrored to face back. Sprites shake and tint when hit, lunge when they act, and fall over when beaten.
 - **Audio is synthesized at runtime** from `Content/sounds.json`: 15 short effects (buy, sell, reroll, place, rotate, Refinement, Recipe, refused, fight, hit, hurt, victory, defeat, Boon, Cash Out) described as tones (wave, pitch slide, length, delay, volume), and one 8-bar music loop in D minor pentatonic with a melody and a bass voice. The app uses the ambient audio session, so it mixes with other audio and respects the silent switch. Battle hits are rate-limited so fast builds do not turn into noise.
 - **Settings** (Home, gear icon): haptics, sound effects and music toggles, replay the tutorial tips, and reset all progress (with a confirmation). Saved as versioned `settings.json`; missing keys take defaults.
@@ -652,7 +653,7 @@ Decided with the developer on 2026-11-22. M8 and M9 are built (see "M8 as built"
 
 **Balance (Simulator, 300 Runs, all Items):**
 
-| Path | Before M8 | After M8 |
+| Sect | Before M8 | After M8 |
 |---|---|---|
 | Sword | 48.7% | 55.7% |
 | Alchemy | 41.3% | 40.0% |
@@ -660,8 +661,8 @@ Decided with the developer on 2026-11-22. M8 and M9 are built (see "M8 as built"
 | Formation | 40.7% | 36.3% |
 | Sword, starting Items | 32.3% | 31.0% |
 
-- The rules for a fight did not change; the AutoPlayer did. Its new swap search helps Sword most, which pushes the spread between Paths to about 19 points, past the "within 10%" goal. Formation dipped below 40%. Re-tune in M9's Simulator pass rather than now, since Regions change every encounter.
-- A first version that let a buy land in the ring without trying to sell first dropped every Path to 13 to 24%: the AutoPlayer stopped making room and filled the ring instead.
+- The rules for a fight did not change; the AutoPlayer did. Its new swap search helps Sword most, which pushes the spread between Sects to about 19 points, past the "within 10%" goal. Formation dipped below 40%. Re-tune in M9's Simulator pass rather than now, since Regions change every encounter.
+- A first version that let a buy land in the ring without trying to sell first dropped every Sect to 13 to 24%: the AutoPlayer stopped making room and filled the ring instead.
 - The swap search makes the AutoPlayer slower: `swift test` now takes about 3 minutes, up from about 1.
 
 ### M9: Regions
@@ -742,8 +743,8 @@ Built on 2026-11-22.
 - **Buying cells:** `buyableCells` (rows 0 and 5), `cellBasePrice` 4 and `cellPriceStep` 2 in `balance.json`. `Run.buyableCells` lists the locked cells touching an unlocked cell; `Run.buyCell` buys one. In the app, buyable cells show a "+"; tapping one shows its price and a Buy button in the info card.
 - **Header:** the Round screen shows the Region's name and favored Element; Help explains Regions and buying cells.
 - **Sprites:** 12 new enemy sprites in `tools/make_sprites.py`.
-- **AutoPlayer:** when a buy would only land in the Storage Ring, it also tries buying each buyable cell first and counts the cell's price in the cost. It buys about 4 cells per Sword Run and 2 for other Paths. Without cells, Sword wins about 10 points less.
-- **Simulator** reports cells bought per Run and defeats per enemy. It is slower than before (about 17 to 25 minutes for 300 Runs of one Path), mostly from the cell search.
+- **AutoPlayer:** when a buy would only land in the Storage Ring, it also tries buying each buyable cell first and counts the cell's price in the cost. It buys about 4 cells per Sword Run and 2 for other Sects. Without cells, Sword wins about 10 points less.
+- **Simulator** reports cells bought per Run and defeats per enemy. It is slower than before (about 17 to 25 minutes for 300 Runs of one Sect), mostly from the cell search.
 
 **Tuning (Simulator).** The drafted roster dropped win rates to Sword 28%, Alchemy 10%, Mage 11%, Formation 6%. Region 2 hit 30 to 45% harder per second than the old Rounds 6 and 7, and Region 3 had 20 to 70% more effective health. Changes from the roster table above, all **(tune)**:
 
@@ -761,11 +762,11 @@ Built on 2026-11-22.
 | Core Disciple | 85 health, attack 7, shield 10, heal 5 | 50 health, attack 6, shield 8, heal 4 |
 | Demonic Cultivator | 75 health, attack 11, heal 6 | 50 health, attack 7, heal 5 |
 
-The favored Element weight went from 2x to 1.5x: at 2x, Mirror Palace's Metal fed Sword's Metal Weapons and starved the other Paths (about 8 to 11 points each).
+The favored Element weight went from 2x to 1.5x: at 2x, Mirror Palace's Metal fed Sword's Metal Weapons and starved the other Sects (about 8 to 11 points each).
 
 **Balance (Simulator, 300 Runs, all Items):**
 
-| Path | After M8 | After M9 |
+| Sect | After M8 | After M9 |
 |---|---|---|
 | Sword | 55.7% | 57.0% |
 | Alchemy | 40.0% | 38.3% |
@@ -773,13 +774,13 @@ The favored Element weight went from 2x to 1.5x: at 2x, Mirror Palace's Metal fe
 | Formation | 36.3% | 33.3% |
 | Sword, starting Items | 31.0% | 33.3% |
 
-- Sword is within the 40 to 60% target. The spread between Paths grew from about 19 to about 25 points, so the other three need help, through their Items rather than the enemies, since Sword already clears Region 3 easily.
-- Where Runs end: Sword falls almost only to the Mirror Sovereign. The other Paths fall at Boss 1 (about 9% for Alchemy and Mage), at Round 7 and Boss 2 (Mage about 20% at the Jade Serpent Matriarch), and at Round 11 (23 to 29%), mostly to Rakshasa, Demonic Cultivator and Terracotta Soldier groups.
+- Sword is within the 40 to 60% target. The spread between Sects grew from about 19 to about 25 points, so the other three need help, through their Items rather than the enemies, since Sword already clears Region 3 easily.
+- Where Runs end: Sword falls almost only to the Mirror Sovereign. The other Sects fall at Boss 1 (about 9% for Alchemy and Mage), at Round 7 and Boss 2 (Mage about 20% at the Jade Serpent Matriarch), and at Round 11 (23 to 29%), mostly to Rakshasa, Demonic Cultivator and Terracotta Soldier groups.
 - **Endless** (Sword, `--endless`): of 171 winners, 52 fall at Round 13, 55 at 14 to 15, 8 at 16 to 19, 55 at Round 20 (Jade Serpent Empress) and 1 later; deepest Round 24. Much as in M7.
 
 ### M10: living sprites
 
-- **Poses.** Every Cultivator (one per Path) and every enemy and Boss has a sprite for each required Pose; `docs/SPRITES.md` lists them, their fallbacks and how to add one. A content test fails if any is missing.
+- **Poses.** Every Cultivator (one per Sect) and every enemy and Boss has a sprite for each required Pose; `docs/SPRITES.md` lists them, their fallbacks and how to add one. A content test fails if any is missing.
 - **Afflicted** is one generic Pose per character with a shared overlay per Status drawn on top, so adding a Status adds one overlay, not one sprite per character.
 - **Item sprites fit their footprint** at 16 pixels per cell. A rotated Item shows the same art turned 90 degrees. `tools/make_sprites.py` redraws the existing sprites at their footprint size.
 - **Battle feedback:** floating numbers by kind, Status badges with stack counts under each health bar, a cooldown fill on each Item, a shared effect sprite per effect kind when an Item fires (replacing the white flash), and a faint glow on passive Items whose aura applies.
@@ -807,26 +808,26 @@ Decided with the developer on 2026-11-22.
 - **Step 3, Poses:** `sprites.json` version 2 keeps Items in `sprites` and puts each character's Poses in `characters` (Pose name, then frames). `tools/make_sprites.py` draws each character once, idle, and builds the rest from its Body Type's transforms: `hit` shifts back and lightens, `afflicted` sags and darkens, `victory` rises with sparkles, `slain` lies down in grey (beasts roll onto their backs, spirits and clouds fade, mirrors shatter). The Cultivators' `attack` and `victory` and Jiangshi's `attack` (a hop) are their own drawings. `cast` is not drawn yet and falls back to `attack`. `GameCore` has `Pose` with its fallbacks and precedence, and validation requires every required Pose. In battle the arena picks the Pose by precedence; an Item firing a damaging effect is `attack`, any other is `cast`. The last moment of a fight stays up 1.2 s before the debrief, so `slain` and `victory` show. Enemies are not yet `afflicted` in battle: that needs burn stacks in battle events (step 4).
 - **Step 4, battle feedback:** each `BattleEvent` also carries the numbers it produced (`amounts`: target, kind, amount), burn stacks per enemy and each cooldown Item's fill. The report adds each Item's fill rate per tick, so playback draws cooldowns smoothly between events, and the passive Items whose aura has a target. All new fields are optional, so older saves still load, and a Simulator run gives identical results before and after. The arena shows floating numbers by kind (pixel badges for burn and shield, `+` for heal, `↩` for reflect), drawn larger for hits at least twice the battle's median (**tune**); burn and armor badges under enemy health bars and a shield badge for the Cultivator; burning enemies in the `afflicted` Pose with the `status_burn` overlay; the `fx_` sprite of an Item's first effect over it when it fires (replacing the white flash); enemy actions' `fx_` sprite over their target; a cooldown bar along the top of each Item's center cell; and a faint green glow on passive Items whose aura applies. Content validation requires every `status_`, `badge_` and `fx_` sprite.
 
-## 14j. M11 decisions: Path details, music and Seal
+## 14j. M11 decisions: Sect details, music and Seal
 
 Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 
-### Step 1: Path details
+### Step 1: Sect details
 
-- **Flow.** Tapping a Path on Path Select opens a sheet instead of starting the Run. The sheet shows the Cultivator sprite large at the top, then **Info** and **Stats** tabs, and always opens on Info. A **Begin Run** button is pinned at the bottom.
-- **Locked Paths** open the sheet too. Info and Stats are visible; Begin Run is replaced by the unlock progress ("3/5 Bosses").
+- **Flow.** Tapping a Sect on Sect Select opens a sheet instead of starting the Run. The sheet shows the Cultivator sprite large at the top, then **Info** and **Stats** tabs, and always opens on Info. A **Begin Run** button is pinned at the bottom.
+- **Locked Sects** open the sheet too. Info and Stats are visible; Begin Run is replaced by the unlock progress ("3/5 Bosses").
 - **Info** comes from a new `details` field in `paths.json`: how the grid rule works, what the boosted Type gets, and 2 or 3 tips. It also holds an **example Backpack**: real Items on real cells, drawn with their sprites, with the rule highlighted as the Backpack already does it (Line and Cluster glow, Pattern outline, Head Start as cooldown fill) and a one-line caption. The example is static; tapping it does nothing.
 - **Example Items** are ones available from the start where possible, so the example is a build a new player can make.
-- **Stats** come from `balance.json`, read the same way for every Path: max health, starting Spirit Stones, Storage Ring slots, free rerolls per Round, and a mini drawing of the starting Backpack against the full grid with the cells each Breakthrough adds. Every Path shows the same numbers today; per-Path stats are a section 16 idea.
-- **Content tests:** every Path has `details` and an example; the example uses real Items on legal cells; and running the real `BuildAnalysis` on it forms what the caption claims (a Line for Sword, a Cluster with a Pill echo for Alchemy, Head Start and a long-range Scroll for Mage, at least one Pattern for Formation).
+- **Stats** come from `balance.json`, read the same way for every Sect: max health, starting Spirit Stones, Storage Ring slots, free rerolls per Round, and a mini drawing of the starting Backpack against the full grid with the cells each Breakthrough adds. Every Sect shows the same numbers today; per-Sect stats are a section 16 idea.
+- **Content tests:** every Sect has `details` and an example; the example uses real Items on legal cells; and running the real `BuildAnalysis` on it forms what the caption claims (a Line for Sword, a Cluster with a Pill echo for Alchemy, Head Start and a long-range Scroll for Mage, at least one Pattern for Formation).
 - **No Skins tab** until the first Skin exists. No save changes.
 - The `details` text and examples are drafted by Claude and edited by the developer in review.
-- **As built:** `PathDetails` and `PathExample` in `GameCore` (`PathDetails.swift`); `ContentLibrary.showcase(pathID:)` builds the example on the starting cells, runs `BuildAnalysis`, and returns the Items the rule acts on, each Item's Head Start and any problems, which content validation reports. `startingStats(pathID:)` feeds the Stats tab. The app draws the example with `BackpackView` (rule Items glow, Head Start as cooldown fill) in `PathDetailsView.swift`. Locked Path cards are tappable now.
+- **As built:** `PathDetails` and `PathExample` in `GameCore` (`PathDetails.swift`); `ContentLibrary.showcase(pathID:)` builds the example on the starting cells, runs `BuildAnalysis`, and returns the Items the rule acts on, each Item's Head Start and any problems, which content validation reports. `startingStats(pathID:)` feeds the Stats tab. The app draws the example with `BackpackView` (rule Items glow, Head Start as cooldown fill) in `PathDetailsView.swift`. Locked Sect cards are tappable now.
 
 ### Step 2: music
 
 - **Three tracks**, synthesized at runtime like the M7 loop: `sounds.json` `music` becomes a map of named tracks (BPM and voices), with a version bump.
-  - **Menu** (about 70 BPM, **tune**): slow and sparse, a melody over a soft drone. Plays on Home, Path Select, Collection Log, Themes and Settings.
+  - **Menu** (about 70 BPM, **tune**): slow and sparse, a melody over a soft drone. Plays on Home, Sect Select, Collection Log, Themes and Settings.
   - **Shop** (the current 84 BPM loop): the Round screen and Breakthrough.
   - **Battle** (about 120 BPM, **tune**): a bass ostinato and a noise percussion voice. The Battle screen.
   - All three are in D minor pentatonic, so they sound like one family and crossfade cleanly.
@@ -863,8 +864,8 @@ Decided with the developer on 2026-11-23. M12 is built; M13 to M16 are planned. 
 - **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to 3 steps deep. The same pair of Items never makes two different results.
 - **Result size:** a result covers at least as many cells as its larger ingredient (content validation).
 - **Where the result goes:** the larger ingredient's cells if it fits there, else any legal spot, else the Storage Ring, else the Recipe waits and both ingredients show a "no room" hint.
-- **Shared Items:** neutral Items reach every Path, but each Path has its own Recipes for them (for example, Whetstone + a Sword Weapon and Whetstone + an Alchemy Pill make different results).
-- **Count:** about 8 to 10 Recipes per Path, about 40 in all (M16).
+- **Shared Items:** neutral Items reach every Sect, but each Sect has its own Recipes for them (for example, Whetstone + a Sword Weapon and Whetstone + an Alchemy Pill make different results).
+- **Count:** about 8 to 10 Recipes per Sect, about 40 in all (M16).
 - **Saves:** `run.json` gets a new schema version. An in-progress old Run is abandoned on load and pays partial rewards. Insight, unlocks, discoveries and cosmetics carry over. The Collection Log's "best Tier" becomes "times crafted" for Evolved Items.
 
 ### M13 as built
@@ -880,14 +881,14 @@ Built on 2026-11-23.
 
 **Balance (Simulator, 300 Runs, all Items, still 12 Rounds):**
 
-| Path | After M9 | After M13 |
+| Sect | After M9 | After M13 |
 |---|---|---|
 | Sword | 57.0% | 62.3% |
 | Alchemy | 38.3% | 15.0% |
 | Mage | 32.3% | 7.7% |
 | Formation | 33.3% | 3.7% |
 
-- Without copy Refinement and the shop's Tier 2 offers (2.2x power), the other three Paths lost most of their late power: Mage and Alchemy now fall mostly at Boss 2 (Jade Serpent Matriarch) and Round 11. Sword gained a little, since it now meets fewer of its own big hits reflected by the Mirror Sovereign.
+- Without copy Refinement and the shop's Tier 2 offers (2.2x power), the other three Sects lost most of their late power: Mage and Alchemy now fall mostly at Boss 2 (Jade Serpent Matriarch) and Round 11. Sword gained a little, since it now meets fewer of its own big hits reflected by the Mirror Sovereign.
 - This is expected to be fixed by M16's re-graded Items (Tier 2 and 3 Base Items) and Recipe chains, which the developer reviews before any JSON is written. No numbers were tuned in M13.
 
 ### Run structure (M14)
@@ -911,7 +912,7 @@ Built on 2026-11-23. Provisional calls the plan above did not settle are marked 
 - **Shop Tier odds:** Tier 1 only from Round 1; 90/10 Tier 1/2 from Round 4; 60/40 from Round 7; 20/50/30 Tier 1/2/3 from Round 13. Until M16 adds Tier 2 and 3 Base Items they change nothing.
 - **Fortuitous Encounters** are `Content/encounters.json`: an id, name, flavor, `kind` (gift, spring, tomb, library, gamble) and its numbers. The Run plans each Region pass's Encounter when the pass begins: a seeded place (Rounds 2 to 5 of the Region) and a seeded kind that does not repeat until every usable kind has come up.
   - The shop happens first; the Fight button becomes **Go on**, which needs a Legal Arrangement like a fight. The Encounter Round counts as cleared and pays the usual income, but not the win heal **(provisional)**.
-  - **Hermit's Gift:** pick 1 of 3 Base Items, drawn like the shop. **Spirit Spring:** heal to full, or +12 maximum health for the Run. **Ancient Tomb:** fight the Region's signature enemy at 160% health and damage for one Evolved Item, drawn from the same pool as the Treasure Pavilion; losing never ends the Run, you flee with at least 1 health **(provisional)**. It is never planned when that pool is empty, which with today's content is always. **Sect Library:** learn one undiscovered Recipe the Path can craft (it counts as discovered in the Collection Log, and the first craft still pays Insight), or 6 Spirit Stones when none is left. **Gambling Den:** stake 5, 10 or 20 Spirit Stones on a 50% chance to win the same again.
+  - **Hermit's Gift:** pick 1 of 3 Base Items, drawn like the shop. **Spirit Spring:** heal to full, or +12 maximum health for the Run. **Ancient Tomb:** fight the Region's signature enemy at 160% health and damage for one Evolved Item, drawn from the same pool as the Treasure Pavilion; losing never ends the Run, you flee with at least 1 health **(provisional)**. It is never planned when that pool is empty, which with today's content is always. **Sect Library:** learn one undiscovered Recipe the Sect can craft (it counts as discovered in the Collection Log, and the first craft still pays Insight), or 6 Spirit Stones when none is left. **Gambling Den:** stake 5, 10 or 20 Spirit Stones on a 50% chance to win the same again.
   - Every Encounter can be walked away from, and every option states its cost and odds.
 - **Treasure Pavilion:** after each Boss that does not end the Run. The Breakthrough's cells and full heal come first, so bought Items have room, then the Pavilion, then the Boon choice **(provisional)**. Bought Items go to the first free Backpack spot, else the Storage Ring. It is skipped when nothing can be offered; with today's content every Evolved Item is the last step of its chain, so it never opens until M16 adds chains.
 - **Saves:** new optional `run.json` fields (`encounterPlans`, `activeEncounter`, `pavilion`, `bonusMaxHealth`); the schema stays 2. A schema 2 Run saved mid-way by M13 carries on with 18 Rounds and its first Encounter in its next Region.
@@ -919,7 +920,7 @@ Built on 2026-11-23. Provisional calls the plan above did not settle are marked 
 
 **Balance (Simulator, 300 Runs, all Items):**
 
-| Path | M13 (12 Rounds) | M14 (18 Rounds) |
+| Sect | M13 (12 Rounds) | M14 (18 Rounds) |
 |---|---|---|
 | Sword | 62.3% | 76.0% |
 | Alchemy | 15.0% | 22.7% |
@@ -927,7 +928,7 @@ Built on 2026-11-23. Provisional calls the plan above did not settle are marked 
 | Formation | 3.7% | 10.3% |
 
 - 18 Rounds with the stretched scaling are easier than 12: six more shops, more income and Spirit Stones for cells (Sword buys 8.5 of the 10 per Run, the others 5 to 7), and three Fortuitous Encounters.
-- Sword now falls mostly to the Mirror Sovereign. The other Paths fall mostly in Region 3's fights (Inner Disciple, Rakshasa, Demonic Cultivator, Jiangshi, Terracotta Soldier groups) and at Boss 2.
+- Sword now falls mostly to the Mirror Sovereign. The other Sects fall mostly in Region 3's fights (Inner Disciple, Rakshasa, Demonic Cultivator, Jiangshi, Terracotta Soldier groups) and at Boss 2.
 - The AutoPlayer took Absorb over Drink about 3 to 1 at the Spirit Spring, always studied at the Library and never gambled. The Treasure Pavilion never opened and the Ancient Tomb was never planned, since today's Evolved Items are all last steps.
 - Not tuned: M16 re-grades Items and adds chains, then tunes against these numbers.
 
@@ -948,8 +949,8 @@ Built on 2026-11-23.
 ### Quick wins (M12)
 
 - **App icon:** a bag with a jian (handle up) and a staff (crystal up) sticking out and Spirit Stones spilling from it, drawn in `tools/make_sprites.py` in the sprite palette at 32x32, scaled up. It replaces the M10 icon.
-- **Random Path:** a "Random" card on Path Select picks among unlocked Paths with the new Run's seed, shows the pick with a short flourish, then opens that Path's details sheet with Begin Run. No bonus.
-- **As built:** `app_icon()` in `tools/make_sprites.py` draws the pouch, jian, staff and Spirit Stones, keeping clear of the rounded corners. `MetaProgress.startablePaths` and `randomPath(seed:content:)` in `GameCore` pick the Path from the seed with their own generator, so the Run is the same as one started on that Path directly (tested). The Random Path card sits above the Paths, shuffles through the startable Cultivators and lands on the pick, and the details sheet shows "Random pick" and begins the Run with that seed. With only Sword unlocked, it always picks Sword.
+- **Random Sect:** a "Random" card on Sect Select picks among unlocked Sects with the new Run's seed, shows the pick with a short flourish, then opens that Sect's details sheet with Begin Run. No bonus.
+- **As built:** `app_icon()` in `tools/make_sprites.py` draws the pouch, jian, staff and Spirit Stones, keeping clear of the rounded corners. `MetaProgress.startablePaths` and `randomPath(seed:content:)` in `GameCore` pick the Sect from the seed with their own generator, so the Run is the same as one started on that Sect directly (tested). The Random Sect card sits above the Sects, shuffles through the startable Cultivators and lands on the pick, and the details sheet shows "Random pick" and begins the Run with that seed. With only Sword unlocked, it always picks Sword.
 
 ### Content and balance (M16)
 
@@ -966,7 +967,7 @@ Drafted by Claude on 2026-11-23, as 14k's M16 plan asks. The developer approved 
 
 Today every Base Item is Tier 1. The draft moves a few up. A Base Item that is an ingredient of one of today's 10 Recipes stays Tier 1, so those Recipes stay Tier 1 + Tier 1 to Tier 2. A re-graded Item is re-numbered to its Tier's power budget (`tierPowerBudget`: 1.0, 1.9, 3.0 per cell for Tiers 1 to 3) with the Simulator's per-cell report, and its price override is dropped so it costs its Tier's price.
 
-| Path | Tier 2 | Tier 3 |
+| Sect | Tier 2 | Tier 3 |
 |---|---|---|
 | Sword | Heavy Broadsword, Twin Hooks | Sword Intent Scroll |
 | Neutral | Turtle Shell, Lucky Coin, Spirit Fox | |
@@ -974,7 +975,7 @@ Today every Base Item is Tier 1. The draft moves a few up. A Base Item that is a
 | Mage | Chain Lightning Scroll, Star Chart, Paper Crane | Meteor Scroll |
 | Formation | Thunder Flag, Tiger Banner, Guardian Lion | Five-Element Array |
 
-Every other Base Item stays Tier 1. Each Path keeps at least 6 Tier 1 Items that need no unlock, so Region 1's shop (Tier 1 only) still has enough to offer. Tier 3 Base Items only appear from Round 13 (30% weight), which makes the big 2x2 Items late finds.
+Every other Base Item stays Tier 1. Each Sect keeps at least 6 Tier 1 Items that need no unlock, so Region 1's shop (Tier 1 only) still has enough to offer. Tier 3 Base Items only appear from Round 13 (30% weight), which makes the big 2x2 Items late finds.
 
 ### Recipes
 
@@ -1038,7 +1039,7 @@ Every other Base Item stays Tier 1. Each Path keeps at least 6 Tier 1 Items that
 | F8 | Whetstone (1) + Command Flag (1) | Steel Command Flag (2, 1x1) | Metal Flag: damage; adjacent Flags +damage (shared Whetstone) | last |
 | F9 | Array Core (1) + Thunder Flag (2) | Lightning Array Core (3, 1x1) | Lightning Charm: damage to all, more per adjacent Flag | last |
 
-**Neutral, every Path (3)**
+**Neutral, every Sect (3)**
 
 | # | Ingredients (Tier) | Result (Tier, shape) | Effect sketch | Step |
 |---|---|---|---|---|
@@ -1047,10 +1048,10 @@ Every other Base Item stays Tier 1. Each Path keeps at least 6 Tier 1 Items that
 | N3 | Jade Pendant (1) + Lucky Coin (2) | Jade Fortune Charm (3, 1x1) | Earth Charm: +maximum health, +1 Spirit Stone per won Round | last |
 
 - **Counts:** Sword 11, Alchemy 9, Mage 9, Formation 9, Neutral 3. Four chains of 3 steps (S1 to S3, A1 to A3, M1 to M3, F1 to F3), seven of 2 steps, and 6 Recipes that take two copies.
-- **Shared Whetstone:** S1, A8, M7 and F8 make four different results, one per Path.
-- **Treasure Pavilion pool** (middle steps): Honed Jian, Twin Dragon Jian, Phoenix Edge, Storm Saber, Phantom Dagger, Thunderfire Pill, Nine Heavens Thunder Pill, Spirit Spring Pill, Steam Burst Scroll, Tempest Scroll, Resonance Focus, General's Standard, Marshal's Standard. Sword gets 5, Alchemy 3, Mage 3, Formation 2; a Path with fewer than 3 shows fewer offers.
+- **Shared Whetstone:** S1, A8, M7 and F8 make four different results, one per Sect.
+- **Treasure Pavilion pool** (middle steps): Honed Jian, Twin Dragon Jian, Phoenix Edge, Storm Saber, Phantom Dagger, Thunderfire Pill, Nine Heavens Thunder Pill, Spirit Spring Pill, Steam Burst Scroll, Tempest Scroll, Resonance Focus, General's Standard, Marshal's Standard. Sword gets 5, Alchemy 3, Mage 3, Formation 2; a Sect with fewer than 3 shows fewer offers.
 - **Sprites:** 31 new Evolved Item sprites, sized to their shapes.
-- **Open questions for review:** should a copy Recipe (S10, A6, M4, F4, N1) be allowed to make a last step, or should copies only start chains? Should neutral Recipes (N1 to N3) exist at all, or should every Recipe belong to a Path?
+- **Open questions for review:** should a copy Recipe (S10, A6, M4, F4, N1) be allowed to make a last step, or should copies only start chains? Should neutral Recipes (N1 to N3) exist at all, or should every Recipe belong to a Sect?
 
 ### Enemy role table
 
@@ -1103,7 +1104,7 @@ Built on 2026-11-23, after the developer approved the drafts.
 - **Sprites:** 31 new Item sprites in `tools/make_sprites.py`, most from existing shapes in new colors; `repaint` recolors a finished sprite so Bronze Lion, Black Tortoise Shell and Steel Crane do not look like their ingredients.
 - **Speed:** with 41 Recipes the AutoPlayer's trial moves got much slower, since every move rechecked every Recipe. `Run` now finds the legally placed Items once per pass and skips Recipes whose ingredients are not present, and the AutoPlayer prices an offer by trying only the Recipes it completes, on free cells only. `swift test` went from about 22 minutes to about 5.
 
-**Tuning (Simulator, all Items).** With the new content as first written, every Path overshot (150 to 300 Runs): Sword 71.7%, Alchemy 86.7%, Mage 85.3%, Formation 94.0%. The 10 Evolved Items from before M13 carry M13's 2.2x bake and were 3 to 15 times their Tier 2 budget, and the Treasure Pavilion now sells them for 6 Spirit Stones about twice a Run. Changes, all **(tune)**:
+**Tuning (Simulator, all Items).** With the new content as first written, every Sect overshot (150 to 300 Runs): Sword 71.7%, Alchemy 86.7%, Mage 85.3%, Formation 94.0%. The 10 Evolved Items from before M13 carry M13's 2.2x bake and were 3 to 15 times their Tier 2 budget, and the Treasure Pavilion now sells them for 6 Spirit Stones about twice a Run. Changes, all **(tune)**:
 
 | What | Before | After |
 |---|---|---|
@@ -1132,14 +1133,14 @@ Built on 2026-11-23, after the developer approved the drafts.
 
 **Balance (Simulator, 300 Runs, all Items):**
 
-| Path | M14 | M16 untuned | M16 tuned |
+| Sect | M14 | M16 untuned | M16 tuned |
 |---|---|---|---|
 | Sword | 76.0% | 71.7% | 59.7% |
 | Alchemy | 22.7% | 86.7% | 55.3% |
 | Mage | 21.0% | 85.3% | 52.7% |
 | Formation | 10.3% | 94.0% | 58.7% |
 
-- All four Paths are inside the 40 to 60% target and within 7 points of each other, meeting both success criteria in section 15 for the first time.
+- All four Sects are inside the 40 to 60% target and within 7 points of each other, meeting both success criteria in section 15 for the first time.
 - Runs now end mostly in Region 3's fights (Inner Disciple, Demonic Cultivator and Stone Golem groups), which the enemy role table expects: armor and healing test builds of small hits. Sword no longer falls mostly to the Mirror Sovereign.
 - The Treasure Pavilion opens after nearly every Boss 1 and 2 and the AutoPlayer buys one or two Items there; the Ancient Tomb now comes up, and the AutoPlayer opens it about a fifth of the time.
 - **A new player** (Sword, starting Items only) wins **24.0%**, down from 33% after M9: many Recipes need Items that are unlocked with Insight. The developer then loosened the pillar (section 10): unlocks may add some power, as long as a new player stays at about 25% or more and the full collection inside 40 to 60%. Both hold now (24.0%, within noise of 25%, and 52.7 to 59.7%).
@@ -1158,7 +1159,7 @@ Written on 2026-11-23, after M12 to M16 (PRs #19 to #23, stacked: merge them in 
 5. **Re-grade the 10 older Evolved Items to the Tier budget** instead of the flat cuts of M16's tuning: before M16's cuts they were 3 to 15 times over their Tier 2 budget in the per-cell report (not re-measured after the cuts), and the tuning leans on steeper enemy scaling to hold them.
 6. **Watch the unlock bounds** (section 10): a new player wins 24.0%, at the edge of the about-25% floor. Rerun `--starting-items` after any content change.
 7. **Endless** has not been retuned since M7. Run `--endless` with the M16 content.
-8. **Post-launch ideas** (section 16): Skins, per-Path starting stats, a Boss music track, teaching the AutoPlayer to Seal.
+8. **Post-launch ideas** (section 16): Skins, per-Sect starting stats, a Boss music track, teaching the AutoPlayer to Seal.
 
 ## 14n. M17 decisions: playtest fixes
 
@@ -1219,7 +1220,7 @@ Playtest: a Mage build frozen at Round 6 (about five Steam Burst Scrolls and som
 
 Built on 2026-11-24.
 
-- **Echo Scroll ignores Range:** on the Mage Path a Scroll with a "fire adjacent Items" effect keeps plain adjacency (`BuildAnalysis.usesRange`). This alone cut Steam Burst Scroll from 15x to about 6x its Tier budget in the per-cell report.
+- **Echo Scroll ignores Range:** on the Mage Sect a Scroll with a "fire adjacent Items" effect keeps plain adjacency (`BuildAnalysis.usesRange`). This alone cut Steam Burst Scroll from 15x to about 6x its Tier budget in the per-cell report.
 - **Steam Burst Scroll is not re-graded (differs from the plan above).** After the Echo change, Mage won 43.5% (200 Runs); lowering Steam Burst's damage to all from 8 to 7 gave 38.5% and to 6 gave 35.0%, both below the target. Its per-cell number (about 5.7x) is inflated by Mage's Range and Head Start, as Fireball and Ice Lance Scrolls' are; the win rate is the better guide. Fireball, Ice Lance, Mirror Ward and Tempest Scrolls are unchanged for the same reason.
 - **Simulator:** `--freeze-after R` stops changing the Backpack after Round R (no shopping, arranging, Pavilion buys or Encounter options; it still fights and picks Boons). `PlaytestBuildTests` rebuilds a Steam Burst and Echo Scroll stack frozen at Round 6 and checks it falls by Round 18; it first loses at Round 10 (12 without the Echo change), so it does not reproduce the playtest's Round 26, which likely had Boons and more health.
 - **Formation** fell to 33.5% after M17a to M17d, dying in Region 3's fights (fewer shop Rounds to build Patterns). Diagonal **10% to 15%** speed and Mirror **15 to 25** shield (tune).
@@ -1227,21 +1228,21 @@ Built on 2026-11-24.
 
 **Balance (Simulator, 300 Runs, all Items):**
 
-| Path | M16 tuned | After M17a to M17d | M17e |
+| Sect | M16 tuned | After M17a to M17d | M17e |
 |---|---|---|---|
 | Sword | 59.7% | 60.5% (200 Runs) | 59.0% |
 | Alchemy | 55.3% | 48.5% (200 Runs) | 46.0% |
 | Mage | 52.7% | 43.5% (200 Runs) | 40.0% |
 | Formation | 58.7% | 33.5% (200 Runs) | 47.0% |
 
-- All four Paths are inside 40 to 60%, but the spread is 19 points, past the "within 10%" goal; Mage sits at the floor. M17f tunes it.
+- All four Sects are inside 40 to 60%, but the spread is 19 points, past the "within 10%" goal; Mage sits at the floor. M17f tunes it.
 - **New player** (Sword, starting Items): **41.0%**, above the about-25% floor.
 - **Frozen at Round 6** (40 Runs): Sword's Runs end at median Round 14 (latest 17), Mage's at Round 11 (latest 18, one win). Inside the Region 2 to 3 target.
 - **Endless** (40 Runs, `--endless`): with multiplier 2, the Runs that reached Endless ended by Round 29 (Sword) and 40 (Mage) at the 75th percentile, the deepest at 33 and 66. With 4: Sword 22 (deepest 27), Mage 33 (deepest 48). Mage's long tail is still a little past the about-Round-30 target.
 
-### M17f: Path spread tuning
+### M17f: Sect spread tuning
 
-Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, from Simulator sweeps (200 Runs each, then 300 to confirm):
+Built on 2026-11-24, after M17e left the Sects 19 points apart. All **(tune)**, from Simulator sweeps (200 Runs each, then 300 to confirm):
 
 | What | Before | After | Swept |
 |---|---|---|---|
@@ -1254,7 +1255,7 @@ Built on 2026-11-24, after M17e left the Paths 19 points apart. All **(tune)**, 
 - **New player** (Sword, starting Items): **40.3%**.
 - **Frozen at Round 6** (40 Runs, Head Start 70%): Sword's Runs end at median Round 14, Mage's at 11; none past 18.
 - **Endless** (40 Runs): Runs that reach Endless end by Round 21 (Sword) and 31 (Mage) at the 75th percentile; the deepest are 27 and 45.
-- Head Start only touches Mage, and the Endless multiplier only Endless, so the other Paths' numbers are from the Head Start 70% pass.
+- Head Start only touches Mage, and the Endless multiplier only Endless, so the other Sects' numbers are from the Head Start 70% pass.
 
 ---
 
@@ -1291,17 +1292,17 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 
 - **Cooldown spread:** `tools/spread_cooldowns.py` moved all 82 cooldowns by 0.1 to 0.3 s (at most about 8% of the cooldown, so short ones move 0.1 s), chosen from a hash of the Item id. A Recipe result that was at least as fast as an ingredient still is. The most Items sharing one cooldown went from 18 to 7.
 - **Tips:** `Tips` (`Sources/GameCore/Tips.swift`) builds up to two tips per fight, Bosses first, from an enemy's hand-written `tip` or its abilities (heals, armor, shields, self-damage, fast or heavy attacks, Rising Thunder, Mirror Skin), plus a group tip for 2 or more enemies. Every Boss has a hand-written tip in `enemies.json`. The Next panel shows them under the enemy names, in place of the Boss mechanic line. A test requires a tip for every enemy and a hand-written one for every Boss.
-- **Balance (Simulator, 300 Runs, all Items):** Sword 54.7% to **56.0%**, Alchemy 46.7% to **48.7%**, Mage 46.7% to **49.0%**, Formation 47.3% to **51.7%**. Within noise of M17f, though the spread between Paths eased from 8 to 7 points.
+- **Balance (Simulator, 300 Runs, all Items):** Sword 54.7% to **56.0%**, Alchemy 46.7% to **48.7%**, Mage 46.7% to **49.0%**, Formation 47.3% to **51.7%**. Within noise of M17f, though the spread between Sects eased from 8 to 7 points.
 
 ### M20 as built
 
 - **Rules (`Battle.swift`):** each side keeps its Statuses in `Afflictions`. Poison stacks never fade and deal `poisonPercent` (50%) of their stacks each second, carrying the remainder, through armor and shields. Chill slows cooldowns by 5% a stack (at most 40%), weaken lowers direct damage by 5% a stack (at most 40%, burn and poison ignore it); both lose a stack each second. Stun pauses all of an enemy's cooldowns, or one seeded random Item of the Cultivator's; a stun cannot land on a target that is already stunned or in its 2 s of immunity after one, so stuns never chain, and the Cultivator has at most one Item stunned at a time. Item effects `poison`, `stun` (in tenths of a second), `chill` and `weaken`; enemy abilities of the same names. Weaken credits the damage it prevents to the Item that applied the most recent stacks. All numbers are in `balance.json` (`statuses`) and **(tune)**; the rule tests use fixed values.
 - **Battle events** carry every Status on each side (`enemyStatuses`, `cultivatorStatuses`) and the stunned Items, all optional, so older saves load. The arena shows a badge per Status on both sides, the afflicted Pose with the top Status's overlay on enemies and now the Cultivator, green poison numbers, stars over a stunned Item in the Backpack, and log lines for enemy Statuses.
-- **Items** (all available from the start, each in its Path's shop, since 8 neutral Items crowded the other Paths' shops and cost them about 20 points of win rate): Paralysis Needle and Glacier Spear (Sword), Green Bamboo Viper and Nightshade Pill (Alchemy), Frost Lotus and Thunderclap Bell (Mage), Mudslide Talisman and Earthshaker Gong (Formation). Venom Pill (poison 4) and Toad Venom Pill (poison 7) poison instead of burn; Nightshade Pill has poison 6.
+- **Items** (all available from the start, each in its Sect's shop, since 8 neutral Items crowded the other Sects' shops and cost them about 20 points of win rate): Paralysis Needle and Glacier Spear (Sword), Green Bamboo Viper and Nightshade Pill (Alchemy), Frost Lotus and Thunderclap Bell (Mage), Mudslide Talisman and Earthshaker Gong (Formation). Venom Pill (poison 4) and Toad Venom Pill (poison 7) poison instead of burn; Nightshade Pill has poison 6.
 - **Enemies:** Spirits chill or weaken (Spirit Wisp, Shui Gui chill; Weeping Ghost, Fox Spirit weaken), Demons poison (Lesser Imp, Blood Demon, Yaksha, Rakshasa), Constructs stun (Stone Golem, Bronze Sentinel, Jiangshi). Removing every enemy Status moved Mage's win rate by under 1 point, so they shape fights more than they raise difficulty.
 - **Tips** cover each enemy Status.
 - **AutoPlayer** values poison at half its stacks for about 5 seconds, stun at its seconds times 4, chill and weaken like burn at 0.3. Swept 3, 5 and 7 for poison: 5 played best. A Recipe move search walked a `Set` of cells, so ties could break differently between two plays of the same seed; it now sorts them (a determinism test caught it).
-- **Balance (Simulator, 300 Runs, all Items):** Sword **56.3%**, Mage **50.0%**, Formation **53.3%**, Alchemy **42.3%**, from Sword 56.0%, Alchemy 48.7%, Mage 49.0%, Formation 51.7% after M19. Changes found with sweeps: the Status Items moved into Path shops (with all 8 neutral, Alchemy, Mage and Formation fell to 28 to 32%), Alchemy's poison Pills raised (Alchemy 37.7% before), Glacier Spear 7 to 5 damage and Paralysis Needle 3 to 2, and Sword's `linePercent` 7% to **6%** (Sword 63.3% at 7%). All four Paths are inside 40 to 60%, but **14 points apart**, past the 10-point goal: Alchemy is the one to lift next.
+- **Balance (Simulator, 300 Runs, all Items):** Sword **56.3%**, Mage **50.0%**, Formation **53.3%**, Alchemy **42.3%**, from Sword 56.0%, Alchemy 48.7%, Mage 49.0%, Formation 51.7% after M19. Changes found with sweeps: the Status Items moved into Sect shops (with all 8 neutral, Alchemy, Mage and Formation fell to 28 to 32%), Alchemy's poison Pills raised (Alchemy 37.7% before), Glacier Spear 7 to 5 damage and Paralysis Needle 3 to 2, and Sword's `linePercent` 7% to **6%** (Sword 63.3% at 7%). All four Sects are inside 40 to 60%, but **14 points apart**, past the 10-point goal: Alchemy is the one to lift next.
 
 ### M21: arena-first battle screen and Motions
 
@@ -1335,7 +1336,7 @@ Decided with the developer on 2026-11-25 in a grilling session. Numbers are **(t
 - **Picking:** the seed picks one Region per slot as before. Within a slot, Regions keep the file's order, so the first is still the default for saves from before M9.
 - **Endless:** `RunState.endlessRegionIDs` and `endlessBossIDs` record each pass's Region and Endless Boss, planned when the pass begins (the first on entering Endless). The Region is a seeded pick from all 6, never the one just left. Its Endless Boss is an **Ascendant Boss**, built on demand from an id `ascendant:<boss>:<other>`: the Region's Boss at 1.6x health and 1.5x attack damage, plus the other Boss's mechanic (its Rising Thunder, Mirror Skin, armor and every ability but its attacks), named "Ascendant <Boss>" and drawn with the Boss's sprite. The other Boss is a seeded pick from the other 5. Runs that entered Endless before M22 have no plan, so they keep cycling with the old fixed Endless Bosses, which stay in the content for them.
 - **Sprites:** six new characters in `tools/make_sprites.py` (Qing She a serpent, Bi Fang a beast, Xue Seng and the Bamboo Elder figures, the Tortoise a beast, the Colossus a brute).
-- **Balance (Simulator, 300 Runs, all Items):** Sword **59.7%**, Formation **55.7%**, Mage **50.0%**, Alchemy **42.0%**. With the new Regions in half of all Runs, Sword rose from 56.3% to 62.0% (it met the Mirror Sovereign, its main wall, half as often), so `linePercent` went from 6% to **5%**. The Paths are now about **18 points apart**, past the 10-point goal: lifting Alchemy is the open balance task. Endless (Mage, 60 Runs): the deepest Run reached Round 39, much as before M22.
+- **Balance (Simulator, 300 Runs, all Items):** Sword **59.7%**, Formation **55.7%**, Mage **50.0%**, Alchemy **42.0%**. With the new Regions in half of all Runs, Sword rose from 56.3% to 62.0% (it met the Mirror Sovereign, its main wall, half as often), so `linePercent` went from 6% to **5%**. The Sects are now about **18 points apart**, past the 10-point goal: lifting Alchemy is the open balance task. Endless (Mage, 60 Runs): the deepest Run reached Round 39, much as before M22.
 
 ### M23: Region Map
 
@@ -1372,11 +1373,11 @@ Built on 2026-11-25, at the developer's request to lower Sword and check every I
 - The per-cell report from M16 counts only damage, healing and shield. It credits nothing for stun or chill, and it leaves passive Items out, so it misjudged Status Items (Paralysis Needle read LOW) and could not judge passive Items at all.
 - **`--ablate`** (Simulator) fights every battle again once without each Item in turn (`Run.trialFight`, which changes nothing). An Item's **worth** is what the battle loses without it: enemy health taken off plus the Cultivator's health left. It covers synergy, Status, passive and Line, Cluster or Pattern value.
 - The report gives worth per cell against the Tier budget, with the same 0.6x to 1.6x band, the median Tier 1 Item as reference, and 20 or more battles needed. **Consumables** (marked C, one battle each) and **Income** Items (marked $, paid in Spirit Stones) are listed but never flagged.
-- **Reading it:** a HIGH Item is not always a mistake. An Item a Path's build leans on reads high, because removing it breaks the build: Mage's Mirror Ward Scroll and Resonance Focus (its defense and its engine), and on Formation every Flag (removing one breaks a Pattern). Cutting them dropped Mage to 23% and Formation to 29% (200 Runs), so they stay. A LOW buff can also lower a Path, because a buffed but still weak Item draws picks from better ones: buffing Thunder Hawk, Wind Slash Talisman and Qi Gourd cost Mage 8 points, so those were dropped.
+- **Reading it:** a HIGH Item is not always a mistake. An Item a Sect's build leans on reads high, because removing it breaks the build: Mage's Mirror Ward Scroll and Resonance Focus (its defense and its engine), and on Formation every Flag (removing one breaks a Pattern). Cutting them dropped Mage to 23% and Formation to 29% (200 Runs), so they stay. A LOW buff can also lower a Sect, because a buffed but still weak Item draws picks from better ones: buffing Thunder Hawk, Wind Slash Talisman and Qi Gourd cost Mage 8 points, so those were dropped.
 
 ### Changes, all (tune)
 
-| Path | Item | Change |
+| Sect | Item | Change |
 |---|---|---|
 | Sword (trim) | Flying Dagger | cooldown 1.4 to 1.7 s |
 | | Phantom Dagger | cooldown 1.1 to 1.3 s |
@@ -1402,23 +1403,23 @@ Built on 2026-11-25, at the developer's request to lower Sword and check every I
 | | Lightning Array Core, Five Element Array | damage to all 7 to 8, damage 26 to 30 |
 | | Mudslide Talisman | weaken 3 to 4 |
 
-**Balance (Simulator, 400 Runs per Path, all Items):**
+**Balance (Simulator, 400 Runs per Sect, all Items):**
 
-| Path | Before | After |
+| Sect | Before | After |
 |---|---|---|
 | Sword | 61.0% | **51.2%** |
 | Alchemy | 42.5% | **47.0%** |
 | Mage | 51.8% | **51.5%** |
 | Formation | 57.5% | **55.2%** |
 
-The Paths are **8 points** apart (18.5 before), inside 40 to 60%, meeting both section 15 criteria. Earlier figures at 200 and 300 Runs moved by up to 6 points between seeds, so the Path spread is judged at 400 Runs from now on.
+The Sects are **8 points** apart (18.5 before), inside 40 to 60%, meeting both section 15 criteria. Earlier figures at 200 and 300 Runs moved by up to 6 points between seeds, so the Sect spread is judged at 400 Runs from now on.
 
 **Still flagged after the pass (worth, 400 Runs):**
 
 - **Sword:** Ghost Needle HIGH (1.8x). Sword Intent Scroll LOW (0.25x) even after a faster cooldown: the AutoPlayer seldom places Weapons beside it, so its worth may be the AutoPlayer's and not the Item's.
-- **Alchemy:** the Evolved Pills with a max health bonus (Foundation, Bone-Forging, Golden Body) are HIGH at 2.4x to 3.2x. They were kept while Alchemy is the lowest Path. Herb Basket, Thousand Herbs Manual, Nightshade Pill and Green Bamboo Viper are still LOW after their buffs.
+- **Alchemy:** the Evolved Pills with a max health bonus (Foundation, Bone-Forging, Golden Body) are HIGH at 2.4x to 3.2x. They were kept while Alchemy is the lowest Sect. Herb Basket, Thousand Herbs Manual, Nightshade Pill and Green Bamboo Viper are still LOW after their buffs.
 - **Mage:** Paper Crane LOW (0.2x); buffing it drew picks without adding wins, so it was left.
-- **Neutral:** Spirit Fox is LOW on every Path. Wind Slash Talisman and Thunder Hawk are LOW outside Sword. Buffing them lowered Mage (see above), so a fix needs a different shape, not bigger numbers.
+- **Neutral:** Spirit Fox is LOW on every Sect. Wind Slash Talisman and Thunder Hawk are LOW outside Sword. Buffing them lowered Mage (see above), so a fix needs a different shape, not bigger numbers.
 - **Formation:** every Flag is HIGH because Patterns are counted in it. Its non-Flag Items stay LOW.
 
 ## 14r. M26 plan: Play Styles and faster simulation
@@ -1428,31 +1429,31 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 ### Why
 
 - **One way to play.** The AutoPlayer buys whatever raises its rough `score()` most per Spirit Stone. Every balance figure so far is that one player's. M25 showed what that costs: buffing Thunder Hawk, Wind Slash Talisman and Qi Gourd lowered Mage by 8 points, because `score()` overrated them and they took picks from Mage's core Items. The Simulator cannot tell whether the Items are weak or the AutoPlayer is.
-- **Slow.** A release Simulator Run takes about 0.7 s on one core. 400 Runs per Path is about 5 minutes, 19 minutes for all four Paths, and `--ablate` takes far longer. Nothing runs in parallel.
+- **Slow.** A release Simulator Run takes about 0.7 s on one core. 400 Runs per Sect is about 5 minutes, 19 minutes for all four Sects, and `--ablate` takes far longer. Nothing runs in parallel.
 - **Noisy.** Separate 200-Run samples moved by up to 6 points between seeds (14q), so every comparison needs 400 Runs.
 - **Slow tests.** `swift test` takes about 266 s. Four tests take about 220 s of it, because they play whole AutoPlayer Runs: the two Encounter planning tests (90 s and 54 s) and the Alchemy, Mage and Formation determinism tests (56, 20 and 18 s).
 
 ### M26a: faster tests and parallel Runs
 
-- **Tests:** the Encounter planning tests read the planned Rounds from a new `Run` instead of playing it. Each Path's determinism test plays one short Run, cut off after the first Region, instead of a full one. One full-Run determinism test stays.
+- **Tests:** the Encounter planning tests read the planned Rounds from a new `Run` instead of playing it. Each Sect's determinism test plays one short Run, cut off after the first Region, instead of a full one. One full-Run determinism test stays.
 - **Simulator:** Runs are played in parallel across the cores. Results are gathered in seed order, so a report is identical to a single-core report for the same seeds.
-- **Done when:** the Simulator reports match the M25 figures for the same seeds, `swift test` takes under 60 s and a 400-Run sweep takes under 90 s per Path.
+- **Done when:** the Simulator reports match the M25 figures for the same seeds, `swift test` takes under 60 s and a 400-Run sweep takes under 90 s per Sect.
 
 ### M26a as built
 
 - **Tests:** the two Encounter planning tests play a **rushed** Run instead of an AutoPlayer Run: the 100,000-damage test blade wins every fight, Encounters are walked past and the first Boon is taken. Encounter planning does not depend on how well a Run is played. `AutoPlayer.play` takes `throughRound`, and the Alchemy, Mage and Formation determinism tests stop after Round 6. The full-Run determinism test stays in `ContentTests`.
-- **Simulator:** `--jobs N` plays N Runs at once. Each Run fills its own tally, and the tallies are merged in seed order. Reports for every Path, `--ablate` and `--endless` were compared line by line with the M25 build on the same seeds, and with `--jobs` 1, 3, 4 and 8: all are identical apart from the time taken.
+- **Simulator:** `--jobs N` plays N Runs at once. Each Run fills its own tally, and the tallies are merged in seed order. Reports for every Sect, `--ablate` and `--endless` were compared line by line with the M25 build on the same seeds, and with `--jobs` 1, 3, 4 and 8: all are identical apart from the time taken.
 - **Measured on the developer's M2** (4 performance and 4 efficiency cores):
   - `swift test`: 279 tests in **29 s** (266 s before).
   - 400 Sword Runs: **108 s** on 4 workers. One worker takes about 0.69 s a Run, so about 280 s for 400.
   - Four workers are 2.7x faster than one, not 4x: total CPU time rises 44% when all performance cores are busy, which is the chip's clock and shared cache, not the code. Giving each worker its own copy of the content made no difference. Adding the efficiency cores made a sweep slower (163 s on 8 workers), so `--jobs` defaults to the number of performance cores.
-- **Missed:** the 90 s target for 400 Runs per Path. The rest of the saving is planned for M26b, where paired seeds need fewer Runs, and M26d, which caches battles.
+- **Missed:** the 90 s target for 400 Runs per Sect. The rest of the saving is planned for M26b, where paired seeds need fewer Runs, and M26d, which caches battles.
 
 ### M26b: paired comparison
 
-- **`--compare <content folder>`** plays the same seeds with the current content and with the other folder, so seed luck cancels out. The report counts only the Runs whose result changed. It gives the win rate change with a 95% interval, for each Path and each Item flagged in `--ablate`.
+- **`--compare <content folder>`** plays the same seeds with the current content and with the other folder, so seed luck cancels out. The report counts only the Runs whose result changed. It gives the win rate change with a 95% interval, for each Sect and each Item flagged in `--ablate`.
 - **`--until-sure`** stops a sweep once the interval no longer crosses zero, or crosses the whole 2-point band around zero, capped at 400 Runs.
-- **Done when:** a change that moved a Path 5 points or more in M25 shows up in under 150 paired Runs.
+- **Done when:** a change that moved a Sect 5 points or more in M25 shows up in under 150 paired Runs.
 
 ### M26c: Play Styles
 
@@ -1465,33 +1466,34 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | Expert | The current AutoPlayer: best score per Spirit Stone, knows every Recipe |
 | Tempo | Spends everything every Round, never saves, buys cells late |
 | Greedy | Saves Spirit Stones and buys cells early, buys fewer but bigger Items |
-| Committed | Buys only its Path's core Items and Recipe ingredients once it has one, rerolls to find them |
+| Committed | Buys only its Sect's core Items and Recipe ingredients once it has one, rerolls to find them |
 | Novice | Buys the cheapest Item that helps at all, never rerolls, crafts only Recipes it stumbles into |
-| Favorites | The developer's own way of playing: finds 3 or 4 powerful Items and buys as many copies of them as it can. Path Lines, Clusters and Patterns come second |
+| Favorites | The developer's own way of playing: finds 3 or 4 powerful Items and buys as many copies of them as it can. Sect Lines, Clusters and Patterns come second |
+| Attuned | Expert, leaning toward the Items its Cultivator's Innate boosts (added in M36, see 14y) |
 
 - **Favorites in detail (draft):**
-  - **It knows its favorites before the Run starts,** as a player does who has learned what is strong. For each Path it brings a short list of Items that are disproportionately strong together, for example on Mage today Echo Scroll with Meteor Scroll and shield Scrolls such as Mirror Ward Scroll.
-  - **The list is measured, not hand-written.** `--favorites` reads Expert's `--ablate` Runs for each Path and takes the 8 **(tune)** Items with the highest Worth per cell. It then takes pairs of them out together: a pair whose battle loses more than the two Items do apart is a combo. The 4 **(tune)** Items with the most Worth, counting their combos, are the favorites. They are written to a versioned JSON file next to the Simulator, not to `Content/`, since they describe play and not the game. The list is rebuilt with each balance pass, so Favorites always chases whatever is strongest at the time. If the Mage list does not find the Echo and Meteor combo, the measuring is wrong.
+  - **It knows its favorites before the Run starts,** as a player does who has learned what is strong. For each Sect it brings a short list of Items that are disproportionately strong together, for example on Mage today Echo Scroll with Meteor Scroll and shield Scrolls such as Mirror Ward Scroll.
+  - **The list is measured, not hand-written.** `--favorites` reads Expert's `--ablate` Runs for each Sect and takes the 8 **(tune)** Items with the highest Worth per cell. It then takes pairs of them out together: a pair whose battle loses more than the two Items do apart is a combo. The 4 **(tune)** Items with the most Worth, counting their combos, are the favorites. They are written to a versioned JSON file next to the Simulator, not to `Content/`, since they describe play and not the game. The list is rebuilt with each balance pass, so Favorites always chases whatever is strongest at the time. If the Mage list does not find the Echo and Meteor combo, the measuring is wrong.
   - Until it owns a favorite, it buys like Expert, but buys a favorite over any other offer.
   - **It can swap.** At each Boss it measures the Worth of what it holds. An Item that is not a favorite but has 1.5x **(tune)** the Worth per cell of its weakest favorite takes that place, for example an Evolved Item a Recipe made.
   - It buys every copy of a favorite it can afford, before any other offer. It rerolls while a favorite might still show up, up to 3 rerolls **(tune)** a Round, and sells the weakest other Item to make room, never a favorite.
-  - It arranges for the battle score but never moves a favorite away to complete a Path Line, Cluster or Pattern.
-  - Copies of one Item do not Refine (14k) unless a copy Recipe takes them, so this Play Style tests whether a Backpack full of copies is a real way to win. It also tests the Items flagged HIGH in 14q: Ghost Needle, or the Alchemy Evolved Pills with their max health bonus, held in many copies, show whether one strong Item breaks a Path.
-  - Because it chases the strongest combos on purpose, Favorites is the Play Style most likely to find an outlier. Because it is how the developer plays, the report flags a Path where Favorites wins less than 40% of Runs, as it does for Expert.
+  - It arranges for the battle score but never moves a favorite away to complete a Sect Line, Cluster or Pattern.
+  - Copies of one Item do not Refine (14k) unless a copy Recipe takes them, so this Play Style tests whether a Backpack full of copies is a real way to win. It also tests the Items flagged HIGH in 14q: Ghost Needle, or the Alchemy Evolved Pills with their max health bonus, held in many copies, show whether one strong Item breaks a Sect.
+  - Because it chases the strongest combos on purpose, Favorites is the Play Style most likely to find an outlier. Because it is how the developer plays, the report flags a Sect where Favorites wins less than 40% of Runs, as it does for Expert.
 
-- **Report:** a table of win rate by Path and Play Style, with each Path's average over the Play Styles. It flags Paths more than 10 points apart on that average (the section 15 test), Expert's widest Path gap, a Play Style that beats every other by 10 points or more on every Path, and with `--compare` a change that helps one Play Style and hurts the rest.
+- **Report:** a table of win rate by Sect and Play Style, with each Sect's average over the Play Styles. It flags Sects more than 10 points apart on that average (the section 15 test), Expert's widest Sect gap, a Play Style that beats every other by 10 points or more on every Sect, and with `--compare` a change that helps one Play Style and hurts the rest.
 - **Done when:** the Play Styles end up with different Backpacks and win rates, since a Play Style that plays like Expert adds nothing.
 
 ### M26d: test battles when buying
 
 - Buying runs in two stages. `score()` keeps the best 3 offers **(tune)**. Then `Run.trialFight` fights the next enemy once with each, and the AutoPlayer buys the one that does best in the test battle.
 - Battles are deterministic, so their results are cached by Backpack, enemy and seed, and no battle is fought twice in a sweep.
-- **Done when:** a Run takes no more than 2x as long as Expert does now. This step changes how the AutoPlayer plays, so the Path win rates are measured again and become the new baseline. They are not retuned until M26 is done (see below).
+- **Done when:** a Run takes no more than 2x as long as Expert does now. This step changes how the AutoPlayer plays, so the Sect win rates are measured again and become the new baseline. They are not retuned until M26 is done (see below).
 
 ### M26e: Backpack bench
 
 - **`--snapshot`** saves a few hundred Backpacks from real Runs at Rounds 4, 10 and 16, with the enemy each one met next, as versioned JSON.
-- **`--bench`** fights only those battles with the current content. An Item change can then be checked in seconds, and full Runs are kept for the final Path check. The bench is rebuilt after any change that moves a Path's win rate by more than 3 points.
+- **`--bench`** fights only those battles with the current content. An Item change can then be checked in seconds, and full Runs are kept for the final Sect check. The bench is rebuilt after any change that moves a Sect's win rate by more than 3 points.
 
 ### M26f: calibrate `score()`
 
@@ -1502,14 +1504,14 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 
 - The order is a, b, c, d, e, f. Steps a and b speed up everything after them, and c answers the M25 question once d makes buying accurate enough to trust.
 - **Decided with the developer on 2026-11-26:**
-  1. The developer finds 3 or 4 powerful Items, buys as many copies as possible, and treats Path arrangement as secondary. Added as **Favorites**. It knows its favorites in advance from what is disproportionately strong, and can swap one later.
-  2. The section 15 Path balance goal holds for **the average over all Play Styles**. Expert's gaps between Paths are kept as small as possible but are not the test.
-  3. **Retune once, after the balance work of a milestone or batch of milestones is done,** not after each step. Retune partway through only when it is necessary, for example when a Path falls so far that the next step cannot be measured. This holds for later milestones too.
+  1. The developer finds 3 or 4 powerful Items, buys as many copies as possible, and treats Sect arrangement as secondary. Added as **Favorites**. It knows its favorites in advance from what is disproportionately strong, and can swap one later.
+  2. The section 15 Sect balance goal holds for **the average over all Play Styles**. Expert's gaps between Sects are kept as small as possible but are not the test.
+  3. **Retune once, after the balance work of a milestone or batch of milestones is done,** not after each step. Retune partway through only when it is necessary, for example when a Sect falls so far that the next step cannot be measured. This holds for later milestones too.
 - **Still open:** the Novice, Tempo, Greedy and Committed Play Styles are drafts. Each is kept only if it ends up playing differently from Expert.
 
 ### M26b to M26f as built
 
-- **The Simulator** is split into files: `main.swift` reads the options, `Play.swift` plays one Run into a tally and runs Runs in parallel, `Report.swift` prints the M16 to M25 report, `Compare.swift` holds the paired comparison and the Path and Play Style table, `Favorites.swift`, `Bench.swift` and `Calibrate.swift` hold the new modes.
+- **The Simulator** is split into files: `main.swift` reads the options, `Play.swift` plays one Run into a tally and runs Runs in parallel, `Report.swift` prints the M16 to M25 report, `Compare.swift` holds the paired comparison and the Sect and Play Style table, `Favorites.swift`, `Bench.swift` and `Calibrate.swift` hold the new modes.
 - **Unchanged reports.** With the Expert Play Style, its old weights and no test battles, every report matched the M25 build line by line on the same seeds. Test battles (M26d) and the fitted weights (M26f) then changed how the AutoPlayer plays, on purpose.
 - **A determinism bug fixed in passing.** When two Items tied for most damage, the battle's end note named whichever came first in a Dictionary, which differs between runs, so two Runs from one seed could end with different states. Ties now go to the lower instance id. Found by the new per-Play Style determinism test.
 
@@ -1525,14 +1527,15 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | Expert | Buys when the score rises by more than 0.05 per Spirit Stone, up to 3 rerolls while a Tier 1 Item stays affordable, test battles |
 | Tempo | Buys anything that helps (above 0), up to 6 rerolls with nothing kept back, cells only from Round 13 |
 | Greedy | Buys above 0.12 per Spirit Stone, 1 reroll keeping two Tier 1 prices, cell buys count 1.5x, no Tier 1 Items after Round 3 |
-| Committed | Only its Path's Items and Recipe partners of Items it holds, up to 5 rerolls |
+| Committed | Only its Sect's Items and Recipe partners of Items it holds, up to 5 rerolls |
 | Novice | The cheapest offer that helps, no rerolls, no cells, no Recipe moves, no test battles, one arranging pass |
 | Favorites | Expert, but a favorite that reaches the Backpack is bought before any other offer; favorites are never sold, never moved by arranging or Recipe moves; one swap at the first shop after each Boss |
+| Attuned | Expert, with the gain of a buy the Innate boosts multiplied by `innateGainFactor` 1.5 (M36) |
 
-- `--style <id>` and `--style all`, `--path all`. The table prints win rate by Path and Play Style, each Path's average, and the 14r flags.
-- **Favorites lists** (`--favorites`, written to `Sources/Simulator/favorites.json`, measured from 100 Expert Runs per Path with the M26f weights):
+- `--style <id>` and `--style all`, `--path all`. The table prints win rate by Sect and Play Style, each Sect's average, and the 14r flags.
+- **Favorites lists** (`--favorites`, written to `Sources/Simulator/favorites.json`, measured from 100 Expert Runs per Sect with the M26f weights):
 
-| Path | Favorites | Strongest combo found |
+| Sect | Favorites | Strongest combo found |
 |---|---|---|
 | Sword | Living Staff, Vermilion Bird Blade, Phantom Dagger, Qi Gourd | Living Staff + Vermilion Bird Blade |
 | Alchemy | Green Bamboo Viper, Foundation Pill, Venom Pill, Fire Crow | Green Bamboo Viper + Venom Pill |
@@ -1545,7 +1548,7 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 
 **M26e, Backpack bench.** `--snapshot FILE` (versioned JSON with the save schema) and `--bench FILE`, with `--compare`. 100 Sword Runs gave 220 battles at Rounds 4, 10 and 16, and the bench fights them in **0.2 s**. Against M24's content it shows the Sword trim's lower battle value at every Round with intervals clear of zero, a change full Runs needed 200 paired Runs to see.
 
-**M26f, calibrated weights.** `score()` takes its effect weights from `balance.json` (`autoPlayerWeights`), and the old constants are the defaults. `--calibrate` fits them, without negative weights, to what each Item's removal cost in 60 Expert Runs per Path (45,777 samples), scaled so damage stays 1. It also prints a fit on hard battles only (lost, or won below half health).
+**M26f, calibrated weights.** `score()` takes its effect weights from `balance.json` (`autoPlayerWeights`), and the old constants are the defaults. `--calibrate` fits them, without negative weights, to what each Item's removal cost in 60 Expert Runs per Sect (45,777 samples), scaled so damage stays 1. It also prints a fit on hard battles only (lost, or won below half health).
 
 | Kind | Before | Fitted (all battles, adopted) | Hard battles only |
 |---|---|---|---|
@@ -1559,12 +1562,12 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | chill | 0.3 | 0.58 | 0 |
 | weaken | 0.3 | 1.6 | 0.3 (18 samples) |
 
-- **Healing and shield were badly undervalued.** Health carries over between Rounds, so health kept in one battle is worth far more than damage beyond what kills. Checked with `--compare`, 100 Runs per Path, the fitted weights raised Expert to **98% Sword (+43), 96% Alchemy (+25), 87% Formation (+17), 59% Mage (−6, not clear)**. The hard-battles fit uses fewer samples and was not adopted.
+- **Healing and shield were badly undervalued.** Health carries over between Rounds, so health kept in one battle is worth far more than damage beyond what kills. Checked with `--compare`, 100 Runs per Sect, the fitted weights raised Expert to **98% Sword (+43), 96% Alchemy (+25), 87% Formation (+17), 59% Mage (−6, not clear)**. The hard-battles fit uses fewer samples and was not adopted.
 - Stun fits to 0 in both. Stun's value may sit in the Items it keeps alive rather than in the battle it is used in, or the measure may miss it. Open.
 
-**The Path and Play Style table** (100 Runs each, seeds 1 to 100, all Items, M26f weights, 839 s):
+**The Sect and Play Style table** (100 Runs each, seeds 1 to 100, all Items, M26f weights, 839 s):
 
-| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+| Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
 |---|---|---|---|---|---|---|---|
 | Sword | 98 | 92 | 13 | 97 | 65 | 87 | **75.3** |
 | Alchemy | 96 | 76 | 39 | 100 | 72 | 85 | **78.0** |
@@ -1572,14 +1575,14 @@ Planned on 2026-11-26 at the developer's request: check a variety of strategies 
 | Formation | 87 | 70 | 37 | 98 | 49 | 86 | **71.2** |
 
 - Every Play Style plays differently, so all six are kept (M26c's done-when).
-- **The section 15 goal is missed:** the Path averages are **40.8 points apart** (10 allowed), and Sword's average is 75%, above 40 to 60%. Expert's widest gap is 39 points. Mage is far behind on every Play Style.
-- Greedy loses on every Path (4 to 39%). Saving pays no interest, and skipping Tier 1 Items after Round 3 leaves its Backpack thin. It may stand for a real way to play badly, or its numbers may need another look.
-- Committed is as strong as Expert or stronger, so sticking to a Path's Items costs nothing.
+- **The section 15 goal is missed:** the Sect averages are **40.8 points apart** (10 allowed), and Sword's average is 75%, above 40 to 60%. Expert's widest gap is 39 points. Mage is far behind on every Play Style.
+- Greedy loses on every Sect (4 to 39%). Saving pays no interest, and skipping Tier 1 Items after Round 3 leaves its Backpack thin. It may stand for a real way to play badly, or its numbers may need another look.
+- Committed is as strong as Expert or stronger, so sticking to a Sect's Items costs nothing.
 - The developer chose on 2026-11-26 to make the game harder and close the gap, rather than only close the gap.
 
 ### M26 retune
 
-Decided with the developer on 2026-11-26: **make the game harder and close the gap** between Paths. All numbers **(tune)**.
+Decided with the developer on 2026-11-26: **make the game harder and close the gap** between Sects. All numbers **(tune)**.
 
 | Setting | Before | After | Why |
 |---|---|---|---|
@@ -1588,11 +1591,11 @@ Decided with the developer on 2026-11-26: **make the game harder and close the g
 | Mage `typePowerPercent` (`paths.json`, new) | 15 | **45** | Mage was far behind under every Play Style |
 | Alchemy `typePowerPercent` (`paths.json`, new) | 15 | **5** | Alchemy was ahead |
 
-- **New rule data:** a Path may set its own `typePowerPercent` in `paths.json`. Missing means the shared `pathTypePowerPercent` (15), so Sword and Formation are unchanged. The app's Path text reads the Path's own value.
-- Probed at 40 Runs per Path and Play Style: the two `balance.json` changes alone gave averages of 54, 64, 32.5 and 54. Adding the Path powers closed them to 3.3 points apart. The Favorites lists were then rebuilt (Mage's now includes Mirror Ward Scroll, still not Echo or Meteor Scroll).
+- **New rule data:** a Sect may set its own `typePowerPercent` in `paths.json`. Missing means the shared `pathTypePowerPercent` (15), so Sword and Formation are unchanged. The app's Sect text reads the Sect's own value.
+- Probed at 40 Runs per Sect and Play Style: the two `balance.json` changes alone gave averages of 54, 64, 32.5 and 54. Adding the Sect powers closed them to 3.3 points apart. The Favorites lists were then rebuilt (Mage's now includes Mirror Ward Scroll, still not Echo or Meteor Scroll).
 - **Result** (100 Runs each, rebuilt Favorites lists, 737 s):
 
-| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+| Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
 |---|---|---|---|---|---|---|---|
 | Sword | 81 | 67 | 4 | 74 | 30 | 74 | **55.0** |
 | Alchemy | 74 | 56 | 24 | 97 | 46 | 74 | **61.8** |
@@ -1615,7 +1618,7 @@ Decided with the developer on 2026-11-26: **make the game harder and close the g
   - Probed at 40 Runs per cell, then checked three times at 100 Runs (each with rebuilt Favorites lists). Weapon power moves Sword less than Scroll power moves Mage: Sword at 22% still averaged 38.0, so it went to 32%.
   - **Result** (100 Runs each, 669 s):
 
-| Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
+| Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average |
 |---|---|---|---|---|---|---|---|
 | Sword | 67 | 57 | 4 | 47 | 20 | 63 | **43.0** |
 | Alchemy | 61 | 44 | 7 | 87 | 19 | 63 | **46.8** |
@@ -1623,11 +1626,11 @@ Decided with the developer on 2026-11-26: **make the game harder and close the g
 | Formation | 64 | 56 | 4 | 77 | 16 | 59 | **46.0** |
 
   - The averages are **43.0 to 46.8, 3.8 points apart**. Expert's widest gap is 6 points. Favorites, the developer's way of playing, wins 59 to 63%. Novice wins 16 to 20%.
-  - With Alchemy's power at 0, Pills get no flat bonus, and the Alchemy Path's text no longer says Pills are stronger: it says the Path builds on Pills, whose Clusters and echoes still reward them. The app hides the "+0% power" line.
+  - With Alchemy's power at 0, Pills get no flat bonus, and the Alchemy Sect's text no longer says Pills are stronger: it says the Sect builds on Pills, whose Clusters and echoes still reward them. The app hides the "+0% power" line.
   - Endless also scales enemy damage by `enemyDamagePerRound` and was not measured after either pass.
   - The test blade in the Encounter and Endless tests fires every 0.1 s instead of every second: with 5% healing, the hits it took before its first strike added up to a defeat.
 
-- **Simulator speed for Alchemy.** Alchemy Runs took about 3.6x as long as Sword Runs. The Pill Cluster checks (`pillGroups`, `clusterSizes`) checked every pair of Pills and recomputed cells on every step, thousands of times per shop. They now look neighbors up by cell. Reports are identical, and Alchemy is about 1.5x Sword, close to Formation. The rest is real: Paths that win more play longer Runs.
+- **Simulator speed for Alchemy.** Alchemy Runs took about 3.6x as long as Sword Runs. The Pill Cluster checks (`pillGroups`, `clusterSizes`) checked every pair of Pills and recomputed cells on every step, thousands of times per shop. They now look neighbors up by cell. Reports are identical, and Alchemy is about 1.5x Sword, close to Formation. The rest is real: Sects that win more play longer Runs.
 
 
 ## 14s. M27 decisions: Seal on the info card, Sword redesign and Skin concept art
@@ -1645,14 +1648,14 @@ Decided with the developer on 2026-11-27. Three steps, one PR each, in this orde
 
 - The Sword Cultivator is **drawn natively at 64x64** (no longer a 16-pixel drawing upscaled), with new drawing code in `tools/`, and written into its sheet as before: every required Pose, 4 frames each (ADR 0007, SPRITES.md).
 - **Looks:** brown hair and blue robe stay. They now **hold a jian at the side with a red tassel**, and the other hand makes the **sword-fingers hand sign** (two fingers raised) instead of crossed arms. `attack` slashes with the jian.
-- It becomes the Sword Path's default look. The other three Cultivators stay as they are until their concept art is chosen (M27c), so for now they are upscaled 16-pixel drawings beside a native 64x64 Sword.
+- It becomes the Sword Sect's default look. The other three Cultivators stay as they are until their concept art is chosen (M27c), so for now they are upscaled 16-pixel drawings beside a native 64x64 Sword.
 
 ### M27c: Skin concept art
 
 - **Concept art only: nothing goes into the game.** It is for choosing future Skins and the art direction.
-- For each Path, **one new character**, drawn twice in the `idle` Pose (no animation): once in the **current pixel style** (64x64, the shared palette) and once in an **alternate style**, so the developer can compare art that matches the pixel look against art that breaks from it.
+- For each Sect, **one new character**, drawn twice in the `idle` Pose (no animation): once in the **current pixel style** (64x64, the shared palette) and once in an **alternate style**, so the developer can compare art that matches the pixel look against art that breaks from it.
 - **Characters:** Sword, a wandering swordswoman in a wide bamboo hat with a jian on her back; Alchemy, an old pill-refiner with a gourd at the hip and a small floating cauldron; Mage, a young scholar in layered robes with an unrolled talisman scroll; Formation, an array master with a compass disk (luopan) and small orbiting flags. Gender and age are varied on purpose.
-- **Alternate styles, one per Path:** Sword ink-wash (brush strokes, mostly black with one accent color), Alchemy soft cel-shaded, Mage flat vector, Formation high-detail pixel at 128 px. All are generated by scripts in `tools/`.
+- **Alternate styles, one per Sect:** Sword ink-wash (brush strokes, mostly black with one accent color), Alchemy soft cel-shaded, Mage flat vector, Formation high-detail pixel at 128 px. All are generated by scripts in `tools/`.
 - **Delivery:** PNGs in `docs/concept-art/`, each at in-game size on the Night Sect background and enlarged, plus one comparison page with all eight, each alternate style beside its current-style twin.
 
 ### M27 as built
@@ -1660,26 +1663,26 @@ Decided with the developer on 2026-11-27. Three steps, one PR each, in this orde
 Built on 2026-11-27.
 
 - **M27a:** the info card (`RoundView`) shows a Seal / Unseal button left of "i" when the selection is a shop offer outside the Treasure Pavilion: an outline seal in the app's tint, or the `ui_seal` talisman once Sealed. The shop card's corner button is gone; a Sealed card shows the talisman in that corner, not tappable, beside the red border. Checked in the iOS Simulator: Seal and Unseal from the card, the talisman on the card.
-- **M27b:** `tools/native_art.py` draws the Sword Cultivator at full size on an 80x80 frame grid with the shared palette: PIL shapes with no smoothing, a 2-pixel outline and the sheets' shading pass. `make_sheets.py` uses a character from its `NATIVE` table in place of the upscaled drawing; every other sheet is unchanged byte for byte. Poses: `idle` and `idle_shop` breathe; `attack` is four drawn frames (raise, cut, follow through with a pale arc, recover); `hit` and `afflicted` close the eyes, and `afflicted` lowers the hand sign; `victory` holds the jian overhead; `slain` lies on the back and fades. The tassel always hangs down from the pommel. The 16-pixel drawing in `sprites.json` stays as the fallback. Checked on Path Select, Path details and the arena.
+- **M27b:** `tools/native_art.py` draws the Sword Cultivator at full size on an 80x80 frame grid with the shared palette: PIL shapes with no smoothing, a 2-pixel outline and the sheets' shading pass. `make_sheets.py` uses a character from its `NATIVE` table in place of the upscaled drawing; every other sheet is unchanged byte for byte. Poses: `idle` and `idle_shop` breathe; `attack` is four drawn frames (raise, cut, follow through with a pale arc, recover); `hit` and `afflicted` close the eyes, and `afflicted` lowers the hand sign; `victory` holds the jian overhead; `slain` lies on the back and fades. The tassel always hangs down from the pommel. The 16-pixel drawing in `sprites.json` stays as the fallback. Checked on Sect Select, Sect details and the arena.
 - **M27c:** `tools/concept_art.py` defines each new character once as shapes in the 64-unit art box and renders it in the current pixel style and in its alternate style (Sword ink-wash on a torn rice-paper ground; Alchemy soft cel-shaded; Mage flat vector; Formation pixel at 128 px with dithered shading). Output is in `docs/concept-art/`: `<path>-<style>.png` (in-game size on the Night Sect background), `-large.png`, `-asset.png` (the bare art), `overview.png` and `index.html`. The current pixel style keeps the shared palette, so a few colors shift (the swordswoman's black hair draws brown, since black is the outline color).
 
 ## 14t. M28: Skins and the Wardrobe
 
 Decided with the developer on 2026-11-27: the M27c concept characters in the current pixel style become the first Skins.
 
-- **Skins** are content in `Content/skins.json`: an id, its Path, a name, flavor, the character sheet it is drawn with, and its Insight price. Each Path has one **default Skin**, owned from the start and drawn with its Cultivator sprite. The first four bought Skins are the M27c characters: Wandering Swordswoman, Old Pill-Refiner, Young Scholar and Array Master.
+- **Skins** are content in `Content/skins.json`: an id, its Sect, a name, flavor, the character sheet it is drawn with, and its Insight price. Each Sect has one **default Skin**, owned from the start and drawn with its Cultivator sprite. The first four bought Skins are the M27c characters: Wandering Swordswoman, Old Pill-Refiner, Young Scholar and Array Master.
 - **Price:** 80 Insight each **(tune)**, about one winning Run.
-- **Locked Paths:** any Skin can be bought; a locked Path's Skin equips once that Path unlocks.
+- **Locked Sects:** any Skin can be bought; a locked Sect's Skin equips once that Sect unlocks.
 - **Daily Check-In:** unchanged. Day 7 still gives Backpack themes; Skins are Insight only for now.
-- **Wardrobe:** a full-width button under Collection Log on the main menu. It lists every Path's Skins, with Buy (its price), Equip or Equipped. Buying a Skin for an unlocked Path equips it at once.
-- **Path details:** a third **Skins** tab lists the Path's owned Skins to change before Begin Run, and how many more are in the Wardrobe.
-- The equipped Skin shows everywhere that Path's Cultivator appears: Path Select, the Random Path card, Path details, the arena and the Region Map.
+- **Wardrobe:** a full-width button under Collection Log on the main menu. It lists every Sect's Skins, with Buy (its price), Equip or Equipped. Buying a Skin for an unlocked Sect equips it at once.
+- **Sect details:** a third **Skins** tab lists the Sect's owned Skins to change before Begin Run, and how many more are in the Wardrobe.
+- The equipped Skin shows everywhere that Sect's Cultivator appears: Sect Select, the Random Sect card, Sect details, the arena and the Region Map.
 
 ### M28 as built
 
 - **Art:** `tools/skin_art.py` turns each concept character (shapes in `tools/concept_art.py`) into a full sheet in the current pixel style: `idle`, `idle_shop`, `attack`, `hit`, `afflicted`, `slain` and `victory`, 4 frames each, moving like every other character sheet; `hit` and `afflicted` close the eyes and `slain` lies on its back. `make_sheets.py` writes them as `skin_<path>_<name>` character sheets; Skins have no 16-pixel drawing.
-- **Rules in `GameCore`:** `SkinDefinition`, `ContentLibrary.skins` and `skins(path:)`; `MetaProgress.ownedSkins` and `equippedSkins` (optional, so older `meta.json` files load with no schema change), `buy(skin:)`, `equip(skin:)`, `activeSkin(path:)` and `cultivatorSprite(path:)`. An equipped Skin that is no longer owned, or belongs to another Path, falls back to the default. Content validation: unique ids, known Paths, positive prices, exactly one default per Path drawn with the Cultivator sprite; the sheet index checks each bought Skin has every Cultivator Pose at 64x64. `SkinTests` covers buying, prices, equipping, locked Paths, fallbacks and saves.
-- **App:** `WardrobeView.swift` (the Wardrobe, `SkinCard` and the Path details `PathSkinsTab`); every Cultivator sprite now comes from `AppModel.cultivatorSprite(path:)`. Checked in the iOS Simulator: buying two Skins (300 to 140 Insight), the Swordswoman equipped at once, the Pill-Refiner waiting for Alchemy to unlock, and the Swordswoman in the arena.
+- **Rules in `GameCore`:** `SkinDefinition`, `ContentLibrary.skins` and `skins(path:)`; `MetaProgress.ownedSkins` and `equippedSkins` (optional, so older `meta.json` files load with no schema change), `buy(skin:)`, `equip(skin:)`, `activeSkin(path:)` and `cultivatorSprite(path:)`. An equipped Skin that is no longer owned, or belongs to another Sect, falls back to the default. Content validation: unique ids, known Sects, positive prices, exactly one default per Sect drawn with the Cultivator sprite; the sheet index checks each bought Skin has every Cultivator Pose at 64x64. `SkinTests` covers buying, prices, equipping, locked Sects, fallbacks and saves.
+- **App:** `WardrobeView.swift` (the Wardrobe, `SkinCard` and the Sect details `PathSkinsTab`); every Cultivator sprite now comes from `AppModel.cultivatorSprite(path:)`. Checked in the iOS Simulator: buying two Skins (300 to 140 Insight), the Swordswoman equipped at once, the Pill-Refiner waiting for Alchemy to unlock, and the Swordswoman in the arena.
 
 ## 14u. M29 decisions: default Cultivators and more Skins
 
@@ -1693,9 +1696,9 @@ Decided with the developer on 2026-11-27. Two steps, one PR each, in this order.
   - **Formation:** tan robe with a red line and brown sash, a pole with a red flag.
 - **Sword Cultivator:** the **sword-fingers hand sign is removed**. The back hand **holds the scabbard at the hip**. Its flavor text changes from "two fingers raised" to new words.
 
-### M29b: two more Skins per Path
+### M29b: two more Skins per Sect
 
-- **8 new Skins**, 2 per Path, so each Path has 4 looks. Current pixel style (shared palette, through `tools/concept_art.py` and `tools/skin_art.py`), **80 Insight** each **(tune)**.
+- **8 new Skins**, 2 per Sect, so each Sect has 4 looks. Current pixel style (shared palette, through `tools/concept_art.py` and `tools/skin_art.py`), **80 Insight** each **(tune)**.
 - **Sword:** *Blind Sword Elder*, an old man with a cloth blindfold and a cane-sword. *Flying-Sword Prodigy*, a young girl in red ribbons with a jian floating behind her shoulder.
 - **Alchemy:** *Herb-Gatherer*, a young woman with a basket of spirit herbs on her back and a sickle. *Furnace Apprentice*, a soot-smudged boy with a big bellows fan and little flame wisps.
 - **Mage:** *Thunder Sage*, a bearded middle-aged man with a feather fan and lightning at his hand. *Moon Priestess*, a woman in white and pale blue with a crescent halo and floating water orbs.
@@ -1712,12 +1715,12 @@ Decided with the developer on 2026-11-27. Two steps, one PR each, in this order.
 
 - The developer approved the idle preview (`docs/concept-art/m29b-idle.png`) on 2026-11-27.
 - `tools/skin_characters.py` holds the 8 characters as shapes, using `concept_art.py`'s helpers; `skin_art.py` turns each into a full sheet with the same Poses and moves as the M28 Skins. A shape can be a `cut`, which clears what is under it (the Moon Priestess's crescent).
-- `Content/skins.json` lists each Path's Skins together: the default, the M28 Skin, then the two new ones, each 80 Insight **(tune)**. No rule or save change.
+- `Content/skins.json` lists each Sect's Skins together: the default, the M28 Skin, then the two new ones, each 80 Insight **(tune)**. No rule or save change.
 - Checked in the iOS Simulator: all twelve Skins in the Wardrobe, and buying the Blind Sword Elder (142 to 62 Insight) equips it at once.
 
 ## 14v. M30 decisions: crafting scaling
 
-Decided with the developer on 2026-11-28, after studying the reference game's (Overgeared Hero) Item and Recipe data (ADR 0008). These supersede the parts of sections 3, 4, 5 and 9 they contradict once each Path is converted; those sections are updated as each one is built. Numbers are **(tune)**.
+Decided with the developer on 2026-11-28, after studying the reference game's (Overgeared Hero) Item and Recipe data (ADR 0008). These supersede the parts of sections 3, 4, 5 and 9 they contradict once each Sect is converted; those sections are updated as each one is built. Numbers are **(tune)**.
 
 ### The feel
 
@@ -1726,11 +1729,11 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 
 ### Cultivator stats
 
-- The Cultivator has **Qi** (10), **Defense** (10) and **maximum health** (100). Qi and Defense are the same for every Path and do not change during a Run. A later milestone may let them grow between Runs, moving away from section 9's "no hero XP" rule.
+- The Cultivator has **Qi** (10), **Defense** (10) and **maximum health** (100). (Superseded by 14y: each Cultivator may differ from these.) Qi and Defense are the same for every Sect and do not change during a Run. A later milestone may let them grow between Runs, moving away from section 9's "no hero XP" rule.
 - **damage** and **damageAll** are multiples of Qi; **heal** is a multiple of maximum health; **shield** is a multiple of Defense.
 - Defense only scales shields. It **never reduces incoming damage**.
 - **Statuses** (burn, poison, chill, weaken, stun) keep flat stack counts. **Enemies** keep flat numbers and their per-Round scaling.
-- **Synergy and aura bonuses** that are flat today become stat multiples ("+0.2x Qi per Weapon in the same row"). Bonuses that are already percentages, the Path's Type boost and Line bonuses stay as they are.
+- **Synergy and aura bonuses** that are flat today become stat multiples ("+0.2x Qi per Weapon in the same row"). Bonuses that are already percentages, the Sect's Type boost and Line bonuses stay as they are.
 - **Item text** shows the worked number and the multiple: "12 damage (1.2x Qi)". The battle debrief keeps plain numbers.
 
 ### Tiers
@@ -1756,7 +1759,7 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 - The result **lands on the Vessel's cells** and covers **more cells than the Vessel, and no fewer than the Reagent** (M32, see 14w; M30 asked only for at least the Vessel's footprint). It may grow into free neighbouring cells; otherwise the existing "no room" rules apply. The Reagent's cells are freed. A Reagent may be any size, even bigger than its Vessel.
 - **Result Tier**: above both the Vessel and the Reagent, and the Vessel's Tier plus 1 or plus 2, at most 6. Content validation enforces this, replacing "one above the higher ingredient" and "at least as many cells as the larger ingredient".
 - Reagents are often tools, stones or creatures rather than Weapons.
-- Unchanged: chains up to 3 steps, Recipes hidden until crafted, the same pair never makes two results, and per-Path Recipes for shared Items.
+- Unchanged: chains up to 3 steps, Recipes hidden until crafted, the same pair never makes two results, and per-Sect Recipes for shared Items.
 
 ### New effect conditions
 
@@ -1767,13 +1770,13 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 
 ### Backpack
 
-- Unchanged for now. Bigger footprints at Tiers 5 and 6, and a bigger grid to hold them, come as a balance feature once every Path is converted. *(Done in M32 for every Evolved Item, see 14w.)*
+- Unchanged for now. Bigger footprints at Tiers 5 and 6, and a bigger grid to hold them, come as a balance feature once every Sect is converted. *(Done in M32 for every Evolved Item, see 14w.)*
 
-### M30 plan: Sword Path
+### M30 plan: Sword Sect
 
-- Re-grade the Sword Path: about **14 to 16 Recipes** with authored Vessels and Reagents, Tiers 1 to 6, and the shared Items they touch. Ids and sprites are kept where an Item survives.
+- Re-grade the Sword Sect: about **14 to 16 Recipes** with authored Vessels and Reagents, Tiers 1 to 6, and the shared Items they touch. Ids and sprites are kept where an Item survives.
 - The developer reviews a table of every Sword Item and Recipe (Tier, footprint, cooldown, stat multiples, effects) **before any JSON is written**.
-- Then a Simulator pass. Only Sword is expected to stay in its win-rate target; the other Paths are flagged and converted one per milestone.
+- Then a Simulator pass. Only Sword is expected to stay in its win-rate target; the other Sects are flagged and converted one per milestone.
 - `run.json` gets a new schema version; an old Run is dropped on load.
 
 ### M30 as built
@@ -1781,8 +1784,8 @@ Decided with the developer on 2026-11-28, after studying the reference game's (O
 Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes from the draft are marked **(changed)**.
 
 - **Stats:** `balance.json` has `qi` 10 and `defense` 10 beside `baseMaxHealth`. In content, a damage, damageAll, shield or heal `amount` (and a damage, shield or heal bonus, and the `typeDamage` Boon) is a multiple of its stat; `BuildAnalysis` works out maximum health first, then turns every multiple into a number. Validation refuses a multiple above 8, which catches flat numbers left unconverted.
-- **Every Item** in every Path was converted at its exact old value (6 damage is 0.6x Qi), so only the Sword re-grade changes balance. Heals now follow maximum health, so they grow a little with Spirit Spring and health bonuses.
-- **Recipes:** `recipes.json` names a `vessel` and a `reagent`. For the other Paths' Recipes the Vessel is the higher-Tier ingredient, or the first-listed one on a tie, except that the Whetstone is always the Reagent. The result keeps the Vessel's instance and lands on a spot covering all the Vessel's cells, else one covering its top-left cell, else any free spot, else the Storage Ring.
+- **Every Item** in every Sect was converted at its exact old value (6 damage is 0.6x Qi), so only the Sword re-grade changes balance. Heals now follow maximum health, so they grow a little with Spirit Spring and health bonuses.
+- **Recipes:** `recipes.json` names a `vessel` and a `reagent`. For the other Sects' Recipes the Vessel is the higher-Tier ingredient, or the first-listed one on a tie, except that the Whetstone is always the Reagent. The result keeps the Vessel's instance and lands on a spot covering all the Vessel's cells, else one covering its top-left cell, else any free spot, else the Storage Ring.
 - **Conditions:** an effect may have `every` (2 or more) and a `condition` (`onHit`, `belowHalf`). On hit means this firing's damage landed earlier in the same firing; every Nth counts all of the Item's firings, including ones set off by other Items. The AutoPlayer counts an every-Nth effect at 1/N and a below-half one at 0.35 (tune).
 - **Sword content:** 15 Recipes and 4 new Evolved Items with new sprites (Tribulation Saber, Mountain Cleaver, Frost-Iron Halberd, Jade Ward Blade), as in the draft, except:
   - Tribulation Saber's below-half effect is **+0.6x Qi to all** instead of a faster cooldown, so every condition stays an effect **(changed)**.
@@ -1791,34 +1794,34 @@ Built on 2026-11-28 from the reviewed draft (`docs/m30-sword-draft.md`). Changes
   - Thunderclap Saber's fire-adjacent is now **once per battle**, as the draft table says.
 - **Saves:** no new `run.json` schema. A save holds Item ids and positions, never numbers, so a Run in progress carries on with the new numbers **(changed)**.
 - **App:** Item text reads "9 damage (0.9x Qi)", with each conditional effect on its own line ("Every 3rd firing: ...", "On hit: ...", "Below half health: ..."). The Recipe strip labels its two slots Vessel and Reagent. Help explains Qi and Defense and the new Recipe rule. Checked in the iOS Simulator on an iPhone 15 Pro Max.
-- **Balance (Simulator, 300 Runs per Path and Play Style, seeds from 1):** every Path rose, not only Sword, so the conversion is **not** neutral **(changed)**.
+- **Balance (Simulator, 300 Runs per Sect and Play Style, seeds from 1):** every Sect rose, not only Sword, so the conversion is **not** neutral **(changed)**.
 
-  | Path | Expert (main) | Expert (M30) | Average (main) | Average (M30) |
+  | Sect | Expert (main) | Expert (M30) | Average (main) | Average (M30) |
   |---|---|---|---|---|
   | Sword | 64.3 | 80.3 | 44.1 | 55.0 |
   | Alchemy | 60.3 | 75.3 | 46.8 | 55.4 |
   | Mage | 59.7 | 70.3 | 40.3 | 47.4 |
   | Formation | 64.3 | 74.3 | 45.3 | 54.8 |
 
-  - Path averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
+  - Sect averages are 8.0 points apart (6.5 before); Expert's widest gap is 10.0 points (4.7 before).
   - **Cause: heals that follow maximum health.** With heals worked out from base health instead, Mage Expert gives exactly `main`'s 60.0% (150 Runs), against 68.7% with M30's rule. Maximum health grows through the Run (about 116 to 125 from Round 7), so every heal grows with it. The developer chose to keep the rule and lower heal multiples (2026-11-28).
   - **Heal tuning (Simulator, Expert, 300 Runs):** heal multiples (effects and heal bonuses) times **0.8** for shared Items, **0.7** for the Alchemy Pills (Qi Condensing, Nine-Turn Elixir, Spirit Spring, Rebirth Elixir, Foundation), **0.72** for the Healing and Lotus Sutras, **0.9** for the Healing and Sanctuary Flags (all tune). One factor for all could not fit: at 0.8 Formation fell to 58.3 while Mage stayed at 66.3. Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 61.7, Formation 62.7, each within 2 points of `main` except Sword (+3.4 from its re-grade).
   - **After tuning, all Play Styles (300 Runs each):**
 
-    | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (main) | Average (now) |
+    | Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (main) | Average (now) |
     |---|---|---|---|---|---|---|---|---|
     | Sword | 67.7 | 54.0 | 4.0 | 52.7 | 21.0 | 67.0 | 44.1 | 44.4 |
     | Alchemy | 59.7 | 38.3 | 4.0 | 85.3 | 14.0 | 63.3 | 46.8 | 44.1 |
     | Mage | 61.7 | 20.3 | 2.7 | 75.3 | 14.0 | 63.3 | 40.3 | 39.6 |
     | Formation | 62.7 | 58.0 | 4.3 | 79.0 | 20.7 | 63.7 | 45.3 | 48.1 |
 
-    Path averages are 8.5 points apart (section 15 asks for 10 or fewer); Expert's widest gap is 8.0 points.
+    Sect averages are 8.5 points apart (section 15 asks for 10 or fewer); Expert's widest gap is 8.0 points.
 
 ### M31 as built
 
 Built on 2026-11-29 from the reviewed draft (`docs/m31-path-drafts.md`). The developer asked for Alchemy, Mage and Formation together, instead of one per milestone. Changes from the draft are marked **(changed)**.
 
-- **Recipes:** 60 in all (Sword 15, Alchemy 14, Mage 14, Formation 14, neutral 3). Each of the three Paths has its main chain end in a Tier 6 (Heaven-Fire Cauldron, Starfall Scripture, Heavenly Gate Banner) and has one Tier 5 (Rebirth Elixir, Falling Star Scroll, Guardian Qilin).
+- **Recipes:** 60 in all (Sword 15, Alchemy 14, Mage 14, Formation 14, neutral 3). Each of the three Sects has its main chain end in a Tier 6 (Heaven-Fire Cauldron, Starfall Scripture, Heavenly Gate Banner) and has one Tier 5 (Rebirth Elixir, Falling Star Scroll, Guardian Qilin).
 - **15 new Evolved Items with new sprites:**
   - Alchemy: Hundred Venom Gu, Jade Viper, Diamond Body Pill, Pill Refining Codex, Vermilion Cinnabar Pill.
   - Mage: Frostfire Scroll, Sanctum Scroll, Heaven Thunder Bell, Thunder Crane, Falling Star Scroll.
@@ -1834,14 +1837,14 @@ Built on 2026-11-29 from the reviewed draft (`docs/m31-path-drafts.md`). The dev
   - Expert after tuning: Sword 67.7, Alchemy 59.7, Mage 63.3, Formation 61.7.
   - **All Play Styles after tuning (300 Runs each):**
 
-    | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M30) | Average (now) |
+    | Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M30) | Average (now) |
     |---|---|---|---|---|---|---|---|---|
     | Sword | 67.7 | 54.0 | 4.0 | 52.7 | 21.0 | 67.0 | 44.4 | 44.4 |
     | Alchemy | 59.7 | 42.7 | 3.0 | 83.7 | 14.3 | 61.7 | 44.1 | 44.2 |
     | Mage | 63.3 | 30.0 | 5.7 | 82.0 | 17.3 | 61.7 | 39.6 | 43.3 |
     | Formation | 61.7 | 57.3 | 9.0 | 76.3 | 27.0 | 61.3 | 48.1 | 48.8 |
 
-    Path averages are 5.4 points apart (8.5 after M30); Expert's widest gap is 8.0 points.
+    Sect averages are 5.4 points apart (8.5 after M30); Expert's widest gap is 8.0 points.
 - **Tests:** the Recipe count is 60, and a test checks the Item text of the new Tier 5 and 6 Items. Checked in the iOS Simulator on an iPhone 15 Pro Max: the app loads the new content, and a Run saved before M31 carries on.
 - **Rarely reached:** the AutoPlayer seldom reaches the Tier 6 ends of the Alchemy and Mage chains (Heaven-Fire Cauldron was never crafted in 100 Alchemy Runs), so their numbers are barely tested by the Simulator.
 
@@ -1874,25 +1877,25 @@ row 6   $ $ $ $ $ $
 - **Older saves:** a Run saved before M32 keeps its own grid size and Item shapes (both are in the save), with no schema bump. Breakthroughs and bought cells outside its 5 by 6 grid are skipped, so its Breakthrough 2 unlocks nothing. Endless is unchanged.
 
 **As built**
-- **Content:** 56 of the 60 Evolved Items changed shape in `items.json`; `balance.json` has the new grid. The four Path examples moved onto the 4 by 3 start. Formation's now shows a Mirror and a Ring around a Bronze Gong: on a 4-column start a Ring around a 1-cell Item always breaks the Mirror.
+- **Content:** 56 of the 60 Evolved Items changed shape in `items.json`; `balance.json` has the new grid. The four Sect examples moved onto the 4 by 3 start. Formation's now shows a Mirror and a Ring around a Bronze Gong: on a 4-column start a Ring around a 1-cell Item always breaks the Mirror.
 - **Rules:** `Footprint.isValid` allows up to 6 cells, `Run.buyableCells` holds back gated corners and cells outside an older save's grid, and validation checks the new result-size rule.
 - **Sprites:** the 56 Items are redrawn in `tools/make_sprites.py` (M32 section), mostly from their ingredients' drawings, one per cell or block (Phoenix Edge is its blade and a Fire Crow), with new pieces for flag poles, plinths, flames, falling stars and a gate. 1x3 blades use `jian_v(h: 48)`.
 - **App:** the grid already sizes itself from the save; the cell-buying help text now explains the corner rule.
 
 **Simulator tuning (300 Runs each), all (tune)**
-- **Shapes alone** dropped every Path (Expert): Sword 60.3, Alchemy 49.0, Mage 53.7, Formation 39.0. Items took more room without getting stronger.
-- **The raise:** each grown Item's damage, healing, shield, burn and poison are multiplied by **1 + a x (new cells / old cells - 1)**, at most **2x**, then rounded (to 0.05, or 0.005 below 0.2; burn and poison to whole numbers). The Path an Item belongs to comes from its Recipe's ingredients.
-- One **a** for every Path did not work: a = 0.5 gave Sword 60.3 but Formation 76.0, and a = 1 broke the 8x Qi limit on Heavenly Gate Banner (1 cell to 6). Formation's Flags grew most, from 1 cell, so they gain most from the multiplier. So **a** is set per Path: **Sword 0.8, Alchemy 0.5, Mage 0.3, Formation 0.3**, neutral 0.5.
+- **Shapes alone** dropped every Sect (Expert): Sword 60.3, Alchemy 49.0, Mage 53.7, Formation 39.0. Items took more room without getting stronger.
+- **The raise:** each grown Item's damage, healing, shield, burn and poison are multiplied by **1 + a x (new cells / old cells - 1)**, at most **2x**, then rounded (to 0.05, or 0.005 below 0.2; burn and poison to whole numbers). The Sect an Item belongs to comes from its Recipe's ingredients.
+- One **a** for every Sect did not work: a = 0.5 gave Sword 60.3 but Formation 76.0, and a = 1 broke the 8x Qi limit on Heavenly Gate Banner (1 cell to 6). Formation's Flags grew most, from 1 cell, so they gain most from the multiplier. So **a** is set per Sect: **Sword 0.8, Alchemy 0.5, Mage 0.3, Formation 0.3**, neutral 0.5.
 - **All Play Styles after tuning:**
 
-  | Path | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M31) | Average (now) |
+  | Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Average (M31) | Average (now) |
   |---|---|---|---|---|---|---|---|---|
   | Sword | 67.7 | 45.0 | 3.7 | 52.3 | 15.0 | 66.3 | 44.4 | 41.7 |
   | Alchemy | 60.3 | 33.3 | 8.0 | 87.3 | 16.7 | 65.7 | 44.2 | 45.2 |
   | Mage | 63.0 | 41.3 | 5.3 | 83.3 | 20.3 | 64.3 | 43.3 | 46.3 |
   | Formation | 64.0 | 43.0 | 16.3 | 75.7 | 20.7 | 61.3 | 48.8 | 46.8 |
 
-  Path averages are 5.2 points apart (5.4 after M31); Expert's widest gap is 7.3 points (8.0 after M31).
+  Sect averages are 5.2 points apart (5.4 after M31); Expert's widest gap is 7.3 points (8.0 after M31).
 - **Not yet measured:** the per-cell report for the new shapes, and whether 20 buyable cells at +2 Spirit Stones each are priced right (the AutoPlayer buys cells, but no Play Style was tuned for the bigger grid).
 - **Tests:** 320 pass. Checked in the iOS Simulator on an iPhone 15 Pro Max: the 6 by 7 grid with the left column open shows only the left corners for sale; Rusty Jian and Whetstone crafted a 3-cell Honed Jian over the Whetstone's cell; the 2 by 3 Heaven-Splitting Sword and the L-shaped Guardian Qilin draw across their shapes; a battle ran.
 
@@ -1903,14 +1906,172 @@ M33 changes how the code is organized, not how the game plays. It ships as seven
 1. **Saves and test scenarios.** `runSchemaVersion` goes to 3 and every `RunState` field becomes non-optional, so rules stop falling back for old saves. Version 2 Runs load as outdated and are abandoned with partial rewards, as older schemas already are. `RunState` setters become internal. Tests build Runs through one shared scenario builder.
 2. **Refinement.** A `Refinement` module owns settling Refinements (Backpack and Storage Ring in, Refinements out), Recipe hints, and what buying an Item would complete. Run still settles on its own after every action, in one place. The shop keeps "Evolved Items for sale" and "reachable". The `AutoPlayer`'s Recipe crafting was left alone: it searches for player moves, built on the hints and `Run.move`, and does not repeat the Refinement rules.
 3. **Fortuitous Encounters.** Encounter choices are a typed `EncounterChoice` (take an Item, stake an amount, Walk on, and so on), not strings parsed back. `Describe` writes their text, so Run's rules hold no English. The rules move to their own file, `FortuitousEncounter.swift`, but stay on Run: resolving a choice touches health, Spirit Stones, the Backpack, the generator and the next Round, so a separate type would only have reached back into Run. The Ancient Tomb and ordinary battles share one battle step.
-4. **Path rules.** `BuildAnalysis` works out every Path-derived relation: Lines, Clusters, Pill chains (`pillChains`), Range, Patterns and the Ring, and each Item's grid partners for the selection highlight (`gridPartners(of:)`). `Battle`, `AutoPlayer`, `Reach` and `PathDetails` read those relations, and no longer check an Item's Type for a Path rule. Where a grid rule singles out a Type, it is the Path's boosted Type (`ruleType`, ADR 0010). Echo Scroll keeping plain adjacency (14n) stays a rule derived from its effects. Views still use the grid rule to pick which panel to show, such as the Pattern strip, which is display, not a rule.
+4. **Sect rules.** `BuildAnalysis` works out every Sect-derived relation: Lines, Clusters, Pill chains (`pillChains`), Range, Patterns and the Ring, and each Item's grid partners for the selection highlight (`gridPartners(of:)`). `Battle`, `AutoPlayer`, `Reach` and `PathDetails` read those relations, and no longer check an Item's Type for a Sect rule. Where a grid rule singles out a Type, it is the Sect's boosted Type (`ruleType`, ADR 0010). Echo Scroll keeping plain adjacency (14n) stays a rule derived from its effects. Views still use the grid rule to pick which panel to show, such as the Pattern strip, which is display, not a rule.
 5. **AutoPlayer.** `AutoPlayer.play` takes an `AutoPlayObserver` (before and after each battle, each Encounter choice, each Treasure Pavilion visit), plus the Simulator's `--starting-items` and `--freeze-after` options. The Simulator only counts what it is told, instead of copying the play loop, and reads the Encounter choice taken instead of replaying every option to guess it. `AutoPlayer.worthLost` is the one "battle value without these Items" step that `worthPerCell` and `--ablate` share. `score()` keeps its own arithmetic: worked out from `scoreParts` it differs only in rounding (about 3e-16), but the AutoPlayer breaks near-ties with a strict comparison, so even that changed its buys. A test holds `score()` equal to the weighted parts instead.
 6. **Views ask Run.** Views ask Run whether an offer (`canAfford(slot:)`) or a cell (`canAffordCell`) can be bought, and when Tribulation Pressure starts (`isUnderPressure(atSeconds:)`, shared with the battle). `Describe` writes the rule text from the real numbers: the cell price rise, the shape of a Region and the Endless offer (ADR 0009). Reading whether the Backpack is a Legal Arrangement stays as it is, since that is the rule's own answer, not a copy of it.
 7. **Run events.** Run gathers events as actions happen (an Item bought, an Item found, a Recipe crafted, a Recipe learned), and `MetaProgress.apply` turns them into Insight and Collection Log entries. The app takes the events in the one place every action passes through and uses what was gained only for its messages, so tests (and later the Simulator) can check the Insight rules. One fix comes with it: Recipes crafted as a side effect of selling an Item or buying a cell now reach the Collection Log too. Before, the app only recorded the Refinements of buying, moving, rotating and storing.
 
-**No change to play.** Each PR must pass the tests and give a byte-identical fixed-seed Simulator report before and after. The win-rate report is too coarse for this, so the Simulator gains **`--fingerprint`**. It plays every Path and Play Style from a seed, and every fifth Run carries on into Endless to Round 30. It prints one line per Run with where the Run ended: Round, phase, health, Spirit Stones, total battle seconds, Boons, Regions, and every owned Item with its cell and rotation. The baseline is `--fingerprint --path all --style all --runs 10 --seed 1` from `main` before M33, together with the `--ablate --endless` report for each Path. PRs 3, 6 and 7 are also checked in the iOS Simulator on an iPhone 15 Pro Max. A changed report is a bug, not a retune.
+**No change to play.** Each PR must pass the tests and give a byte-identical fixed-seed Simulator report before and after. The win-rate report is too coarse for this, so the Simulator gains **`--fingerprint`**. It plays every Sect and Play Style from a seed, and every fifth Run carries on into Endless to Round 30. It prints one line per Run with where the Run ended: Round, phase, health, Spirit Stones, total battle seconds, Boons, Regions, and every owned Item with its cell and rotation. The baseline is `--fingerprint --path all --style all --runs 10 --seed 1` from `main` before M33, together with the `--ablate --endless` report for each Sect. PRs 3, 6 and 7 are also checked in the iOS Simulator on an iPhone 15 Pro Max. A changed report is a bug, not a retune.
 
 Not done: splitting the battle engine into steps and a single `Build` value. Revisit if Status bugs pile up.
+
+---
+
+## 14y. M34 to M38 decisions: Cultivators, Innates and the art overhaul
+
+Decided with the developer on 2026-11-30. These supersede the parts of sections 6, 10, 11, 14t, 14u and 14v they contradict. Numbers are **(tune)**.
+
+### Cultivators
+
+- **Cultivator** now means one named hero the player can play. Each belongs to one Sect, which stays the class: the grid rule and the boosted Type. "Character" stays an avoided word.
+- The **16 current looks become the 16 Cultivators**, 4 per Sect: the Disciple, the M28 character and the two M29b characters. Each Sect's **Disciple** is owned from the start and is its starting Cultivator.
+- **Bought Cultivators may be a little stronger** (changed on 2026-11-30, see Balance below): a bought Cultivator wins 0 to 20 points more than their Sect's Disciple. This is a further loosening of section 10's "unlocks, not stats", like the one for Items.
+- **Unlock:** each non-Disciple Cultivator costs **80 Insight**, bought only on Cultivator Select, so a locked Sect's Cultivators wait until the Sect unlocks. Skins already owned become owned Cultivators; the ids stay the same.
+
+### Cultivator stats
+
+- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Sect's job.
+- Content lists only the **differences** from `balance.json` (for example Qi +2, maximum health -15). This replaces 14v's "Qi and Defense are the same for every Sect".
+- **Balance:** there is no point budget. Each Sect's **Disciple** has no stat differences and must land inside **40 to 60%** in the Simulator (section 15), with the Disciples within 10 points of each other as the Sects were. Each Sect's `typePowerPercent` (its Sect bonus) is retuned first if a Disciple falls outside. Every **bought Cultivator** lands **0 to 20 points above** their Sect's Disciple (or close to it), so buying one is never a step down (decided by the developer on 2026-11-30, replacing "every Cultivator inside 40 to 60%"). Win rates are averages over all Play Styles, **Attuned** included (see Innates).
+- The new-player bound (section 10) becomes: a new player as the **Sword Disciple** wins about 25%.
+
+### Innates
+
+- Every Cultivator, the Disciple included, has exactly **one Innate**, stated in one sentence like a Boon and written as Boon-style `modifiers` in JSON. A Disciple's Innate is plain, such as a small bonus to the Sect's Type.
+- **New modifier kinds**, on top of every kind Boons already have:
+  1. **Element power:** +X% power for Items of one Element.
+  2. **Chance on hit:** whenever one of the Cultivator's Items deals damage (any Item, not only Weapons), an X% chance to apply N stacks of a Status, optionally only for one Element or Type. Rolled on the battle's seeded generator.
+  3. **Opening Status:** start every battle with N stacks of a Status on the Cultivator (shield, armor) or on the enemy (burn, poison, chill, weaken).
+- **Sign-off first:** a draft table of all 16 Cultivators (stat differences and Innate, fitted to each one's look and flavor) goes to the developer before any numbers go into content. Signed off on 2026-11-30 with the developer leaving the numbers to the Simulator.
+- **Opening Statuses hit the front enemy only** (confirmed by the developer on 2026-11-30).
+- **The Attuned Play Style** (decided 2026-11-30): Expert that plays to its Cultivator's Innate. It values a buy of an Item the Innate boosts (its Element or Type, or the hits a chance on hit rolls for) at **1.5 times (tune)** its gain. Innates that work on any Backpack, such as opening Statuses, change nothing for it. It is one of the Play Styles in every `--style all` table (14r).
+
+### Screens
+
+- **Changed on 2026-12-01:** the developer renamed **Path** to **Sect** to fit the theme, and flipped the order: Sect Select, then Cultivator Select, then the Sect details for the picked Cultivator with Begin Run (section 11). The Stats tab now shows the picked Cultivator's numbers. Code identifiers (`pathID`, `PathDefinition`, `paths.json`) keep the old name for now; renaming them changes the save format and is its own change.
+- **Sect Select, then Sect details, then Cultivator Select** (as first decided). The Sect details sheet keeps the **Info** and **Stats** tabs. Its Skins tab is removed, and **Begin Run** becomes **Choose Cultivator**. A locked Sect still shows unlock progress and no button.
+- **Cultivator Select** shows the Sect's 4 Cultivators as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
+- Each Sect **remembers its last-played Cultivator** (replacing `equippedSkins`): preselected on Cultivator Select and drawn on the Sect Select card and the Sect details sheet.
+- **Random Sect** picks a random Sect and a random owned Cultivator of it, and starts the Run at once.
+- The Sect details **Stats** tab keeps the Sect's base numbers. In a Run, the Cultivator's name shows where the Sect name does today (Round screen header, Run Summary). The Simulator reports win rates per Cultivator.
+
+### Skins
+
+- A **Skin** is now a look for **one Cultivator**, bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
+- No Skins exist once the 16 looks become Cultivators. The **Wardrobe is hidden** until the first per-Cultivator Skins arrive with the art overhaul, so nothing is drawn twice.
+
+### Art overhaul
+
+- A separate milestone after the Cultivator work. It starts with a **concept-art sign-off** (style, with sample Items, enemies and one Cultivator), as in M27c and M29b. The style is the developer's call at that sign-off: redraw natively in the current pixel style, or move to one of the M27c alternate styles.
+
+### Milestones
+
+One PR each, in this order:
+
+- **M34:** Cultivators replace Skins: content, rules, the `meta.json` conversion, Cultivator Select, stat differences (all zero at first), the hidden Wardrobe, and glossary and GDD updates.
+- **M35:** the Innate modifier kinds in `GameCore`, and Simulator support for one Cultivator (`--cultivator`). Then the 16-Cultivator draft table for sign-off.
+- **M36:** the approved table goes into content, then a Simulator balance pass on Sect bonuses and Cultivators.
+- **M37:** art overhaul concept-art sign-off.
+- **M38 and later:** the art overhaul in batches (see "M37 sign-off" below). Per-Cultivator Skins come after all 16 Cultivators are redrawn.
+
+### M34 as built
+
+Built on 2026-11-30.
+
+- **Content:** `Content/cultivators.json` replaces `skins.json`. Each entry has an id, its Sect, name, flavor, sprite, `unlockCost` (none for a Disciple) and optional `stats`: differences in `qi`, `defense`, `maxHealth`, `spiritStones`, `income`, `storageSlots` and `freeRerolls`. All are empty for now; M36 fills them. Disciples have the ids `<path>_disciple`. The other twelve keep their old Skin ids and sheets (`skin_<path>_<name>`), so bought Skins carry over.
+- **Rules in `GameCore`:** `CultivatorDefinition` and `CultivatorStats`. `ContentLibrary.forCultivator(_:)` returns the content with `balance` holding that Cultivator's numbers, so every rule and every line of Item text reads their Qi, Defense and the rest. It returns itself unchanged for a Cultivator with no differences. `Run` takes a `cultivatorID` (nil plays the Disciple) and keeps it in `RunState`. A `run.json` without one reads as the Sect's Disciple, with no schema bump. `MetaProgress` has `ownedCultivators`, `lastCultivators`, `buy(cultivator:)` (unlocked Sects only), `choose(cultivator:)`, `lastCultivator(path:)` and `randomCultivator(path:seed:)`. `MetaSave.decode` moves a pre-M34 `ownedSkins` and `equippedSkins` into them. Content validation: one Disciple per Sect with the Sect's id and sprite, known Sects, positive prices, no starting number at or below zero. `Describe.cultivatorStats` writes the stat line. `CultivatorTests` covers all of it.
+- **App:** `CultivatorSelectView.swift` holds Cultivator Select, shown in the Sect details sheet after **Choose Cultivator**. A Random Sect pick shows its seeded Cultivator and begins with **Begin Run as …**. The Wardrobe and its Home button are removed until per-Cultivator Skins exist. In a Run, the Cultivator's sprite and name show in the arena, the Round header, Help and the Run Summary.
+- **Unchanged play:** the fixed-seed `--fingerprint --path all --style all --runs 10 --seed 1` report matches the pre-M34 one line for line. Checked in the iOS Simulator on an iPhone 15 Pro Max: an old save continued as the Sword Disciple, the equipped Skin became the preselected Cultivator, buying the Flying-Sword Prodigy (96 to 16 Insight), and a Run as her (header, arena).
+
+### M35 as built
+
+Built on 2026-11-30.
+
+- **Content:** a Cultivator may have an `innate`: a name, one sentence of `text`, and Boon-style `modifiers`. It stays optional until M36 gives every Cultivator one.
+- **New modifier kinds** (usable by Boons too): `elementPower` (`element`, `amount` percent), `hitStatus` (`amount` percent chance, `status`, `stacks`, optionally only for one `element` or `type`), and `openingStatus` (`status`, `amount` stacks). Validation checks each one's fields.
+- **Rules in `GameCore`:** `RunModifiers` takes the Innate after the Sect and Boons. Element power adds to an Item's power like the Sect's Type boost, and is not halved when countered. A chance on hit is rolled on the battle's seeded generator once for each enemy an Item hits for damage (echoes and `damageAll` included), and what it does is credited to that Item. **Opening Statuses go on the front enemy only**, like an Item's Status (provisional: GDD 14y said "the enemy"). They are credited to no Item. A Cultivator can't start with armor, because armor is not a Cultivator Status; an opening shield uses the existing `startShield` kind. `InnateTests` covers each kind, seeding, filters and validation.
+- **Simulator:** `--cultivator ID` plays one Cultivator on their Sect. `--cultivator all` prints the win-rate table with a row per Cultivator of the `--path` Sects. Without it, each Sect plays its Disciple, so earlier reports are unchanged.
+- **App:** each Cultivator Select card shows the Innate's name and text under the stat line.
+- **Unchanged play:** no content has an Innate yet, and the fingerprint matches the pre-M34 one.
+
+### M36 as built
+
+Built on 2026-11-30, from the draft in `docs/m36-cultivators-draft.md` after the developer's answers: numbers left to the Simulator, Opening Statuses on the front enemy only, and an AutoPlayer that plays to the Innate.
+
+- **Content:** every Cultivator in `Content/cultivators.json` has an Innate, and content validation now requires one. Disciples have no stat differences, also checked by validation.
+- **Attuned Play Style** (`PlayStyle.attuned`, `AutoPlayer.innateBoosts`): Expert with `innateGainFactor` 1.5 on buys the Innate boosts. It joins `--style all`.
+- **Simulator:** with `--cultivator all` the flags check each Disciple against 40 to 60%, the Disciples against each other (10 points), and each bought Cultivator against their Disciple (0 to +20). Fixed in passing: `--cultivator ID --style all` played the Disciple.
+- **No Sect bonus changed:** every Disciple already landed inside 40 to 60%.
+
+**The 16 Cultivators** (all numbers **(tune)**):
+
+| Cultivator | Stat differences | Innate |
+|---|---|---|
+| Sword Disciple | none | Sword Heart Seed: Weapons fire 5% faster |
+| Wandering Swordswoman | Spirit Stones +3, Qi +1, health +10 | Rain-Walker: Water Items +30% power |
+| Blind Sword Elder | Qi +2 | Unseen Strike: each Weapon hit, 20% chance of 2 weaken |
+| Flying-Sword Prodigy | Defense −3, Spirit Stones +2 | First Glint: front enemy starts stunned 1.5 s |
+| Alchemy Disciple | none | Pill Sense: Pills +5% power |
+| Old Pill-Refiner | health +20, Spirit Stones −2 | Cauldron Patience: Pills fire 10% faster |
+| Herb-Gatherer | income +1 | Bitter Root: each Wood hit, 30% chance of 2 poison |
+| Furnace Apprentice | Qi +1 | Flame Wisps: front enemy starts with 5 burn |
+| Mage Disciple | none | Scroll Sense: Scrolls +5% power |
+| Young Scholar | free rerolls +1 | Annotated Margins: Scrolls +15% power |
+| Thunder Sage | Qi +2, Defense −3 | Storm Fan: Lightning Items +25% power |
+| Moon Priestess | Defense +3 | Moon Tide: front enemy starts with 6 chill |
+| Formation Disciple | none | Flag Sense: Flags +5% power |
+| Array Master | Spirit Stones +2 | Weak Spot: front enemy starts with 4 weaken |
+| Talisman Monk | Defense +3, Qi −2 | Prayer Wall: every battle starts with 15 shield |
+| Jade-Disc Girl | Storage Ring +1 | Rune Stones: Earth Items +30% power |
+
+**Balance (Simulator, 100 Runs per Cultivator and Play Style, seed 1, 7 Play Styles):**
+
+| Sect | Disciple | Bought Cultivators (points above the Disciple) |
+|---|---|---|
+| Sword | 48.1 | Swordswoman 56.0 (+7.9), Blind Elder 54.6 (+6.5), Prodigy 58.3 (+10.2) |
+| Alchemy | 50.4 | Pill-Refiner 61.6 (+11.2), Herb-Gatherer 52.6 (+2.2), Furnace Apprentice 55.4 (+5.0) |
+| Mage | 54.7 | Scholar 56.1 (+1.4), Thunder Sage 57.1 (+2.4), Moon Priestess 56.0 (+1.3) |
+| Formation | 52.3 | Array Master 55.9 (+3.6), Talisman Monk 58.9 (+6.6), Jade-Disc Girl 54.9 (+2.6) |
+
+- The Disciples are inside 40 to 60% and **6.6 points** apart. Every bought Cultivator is 1 to 11 points above their Disciple. An average over 700 Runs moves by about 2 points between seeds, so the three Mage Cultivators at +1 to +2 are level with their Disciple within noise.
+- **New player:** the Sword Disciple with starting Items only (Expert, 200 Runs) wins **36%**, above the "about 25%" bound (24% when last measured, in 14l, before later Item and Innate changes).
+- **Attuned against Expert:** within about 6 points either way for every Cultivator, from the Sword Disciple (77 against 71) to the Formation Disciple (64 against 69). It does little for the Element Cultivators, because few Items of their Element reach their Sect's shop.
+
+### M37 concept art (for sign-off)
+
+Made on 2026-11-30. `tools/overhaul_concepts.py` draws seven subjects once as shapes (the Sword Disciple; the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag; the Fang Wolf; the Jade Serpent Matriarch) and renders each in five candidate styles beside the game's current drawing: **A** pixel 64 redrawn natively in the shared palette, **B** pixel 128 with dithered shading, **C** soft cel, **D** flat vector, **E** ink-wash, and **F** bold pixel. Output is in `docs/concept-art/m37/`: one PNG per subject and style, `overview.png`, `bold-in-play.png` and `index.html`.
+- **F, bold pixel** (added at the developer's request on 2026-11-30): takes its style-level direction from the mobile game Overgeared Hero, which the developer gave as the baseline for inspiration. That means chunky low-resolution pixels, a thick black outline, saturated colors with hard highlights and shadows, Items that fill their cells, and big slash and damage-number effects. No characters or assets are copied. The dao theme stays: Backpack cells are tinted by Tier (jade, blue, purple, gold) with a cloud curl in one corner, a shop offer sits on a talisman tag, and Spirit Stones are a jade gem. `bold-in-play.png` shows it in an arena, a Backpack and a shop offer at its real pixel size. **G** and **H** are the same style at 2x and 3x the resolution (added 2026-12-01). The outline and the highlight and shadow bands grow with it, so it stays as bold, and the small details (blush, rust spots) appear. Nothing goes into the game. Not picked; **5. Lantern pixel** was signed off instead (see below).
+- **Narrowed on 2026-12-01** at the developer's request. The chart now shows only the current art, Pixel 128 and Bold pixel, plus four combinations of them:
+  1. **Now + Bold:** the current drawings, saturated, with a hard highlight and shadow and a thicker black outline.
+  2. **Now + 128:** the current drawings remastered at 2x with Pixel 128's dithered shadow.
+  3. **128 + Bold:** new drawings on Pixel 128's grid with the bold treatment.
+  4. **All three:** the current drawings at 2x with the bold treatment and the dithered shadow.
+  - Combinations 1, 2 and 4 keep today's drawings, so the overhaul would only redraw the treatment. Pixel 128, Bold pixel and 3 redraw everything.
+- **Pixel 128 became Pixel 256** (developer's request, 2026-12-01): 256 pixels to the art box, so the chart's cells grew to 320 pixels. The mixes follow: **Now + 256** remasters today's drawings at 4x (2x where that is the most that fits). It enlarges them with Scale2x, a pixel-art upscaler that smooths stair-step edges into finer diagonals and curves, then shades every color area with a highlight and a dithered shadow (a plain 4x enlargement looked the same as Now). `bold-all-three.png` (developer's request, 2026-12-01) applies All three to the bold designs instead of today's: the Bold pixel drawing at 40 pixels to the frame, enlarged with Scale2x and shaded per area at 4x (128 art) and 8x (256 art), beside the bold treatment drawn natively at 256. `bold-variants.png` (developer's request, 2026-12-01) draws five mixes of Bold pixel with the current look from the same shapes: **a** Bold in the game's shared palette; **b** Bold at the game's sprite size (64-pixel art); **c** the game's palette and soft shading at its size with a thick black outline; **d** soft bold (a little chunkier than the game, colors pushed a little, the game's navy outline); **e** chunky game (Bold's grid with the game's palette, soft shading and navy outline); and **f** (added the same day) variant b drawn with today's proportions: shapes redrawn after the current art (`TODAY` in the tool), with a big head, a bob and closed eyes, a boxy wolf facing right, the Boss coiled in a ring, an upright jian, a hanging scroll and a square flag, and **256 + Bold** draws the bold treatment on the 256 grid. A bug that drew the old "128 + Bold" column as plain Bold pixel is fixed.
+- **5. Lantern pixel** (developer's request, 2026-12-01): a second take on Overgeared Hero, from three references the developer gave: the thumbnail of a YouTube trailer (it would not play without a sign-in), a battle screenshot and the character collection screen. **Characters** are full-color, expressive pixel art: faces that show a mood, hair in strands, flowing cloth, cel shading in two or three hard tones per color with purple-shifted shadows, and dark line art round and inside the figure. (A first pass drew every figure as a dark silhouette after one character in the battle screenshot. The developer pointed out that was one design, not the style.) **Items** are bright and hard-lit with a dark outline, filling their cells. The **UI** is chunky: a beveled purple slab for the arena, a black and dark-grey checkerboard Backpack in a pale border, rounded stat pills, and a spotlight on the featured character with the rest dimmed.
+  - **Today's characters, more expressive** (the developer's direction, 2026-12-01): keep the feel of the current Cultivators (brown bob, rosy cheeks, soft colors, navy outline, one prop each) but give them the reference's expressiveness, detail and **body proportions**. A first pass kept today's chibi body; the developer found it too chibi and pointed to two reference characters, so the Disciples are now **about 4.5 heads tall**: a smaller head (about a quarter of the height) with big hair, a long torso, legs in trousers and boots in a wide stance, arms with elbows and small hands, and a long robe that splits at the waist and flares behind the legs. `tools/lantern_cultivators.py` hand-draws the four Sect Disciples at twice the detail (160 pixels to the frame). At the developer's request each has **their own pose and face** so they read as different people: the **Sword Disciple** lunges with the jian thrust up and the other arm swept back, a messy bob with a lock blown back, and a confident smile; the **Alchemy Disciple** balances on one leg with a hand on the hip and a gourd held up, a round face, a bun, a wink and a small smirk; the **Mage Disciple** stands still in a long robe to the floor, one hand on the staff and the other raised under a glowing talisman, with long straight hair and half-lidded eyes; the **Formation Disciple** plants their feet wide, grips the flag and points out an order, with short messy hair under the headband, low brows, a firm mouth and a bandage on the cheek. **Faces stay quiet**, as in the references (the developer's direction, 2026-12-01, after a pass with grins and a shout read as too expressive): small eyes with one highlight, a short mouth and a faint blush, so the pose and hair carry the personality. Each pose is a set of joint positions and a head tilt, and each has hair strands with a sheen band, sash ribbons that blow with the movement, and three hand-placed tones per color. `lantern-cast.png` puts each beside today's sprite.
+  - **Items and enemies** (the developer's request, 2026-12-01, after approving the Disciples): `tools/lantern_art.py` hand-draws the other M37 subjects in the same style, each keeping today's design. The **Rusty Jian** is an upright steel jian spotted with rust, with a bronze guard, a wrapped grip and a red tassel. The **Fire Pill** is a glossy red Pill with a flame swirl and a faint glow. The **Fireball Scroll** is a hanging scroll with gold-capped rods, a fire glyph between ink lines and a red seal tag. The **Command Flag** is a rippling red banner with a gold emblem. The **Fang Wolf** crouches facing left, with raised hackles, a bushy tail and bared fangs. The **Jade Serpent** keeps today's coil, now three rings of jade scales, and rears up in a hood and a jade-and-gold crown. **Items are drawn at today's Item resolution** (64 pixels to a Backpack cell), so in play an Item has less detail than a character, as in the reference's battle screen. The Wolf uses the characters' 160-pixel frame, and the Boss a 240-pixel frame (1.5 times, as in the game).
+  - **Enemy design options** (the developer's request, 2026-12-01, with no fight scene at this stage): `tools/lantern_enemies.py` draws three new designs for each enemy, and `lantern-enemies.png` shows them beside the current Lantern version. **Fang Wolf:** A. Spirit Wolf (lean and pale, prowling, jade spirit wisps along the back and tail, a jade eye); B. Dire Wolf (heavy and dark, a shaggy mane, head low in a snarl, a scarred red eye, claws); C. Howling Wolf (sitting back with head thrown up to howl, a pale ruff, tail curled). **Jade Serpent:** A. Coiled Matriarch (one tapering body coiled twice, rearing in an S, belly plates and jade spines, hood and crown); B. Serpent Empress (a crowned serpent woman in jade robes holding a jade pearl, on a coiled serpent tail); C. Jade Dragon-Serpent (long and airborne over clouds, spines, whiskers and horns). Bodies, necks and tails are tubes along smooth curves (`tube`). **Picked on 2026-12-02:** the current Lantern Fang Wolf and A, the Coiled Matriarch, with cleaner drawings and no visible breaks. The wolf's legs, tail, and body with head are each one merged shape with a single outline round the outside (`group`), with rounded knees and near legs that tuck into the body with no edge. The Matriarch is one continuous body (`body_tube`) painted from the tail tip to the head, so the back of the coil, the front loop over it and the rising neck have no seams. Its belly band slides round with the curve, and its spines run only along the neck. The Coiled Matriarch is now the Lantern Jade Serpent on every sheet and mock.
+  - **Sheets and mocks:** `lantern.png` compares Now, Bold pixel and Lantern pixel for all seven subjects, and the "5. Lantern pixel" column of `overview.png` uses the same drawings. `lantern-in-play.png` is the Round screen: the Sword Disciple lunging at a Fang Wolf on the purple slab, health and stat pills, a checkerboard Backpack holding the Items at 1x, and three shop offers, one Sealed. `lantern-select.png` is Cultivator Select with the Sword Disciple in a stepped spotlight, the others dimmed (other Sects' Disciples stand in for the Sword Cultivators, which are not drawn yet), a locked Cultivator as a silhouette with its 80 Insight price, the Innate on a pill and a chunky Begin Run button. An earlier automatic shader for this style was replaced by the hand-drawn art.
+  - Nothing is copied from that game. It is a candidate in the same pick.
+
+
+### M37 sign-off
+
+Signed off by the developer on 2026-12-02.
+
+- **Style:** **5. Lantern pixel** for characters, Items and enemies. The UI (arena slab, Backpack checkerboard, stat pills, the Cultivator Select spotlight) is **not** decided here: it is a later milestone, and the M38 batches leave the screens as they are.
+- **Resolution:** characters on a 160-pixel frame, Bosses on a 240-pixel frame, Items at 64 pixels to a Backpack cell (today: 80, 120 and 32). The app sizes each sprite from its own frame size, so old and Lantern sheets can be in the game together while the batches land. **On screen, sprites stay today's size** (Bosses 1.5 times); the extra pixels are detail.
+- **Old and new art together:** fine during M38 and later, as when ADR 0007 landed. A Lantern sheet **replaces** the old sheet at the same path; the 16-pixel data sprite stays the fallback.
+- **Designs:** every subject keeps today's design with the Lantern treatment, and Cultivators get the Lantern proportions (about 4.5 heads). The developer flags any subject to redesign.
+- **Poses:** Cultivators and Bosses get hand-drawn `idle`, `attack`, `slain` and `victory`, 4 frames each. `hit` (a recoil) and `afflicted` (a slump with a tint) are built from `idle`, and `idle_shop` is `idle`. Regular enemies get a hand-drawn `idle`, and the other Poses from Body Type transforms.
+- **Approval:** each batch first shows the developer a contact sheet in `docs/concept-art/m38/`, then goes into the game.
+- **Skins:** per-Cultivator Skins wait until all 16 Cultivators are redrawn, so no Skin is drawn twice.
+
+**Batches** (one PR each):
+
+1. **M38a:** the four Disciples, the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag, the Fang Wolf and the Jade Serpent (the Coiled Matriarch), plus the resolution change. The Sword Disciple's and Formation Disciple's approved poses become their `attack`, with a calmer new `idle`. The Mage Disciple's and Alchemy Disciple's approved poses stay their `idle`, with a new `attack`. The Fang Wolf and Jade Serpent get the full hand-drawn Poses.
+2. **Later batches:** one Sect at a time, Sword first: its three bought Cultivators and its Items. Enemies come in their own batches, one per Region.
 
 ---
 
@@ -1919,31 +2080,31 @@ Not done: splitting the battle engine into steps and a single `Build` value. Rev
 **First playable**
 
 - A full Run takes **10 +/- 2 minutes**.
-- The simulator shows the Sword Path winning **about 40 to 60%** of Runs with a reasonable build heuristic.
+- The simulator shows the Sword Sect winning **about 40 to 60%** of Runs with a reasonable build heuristic.
 - **No crashes** across 1,000 simulated Runs.
 - The developer can finish a Run **without reading documentation**.
 
 **Full game**
 
-- All four Paths within **10% win rate** of each other in simulation, averaged over all Play Styles (14r). Expert's own gaps are kept as small as possible.
+- All four Sects within **10% win rate** of each other in simulation, averaged over all Play Styles (14r). Expert's own gaps are kept as small as possible.
 - The developer **voluntarily opens the game several times a day for two weeks**.
 
 ---
 
 ## 16. Post-launch ideas (not committed)
 
-Daily seed Run, achievements, branching paths on the Region Map (14p), additional Paths (beast tamer, body cultivation), more cosmetics, a light story layer beyond flavor text, Android port.
+Daily seed Run, achievements, branching paths on the Region Map (14p), additional Sects (beast tamer, body cultivation), more cosmetics, a light story layer beyond flavor text, Android port.
 
 From M11 (see 14j):
 
-- **Skins** per Path: the first four are in (M28, see 14t), and eight more (M29b, see 14u). More Skins, and the M27c alternate styles, are open.
-- **Per-Path starting stats**, each Path overriding `balance.json`, decided with a Simulator pass.
+- **Skins:** the 16 looks of M28 and M29b became Cultivators (14y). Per-Cultivator Skins come with the art overhaul (M38 and later).
+- **Per-Sect starting stats:** replaced by per-Cultivator stats (14y).
 - A **Boss battle** music track, and a Shop track per Region.
 - Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
 
 ---
 
-## Appendix A: Draft sample Items (Sword Path first playable)
+## Appendix A: Draft sample Items (Sword Sect first playable)
 
 These are placeholders to bootstrap the content files. Numbers are **(tune)**.
 
@@ -1960,4 +2121,4 @@ These are placeholders to bootstrap the content files. Numbers are **(tune)**.
 | Whetstone | Earth | Charm | 1x1 | none | Passive: adjacent Weapons +2 damage | Stacks per Whetstone |
 | Sword Scripture | Metal | Scroll | 1x2 | none | Passive: Weapons in the same column attack 10% faster | None |
 
-Target for the first playable: 25 Items, with about 8 to 10 neutral Items that work in any Path.
+Target for the first playable: 25 Items, with about 8 to 10 neutral Items that work in any Sect.

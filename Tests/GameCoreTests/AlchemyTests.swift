@@ -1,7 +1,7 @@
 import XCTest
 @testable import GameCore
 
-/// The Alchemy Path's grid rule: Clusters and Pill chain reactions (GDD sections 6 and 14d).
+/// The Alchemy Sect's grid rule: Clusters and Pill chain reactions (GDD sections 6 and 14d).
 final class AlchemyTests: XCTestCase {
     func analysis(_ items: [ItemDefinition], _ placements: [PlacedItem], path: String) -> BuildAnalysis {
         let content = TestContent.custom(items: items)
@@ -37,7 +37,7 @@ final class AlchemyTests: XCTestCase {
                          [placed(1, fireWeapon, at: Cell(0, 0)), placed(2, fireCharm, at: Cell(1, 0)),
                           placed(3, waterCharm, at: Cell(2, 0)), placed(4, waterWeapon, at: Cell(3, 0))], path: "alchemy")
         XCTAssertEqual([1, 2, 3, 4].map { a.item($0)!.clusterSize }, [1, 1, 1, 1])
-        XCTAssertEqual(a.item(1)!.lineLength, 0, "no Lines on the Alchemy Path")
+        XCTAssertEqual(a.item(1)!.lineLength, 0, "no Lines on the Alchemy Sect")
     }
 
     func testClusterGrowsInAnyShapeAndAddsPowerPerMember() {

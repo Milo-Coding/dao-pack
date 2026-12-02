@@ -172,7 +172,7 @@ final class EncounterTests: XCTestCase {
         XCTAssertEqual(out.revealedRecipeIDs.count, 1)
         let learned = try XCTUnwrap(out.revealedRecipeIDs.first)
         XCTAssertFalse(known.contains(learned))
-        XCTAssertTrue(r.isReachable(content.recipe(learned)!.result), "a Recipe the Sword Path can craft")
+        XCTAssertTrue(r.isReachable(content.recipe(learned)!.result), "a Recipe the Sword Sect can craft")
 
         var all = try entered("sect_library")
         let everything = Set(content.recipes.map(\.id))
@@ -186,7 +186,7 @@ final class EncounterTests: XCTestCase {
         let reward = try XCTUnwrap(strong.state.activeEncounter?.itemIDs.first)
         XCTAssertTrue(content.item(reward)!.isEvolved)
         XCTAssertFalse(content.isLastStep(reward), "never the last step of a chain")
-        XCTAssertTrue(strong.isReachable(reward), "one the Sword Path can craft")
+        XCTAssertTrue(strong.isReachable(reward), "one the Sword Sect can craft")
         let win = try strong.chooseEncounterOption(.openTomb)
         XCTAssertEqual(win.won, true)
         XCTAssertEqual(win.battle?.enemies.first?.enemyID, content.regions[0].signatureEnemy)

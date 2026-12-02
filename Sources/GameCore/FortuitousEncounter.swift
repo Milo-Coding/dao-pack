@@ -238,7 +238,7 @@ extension Run {
     /// The Ancient Tomb's guardian: the Region's signature enemy.
     var tombGuardian: EnemyDefinition? { region.flatMap { content.enemy($0.signatureEnemy) } }
 
-    /// Recipes the Sect Library can teach: undiscovered, and craftable on this Run's Path.
+    /// Recipes the Sect Library can teach: undiscovered, and craftable on this Run's Sect.
     public func recipesToLearn(knownRecipes: Set<String>) -> [RecipeDefinition] {
         content.recipes.filter { !knownRecipes.contains($0.id) && isReachable($0.result) }
     }

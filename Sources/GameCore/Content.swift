@@ -216,7 +216,7 @@ public struct ItemDefinition: Codable, Hashable, Identifiable, Sendable {
     public var bonuses: [Bonus]?
     public var synergies: [Synergy]?
     public var auras: [Aura]?
-    /// Paths whose shop offers this Item. Nil means every Path (neutral).
+    /// Sects whose shop offers this Item. Nil means every Sect (neutral).
     public var paths: [String]?
     /// Insight needed to unlock the Item. Nil means it is available from the start.
     public var unlockCost: Int?
@@ -440,10 +440,20 @@ public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-// MARK: Boons and Paths
+// MARK: Boons and Sects
 
+/// What a Boon or an Innate changes (GDD section 7, 14y).
 public enum BoonModifierKind: String, Codable, Sendable {
     case maxHealth, linePercent, clusterPercent, scrollRange, headStart, patternBonus, typePower, typeSpeed, typeDamage, freeRerolls, income, startShield
+    /// `amount` percent more power for Items of `element` (GDD 14y).
+    case elementPower
+    /// Each time one of the Cultivator's Items hits an enemy for damage, an `amount` percent
+    /// chance to put `stacks` of `status` on that enemy. Limited to Items of `element` or
+    /// `type` when either is set (GDD 14y).
+    case hitStatus
+    /// Every battle starts with `amount` stacks of `status` on the front enemy (GDD 14y). A
+    /// stun's `amount` is in tenths of a second, as for Items.
+    case openingStatus
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
@@ -452,18 +462,44 @@ public struct BoonModifier: Codable, Hashable, Sendable {
     public var type: ItemType?
     /// For `patternBonus`: the pattern whose bonus grows by `amount` percent.
     public var pattern: PatternKind?
+    /// For `elementPower`, and to limit `hitStatus`.
+    public var element: Element?
+    /// For `hitStatus` and `openingStatus`.
+    public var status: StatusKind?
+    /// For `hitStatus`: stacks put on per success.
+    public var stacks: Int?
+
+    public init(kind: BoonModifierKind, amount: Double, type: ItemType? = nil, pattern: PatternKind? = nil,
+                element: Element? = nil, status: StatusKind? = nil, stacks: Int? = nil) {
+        self.kind = kind; self.amount = amount; self.type = type; self.pattern = pattern
+        self.element = element; self.status = status; self.stacks = stacks
+    }
+
+    /// What is wrong with it, if anything, for content validation.
+    public var problems: [String] {
+        var p: [String] = []
+        if [.typePower, .typeSpeed, .typeDamage].contains(kind) && type == nil { p.append("\(kind) needs a type") }
+        if kind == .patternBonus && pattern == nil { p.append("patternBonus needs a pattern") }
+        if kind == .elementPower && element == nil { p.append("elementPower needs an element") }
+        if kind == .hitStatus {
+            if status == nil || (stacks ?? 0) <= 0 { p.append("hitStatus needs a status and positive stacks") }
+            if amount <= 0 || amount > 100 { p.append("hitStatus needs a chance from 1 to 100") }
+        }
+        if kind == .openingStatus && (status == nil || amount <= 0) { p.append("openingStatus needs a status and positive stacks") }
+        return p
+    }
 }
 
 public struct BoonDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var text: String
-    /// Nil means any Path.
+    /// Nil means any Sect.
     public var path: String?
     public var modifiers: [BoonModifier]
 }
 
-/// A Formation Path Flag pattern and its fixed bonus (GDD section 14f). `amount` means:
+/// A Formation Sect Flag pattern and its fixed bonus (GDD section 14f). `amount` means:
 /// diagonal, speed percent for every Item; ring, power percent for the enclosed Item;
 /// mirror, shield at the start of each battle.
 public struct PatternDefinition: Codable, Hashable, Identifiable, Sendable {
@@ -480,7 +516,7 @@ public struct PatternDefinition: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// The one grid rule a Path changes (GDD section 6).
+/// The one grid rule a Sect changes (GDD section 6).
 public enum GridRule: String, Codable, Sendable {
     /// Sword: Items side by side in a row or column that share a tag form a Line.
     case lines
@@ -499,19 +535,19 @@ public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     public var boostedType: ItemType
     public var rule: String
     public var gridRule: GridRule
-    /// Total Bosses defeated, across all Runs, needed to unlock the Path.
+    /// Total Bosses defeated, across all Runs, needed to unlock the Sect.
     public var unlockAfterBosses: Int
-    /// False for Paths not built yet in this version.
+    /// False for Sects not built yet in this version.
     public var playable: Bool
-    /// The Path details sheet's text and example (GDD 14j). Required for playable Paths.
+    /// The Sect details sheet's text and example (GDD 14j). Required for playable Sects.
     public var details: PathDetails?
-    /// Percent power for the Path's boosted type. Missing means `pathTypePowerPercent` in
-    /// `balance.json`, so each Path can be tuned on its own (GDD 14r).
+    /// Percent power for the Sect's boosted type. Missing means `pathTypePowerPercent` in
+    /// `balance.json`, so each Sect can be tuned on its own (GDD 14r).
     public var typePowerPercent: Double?
 }
 
 extension ContentLibrary {
-    /// The power bonus a Path's boosted type gets.
+    /// The power bonus a Sect's boosted type gets.
     public func typePowerPercent(_ path: PathDefinition) -> Double { path.typePowerPercent ?? balance.pathTypePowerPercent }
 }
 
@@ -527,19 +563,77 @@ public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
     public var starting: Bool
 }
 
-/// An alternate look for one Path's Cultivator, covering every Pose (GDD 14s). Cosmetic only.
-/// Each Path has one default Skin, owned from the start, drawn with its Cultivator sprite.
-public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
+/// How one Cultivator's starting numbers differ from `balance.json` (GDD 14y). Every field is
+/// added to its `balance.json` value; a missing field means no difference.
+public struct CultivatorStats: Codable, Hashable, Sendable {
+    public var qi: Double?
+    public var defense: Double?
+    public var maxHealth: Int?
+    /// Spirit Stones at the start of the Run.
+    public var spiritStones: Int?
+    /// Spirit Stones added to every Round's income.
+    public var income: Int?
+    public var storageSlots: Int?
+    public var freeRerolls: Int?
+
+    public init(qi: Double? = nil, defense: Double? = nil, maxHealth: Int? = nil, spiritStones: Int? = nil,
+                income: Int? = nil, storageSlots: Int? = nil, freeRerolls: Int? = nil) {
+        self.qi = qi; self.defense = defense; self.maxHealth = maxHealth; self.spiritStones = spiritStones
+        self.income = income; self.storageSlots = storageSlots; self.freeRerolls = freeRerolls
+    }
+
+    /// True when nothing differs from `balance.json`.
+    public var isEmpty: Bool {
+        (qi ?? 0) == 0 && (defense ?? 0) == 0 && (maxHealth ?? 0) == 0 && (spiritStones ?? 0) == 0
+            && (income ?? 0) == 0 && (storageSlots ?? 0) == 0 && (freeRerolls ?? 0) == 0
+    }
+
+    /// `balance` with these differences added.
+    public func applied(to balance: BalanceConfig) -> BalanceConfig {
+        var b = balance
+        b.qi += qi ?? 0
+        b.defense += defense ?? 0
+        b.baseMaxHealth += maxHealth ?? 0
+        b.startingSpiritStones += spiritStones ?? 0
+        b.incomeBase += income ?? 0
+        b.storageRingSlots = (balance.storageRingSlots ?? 3) + (storageSlots ?? 0)
+        b.freeRerollsPerRound += freeRerolls ?? 0
+        return b
+    }
+}
+
+/// A Cultivator's one special ability (GDD 14y): a name, one sentence of rule text, and the
+/// Boon-style modifiers that do it.
+public struct InnateDefinition: Codable, Hashable, Sendable {
+    public var name: String
+    public var text: String
+    public var modifiers: [BoonModifier]
+
+    public init(name: String, text: String, modifiers: [BoonModifier]) {
+        self.name = name; self.text = text; self.modifiers = modifiers
+    }
+}
+
+/// One named hero the player can play (GDD 14y). Each belongs to one Sect and may differ from
+/// `balance.json` in its starting numbers. Each Sect's Disciple is owned from the start and
+/// drawn with the Sect's Cultivator sprite; the others are bought with Insight.
+public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var path: String
     public var name: String
     public var flavor: String
     /// The character sheet it is drawn with, in `sheets.json`.
     public var sprite: String
-    /// Insight to buy it in the Wardrobe; nil for a Path's default Skin.
+    /// Insight to buy it on Cultivator Select; nil for a Sect's Disciple.
     public var unlockCost: Int?
+    public var stats: CultivatorStats?
+    /// Their one special ability. Optional until every Cultivator has one (M36).
+    public var innate: InnateDefinition?
 
-    public var isDefault: Bool { unlockCost == nil }
+    public var isDisciple: Bool { unlockCost == nil }
+
+    /// The id of a Sect's Disciple.
+    public static func discipleID(path: String) -> String { "\(path)_disciple" }
 }
 
 // MARK: Balance
@@ -574,20 +668,20 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var tierOdds: [TierOdds]
     public var pathTypePowerPercent: Double
     public var pathTypeSpeedPercent: Double
-    /// Sword Path: power percent per other Item in the same Line.
+    /// Sword Sect: power percent per other Item in the same Line.
     public var linePercent: Double
-    /// Alchemy Path: power percent per other Item in the same Cluster.
+    /// Alchemy Sect: power percent per other Item in the same Cluster.
     public var clusterPercent: Double
-    /// Alchemy Path: a Pill set off by a connected Pill fires at this percent of its power.
+    /// Alchemy Sect: a Pill set off by a connected Pill fires at this percent of its power.
     public var chainEchoPercent: Double
     /// How poison, stun, chill and weaken work (GDD 14p). Missing means the standard values.
     public var statuses: StatusBalance?
     public var statusRules: StatusBalance { statuses ?? .standard }
-    /// Mage Path: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
+    /// Mage Sect: steps a Scroll's "adjacent" rules reach (1 is plain adjacency).
     public var scrollRange: Int
-    /// Mage Path: percent of its cooldown an Item in the top-left unlocked corner starts with.
+    /// Mage Sect: percent of its cooldown an Item in the top-left unlocked corner starts with.
     public var headStartPercent: Double
-    /// Mage Path: head start lost per step away from that corner.
+    /// Mage Sect: head start lost per step away from that corner.
     public var headStartFalloffPercent: Double
     /// Bonuses on a countered Item are multiplied by this.
     public var counteredBonusFactor: Double
@@ -673,7 +767,7 @@ public struct ContentLibrary: Sendable {
     public let boons: [BoonDefinition]
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
-    public let skins: [SkinDefinition]
+    public let cultivators: [CultivatorDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
@@ -684,9 +778,9 @@ public struct ContentLibrary: Sendable {
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
-                encounters: [EncounterDefinition] = [], skins: [SkinDefinition] = [], balance: BalanceConfig) {
+                encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [], balance: BalanceConfig) {
         self.items = items
-        self.skins = skins
+        self.cultivators = cultivators
         self.encounters = encounters
         self.recipes = recipes
         self.patterns = patterns
@@ -747,10 +841,20 @@ public struct ContentLibrary: Sendable {
     public func path(_ id: String) -> PathDefinition? { paths.first { $0.id == id } }
     public func boon(_ id: String) -> BoonDefinition? { boons.first { $0.id == id } }
     public func cosmetic(_ id: String) -> CosmeticDefinition? { cosmetics.first { $0.id == id } }
-    public func skin(_ id: String) -> SkinDefinition? { skins.first { $0.id == id } }
-    /// A Path's Skins, its default first.
-    public func skins(path: String) -> [SkinDefinition] {
-        skins.filter { $0.path == path }.sorted { ($0.isDefault ? 0 : 1) < ($1.isDefault ? 0 : 1) }
+    public func cultivator(_ id: String) -> CultivatorDefinition? { cultivators.first { $0.id == id } }
+    /// A Sect's Cultivators, its Disciple first.
+    public func cultivators(path: String) -> [CultivatorDefinition] {
+        cultivators.filter { $0.path == path }.sorted { ($0.isDisciple ? 0 : 1) < ($1.isDisciple ? 0 : 1) }
+    }
+
+    /// The same content with `balance` holding this Cultivator's starting numbers (GDD 14y), so
+    /// every rule and every line of Item text reads that Cultivator's Qi, Defense and the rest.
+    /// Returns itself when the Cultivator differs in nothing.
+    public func forCultivator(_ cultivator: CultivatorDefinition?) -> ContentLibrary {
+        guard let stats = cultivator?.stats, !stats.isEmpty else { return self }
+        return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
+                              cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
+                              cultivators: cultivators, balance: stats.applied(to: balance))
     }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
@@ -909,7 +1013,7 @@ public struct ContentLibrary: Sendable {
     // MARK: Loading
 
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
-    /// `paths.json`, `cosmetics.json`, `skins.json` and `balance.json` from a directory, then validates them.
+    /// `paths.json`, `cosmetics.json`, `cultivators.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -926,7 +1030,7 @@ public struct ContentLibrary: Sendable {
             recipes: try decode("recipes.json", as: [RecipeDefinition].self),
             patterns: try decode("patterns.json", as: [PatternDefinition].self),
             encounters: try decode("encounters.json", as: [EncounterDefinition].self),
-            skins: try decode("skins.json", as: [SkinDefinition].self),
+            cultivators: try decode("cultivators.json", as: [CultivatorDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -975,7 +1079,7 @@ public struct ContentLibrary: Sendable {
                 }
             }
             for path in item.paths ?? [] where !pathIDs.contains(path) {
-                problems.append("\(item.id): unknown Path \(path)")
+                problems.append("\(item.id): unknown Sect \(path)")
             }
         }
 
@@ -1046,13 +1150,8 @@ public struct ContentLibrary: Sendable {
             problems.append("patterns.json needs every pattern kind")
         }
         for boon in boons {
-            if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Path \(path)") }
-            for m in boon.modifiers where [.typePower, .typeSpeed, .typeDamage].contains(m.kind) && m.type == nil {
-                problems.append("\(boon.id): \(m.kind) needs a type")
-            }
-            for m in boon.modifiers where m.kind == .patternBonus && m.pattern == nil {
-                problems.append("\(boon.id): patternBonus needs a pattern")
-            }
+            if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Sect \(path)") }
+            for m in boon.modifiers { problems += m.problems.map { "\(boon.id): \($0)" } }
         }
 
         let b = balance
@@ -1070,17 +1169,37 @@ public struct ContentLibrary: Sendable {
         if startingItemIDs.count < b.shopSize { problems.append("Fewer starting Items than shop slots") }
         if !cosmetics.isEmpty && !cosmetics.contains(where: \.starting) { problems.append("No starting cosmetic") }
         if Set(cosmetics.map(\.id)).count != cosmetics.count { problems.append("Duplicate cosmetic ids") }
-        if Set(skins.map(\.id)).count != skins.count { problems.append("Duplicate Skin ids") }
-        for skin in skins {
-            if path(skin.path) == nil { problems.append("\(skin.id): unknown Path \(skin.path)") }
-            if (skin.unlockCost ?? 1) <= 0 { problems.append("\(skin.id): unlockCost must be positive") }
+        if Set(cultivators.map(\.id)).count != cultivators.count { problems.append("Duplicate Cultivator ids") }
+        for c in cultivators {
+            if path(c.path) == nil { problems.append("\(c.id): unknown Sect \(c.path)") }
+            if (c.unlockCost ?? 1) <= 0 { problems.append("\(c.id): unlockCost must be positive") }
+            // Every Cultivator has exactly one Innate (GDD 14y).
+            if c.innate == nil { problems.append("\(c.id): needs an Innate") }
+            // A Disciple plays on the Sect's starting numbers (GDD 14y).
+            if c.isDisciple, !(c.stats?.isEmpty ?? true) { problems.append("\(c.id): a Disciple has no stat differences") }
+            if let innate = c.innate {
+                if innate.modifiers.isEmpty { problems.append("\(c.id): an Innate needs a modifier") }
+                for m in innate.modifiers { problems += m.problems.map { "\(c.id): \($0)" } }
+            }
+            if let stats = c.stats {
+                let b = stats.applied(to: balance)
+                if b.qi <= 0 || b.defense <= 0 || b.baseMaxHealth <= 0 || b.startingSpiritStones < 0
+                    || (b.storageRingSlots ?? 0) < 0 || b.freeRerollsPerRound < 0 {
+                    problems.append("\(c.id): stats leave a starting number at or below zero")
+                }
+            }
         }
-        if !skins.isEmpty {
+        if !cultivators.isEmpty {
             for p in paths {
-                let defaults = skins.filter { $0.path == p.id && $0.isDefault }
-                if defaults.count != 1 { problems.append("\(p.id): needs exactly one default Skin") }
-                if let d = defaults.first, d.sprite != SpriteSheet.cultivatorID(path: p.id) {
-                    problems.append("\(d.id): a default Skin uses the Path's Cultivator sprite")
+                let disciples = cultivators.filter { $0.path == p.id && $0.isDisciple }
+                if disciples.count != 1 { problems.append("\(p.id): needs exactly one Disciple") }
+                if let d = disciples.first {
+                    if d.id != CultivatorDefinition.discipleID(path: p.id) {
+                        problems.append("\(d.id): a Disciple's id is \(CultivatorDefinition.discipleID(path: p.id))")
+                    }
+                    if d.sprite != SpriteSheet.cultivatorID(path: p.id) {
+                        problems.append("\(d.id): a Disciple uses the Sect's Cultivator sprite")
+                    }
                 }
             }
         }

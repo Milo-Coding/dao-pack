@@ -147,23 +147,24 @@ public enum AutoPlayer {
     /// Plays one Run to the end. After Boss 3 it Cashes Out, or with `endless` carries on
     /// into Endless until the Cultivator falls. With `throughRound` it stops once that Round
     /// is played.
-    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
-                            throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
+    public static func play(content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil,
+                            endless: Bool = false, throughRound: Int? = nil, style: PlayStyle = .expert) -> Run {
         var observer = NoObserver()
-        return play(content: content, seed: seed, pathID: pathID, endless: endless, throughRound: throughRound,
-                    style: style, observer: &observer)
+        return play(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID, endless: endless,
+                    throughRound: throughRound, style: style, observer: &observer)
     }
 
     /// Plays one Run to the end, telling `observer` what happens (GDD 14x).
+    /// - `cultivatorID`: who plays; nil plays the Sect's Disciple.
     /// - `unlockedItemIDs`: limits the shop, as for a player who has not unlocked every Item.
     /// - `freezeAfter`: after this Round, stop shopping and arranging: Pass the Treasure
     ///   Pavilion, Walk on from every Encounter, and fight with the Backpack as it stands.
     public static func play<Observer: AutoPlayObserver>(
-        content: ContentLibrary, seed: UInt64, pathID: String = "sword", endless: Bool = false,
+        content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil, endless: Bool = false,
         throughRound: Int? = nil, style: PlayStyle = .expert, unlockedItemIDs: Set<String>? = nil,
         freezeAfter: Int? = nil, observer: inout Observer
     ) -> Run {
-        var run = Run(content: content, seed: seed, pathID: pathID, unlockedItemIDs: unlockedItemIDs)
+        var run = Run(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID, unlockedItemIDs: unlockedItemIDs)
         var style = style
         while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
             let frozen = freezeAfter.map { run.state.round > $0 } ?? false
@@ -409,6 +410,7 @@ public enum AutoPlayer {
             for candidate in candidates {
                 var gain = (score(candidate.run) - base) / Double(max(1, candidate.cost))
                 if candidate.cost > offer.price { gain *= style.cellGainFactor }
+                if style.innateGainFactor != 1, gain > 0, innateBoosts(offer.itemID, run: run) { gain *= style.innateGainFactor }
                 // A favorite that reaches the Backpack beats any other offer.
                 if fixed.contains(offer.itemID), candidate.run.storage.count <= run.storage.count {
                     if gain > (bestFavorite?.gain ?? -.infinity) { bestFavorite = (candidate.run, gain) }
@@ -449,6 +451,24 @@ public enum AutoPlayer {
         }
         run = pick.run
         return true
+    }
+
+    /// Whether the Cultivator's Innate boosts `itemID`: an Element or Type boost for its Element
+    /// or Type, or a chance on hit that its hits can roll. Opening Statuses and Innates for
+    /// every Item favor nothing.
+    public static func innateBoosts(_ itemID: String, run: Run) -> Bool {
+        guard let item = run.content.item(itemID), let innate = run.cultivator?.innate else { return false }
+        return innate.modifiers.contains { m in
+            switch m.kind {
+            case .elementPower: return m.element == item.element
+            case .typePower, .typeSpeed, .typeDamage: return m.type == item.type
+            case .hitStatus:
+                guard m.element != nil || m.type != nil else { return false }
+                let hits = item.effects.contains { $0.kind == .damage || $0.kind == .damageAll }
+                return hits && (m.element == nil || m.element == item.element) && (m.type == nil || m.type == item.type)
+            default: return false
+            }
+        }
     }
 
     /// Whether `style` would consider buying `itemID` at all.

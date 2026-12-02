@@ -55,12 +55,6 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                Button {
-                    model.screen = .wardrobe
-                } label: {
-                    Label("Wardrobe", systemImage: "tshirt.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
             }
             Spacer().frame(height: 12)
         }
@@ -122,11 +116,11 @@ struct CheckInSheet: View {
 
 struct PathSelectView: View {
     @EnvironmentObject var model: AppModel
-    /// The Path whose details sheet is open (GDD 14j).
+    /// The Sect whose details sheet is open (GDD 14j).
     @State private var detailsPath: PathDefinition?
-    /// The seed the Random Path card picked `detailsPath` with, or nil for a Path tapped directly.
+    /// The seed the Random Sect card picked `detailsPath` with, or nil for a Sect tapped directly.
     @State private var randomSeed: UInt64?
-    /// The Cultivator shown on the Random Path card while it shuffles.
+    /// The Cultivator shown on the Random Sect card while it shuffles.
     @State private var shuffleIndex = 0
     @State private var shuffling = false
 
@@ -134,7 +128,7 @@ struct PathSelectView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Button { model.screen = .home } label: { Image(systemName: "chevron.left") }
-                Text("Choose a Path").font(.title2.bold())
+                Text("Choose a Sect").font(.title2.bold())
             }
             randomCard
             ForEach(model.content?.paths ?? []) { path in
@@ -168,7 +162,7 @@ struct PathSelectView: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("Paths unlock as you defeat Bosses, across all your Runs.")
+            Text("Sects unlock as you defeat Bosses, across all your Runs.")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
         }
@@ -176,8 +170,8 @@ struct PathSelectView: View {
         .sheet(item: $detailsPath) { path in PathDetailsView(path: path, randomSeed: randomSeed) }
     }
 
-    /// The Random Path card (GDD 14k): picks among unlocked Paths with the new Run's seed, shuffles
-    /// through the Cultivators for a moment, then opens the picked Path's details sheet.
+    /// The Random Sect card (GDD 14k): picks among unlocked Sects with the new Run's seed, shuffles
+    /// through the Cultivators for a moment, then opens the picked Sect's details sheet.
     private var randomCard: some View {
         let startable = model.content.map { model.meta.startablePaths($0) } ?? []
         let shown = startable.isEmpty ? nil : startable[shuffleIndex % startable.count]
@@ -194,9 +188,9 @@ struct PathSelectView: View {
                 }
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(shuffling ? (shown?.name ?? "") : "Random Path").font(.headline)
-                    Text(startable.count == 1 ? "Only 1 Path is unlocked so far"
-                                              : "Any of your \(startable.count) unlocked Paths")
+                    Text(shuffling ? (shown?.name ?? "") : "Random Sect").font(.headline)
+                    Text(startable.count == 1 ? "Only 1 Sect is unlocked so far"
+                                              : "Any of your \(startable.count) unlocked Sects")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()

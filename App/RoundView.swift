@@ -441,10 +441,12 @@ struct RoundView: View {
             }
             if let region = run.region {
                 HStack(spacing: 4) {
-                    Text(region.name).font(.caption.bold())
-                    Text("· \(region.favoredElement.rawValue.capitalized) Items more common")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
+                    // One line, shrinking a little for long names: Cultivator, Region, favored Element.
+                    (Text(run.cultivator.map { "\($0.name) · " } ?? "").bold().foregroundColor(Theme.accent)
+                     + Text(region.name).bold()
+                     + Text(" · \(region.favoredElement.rawValue.capitalized) Items more common").foregroundColor(.secondary))
+                        .font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
                 }
             }
             HStack {
@@ -513,7 +515,7 @@ struct RoundView: View {
         .padding(.horizontal)
     }
 
-    /// Formation Path: which Flag patterns the Backpack forms right now.
+    /// Formation Sect: which Flag patterns the Backpack forms right now.
     private var patternStrip: some View {
         let active = Set(run.analysis.patterns.active)
         return HStack(spacing: 8) {
@@ -712,7 +714,7 @@ struct HelpView: View {
                 Text("Locked cells with a \u{201C}+\u{201D} next to your Backpack can be bought: tap one to see its price. \(Describe.cellPricing(run)) Breakthroughs unlock the side columns, and each corner goes on sale once its side column is open.")
                 Text("Every Item has a fixed Tier, from 1 star (Mortal) to 6 (Immortal). Refinement is by Recipe: a Vessel and a Reagent (sometimes two copies of one Item) placed side by side Refine into an Evolved Item one or two Tiers higher. It takes the Vessel's place, and the Reagent is used up, freeing its cells. Evolved Items can be Vessels and Reagents too. A \u{201C}?\u{201D} marks Items whose partner you own.")
                 if let path = run.path {
-                    Text("\(path.name) Path").font(.headline)
+                    Text("\(run.cultivator.map { "\($0.name), " } ?? "")\(path.name) Sect").font(.headline)
                     Text(path.rule)
                     if path.gridRule == .patterns {
                         ForEach(run.content.patterns) { Text("• \($0.name): \($0.text)") }

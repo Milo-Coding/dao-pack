@@ -70,7 +70,7 @@ public struct SelectionReach: Hashable, Sendable {
             }
         }
 
-        // The Path's grid rule.
+        // The Sect's grid rule.
         let grid = analysis.gridPartners(of: id)
         outgoing.formUnion(grid.outgoing)
         incoming.formUnion(grid.incoming)

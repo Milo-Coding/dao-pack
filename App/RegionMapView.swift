@@ -119,7 +119,7 @@ struct RegionMapView: View {
         let t = CGFloat(progress)
         let hop = sin(t * .pi * 4) * 6
         let point = CGPoint(x: start.x + (to.x - start.x) * t, y: start.y + (to.y - start.y) * t - 44 - abs(hop))
-        return PixelSprite(character: model.cultivatorSprite(path: run.state.pathID), pose: .idle)
+        return PixelSprite(character: model.cultivatorSprite(run: run), pose: .idle)
             .frame(width: 52, height: 52)
             .modifier(MapWalk(point: point))
     }

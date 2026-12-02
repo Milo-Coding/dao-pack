@@ -87,21 +87,33 @@ func printWorthChanges(_ a: Tally, _ b: Tally, content: ContentLibrary, other: C
     }
 }
 
-/// --path all or --style all: win rate by Path and Play Style, each Path's average over the
-/// Play Styles, and the flags of GDD 14r.
-func runTable(pathIDs: [String], styles: (String) -> [PlayStyle], content: ContentLibrary, other: ContentLibrary?,
+/// One row of the win-rate table: a Sect played by its Disciple, or one Cultivator (GDD 14y).
+struct TableRow {
+    var label: String
+    var pathID: String
+    var cultivatorID: String?
+}
+
+/// --path all, --style all or --cultivator all: win rate by row (Sect or Cultivator) and Play
+/// Style, each row's average over the Play Styles, and the flags of GDD 14r.
+func runTable(rows: [TableRow], styles: (String) -> [PlayStyle], content: ContentLibrary, other: ContentLibrary?,
               options: PlayOptions, runs: Int, firstSeed: UInt64, untilSure: Bool, jobs: Int) {
     var o = options
-    let header = styles(pathIDs[0]).map(\.id)
-    print("\(GameCore.title) Simulator: up to \(runs) Runs per Path and Play Style from seed \(firstSeed)"
+    let pathIDs = rows.map(\.label)
+    let noun = rows.contains { $0.cultivatorID != nil } ? "Cultivator" : "Sect"
+    let labelWidth = max(11, (rows.map(\.label.count).max() ?? 0) + 2)
+    let header = styles(rows[0].pathID).map(\.id)
+    print("\(GameCore.title) Simulator: up to \(runs) Runs per \(noun) and Play Style from seed \(firstSeed)"
           + (other == nil ? "" : ", paired with the compared content (here, change)"))
     var rate: [String: [String: Double]] = [:]
     var change: [String: [String: PairedStats]] = [:]
     var lines: [String] = []
-    for pathID in pathIDs {
-        o.pathID = pathID
+    for row in rows {
+        let pathID = row.label
+        o.pathID = row.pathID
+        o.cultivatorID = row.cultivatorID
         var cells: [String] = []
-        for style in styles(pathID) {
+        for style in styles(row.pathID) {
             o.style = style
             let r = playPaired(content: content, other: other, options: o, runs: runs, firstSeed: firstSeed,
                                untilSure: untilSure && other != nil, jobs: jobs)
@@ -117,26 +129,42 @@ func runTable(pathIDs: [String], styles: (String) -> [PlayStyle], content: Conte
         let rates = rate[pathID]!.values
         let average = rates.reduce(0, +) / Double(rates.count)
         rate[pathID]!["average"] = average
-        let line = pathID.padding(toLength: 11, withPad: " ", startingAt: 0)
+        let line = pathID.padding(toLength: labelWidth, withPad: " ", startingAt: 0)
             + cells.map { $0.padding(toLength: other == nil ? 10 : 15, withPad: " ", startingAt: 0) }.joined()
             + String(format: "%5.1f", average)
         lines.append(line)
-        print(line) // as each Path finishes, since a full table takes a while
+        print(line) // as each Sect finishes, since a full table takes a while
     }
     let width = other == nil ? 10 : 15
-    print("\n" + "Path".padding(toLength: 11, withPad: " ", startingAt: 0)
+    print("\n" + noun.padding(toLength: labelWidth, withPad: " ", startingAt: 0)
           + header.map { $0.padding(toLength: width, withPad: " ", startingAt: 0) }.joined() + "average")
     for line in lines { print(line) }
     if other != nil { print("* the change is clear: its 95% interval does not cross zero") }
 
     print("\nFlags:")
     var flags: [String] = []
-    let averages = pathIDs.map { ($0, rate[$0]!["average"]!) }
-    if pathIDs.count > 1, let hi = averages.max(by: { $0.1 < $1.1 }), let lo = averages.min(by: { $0.1 < $1.1 }) {
+    // Cultivators (GDD 14y): each Disciple inside 40 to 60% and the Disciples, like the Sects,
+    // within 10 points; every other Cultivator 0 to 20 points above their Sect's Disciple.
+    let disciples = Dictionary(uniqueKeysWithValues: rows.filter { $0.cultivatorID == CultivatorDefinition.discipleID(path: $0.pathID) }
+        .map { ($0.pathID, $0.label) })
+    for row in rows where noun == "Cultivator" {
+        let average = rate[row.label]!["average"]!
+        if disciples[row.pathID] == row.label {
+            if average < 40 || average > 60 { flags.append(String(format: "%@ averages %.1f%%, outside 40 to 60%%  OUT", row.label, average)) }
+        } else if let d = disciples[row.pathID], let base = rate[d]?["average"] {
+            let lead = average - base
+            if lead < 0 || lead > 20 {
+                flags.append(String(format: "%@ is %+.1f points from %@ (0 to +20 wanted)  OUT", row.label, lead, d))
+            }
+        }
+    }
+    let averaged = noun == "Cultivator" && disciples.count > 1 ? Array(disciples.values).sorted() : pathIDs
+    let averages = averaged.map { ($0, rate[$0]!["average"]!) }
+    if averaged.count > 1, let hi = averages.max(by: { $0.1 < $1.1 }), let lo = averages.min(by: { $0.1 < $1.1 }) {
         let gap = hi.1 - lo.1
-        flags.append(String(format: "Path averages are %.1f points apart, %@ to %@ (section 15 asks for 10 or fewer)%@",
-                            gap, lo.0, hi.0, gap > 10 ? "  OVER" : ""))
-        let experts = pathIDs.compactMap { id in rate[id]!["expert"].map { (id, $0) } }
+        flags.append(String(format: "%@ averages are %.1f points apart, %@ to %@ (section 15 asks for 10 or fewer)%@",
+                            averaged == pathIDs ? noun : "Disciple", gap, lo.0, hi.0, gap > 10 ? "  OVER" : ""))
+        let experts = averaged.compactMap { id in rate[id]!["expert"].map { (id, $0) } }
         if let eh = experts.max(by: { $0.1 < $1.1 }), let el = experts.min(by: { $0.1 < $1.1 }) {
             flags.append(String(format: "Expert's widest gap: %.1f points, %@ to %@ (kept as small as possible)", eh.1 - el.1, el.0, eh.0))
         }
@@ -160,7 +188,7 @@ func runTable(pathIDs: [String], styles: (String) -> [PlayStyle], content: Conte
                 let mine = rate[p]![id] ?? 0
                 return header.filter { $0 != id }.allSatisfy { mine >= (rate[p]![$0] ?? 0) + 10 }
             }
-            if dominates { flags.append("\(id) beats every other Play Style by 10 points or more on every Path") }
+            if dominates { flags.append("\(id) beats every other Play Style by 10 points or more on every \(noun)") }
         }
     }
     for flag in flags { print("  " + flag) }

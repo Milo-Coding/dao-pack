@@ -45,8 +45,12 @@ _Avoid_: Quit, retire
 ### Building
 
 **Cultivator**:
-The player's hero, who fights automatically using the Items in the Backpack.
+One of the named heroes the player can play, who fights automatically using the Items in the Backpack. Each Cultivator belongs to one Sect and has their own stats and Innate. Every Sect starts with its Disciple; the other Cultivators are bought with Insight.
 _Avoid_: Hero, avatar, character
+
+**Innate**:
+A Cultivator's one special ability, stated in one sentence, such as more power for one Element, a chance to apply a Status on hit, or starting each battle with Status stacks.
+_Avoid_: Talent, perk, passive, trait
 
 **Qi**:
 The Cultivator's attack strength. Item damage is stated as a multiple of it, such as "1.5x Qi".
@@ -85,7 +89,7 @@ A tag on an Item: Fire, Water, Wood, Metal, Earth or Lightning. Synergies and co
 _Avoid_: Affinity, school
 
 **Type**:
-A tag on an Item: Weapon, Charm, Pill, Beast, Flag or Scroll. Each Path favors one Type.
+A tag on an Item: Weapon, Charm, Pill, Beast, Flag or Scroll. Each Sect favors one Type.
 _Avoid_: Category, class
 
 **Status**:
@@ -136,30 +140,30 @@ _Avoid_: Fused item, merged item, legendary
 A special set of Evolved Item offers that fills the shop at the start of the first Round after a Boss that does not end the Run. The player may buy one of them or Pass; either way the ordinary shop then takes its place.
 _Avoid_: Boss shop, special shop, reward shop, loadout
 
-### Paths and progression
+### Sects and progression
 
-**Path**:
-A class chosen at the start of a Run that changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked. Each Path favors one Type, its boosted Type, and wherever its grid rule singles out a Type (Pills on Alchemy, Scrolls on Mage, Flags on Formation), it is that one.
-_Avoid_: Class, build, archetype
+**Sect**:
+The school of cultivation chosen at the start of a Run, which changes how the Backpack grid works. Four at launch (Sword, Alchemy, Formation, Mage). Sword is unlocked from the start, the rest are locked. Each Sect has its own Cultivators. Each Sect favors one Type, its boosted Type, and wherever its grid rule singles out a Type (Pills on Alchemy, Scrolls on Mage, Flags on Formation), it is that one.
+_Avoid_: Path (its old name), class, build, archetype
 
 **Line**:
-The Sword Path's grid rule: a chain of Items side by side in a row or column, each sharing a tag with the one it touches. Every Item in a Line grows stronger.
+The Sword Sect's grid rule: a chain of Items side by side in a row or column, each sharing a tag with the one it touches. Every Item in a Line grows stronger.
 _Avoid_: Chain, combo, row bonus
 
 **Cluster**:
-The Alchemy Path's grid rule: a connected group of Items that all share one tag. Every Item in a Cluster grows stronger, and when a Pill fires, the Pills connected to it fire too.
+The Alchemy Sect's grid rule: a connected group of Items that all share one tag. Every Item in a Cluster grows stronger, and when a Pill fires, the Pills connected to it fire too.
 _Avoid_: Group, blob, pile
 
 **Range**:
-How far a Scroll's adjacent rules reach on the Mage Path, counted in steps from cell to cell. Plain adjacency is a Range of 1.
+How far a Scroll's adjacent rules reach on the Mage Sect, counted in steps from cell to cell. Plain adjacency is a Range of 1.
 _Avoid_: Radius, reach distance
 
 **Head Start**:
-The part of an Item's cooldown already charged when a battle begins on the Mage Path. It is largest in the top-left corner and shrinks with each step away.
+The part of an Item's cooldown already charged when a battle begins on the Mage Sect. It is largest in the top-left corner and shrinks with each step away.
 _Avoid_: Initiative, pre-charge
 
 **Pattern**:
-The Formation Path's grid rule: a named arrangement of Flags (Diagonal, Ring or Mirror) that grants a fixed bonus. Each Pattern counts at most once.
+The Formation Sect's grid rule: a named arrangement of Flags (Diagonal, Ring or Mirror) that grants a fixed bonus. Each Pattern counts at most once.
 _Avoid_: Shape, formation bonus, array
 
 **Breakthrough**:
@@ -167,7 +171,7 @@ A mid-Run moment after Rounds 6 and 12 where the player reshapes the Backpack gr
 _Avoid_: Level-up, evolution, ascension
 
 **Boon**:
-One of three random Path-flavored upgrades offered at each Breakthrough, of which the player picks one.
+One of three random Sect-flavored upgrades offered at each Breakthrough, of which the player picks one.
 _Avoid_: Perk, blessing, talent
 
 **Rival**:
@@ -183,8 +187,12 @@ A reward granted once per calendar day for opening the game, giving currency and
 _Avoid_: Login bonus, streak reward
 
 **Skin**:
-A look for one Path's Cultivator, covering every Pose. Each Path starts with its default Skin; others are bought with Insight in the Wardrobe and equipped one per Path. Cosmetic only.
+A look for one Cultivator, covering every Pose. Each Cultivator starts with their own look; Skins are bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
 _Avoid_: Outfit, costume
+
+**Cultivator Select**:
+The screen a Sect opens on, where the player picks which of that Sect's Cultivators to play, or buys one. Picking one shows the Sect's details for that Cultivator, where the Run begins.
+_Avoid_: Character select, hero select, roster
 
 **Wardrobe**:
 The main-menu screen where the player buys Skins with Insight and equips them.
@@ -215,5 +223,5 @@ What a battle loses when one Item is taken out of the Backpack: the enemy health
 _Avoid_: Value, contribution, power
 
 **Play Style**:
-One way of playing a Run that the Simulator can copy, such as spending everything every Round or saving for cells. Win rates are judged for each Path under each Play Style.
+One way of playing a Run that the Simulator can copy, such as spending everything every Round or saving for cells. Win rates are judged for each Sect under each Play Style.
 _Avoid_: Strategy, persona, bot, AI

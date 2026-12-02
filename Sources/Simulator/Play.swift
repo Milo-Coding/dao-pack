@@ -4,6 +4,8 @@ import GameCore
 /// What the Simulator does with each Run besides playing it.
 struct PlayOptions: Sendable {
     var pathID = "sword"
+    /// Who plays; nil plays the Sect's Disciple (GDD 14y).
+    var cultivatorID: String?
     var style = PlayStyle.expert
     var startingItemsOnly = false
     var endless = false
@@ -118,7 +120,8 @@ func measure(_ run: Run, _ o: PlayOptions, into t: inout Tally) {
 /// Plays the Run for one seed and tallies it. The AutoPlayer plays; this only counts.
 func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
     var counter = Counter(options: o, content: content)
-    let run = AutoPlayer.play(content: content, seed: seed, pathID: o.pathID, endless: o.endless, style: o.style,
+    let run = AutoPlayer.play(content: content, seed: seed, pathID: o.pathID, cultivatorID: o.cultivatorID,
+                              endless: o.endless, style: o.style,
                               unlockedItemIDs: o.startingItemsOnly ? content.startingItemIDs : nil,
                               freezeAfter: o.freezeAfter, observer: &counter)
     var t = counter.tally

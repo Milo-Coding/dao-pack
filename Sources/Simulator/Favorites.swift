@@ -1,16 +1,16 @@
 import Foundation
 import GameCore
 
-/// Each Path's Favorites list (GDD 14r): the Items the Favorites Play Style chases, measured
+/// Each Sect's Favorites list (GDD 14r): the Items the Favorites Play Style chases, measured
 /// from Expert Runs. It describes play, not the game, so it lives next to the Simulator and
 /// not in `Content/`.
 struct FavoritesFile: Codable {
     var schemaVersion = 1
-    /// The Expert Runs per Path each list was measured from.
+    /// The Expert Runs per Sect each list was measured from.
     var runs: Int
-    /// Favorite Item ids by Path id.
+    /// Favorite Item ids by Sect id.
     var paths: [String: [String]]
-    /// The combos found, "a + b" with the extra Worth per battle, by Path id. For reading only.
+    /// The combos found, "a + b" with the extra Worth per battle, by Sect id. For reading only.
     var combos: [String: [String]]
 
     static func load(_ path: String) -> FavoritesFile? {
@@ -29,7 +29,7 @@ struct FavoritesFile: Codable {
     }
 }
 
-/// --favorites: for each Path, the 8 (tune) Items with the highest Worth per cell in Expert
+/// --favorites: for each Sect, the 8 (tune) Items with the highest Worth per cell in Expert
 /// Runs, then the extra Worth each pair of them has together. The 4 (tune) with the most
 /// Worth, counting half of each combo they are in, are the favorites.
 func measureFavorites(pathIDs: [String], content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int) -> FavoritesFile {
@@ -57,7 +57,7 @@ func measureFavorites(pathIDs: [String], content: ContentLibrary, runs: Int, fir
         file.paths[pathID] = chosen
         file.combos[pathID] = combos.sorted { $0.1 > $1.1 }.map { String(format: "%@ %+.1f", $0.0, $0.1) }
 
-        print("\n\(content.path(pathID)?.name ?? pathID) Path: the 8 Items with the highest Worth per cell")
+        print("\n\(content.path(pathID)?.name ?? pathID) Sect: the 8 Items with the highest Worth per cell")
         for row in top {
             print("  " + row.item.name.padding(toLength: 24, withPad: " ", startingAt: 0)
                   + String(format: "worth %6.1f  per cell %6.1f  with combos %6.1f", row.worth, row.perCell, value[row.item.id] ?? 0))

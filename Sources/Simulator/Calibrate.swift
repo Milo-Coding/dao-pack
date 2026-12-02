@@ -46,7 +46,7 @@ func calibrate(pathIDs: [String], content: ContentLibrary, runs: Int, firstSeed:
     let defaults = AutoPlayer.defaultWeights
     let current = content.balance.autoPlayerWeights ?? [:]
     print("Fitted from \(rows.count) samples, \(hardRows.count) of them in hard battles (lost, or won below half health),")
-    print("from \(runs) Expert Runs per Path: \(pathIDs.joined(separator: ", ")). Kinds with fewer than 100 samples keep their weight.")
+    print("from \(runs) Expert Runs per Sect: \(pathIDs.joined(separator: ", ")). Kinds with fewer than 100 samples keep their weight.")
     func scaled(_ f: (w: [Double], used: [Int])) -> [String: Double] {
         let damage = f.w[kinds.firstIndex(of: .damage)!]
         var out: [String: Double] = [:]
