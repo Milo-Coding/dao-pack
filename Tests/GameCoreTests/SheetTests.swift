@@ -25,7 +25,7 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(size.height, 128, "a 1x2 Item is two cells tall")
     }
 
-    /// M38a to M38f: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
+    /// M38a to M38g: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
     func testLanternSubjectsAreOnTheBiggerFrame() throws {
         let sheets = try SheetIndex.load(from: TestContent.directory)
         for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf",
@@ -33,12 +33,13 @@ final class SheetTests: XCTestCase {
                    "skin_alchemy_refiner", "skin_alchemy_herb_gatherer", "skin_alchemy_furnace_apprentice",
                    "skin_mage_scholar", "skin_mage_thunder_sage", "skin_mage_moon_priestess",
                    "skin_formation_array_master", "skin_formation_talisman_monk", "skin_formation_jade_disc_girl",
-                   "wild_boar", "kui", "iron_back_ape", "outer_disciple", "nian"] {
+                   "wild_boar", "kui", "iron_back_ape", "outer_disciple", "nian",
+                   "spirit_wisp", "hungry_ghost", "lesser_imp", "fox_spirit", "weeping_ghost", "yaksha", "shui_gui"] {
             let sheet = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(sheet.frameSize, 160, id)
             XCTAssertEqual(sheet.artSize, 128, id)
         }
-        for id in ["boss_jade_serpent", "boss_tribulation", "boss_endless_tribulation"] {
+        for id in ["boss_jade_serpent", "boss_tribulation", "boss_endless_tribulation", "boss_endless_serpent"] {
             let boss = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(boss.frameSize, 240, id)
             XCTAssertEqual(boss.artSize, 192, id)
