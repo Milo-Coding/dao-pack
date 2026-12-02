@@ -30,5 +30,101 @@
     "flavor": "Her jian took to the new color at once. It thinks it looks very fine.",
     "sprite": "skin_sword_flying_prodigy_jade",
     "price": 60
+  },
+  {
+    "id": "alchemy_disciple_peach",
+    "cultivator": "alchemy_disciple",
+    "name": "Peach Blossom Brewer",
+    "flavor": "She says the blossoms are for luck. The furnace says they are kindling.",
+    "sprite": "skin_alchemy_disciple_peach",
+    "price": 60
+  },
+  {
+    "id": "alchemy_refiner_cinnabar",
+    "cultivator": "alchemy_refiner",
+    "name": "Cinnabar Refiner",
+    "flavor": "Robed in the color of his favorite ingredient, and only slightly poisonous.",
+    "sprite": "skin_alchemy_refiner_cinnabar",
+    "price": 60
+  },
+  {
+    "id": "alchemy_herb_gatherer_autumn",
+    "cultivator": "alchemy_herb_gatherer",
+    "name": "Autumn Forager",
+    "flavor": "Every hill turns red in autumn. She knows which berries to leave alone.",
+    "sprite": "skin_alchemy_herb_gatherer_autumn",
+    "price": 60
+  },
+  {
+    "id": "alchemy_furnace_apprentice_ash",
+    "cultivator": "alchemy_furnace_apprentice",
+    "name": "Ash-Black Apprentice",
+    "flavor": "He stopped washing the soot out. Now it is a style.",
+    "sprite": "skin_alchemy_furnace_apprentice_ash",
+    "price": 60
+  },
+  {
+    "id": "mage_disciple_starlit",
+    "cultivator": "mage_disciple",
+    "name": "Starlit Mage",
+    "flavor": "She studies by starlight, mostly because she forgot to buy candles.",
+    "sprite": "skin_mage_disciple_starlit",
+    "price": 60
+  },
+  {
+    "id": "mage_scholar_examiner",
+    "cultivator": "mage_scholar",
+    "name": "Imperial Examiner",
+    "flavor": "He passed the imperial examination. He will tell you about it.",
+    "sprite": "skin_mage_scholar_examiner",
+    "price": 60
+  },
+  {
+    "id": "mage_thunder_sage_storm",
+    "cultivator": "mage_thunder_sage",
+    "name": "Storm-Cloud Sage",
+    "flavor": "The clouds gather when he frowns. He frowns a lot.",
+    "sprite": "skin_mage_thunder_sage_storm",
+    "price": 60
+  },
+  {
+    "id": "mage_moon_priestess_eclipse",
+    "cultivator": "mage_moon_priestess",
+    "name": "Eclipse Priestess",
+    "flavor": "Once in a long while the moon hides. She does not.",
+    "sprite": "skin_mage_moon_priestess_eclipse",
+    "price": 60
+  },
+  {
+    "id": "formation_disciple_iron",
+    "cultivator": "formation_disciple",
+    "name": "Iron Banner Disciple",
+    "flavor": "Steel on the brow, steel on the pole, and a little more on the way.",
+    "sprite": "skin_formation_disciple_iron",
+    "price": 60
+  },
+  {
+    "id": "formation_array_master_moonlit",
+    "cultivator": "formation_array_master",
+    "name": "Moonlit Array Master",
+    "flavor": "Her arrays read best at night. So does she.",
+    "sprite": "skin_formation_array_master_moonlit",
+    "price": 60
+  },
+  {
+    "id": "formation_talisman_monk_saffron",
+    "cultivator": "formation_talisman_monk",
+    "name": "Saffron Monk",
+    "flavor": "His robe is bright enough to ward off evil on its own.",
+    "sprite": "skin_formation_talisman_monk_saffron",
+    "price": 60
+  },
+  {
+    "id": "formation_jade_disc_girl_willow",
+    "cultivator": "formation_jade_disc_girl",
+    "name": "Spring Willow Girl",
+    "flavor": "New ribbons, new robe, same discs. The discs approve.",
+    "sprite": "skin_formation_jade_disc_girl_willow",
+    "price": 60
   }
 ]

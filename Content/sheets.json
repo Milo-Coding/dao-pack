@@ -438,9 +438,39 @@
     "victory"
    ]
   },
+  "skin_alchemy_disciple_peach": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_alchemy_disciple_peach.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_alchemy_furnace_apprentice": {
    "artSize": 128,
    "file": "sheets/characters/skin_alchemy_furnace_apprentice.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_alchemy_furnace_apprentice_ash": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_alchemy_furnace_apprentice_ash.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [
@@ -468,9 +498,39 @@
     "victory"
    ]
   },
+  "skin_alchemy_herb_gatherer_autumn": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_alchemy_herb_gatherer_autumn.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_alchemy_refiner": {
    "artSize": 128,
    "file": "sheets/characters/skin_alchemy_refiner.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_alchemy_refiner_cinnabar": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_alchemy_refiner_cinnabar.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [
@@ -498,9 +558,54 @@
     "victory"
    ]
   },
+  "skin_formation_array_master_moonlit": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_formation_array_master_moonlit.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_formation_disciple_iron": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_formation_disciple_iron.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_formation_jade_disc_girl": {
    "artSize": 128,
    "file": "sheets/characters/skin_formation_jade_disc_girl.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_formation_jade_disc_girl_willow": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_formation_jade_disc_girl_willow.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [
@@ -528,9 +633,54 @@
     "victory"
    ]
   },
+  "skin_formation_talisman_monk_saffron": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_formation_talisman_monk_saffron.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_disciple_starlit": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_mage_disciple_starlit.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_mage_moon_priestess": {
    "artSize": 128,
    "file": "sheets/characters/skin_mage_moon_priestess.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_moon_priestess_eclipse": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_mage_moon_priestess_eclipse.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [
@@ -558,9 +708,39 @@
     "victory"
    ]
   },
+  "skin_mage_scholar_examiner": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_mage_scholar_examiner.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_mage_thunder_sage": {
    "artSize": 128,
    "file": "sheets/characters/skin_mage_thunder_sage.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_mage_thunder_sage_storm": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_mage_thunder_sage_storm.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [
