@@ -484,9 +484,9 @@
    ]
   },
   "skin_formation_array_master": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_formation_array_master.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -499,9 +499,9 @@
    ]
   },
   "skin_formation_jade_disc_girl": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_formation_jade_disc_girl.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -514,9 +514,9 @@
    ]
   },
   "skin_formation_talisman_monk": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_formation_talisman_monk.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
