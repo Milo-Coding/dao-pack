@@ -1972,7 +1972,7 @@ One PR each, in this order:
 - **M35:** the Innate modifier kinds in `GameCore`, and Simulator support for one Cultivator (`--cultivator`). Then the 16-Cultivator draft table for sign-off.
 - **M36:** the approved table goes into content, then a Simulator balance pass on Sect bonuses and Cultivators.
 - **M37:** art overhaul concept-art sign-off.
-- **M38 and later:** the art overhaul in batches, with the first per-Cultivator Skins.
+- **M38 and later:** the art overhaul in batches (see "M37 sign-off" below). Per-Cultivator Skins come after all 16 Cultivators are redrawn.
 
 ### M34 as built
 
@@ -2040,7 +2040,7 @@ Built on 2026-11-30, from the draft in `docs/m36-cultivators-draft.md` after the
 ### M37 concept art (for sign-off)
 
 Made on 2026-11-30. `tools/overhaul_concepts.py` draws seven subjects once as shapes (the Sword Disciple; the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag; the Fang Wolf; the Jade Serpent Matriarch) and renders each in five candidate styles beside the game's current drawing: **A** pixel 64 redrawn natively in the shared palette, **B** pixel 128 with dithered shading, **C** soft cel, **D** flat vector, **E** ink-wash, and **F** bold pixel. Output is in `docs/concept-art/m37/`: one PNG per subject and style, `overview.png`, `bold-in-play.png` and `index.html`.
-- **F, bold pixel** (added at the developer's request on 2026-11-30): takes its style-level direction from the mobile game Overgeared Hero, which the developer gave as the baseline for inspiration. That means chunky low-resolution pixels, a thick black outline, saturated colors with hard highlights and shadows, Items that fill their cells, and big slash and damage-number effects. No characters or assets are copied. The dao theme stays: Backpack cells are tinted by Tier (jade, blue, purple, gold) with a cloud curl in one corner, a shop offer sits on a talisman tag, and Spirit Stones are a jade gem. `bold-in-play.png` shows it in an arena, a Backpack and a shop offer at its real pixel size. **G** and **H** are the same style at 2x and 3x the resolution (added 2026-12-01). The outline and the highlight and shadow bands grow with it, so it stays as bold, and the small details (blush, rust spots) appear. Nothing goes into the game. **Waiting on the developer's pick**, which sets the style for M38 and later.
+- **F, bold pixel** (added at the developer's request on 2026-11-30): takes its style-level direction from the mobile game Overgeared Hero, which the developer gave as the baseline for inspiration. That means chunky low-resolution pixels, a thick black outline, saturated colors with hard highlights and shadows, Items that fill their cells, and big slash and damage-number effects. No characters or assets are copied. The dao theme stays: Backpack cells are tinted by Tier (jade, blue, purple, gold) with a cloud curl in one corner, a shop offer sits on a talisman tag, and Spirit Stones are a jade gem. `bold-in-play.png` shows it in an arena, a Backpack and a shop offer at its real pixel size. **G** and **H** are the same style at 2x and 3x the resolution (added 2026-12-01). The outline and the highlight and shadow bands grow with it, so it stays as bold, and the small details (blush, rust spots) appear. Nothing goes into the game. Not picked; **5. Lantern pixel** was signed off instead (see below).
 - **Narrowed on 2026-12-01** at the developer's request. The chart now shows only the current art, Pixel 128 and Bold pixel, plus four combinations of them:
   1. **Now + Bold:** the current drawings, saturated, with a hard highlight and shadow and a thicker black outline.
   2. **Now + 128:** the current drawings remastered at 2x with Pixel 128's dithered shadow.
@@ -2054,6 +2054,24 @@ Made on 2026-11-30. `tools/overhaul_concepts.py` draws seven subjects once as sh
   - **Enemy design options** (the developer's request, 2026-12-01, with no fight scene at this stage): `tools/lantern_enemies.py` draws three new designs for each enemy, and `lantern-enemies.png` shows them beside the current Lantern version. **Fang Wolf:** A. Spirit Wolf (lean and pale, prowling, jade spirit wisps along the back and tail, a jade eye); B. Dire Wolf (heavy and dark, a shaggy mane, head low in a snarl, a scarred red eye, claws); C. Howling Wolf (sitting back with head thrown up to howl, a pale ruff, tail curled). **Jade Serpent:** A. Coiled Matriarch (one tapering body coiled twice, rearing in an S, belly plates and jade spines, hood and crown); B. Serpent Empress (a crowned serpent woman in jade robes holding a jade pearl, on a coiled serpent tail); C. Jade Dragon-Serpent (long and airborne over clouds, spines, whiskers and horns). Bodies, necks and tails are tubes along smooth curves (`tube`). **Picked on 2026-12-02:** the current Lantern Fang Wolf and A, the Coiled Matriarch, with cleaner drawings and no visible breaks. The wolf's legs, tail, and body with head are each one merged shape with a single outline round the outside (`group`), with rounded knees and near legs that tuck into the body with no edge. The Matriarch is one continuous body (`body_tube`) painted from the tail tip to the head, so the back of the coil, the front loop over it and the rising neck have no seams. Its belly band slides round with the curve, and its spines run only along the neck. The Coiled Matriarch is now the Lantern Jade Serpent on every sheet and mock.
   - **Sheets and mocks:** `lantern.png` compares Now, Bold pixel and Lantern pixel for all seven subjects, and the "5. Lantern pixel" column of `overview.png` uses the same drawings. `lantern-in-play.png` is the Round screen: the Sword Disciple lunging at a Fang Wolf on the purple slab, health and stat pills, a checkerboard Backpack holding the Items at 1x, and three shop offers, one Sealed. `lantern-select.png` is Cultivator Select with the Sword Disciple in a stepped spotlight, the others dimmed (other Sects' Disciples stand in for the Sword Cultivators, which are not drawn yet), a locked Cultivator as a silhouette with its 80 Insight price, the Innate on a pill and a chunky Begin Run button. An earlier automatic shader for this style was replaced by the hand-drawn art.
   - Nothing is copied from that game. It is a candidate in the same pick.
+
+
+### M37 sign-off
+
+Signed off by the developer on 2026-12-02.
+
+- **Style:** **5. Lantern pixel** for characters, Items and enemies. The UI (arena slab, Backpack checkerboard, stat pills, the Cultivator Select spotlight) is **not** decided here: it is a later milestone, and the M38 batches leave the screens as they are.
+- **Resolution:** characters on a 160-pixel frame, Bosses on a 240-pixel frame, Items at 64 pixels to a Backpack cell (today: 80, 120 and 32). The app sizes each sprite from its own frame size, so old and Lantern sheets can be in the game together while the batches land. **On screen, sprites stay today's size** (Bosses 1.5 times); the extra pixels are detail.
+- **Old and new art together:** fine during M38 and later, as when ADR 0007 landed. A Lantern sheet **replaces** the old sheet at the same path; the 16-pixel data sprite stays the fallback.
+- **Designs:** every subject keeps today's design with the Lantern treatment, and Cultivators get the Lantern proportions (about 4.5 heads). The developer flags any subject to redesign.
+- **Poses:** Cultivators and Bosses get hand-drawn `idle`, `attack`, `slain` and `victory`, 4 frames each. `hit` (a recoil) and `afflicted` (a slump with a tint) are built from `idle`, and `idle_shop` is `idle`. Regular enemies get a hand-drawn `idle`, and the other Poses from Body Type transforms.
+- **Approval:** each batch first shows the developer a contact sheet in `docs/concept-art/m38/`, then goes into the game.
+- **Skins:** per-Cultivator Skins wait until all 16 Cultivators are redrawn, so no Skin is drawn twice.
+
+**Batches** (one PR each):
+
+1. **M38a:** the four Disciples, the Rusty Jian, Fire Pill, Fireball Scroll and Command Flag, the Fang Wolf and the Jade Serpent (the Coiled Matriarch), plus the resolution change. The Sword Disciple's and Formation Disciple's approved poses become their `attack`, with a calmer new `idle`. The Mage Disciple's and Alchemy Disciple's approved poses stay their `idle`, with a new `attack`. The Fang Wolf and Jade Serpent get the full hand-drawn Poses.
+2. **Later batches:** one Sect at a time, Sword first: its three bought Cultivators and its Items. Enemies come in their own batches, one per Region.
 
 ---
 
