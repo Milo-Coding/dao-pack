@@ -654,10 +654,11 @@ def crown(p, cx, y):
     p.px(cx - 1, y - 9, GLINT)
 
 
-def serpent_head(p, body_t, x, y, eyes="open", jaw=0, tongue=1.0, crowned=True, hood=1.0):
+def serpent_head(p, body_t, x, y, eyes="open", jaw=0, tongue=1.0, crowned=True, hood=1.0, hood_col="25613b",
+                 hood_inner="7fe0c0"):
     """lantern_enemies.serpent_head with a closing eye, an opening jaw, a tongue length and a hood
     that flares with `hood`."""
-    dark, jade = tones("25613b"), tones("7fe0c0")
+    dark, jade = tones(hood_col), tones(hood_inner)
     if hood:
         h = hood
         p.poly([(x - 4, y + 6), (x - 8, y - 14 * h), (x + 2, y - 4), (x + 8, y - 22 * h), (x + 12, y - 2),
@@ -699,11 +700,14 @@ def serpent_draw(q):
     and the head sits at `head` (drawn at the 200-pixel M37 coordinates, then moved to the frame)."""
     base = Pen(240)
     p = XPen(base, lambda x, y: (x + 20, y + 30))
-    body_t = tones("3f9b4b")
-    le.body_tube(p, COIL + q["neck"], WIDTHS, body_t, "bfe3a0", spines="7fe0c0")
+    body_t = tones(q.get("body", "3f9b4b"))
+    le.body_tube(p, COIL + q["neck"], WIDTHS, body_t, q.get("belly", "bfe3a0"), spines=q.get("spines", "7fe0c0"))
     hx, hy = q["head"]
     serpent_head(p, body_t, hx, hy, q.get("eyes", "open"), q.get("jaw", 0), q.get("tongue", 1.0),
-                 not q.get("crown_fallen"), q.get("hood", 1.0))
+                 not q.get("crown_fallen"), q.get("hood", 1.0), q.get("hood_col", "25613b"),
+                 q.get("spines", "7fe0c0"))
+    for draw in q.get("extra", []):
+        draw(p)
     if q.get("crown_fallen"):
         crown(XPen(base, xf((0, 0), 30, (44, 214))), 0, 0)
     for sx, sy in q.get("sparkles", []):
