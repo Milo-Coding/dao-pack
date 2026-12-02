@@ -92,6 +92,19 @@ final class PathDetailsTests: XCTestCase {
         }
     }
 
+    /// The Stats tab colors every cell once: start, a Breakthrough, or bought in the shop.
+    func testStatsCellGroupsCoverTheGridWithoutOverlap() {
+        let stats = content.startingStats(pathID: "sword")
+        XCTAssertEqual(stats.buyableCells, Set(content.balance.buyableCells ?? []))
+        XCTAssertFalse(stats.buyableCells.isEmpty)
+        let groups = [stats.startingCells] + stats.breakthroughCells + [stats.buyableCells]
+        XCTAssertEqual(groups.map(\.count).reduce(0, +), stats.columns * stats.rows)
+        XCTAssertEqual(groups.reduce(Set<Cell>()) { $0.union($1) }.count, stats.columns * stats.rows)
+        // Each Breakthrough's corners are among the buyable cells.
+        XCTAssertEqual(stats.buyableAfterBreakthrough.count, stats.breakthroughCells.count)
+        for gated in stats.buyableAfterBreakthrough { XCTAssertTrue(gated.isSubset(of: stats.buyableCells)) }
+    }
+
     func testStartingStatsMatchANewRun() {
         let stats = content.startingStats(pathID: "sword")
         let run = Run(content: content, seed: 7, pathID: "sword")

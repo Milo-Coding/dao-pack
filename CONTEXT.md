@@ -64,6 +64,10 @@ _Avoid_: DEF, armor (that is a Status), block, toughness
 The grid in which the player places Items. Position and adjacency determine Item effects.
 _Avoid_: Inventory, board, grid
 
+**Bought Cell**:
+A locked Backpack cell bought in the shop with Spirit Stones. It stays unlocked for the rest of the Run.
+_Avoid_: Purchased tile, expansion slot
+
 **Item**:
 A placeable object that occupies Backpack cells and triggers effects during battle on a cooldown.
 _Avoid_: Gear, equipment, card

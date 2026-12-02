@@ -823,6 +823,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **No Skins tab** until the first Skin exists. No save changes.
 - The `details` text and examples are drafted by Claude and edited by the developer in review.
 - **As built:** `PathDetails` and `PathExample` in `GameCore` (`PathDetails.swift`); `ContentLibrary.showcase(pathID:)` builds the example on the starting cells, runs `BuildAnalysis`, and returns the Items the rule acts on, each Item's Head Start and any problems, which content validation reports. `startingStats(pathID:)` feeds the Stats tab. The app draws the example with `BackpackView` (rule Items glow, Head Start as cooldown fill) in `PathDetailsView.swift`. Locked Sect cards are tappable now.
+- **Bought Cells on the Stats tab** (decided 2026-12-02): the mini Backpack also colors the cells that can be bought in the shop, corners included, each with a faint fill and a "+", matching the Round screen. Each corner takes the faint color of the Breakthrough that puts it on sale; the other buyable cells are grey (changed by the developer the same day, replacing one Spirit Stones color). The key is a 2 by 2 grid: Start, Breakthrough 1, Breakthrough 2, and "Buy: +20" in grey; the corners have no key entry. `PathStartingStats.buyableCells` and `buyableAfterBreakthrough` come from `balance.json`. The Info tab's example is unchanged.
 
 ### Step 2: music
 
