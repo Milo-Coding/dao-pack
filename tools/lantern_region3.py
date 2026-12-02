@@ -36,7 +36,7 @@ from lantern_cultivators import OUTLINE, SKIN, Pen, blush, sheen, small_eye, ton
 from lantern_cultivators import MOUTH as LIP
 from lantern_enemies import FANG
 from lantern_poses import RED, arm_of, body, figure, place_head, shift
-from lantern_region1 import GLINT, beast_leg, grey, hoof_of, inside, lean, paw_of, toes, transforms, with_sparkles
+from lantern_region1 import GROUND, GLINT, beast_leg, grey, hoof_of, inside, lean, paw_of, toes, transforms, with_sparkles
 from lantern_region2 import MOUTH_IN, bat_wing, claw_hand, demon_transforms, horn, soft_shade, under
 
 GOLD = "f2c94c"
@@ -302,14 +302,34 @@ def golem(stone, eye, k=0, d=0, bronze=False):
                                   for x in (66, 86)])
 
 
+def topple(img, angle, pivot=(118, 150), size=160, margin=2):
+    """Tip a facing-left figure backward (away from the Cultivator) about its back heel, keeping the heel
+    in place but never past the frame's edge, standing on the ground."""
+    pad = size // 2
+    big = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
+    big.alpha_composite(img, (pad, pad))
+    big = big.rotate(angle, Image.NEAREST, center=(pivot[0] + pad, pivot[1] + pad))
+    x0, y0, x1, y1 = big.getbbox()
+    dx = min(max(pad, x0 - margin), x1 + margin - size)
+    dy = y1 - GROUND
+    return big.crop((dx, dy, dx + size, dy + size))
+
+
+def brute_poses(idle):
+    attack, _, victory = transforms("brute", idle)
+    slain = [grey(topple(idle[0], a)) for a in (-30, -65, -90, -90)]
+    slain[3] = lp.nudge(slain[3], 0, 1)
+    return attack, slain, victory
+
+
 def stone_poses():
     idle = [golem("8e95a3", (110, 220, 245), k, d) for k, d in enumerate((0, 1, 2, 1))]
-    return (idle, *transforms("brute", idle))
+    return (idle, *brute_poses(idle))
 
 
 def bronze_poses():
     idle = [golem("c4932c", (232, 64, 52), k, d, bronze=True) for k, d in enumerate((0, 1, 2, 1))]
-    return (idle, *transforms("brute", idle))
+    return (idle, *brute_poses(idle))
 
 
 # MARK: Demons
@@ -418,6 +438,11 @@ def taotie(d=0, k=0):
     tail = [(136, 82 + d), (144, 72 + d), (142, 60 + d)]
     p.line(tail, OUTLINE, 8)
     p.line(tail, gold["base"], 5)
+    # The near legs go behind the head, so they never cover the teeth.
+    beast_leg(p, (40, 110 + d), (34, 128), (34, 144), (24, 18, 15), gold, -1, paw_of(gold, 20))
+    toes(p, 34, 20, gold["line"])
+    beast_leg(p, (80, 110 + d), (72, 128), (74, 144), (24, 18, 15), gold, 1, paw_of(gold, 20))
+    toes(p, 74, 20, gold["line"])
 
     def shape(g):
         g.ell((76, 56 + d, 146, 118 + d), gold["base"])
@@ -450,10 +475,6 @@ def taotie(d=0, k=0):
         p.poly([(x, top + 1), (x + 7, top + 1), (x + 3, top + 10)], FANG, OUTLINE)
         p.poly([(x + 4, bot - 1), (x + 11, bot - 1), (x + 7, bot - 9)], FANG, OUTLINE)
     p.poly([(16, 116 + d), (40, 116 + d), (36, 126 + d)], gold["shadow"], OUTLINE)
-    beast_leg(p, (40, 112 + d), (34, 128), (34, 144), (24, 18, 15), gold, -1, paw_of(gold, 20), cut=118)
-    toes(p, 34, 20, gold["line"])
-    beast_leg(p, (80, 112 + d), (72, 128), (74, 144), (24, 18, 15), gold, 1, paw_of(gold, 20), cut=118)
-    toes(p, 74, 20, gold["line"])
     return p.finish()
 
 
@@ -599,8 +620,7 @@ def sovereign_poses(frame_col, face, crowned):
             a = int(200 * beam)
             bd.polygon([(110, 70), (4, 50 + k * 4), (4, 150 - k * 4), (110, 128)], fill=beam_col + (int(a * 0.7),))
             bd.polygon([(110, 88), (4, 86), (4, 112), (110, 108)], fill=(255, 255, 255, min(255, a + 40)))
-            b.alpha_composite(f)
-            f = b
+            f = Image.alpha_composite(f, b)  # the beam leaves the glass in front of the mirror
         attack.append(inside(f, -6 - k * 2))
     slain = []
     for k in range(4):
