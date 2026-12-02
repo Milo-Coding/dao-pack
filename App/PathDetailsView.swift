@@ -2,7 +2,7 @@ import GameCore
 import SwiftUI
 
 /// The Sect sheet on Sect Select (GDD 11, 14y): it opens on Cultivator Select, and picking a
-/// Cultivator shows the Sect's details for them (Info and Stats tabs) with Begin Run. A locked
+/// Cultivator shows the Sect's details for them (Info, Stats and Skins tabs) with Begin Run. A locked
 /// Sect shows its unlock progress instead. A Random Sect pick opens straight on the details of the
 /// Cultivator the seed picked. Everything shown comes from GameCore.
 struct PathDetailsView: View {
@@ -12,7 +12,7 @@ struct PathDetailsView: View {
     /// Set when the Random Sect card picked this Sect: the Run begins with the seed that picked it.
     var randomSeed: UInt64? = nil
 
-    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
+    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats", skins = "Skins" }
     @State private var tab: Tab = .info
     /// The Cultivator whose details are shown; nil shows Cultivator Select.
     @State private var chosenID: String?
@@ -60,7 +60,6 @@ struct PathDetailsView: View {
                 }
                 Spacer()
             }
-            SkinPicker(cultivator: cultivator)
             Picker("Tab", selection: $tab) {
                 ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -70,6 +69,7 @@ struct PathDetailsView: View {
                     switch tab {
                     case .info: PathInfoTab(path: path, content: content)
                     case .stats: PathStatsTab(stats: content.forCultivator(cultivator).startingStats(pathID: path.id))
+                    case .skins: CultivatorSkinsTab(cultivator: cultivator)
                     }
                 }
             }
