@@ -67,6 +67,7 @@ public enum MetaError: Error, Equatable {
     case notOwned
     case pathLocked
     case unknownCultivator
+    case unknownSkin
 }
 
 /// Everything that persists across Runs (GDD section 10): Insight, unlocks, the Collection
@@ -100,6 +101,11 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var ownedCultivators: Set<String>?
     /// The last Cultivator played on each Sect id; a Sect missing here starts on its Disciple.
     public var lastCultivators: [String: String]?
+    /// Skins bought in the Wardrobe (GDD 14y). Optional so older saves load. Named apart from the
+    /// pre-M34 `ownedSkins`, which `MetaSave.decode` reads as Cultivators.
+    public var skinsOwned: Set<String>?
+    /// The Skin each Cultivator wears, by Cultivator id; one missing here wears their own look.
+    public var skinsEquipped: [String: String]?
 
     public init() {}
 
@@ -323,6 +329,8 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         guard insight >= cost else { throw MetaError.notEnoughInsight }
         insight -= cost
         ownedCultivators = (ownedCultivators ?? []).union([id])
+        // A Skin bought for them while they were not owned is worn at once (GDD 14y).
+        if let waiting = content.skins(cultivator: id).first(where: owns) { try? equip(skin: waiting.id, content: content) }
     }
 
     /// Owned Cultivators of a Sect, its Disciple first.
@@ -346,9 +354,54 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         return content.cultivators(path: path).first(where: \.isDisciple)
     }
 
-    /// The character sheet to draw a Sect's Cultivator with outside a Run.
+    /// The character sheet to draw a Sect's Cultivator with outside a Run: the last one played,
+    /// in their equipped Skin.
     public func cultivatorSprite(path: String, content: ContentLibrary) -> String {
-        lastCultivator(path: path, content: content)?.sprite ?? SpriteSheet.cultivatorID(path: path)
+        guard let cultivator = lastCultivator(path: path, content: content) else { return SpriteSheet.cultivatorID(path: path) }
+        return sprite(cultivator, content: content)
+    }
+
+    // MARK: Skins (GDD 14y)
+
+    public func owns(_ skin: SkinDefinition) -> Bool { (skinsOwned ?? []).contains(skin.id) }
+
+    /// Buys a Skin with Insight in the Wardrobe. Any Skin can be bought, even for a Cultivator not
+    /// owned yet; it is equipped at once, or when that Cultivator is bought.
+    public mutating func buy(skin id: String, content: ContentLibrary) throws {
+        guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
+        guard !owns(skin) else { throw MetaError.alreadyUnlocked }
+        guard insight >= skin.price else { throw MetaError.notEnoughInsight }
+        insight -= skin.price
+        skinsOwned = (skinsOwned ?? []).union([id])
+        try? equip(skin: id, content: content)
+    }
+
+    /// Equips an owned Skin on its Cultivator, who must be owned.
+    public mutating func equip(skin id: String, content: ContentLibrary) throws {
+        guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
+        guard owns(skin), let cultivator = content.cultivator(skin.cultivator), owns(cultivator) else { throw MetaError.notOwned }
+        var equipped = skinsEquipped ?? [:]
+        equipped[cultivator.id] = id
+        skinsEquipped = equipped
+    }
+
+    /// Puts a Cultivator back in their own look.
+    public mutating func unequipSkin(cultivator id: String) {
+        var equipped = skinsEquipped ?? [:]
+        equipped[id] = nil
+        skinsEquipped = equipped.isEmpty ? nil : equipped
+    }
+
+    /// The Skin a Cultivator wears, if it is still owned and theirs; nil means their own look.
+    public func activeSkin(cultivator: CultivatorDefinition, content: ContentLibrary) -> SkinDefinition? {
+        guard owns(cultivator), let id = skinsEquipped?[cultivator.id], let skin = content.skin(id),
+              skin.cultivator == cultivator.id, owns(skin) else { return nil }
+        return skin
+    }
+
+    /// The character sheet a Cultivator is drawn with: their equipped Skin's, else their own.
+    public func sprite(_ cultivator: CultivatorDefinition, content: ContentLibrary) -> String {
+        activeSkin(cultivator: cultivator, content: content)?.sprite ?? cultivator.sprite
     }
 
     /// The Random Sect pick's Cultivator: one owned Cultivator of `path`, chosen from the new

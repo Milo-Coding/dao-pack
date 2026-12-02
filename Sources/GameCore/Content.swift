@@ -636,6 +636,25 @@ public struct CultivatorDefinition: Codable, Hashable, Identifiable, Sendable {
     public static func discipleID(path: String) -> String { "\(path)_disciple" }
 }
 
+/// A look for one Cultivator (GDD 14y "Skins"): a new outfit on their own rig, covering every
+/// Pose. Bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
+public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    /// The Cultivator who wears it.
+    public var cultivator: String
+    public var name: String
+    public var flavor: String
+    /// The character sheet it is drawn with, in `sheets.json`.
+    public var sprite: String
+    /// Insight to buy it in the Wardrobe.
+    public var price: Int
+
+    public init(id: String, cultivator: String, name: String, flavor: String, sprite: String, price: Int) {
+        self.id = id; self.cultivator = cultivator; self.name = name; self.flavor = flavor
+        self.sprite = sprite; self.price = price
+    }
+}
+
 // MARK: Balance
 
 public struct TierOdds: Codable, Hashable, Sendable {
@@ -768,6 +787,7 @@ public struct ContentLibrary: Sendable {
     public let paths: [PathDefinition]
     public let cosmetics: [CosmeticDefinition]
     public let cultivators: [CultivatorDefinition]
+    public let skins: [SkinDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
@@ -778,9 +798,11 @@ public struct ContentLibrary: Sendable {
     public init(items: [ItemDefinition], enemies: [EnemyDefinition], regions: [RegionDefinition],
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
-                encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [], balance: BalanceConfig) {
+                encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [],
+                skins: [SkinDefinition] = [], balance: BalanceConfig) {
         self.items = items
         self.cultivators = cultivators
+        self.skins = skins
         self.encounters = encounters
         self.recipes = recipes
         self.patterns = patterns
@@ -847,6 +869,10 @@ public struct ContentLibrary: Sendable {
         cultivators.filter { $0.path == path }.sorted { ($0.isDisciple ? 0 : 1) < ($1.isDisciple ? 0 : 1) }
     }
 
+    public func skin(_ id: String) -> SkinDefinition? { skins.first { $0.id == id } }
+    /// A Cultivator's Skins, in the file's order.
+    public func skins(cultivator id: String) -> [SkinDefinition] { skins.filter { $0.cultivator == id } }
+
     /// The same content with `balance` holding this Cultivator's starting numbers (GDD 14y), so
     /// every rule and every line of Item text reads that Cultivator's Qi, Defense and the rest.
     /// Returns itself when the Cultivator differs in nothing.
@@ -854,7 +880,7 @@ public struct ContentLibrary: Sendable {
         guard let stats = cultivator?.stats, !stats.isEmpty else { return self }
         return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
-                              cultivators: cultivators, balance: stats.applied(to: balance))
+                              cultivators: cultivators, skins: skins, balance: stats.applied(to: balance))
     }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
@@ -1013,7 +1039,7 @@ public struct ContentLibrary: Sendable {
     // MARK: Loading
 
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
-    /// `paths.json`, `cosmetics.json`, `cultivators.json` and `balance.json` from a directory, then validates them.
+    /// `paths.json`, `cosmetics.json`, `cultivators.json`, `skins.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
             let url = directory.appendingPathComponent(name)
@@ -1031,6 +1057,7 @@ public struct ContentLibrary: Sendable {
             patterns: try decode("patterns.json", as: [PatternDefinition].self),
             encounters: try decode("encounters.json", as: [EncounterDefinition].self),
             cultivators: try decode("cultivators.json", as: [CultivatorDefinition].self),
+            skins: try decode("skins.json", as: [SkinDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -1203,6 +1230,14 @@ public struct ContentLibrary: Sendable {
                 }
             }
         }
+        // Skins (GDD 14y): each belongs to a real Cultivator and has its own sheet.
+        if Set(skins.map(\.id)).count != skins.count { problems.append("Duplicate Skin ids") }
+        for s in skins {
+            guard let c = cultivator(s.cultivator) else { problems.append("\(s.id): unknown Cultivator \(s.cultivator)"); continue }
+            if s.price <= 0 { problems.append("\(s.id): price must be positive") }
+            if s.sprite == c.sprite { problems.append("\(s.id): a Skin needs its own sheet, not \(c.name)'s") }
+        }
+        if Set(skins.map(\.sprite)).count != skins.count { problems.append("Two Skins share a sheet") }
         let hex = Set("0123456789abcdefABCDEF")
         for c in cosmetics {
             for value in [c.background, c.panel, c.cell, c.accent] where value.count != 6 || !value.allSatisfy(hex.contains) {

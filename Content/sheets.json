@@ -588,6 +588,36 @@
     "victory"
    ]
   },
+  "skin_sword_blind_elder_ink": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_sword_blind_elder_ink.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_sword_disciple_maple": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_sword_disciple_maple.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_sword_flying_prodigy": {
    "artSize": 128,
    "file": "sheets/characters/skin_sword_flying_prodigy.png",
@@ -603,9 +633,39 @@
     "victory"
    ]
   },
+  "skin_sword_flying_prodigy_jade": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_sword_flying_prodigy_jade.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_sword_wanderer": {
    "artSize": 128,
    "file": "sheets/characters/skin_sword_wanderer.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
+  "skin_sword_wanderer_night_rain": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_sword_wanderer_night_rain.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [

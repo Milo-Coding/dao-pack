@@ -197,3 +197,129 @@ struct ThemesView: View {
         .padding()
     }
 }
+
+// MARK: Wardrobe (GDD 14y)
+
+/// The Wardrobe: every Cultivator's Skins, by Sect, bought with Insight and equipped here. Skins
+/// change looks only. A Skin for a Cultivator not owned yet can be bought, and equips once they are.
+struct WardrobeView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Button { model.screen = .home } label: { Image(systemName: "chevron.left") }
+                    .accessibilityLabel("Back")
+                Text("Wardrobe").font(.title2.bold())
+                Spacer()
+                Label("\(model.meta.insight)", systemImage: "sparkles")
+                    .font(.headline).foregroundStyle(Theme.insight)
+            }
+            Text("Skins change how a Cultivator looks, never how they fight.")
+                .font(.caption).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(model.content?.paths ?? []) { path in
+                        let skins = (model.content?.cultivators(path: path.id) ?? [])
+                            .flatMap { model.content?.skins(cultivator: $0.id) ?? [] }
+                        if !skins.isEmpty {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("\(path.name) Sect").font(.headline)
+                                ForEach(skins) { SkinCard(skin: $0) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding()
+    }
+}
+
+/// One Skin: its look, name, whose it is and flavor, and Equipped, Equip or Buy.
+private struct SkinCard: View {
+    @EnvironmentObject var model: AppModel
+    let skin: SkinDefinition
+
+    var body: some View {
+        let wearer = model.content?.cultivator(skin.cultivator)
+        let owned = model.meta.owns(skin)
+        let equipped = wearer.map { model.sprite($0) == skin.sprite } ?? false
+        HStack(spacing: 12) {
+            PixelSprite(character: skin.sprite, pose: .idleShop)
+                .frame(width: 64, height: 64)
+                .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(skin.name).font(.subheadline.bold())
+                Text("For \(wearer?.name ?? skin.cultivator)").font(.caption.bold()).foregroundStyle(Theme.accent)
+                Text(skin.flavor).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 4)
+            if equipped {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Equipped")
+            } else if owned {
+                if let wearer, model.meta.owns(wearer) {
+                    Button("Equip") { model.equipSkin(skin.id, cultivator: wearer.id) }
+                        .font(.subheadline.bold()).buttonStyle(.bordered)
+                } else {
+                    Text("Equips once \(wearer?.name ?? "they") joins you").font(.caption2).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing).frame(maxWidth: 96)
+                }
+            } else {
+                Button { model.buySkin(skin.id) } label: {
+                    Label("\(skin.price)", systemImage: "sparkles").font(.subheadline.bold())
+                }
+                .buttonStyle(.borderedProminent).tint(Theme.insight)
+                .disabled(model.meta.insight < skin.price)
+                .accessibilityLabel("Buy \(skin.name) for \(skin.price) Insight")
+            }
+        }
+        .padding(10)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(equipped ? Theme.accent : .clear, lineWidth: 2))
+    }
+}
+
+/// On Cultivator Select's details for one Cultivator: their own look and each owned Skin, to switch
+/// before a Run. Hidden while a Cultivator has no Skins at all.
+struct SkinPicker: View {
+    @EnvironmentObject var model: AppModel
+    let cultivator: CultivatorDefinition
+
+    var body: some View {
+        let skins = model.content?.skins(cultivator: cultivator.id) ?? []
+        let owned = skins.filter(model.meta.owns)
+        let current = model.sprite(cultivator)
+        if !skins.isEmpty, model.meta.owns(cultivator) {
+            HStack(spacing: 8) {
+                Text("Look").font(.caption.bold()).foregroundStyle(.secondary)
+                look(sprite: cultivator.sprite, name: "Own look", selected: current == cultivator.sprite) {
+                    model.equipSkin(nil, cultivator: cultivator.id)
+                }
+                ForEach(owned) { skin in
+                    look(sprite: skin.sprite, name: skin.name, selected: current == skin.sprite) {
+                        model.equipSkin(skin.id, cultivator: cultivator.id)
+                    }
+                }
+                if owned.count < skins.count {
+                    Label("\(skins.count - owned.count) more in the Wardrobe", systemImage: "tshirt")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func look(sprite: String, name: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PixelSprite(character: sprite, pose: .idleShop)
+                .frame(width: 40, height: 40)
+                .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selected ? Theme.accent : .clear, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+}

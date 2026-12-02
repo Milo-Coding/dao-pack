@@ -25,7 +25,7 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(size.height, 128, "a 1x2 Item is two cells tall")
     }
 
-    /// M38a to M38i: every Lantern pixel subject has every Pose on the bigger frame, and no character is left on the old one.
+    /// M38a to M38j: every Lantern pixel subject (and every Skin) has every Pose on the bigger frame, and no character is left on the old one.
     func testLanternSubjectsAreOnTheBiggerFrame() throws {
         let sheets = try SheetIndex.load(from: TestContent.directory)
         for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf",
@@ -40,6 +40,11 @@ final class SheetTests: XCTestCase {
             let sheet = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(sheet.frameSize, 160, id)
             XCTAssertEqual(sheet.artSize, 128, id)
+        }
+        for skin in TestContent.library.skins {
+            let sheet = try XCTUnwrap(sheets.characters[skin.sprite], skin.id)
+            XCTAssertEqual(sheet.frameSize, 160, skin.id)
+            XCTAssertEqual(Set(sheet.poses), Set(Pose.required(cultivator: true).map(\.rawValue)), skin.id)
         }
         for id in ["boss_jade_serpent", "boss_tribulation", "boss_endless_tribulation", "boss_endless_serpent",
                    "boss_mirror_sovereign", "boss_endless_mirror",

@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, themes, settings }
+    enum Screen { case home, pathSelect, run, collection, themes, settings, wardrobe }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -498,9 +498,45 @@ final class AppModel: ObservableObject {
         return meta.cultivatorSprite(path: path, content: content)
     }
 
-    /// The character sheet the Run's own Cultivator is drawn with.
+    /// The character sheet the Run's own Cultivator is drawn with, in their equipped Skin.
     func cultivatorSprite(run: Run) -> String {
-        run.cultivator?.sprite ?? cultivatorSprite(path: run.state.pathID)
+        guard let cultivator = run.cultivator else { return cultivatorSprite(path: run.state.pathID) }
+        return sprite(cultivator)
+    }
+
+    /// The character sheet a Cultivator is drawn with: their equipped Skin's, else their own.
+    func sprite(_ cultivator: CultivatorDefinition) -> String {
+        guard let content else { return cultivator.sprite }
+        return meta.sprite(cultivator, content: content)
+    }
+
+    // MARK: Skins (GDD 14y)
+
+    func buySkin(_ id: String) {
+        guard let content, let skin = content.skin(id) else { return }
+        do {
+            try meta.buy(skin: id, content: content)
+            saveMeta()
+            Haptics.success()
+            let wearer = content.cultivator(skin.cultivator)
+            let wearing = wearer.map { meta.activeSkin(cultivator: $0, content: content)?.id == id } ?? false
+            toast = wearing ? "\(skin.name) equipped" : "\(skin.name) is yours. It equips once \(wearer?.name ?? "they") joins you"
+        } catch {
+            Haptics.warning()
+            toast = "Not enough Insight"
+        }
+    }
+
+    /// Equips a Skin, or with nil puts the Cultivator back in their own look.
+    func equipSkin(_ id: String?, cultivator: String) {
+        guard let content else { return }
+        if let id {
+            guard (try? meta.equip(skin: id, content: content)) != nil else { return }
+        } else {
+            meta.unequipSkin(cultivator: cultivator)
+        }
+        saveMeta()
+        Haptics.light()
     }
 
     func buyCultivator(_ id: String) {

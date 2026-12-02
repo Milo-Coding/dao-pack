@@ -26,6 +26,7 @@ struct RootView: View {
             case .collection: CollectionLogView()
             case .themes: ThemesView()
             case .settings: SettingsView()
+            case .wardrobe: WardrobeView()
             }
         }
         .overlay(alignment: .top) { ToastView() }
