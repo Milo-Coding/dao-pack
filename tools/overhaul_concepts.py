@@ -15,6 +15,12 @@ candidate style, beside how it looks in the game today:
 - Four combinations of those three (developer's request, 2026-12-01): the current drawings made
   bold; the current drawings remastered at 4x with Pixel 256's dithered shading; Pixel 256 made
   bold; and all three together.
+- 5. Lantern pixel (developer's request, 2026-12-01): every subject drawn by hand after the
+  developer's Overgeared Hero references (tools/lantern_cultivators.py for the Disciples,
+  tools/lantern_art.py for the Items and enemies). Also lantern.png (Now, Bold pixel, Lantern),
+  lantern-cast.png (the four Sect Disciples beside today's sprites), lantern-in-play.png (the Round
+  screen), lantern-select.png (Cultivator Select under a spotlight) and lantern-enemies.png (three
+  design options for each enemy, tools/lantern_enemies.py).
 
 The renderers for the other M27c styles (Pixel 64, cel, vector, ink) stay in concept_art.py.
 
@@ -188,6 +194,7 @@ STYLES = [
     ("now_256", "2. Now + 256"),
     ("bold256", "3. 256 + Bold"),
     ("now_256_bold", "4. All three"),
+    ("lantern", "5. Lantern pixel"),
 ]
 
 
@@ -382,6 +389,8 @@ def bold_res(sid):
 
 
 def styled(char, style, palette, sid=""):
+    if style == "lantern":
+        return lantern_card(lantern_art(sid))
     if style == "bold256":
         # Pixel 256's grid (320 pixels to the 80-unit frame) with the bold treatment.
         art = render_bold(char, 320, 6).resize((CELL, CELL), Image.NEAREST)
@@ -438,6 +447,13 @@ def main(repo):
     write_mock(out, {sid: make() for sid, _, make, _ in SUBJECTS})
     write_bold_compare(out)
     write_variants(out, root, palette)
+    write_lantern(out, root)
+    write_lantern_cast(out, root)
+    import lantern_art as la
+    import lantern_enemies as le
+    le.write_sheet(out, la.fang_wolf, la.picked_serpent)
+    write_lantern_mock(out)
+    write_lantern_select(out, {})
     write_page(out)
     print("Wrote", len(SUBJECTS) * len(STYLES), "images to", out)
 
@@ -749,7 +765,255 @@ td img {{ width: 320px; height: 320px; image-rendering: pixelated; border-radius
 <h2>F in play</h2>
 <p>The bold style at its real pixel size, enlarged 4x: an arena, a Backpack on Tier tiles, and a shop offer on a talisman tag.</p>
 <img src="bold-in-play.png" alt="Bold pixel style in play" style="width:600px;image-rendering:pixelated">
+<h2>5. Lantern pixel</h2>
+<p>From a gameplay frame of the reference: thin navy outline, muted cool colors, indigo shadows, a rim light on the silhouette, a few glowing accents.</p>
+<img src="lantern.png" alt="Lantern pixel beside Bold pixel" style="width:100%;max-width:1736px">
+<img src="lantern-in-play.png" alt="Lantern pixel style in play" style="width:600px;image-rendering:pixelated">
+<h3>Today's Disciples, twice the detail</h3>
+<img src="lantern-cast.png" alt="The four Sect Disciples today and redrawn" style="width:100%;max-width:1360px">
+<img src="lantern-select.png" alt="Cultivator Select in Lantern pixel" style="width:480px;image-rendering:pixelated">
+<h3>Enemy design options</h3>
+<img src="lantern-enemies.png" alt="Three design options for each enemy" style="width:100%;max-width:1940px">
 """)
+
+
+# MARK: Lantern pixel
+
+# Style-level direction from three frames of Overgeared Hero the developer gave on 2026-12-01 (a
+# trailer thumbnail, a battle screenshot and the character collection). Every subject is drawn by
+# hand (tools/lantern_cultivators.py, tools/lantern_art.py): full-color pixel art about 4.5 heads
+# tall with quiet faces, three hand-placed tones per color with purple-shifted shadows, and dark
+# line art round and inside the figure. Items are bright and hard-lit and fill their cells. The UI is chunky: a beveled purple slab for the arena, a
+# checkerboard Backpack in a pale border, rounded stat pills, and a spotlight on the featured
+# character with the rest dimmed in the dark. Nothing is copied from that game: the shapes are ours,
+# and the dao touches (jade Spirit Stones, Tier-colored frames, Seal tags) are our own.
+
+LANTERN_INK = (10, 9, 22)      # the outline: near-black navy
+LANTERN_BG = (13, 12, 22)      # the card behind each drawing
+def lantern_card(art):
+    """A drawing on the dark card, cropped to its outline and enlarged by the largest whole number
+    that fits."""
+    if art.size[0] > CELL // 2:
+        art = art.crop(art.getbbox())
+    k = max(1, min(CELL // art.size[0], CELL // art.size[1]))
+    art = art.resize((art.size[0] * k, art.size[1] * k), Image.NEAREST)
+    card = Image.new("RGBA", (CELL, CELL), LANTERN_BG + (255,))
+    card.alpha_composite(art, ((CELL - art.size[0]) // 2, (CELL - art.size[1]) // 2))
+    return card
+
+
+def lantern_art(sid):
+    """The hand-drawn Lantern pixel version of a subject (tools/lantern_cultivators.py and
+    tools/lantern_art.py)."""
+    import lantern_art as la
+    import lantern_cultivators as lc
+    return lc.sword_disciple() if sid == "sword_disciple" else la.SUBJECTS[sid]()
+
+
+def write_lantern(out, root):
+    """lantern.png: today's art, Bold pixel (the first take on the reference), then Lantern pixel."""
+    cols = [("Now in the game", None), ("Bold pixel (F)", lambda c, sid: lantern_card(render_bold(c, bold_res(sid)))),
+            ("Lantern pixel", lambda c, sid: lantern_card(lantern_art(sid)))]
+    gap, name_w = 12, 300
+    sheet = Image.new("RGBA", (name_w + len(cols) * (CELL + gap) + gap,
+                               LABEL + gap * 3 + len(SUBJECTS) * (CELL + gap) + gap), (8, 7, 14, 255))
+    d = ImageDraw.Draw(sheet)
+    f = font(26)
+    for c, (title, _) in enumerate(cols):
+        d.text((name_w + c * (CELL + gap) + 4, gap), title, fill=(230, 226, 240), font=f)
+    for r, (sid, title, make, (path, frame)) in enumerate(SUBJECTS):
+        y = LABEL + gap * 3 + r * (CELL + gap)
+        d.text((gap, y + CELL // 2 - 14), title, fill=(230, 226, 240), font=f)
+        char = make()
+        for c, (_, draw) in enumerate(cols):
+            card = current(root, path, frame) if draw is None else draw(char, sid)
+            sheet.paste(card, (name_w + c * (CELL + gap), y))
+    sheet.save(out / "lantern.png")
+
+
+PURPLE = (60, 52, 150)        # panels and the arena slab
+PURPLE_RIM = (104, 96, 214)   # their lit bevel
+PURPLE_DARK = (34, 28, 92)    # their front faces and pill backs
+
+
+def pill(d, box, fill=PURPLE_DARK, rim=PURPLE_RIM):
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle(box, radius=(y1 - y0) // 2, fill=fill, outline=LANTERN_INK)
+    d.line((x0 + 4, y0 + 1, x1 - 4, y0 + 1), fill=rim, width=2)
+
+
+def write_lantern_mock(out, chars=None):
+    """The Round screen in Lantern pixel at its real pixel size, enlarged 2x: the Sword Disciple and
+    a Fang Wolf on a beveled purple slab with health and stat pills, a checkerboard Backpack with the
+    hand-drawn Items in their footprints (64 pixels to a cell), and three shop offers priced in
+    Spirit Stones, one Sealed."""
+    import lantern_art as la
+    import lantern_cultivators as lc
+    from concept_art import mix
+    W, H = 480, 800
+    img = Image.new("RGBA", (W, H), (14, 12, 24, 255))
+    d = ImageDraw.Draw(img)
+    gold, jade, red, white = (242, 193, 78), (110, 214, 170), (222, 56, 72), (246, 244, 255)
+    # Header pill: Round and Region.
+    pill(d, (8, 8, 330, 36))
+    blocky_text(img, (169, 12), "Round 7  Bamboo Sea", 2, white)
+    d = ImageDraw.Draw(img)
+    # Arena slab: a lit top face with an inset line, a darker front face.
+    d.polygon([(30, 150), (450, 150), (468, 200), (12, 200)], fill=PURPLE, outline=LANTERN_INK)
+    d.line((31, 151, 449, 151), fill=PURPLE_RIM, width=2)
+    d.rectangle((44, 158, 436, 192), outline=mix(PURPLE, PURPLE_RIM, 0.5), width=2)
+    d.polygon([(12, 200), (468, 200), (468, 216), (12, 216)], fill=PURPLE_DARK, outline=LANTERN_INK)
+    img.alpha_composite(lc.sword_disciple(), (24, 36))
+    img.alpha_composite(la.fang_wolf(), (296, 44))
+    d.arc((256, 70, 336, 170), 200, 300, fill=white, width=4)
+    blocky_text(img, (330, 62), "-12", 3, gold)
+    d = ImageDraw.Draw(img)
+    # Health bars with a heart, and two stat pills.
+    for x, frac, num in ((20, 0.9, "77"), (262, 0.55, "33")):
+        d.rectangle((x + 20, 224, x + 160, 238), fill=LANTERN_INK)
+        d.rectangle((x + 22, 226, x + 22 + int(136 * frac), 236), fill=red)
+        d.polygon([(x, 228), (x + 4, 223), (x + 8, 227), (x + 12, 223), (x + 16, 228), (x + 8, 238)], fill=red,
+                  outline=LANTERN_INK)
+        blocky_text(img, (x + 184, 222), num, 2, white)
+        d = ImageDraw.Draw(img)
+    pill(d, (20, 248, 130, 274))
+    blocky_text(img, (75, 252), "Qi 12", 2, (150, 210, 255))
+    pill(d, (140, 248, 250, 274))
+    blocky_text(img, (195, 252), "Def 3", 2, (200, 200, 220))
+    d = ImageDraw.Draw(img)
+    # Backpack: a purple panel with a Spirit Stones tab, a pale border and a checkerboard grid.
+    ox, oy, cs = 40, 330, 80
+    d.rectangle((ox - 16, oy - 40, ox + 5 * cs + 16, oy + 3 * cs + 14), fill=PURPLE_DARK, outline=LANTERN_INK)
+    d.line((ox - 15, oy - 39, ox + 5 * cs + 15, oy - 39), fill=PURPLE, width=2)
+    d.polygon([(ox + 8, oy - 20), (ox + 16, oy - 28), (ox + 24, oy - 20), (ox + 16, oy - 12)], fill=jade,
+              outline=LANTERN_INK)
+    blocky_text(img, (ox + 50, oy - 32), "14", 2, white)
+    d = ImageDraw.Draw(img)
+    d.rectangle((ox - 2, oy - 2, ox + 5 * cs + 1, oy + 3 * cs + 1), outline=(226, 222, 240), width=2)
+    for r in range(3):
+        for c in range(5):
+            shade = (8, 8, 14) if (r + c) % 2 == 0 else (40, 40, 50)
+            d.rectangle((ox + c * cs, oy + r * cs, ox + c * cs + cs - 1, oy + r * cs + cs - 1), fill=shade)
+    art = {sid: f() for sid, f in la.SUBJECTS.items()}
+    layout = [("rusty_jian", 1, 0, 0, 2), ("fire_pill", 2, 1, 0, 1), ("fireball_scroll", 3, 2, 0, 1),
+              ("command_flag", 4, 3, 0, 1), ("fire_pill", 2, 2, 1, 1), ("fireball_scroll", 5, 4, 2, 1)]
+    for sid, tier, c, r, h in layout:
+        x, y = ox + c * cs, oy + r * cs
+        d.rectangle((x + 2, y + 2, x + cs - 3, y + cs * h - 3), outline=TIER[tier], width=2)
+        img.alpha_composite(art[sid], (x, y))
+    # Shop: three offers on purple cards with a Tier-colored top edge and a Spirit Stone price.
+    for n, (sid, tier, price, sealed) in enumerate((("command_flag", 4, 6, False), ("fire_pill", 2, 3, True),
+                                                    ("fireball_scroll", 3, 5, False))):
+        x, y = 24 + n * 148, 610
+        d.rectangle((x, y, x + 136, y + 160), fill=PURPLE_DARK, outline=LANTERN_INK)
+        d.rectangle((x + 2, y + 2, x + 134, y + 7), fill=TIER[tier])
+        d.rectangle((x + 24, y + 16, x + 112, y + 104), fill=(14, 12, 24))
+        img.alpha_composite(art[sid], (x + 28, y + 20))
+        d = ImageDraw.Draw(img)
+        if sealed:
+            d.rectangle((x + 100, y - 8, x + 130, y + 34), fill=(214, 196, 150), outline=LANTERN_INK, width=2)
+            for yy in (y + 4, y + 14, y + 24):
+                d.line((x + 106, yy, x + 124, yy), fill=red, width=2)
+        pill(d, (x + 20, y + 116, x + 116, y + 148), fill=(20, 18, 40))
+        d.polygon([(x + 36, y + 132), (x + 44, y + 124), (x + 52, y + 132), (x + 44, y + 140)], fill=jade,
+                  outline=LANTERN_INK)
+        blocky_text(img, (x + 80, y + 120), str(price), 2, white)
+        d = ImageDraw.Draw(img)
+    img.resize((W * 2, H * 2), Image.NEAREST).save(out / "lantern-in-play.png")
+
+
+def blocky_text(img, xy, text, scale, fill, outline=LANTERN_INK):
+    """Big blocky letters: the bitmap font drawn without smoothing, then enlarged whole pixels."""
+    f = ImageFont.load_default()
+    w = int(ImageDraw.Draw(img).textlength(text, font=f)) * 2 + 16
+    t = Image.new("RGBA", (w, 14), (0, 0, 0, 0))
+    td = ImageDraw.Draw(t)
+    td.fontmode = "1"
+    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
+        td.text((2 + dx, 1 + dy), text, fill=outline, font=f)
+    td.text((2, 1), text, fill=fill, font=f)
+    t = t.crop(t.getbbox())
+    t = t.resize((t.size[0] * scale, t.size[1] * scale), Image.NEAREST)
+    img.alpha_composite(t, (xy[0] - t.size[0] // 2, xy[1]))
+
+
+def write_lantern_select(out, chars):
+    """Cultivator Select in Lantern pixel at its real pixel size, enlarged 2x: the picked Disciple
+    under a stepped spotlight, the other Disciples dimmed in the dark, a locked Cultivator as a
+    silhouette with its price, their name and Innate, and a chunky Begin Run button."""
+    import lantern_cultivators as lc
+    W, H = 320, 560
+    img = Image.new("RGBA", (W, H), (10, 9, 18, 255))
+    # A stepped spotlight cone from the top and a pool of light on the floor.
+    light = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(light)
+    for step in range(0, 330, 10):
+        half = 26 + step * 0.26
+        ld.rectangle((160 - half, step, 160 + half, step + 10), fill=(255, 244, 196, 54))
+    ld.ellipse((80, 316, 240, 350), fill=(255, 246, 210, 140))
+    ld.ellipse((98, 322, 222, 344), fill=(255, 250, 228, 190))
+    img.alpha_composite(light)
+    d = ImageDraw.Draw(img)
+    # The cast in the dark: drawn full color, then dimmed.
+    art = {sid: draw() for sid, _, _, draw in lc.DISCIPLES}
+
+    def dimmed(im, amount):
+        veil = Image.new("RGBA", im.size, (10, 9, 18, 0))
+        veil.putalpha(im.getchannel("A").point(lambda v: int(v * amount)))
+        return Image.alpha_composite(im, veil)
+
+    img.alpha_composite(dimmed(art["alchemy_disciple"], 0.5), (-34, 0))
+    img.alpha_composite(dimmed(art["mage_disciple"], 0.5), (194, 0))
+    img.alpha_composite(dimmed(art["formation_disciple"], 0.55), (-44, 168))
+    # A locked Cultivator: the same drawing as a flat silhouette, with its Insight price.
+    locked = art["sword_disciple"].transpose(Image.FLIP_LEFT_RIGHT)
+    sil = Image.new("RGBA", locked.size, (30, 26, 52, 0))
+    sil.putalpha(locked.getchannel("A"))
+    img.alpha_composite(sil, (204, 168))
+    blocky_text(img, (282, 226), "?", 4, (150, 140, 200))
+    pixel_text(d, (250, 300), "80 Insight", (180, 170, 230), LANTERN_INK)
+    # The picked Cultivator in full light.
+    img.alpha_composite(art["sword_disciple"], (80, 180))
+    # Name and Innate.
+    blocky_text(img, (160, 356), "Sword Disciple", 3, (246, 244, 255))
+    d.rounded_rectangle((40, 404, 280, 422), radius=9, fill=PURPLE_DARK, outline=LANTERN_INK)
+    d.line((48, 405, 272, 405), fill=PURPLE_RIM)
+    pixel_text(d, (58, 407), "Sword Heart Seed: Weapons fire 5% faster", (242, 193, 78), LANTERN_INK)
+    # Begin Run: a blue panel with a white frame, a diamond pattern and blocky white letters.
+    bx0, by0, bx1, by1 = 16, 460, 304, 536
+    d.rectangle((bx0, by0, bx1, by1), fill=(240, 240, 250), outline=LANTERN_INK)
+    d.rectangle((bx0 + 5, by0 + 5, bx1 - 5, by1 - 5), fill=(36, 70, 170), outline=LANTERN_INK)
+    for y in range(by0 + 10, by1 - 6, 10):
+        for x in range(bx0 + 12 + (y // 10 % 2) * 5, bx1 - 8, 10):
+            d.polygon([(x, y - 3), (x + 3, y), (x, y + 3), (x - 3, y)], fill=(48, 88, 196))
+    d.line((bx0 + 6, by0 + 6, bx1 - 6, by0 + 6), fill=(90, 140, 240), width=2)
+    blocky_text(img, (160, by0 + 14), "BEGIN RUN", 4, (250, 250, 255))
+    pixel_text(d, (8, 546), "Stand-ins: other Sects' Disciples",
+               (120, 116, 150), LANTERN_INK)
+    img.resize((W * 2, H * 2), Image.NEAREST).save(out / "lantern-select.png")
+
+
+def write_lantern_cast(out, root):
+    """lantern-cast.png: each Sect Disciple as drawn today (enlarged 4x), then redrawn at twice the
+    detail with the reference's expressiveness (tools/lantern_cultivators.py, enlarged 2x)."""
+    import lantern_cultivators as lc
+    gap, top = 16, 44
+    W = gap + len(lc.DISCIPLES) * (CELL + gap)
+    sheet = Image.new("RGBA", (W, top + 2 * (CELL + gap) + 30), (8, 7, 14, 255))
+    d = ImageDraw.Draw(sheet)
+    f = font(24)
+    for c, (sid, title, sprite, draw) in enumerate(lc.DISCIPLES):
+        x = gap + c * (CELL + gap)
+        d.text((x + 4, 10), title, fill=(230, 226, 240), font=f)
+        sheet.paste(current(root, "characters/" + sprite, 80), (x, top))
+        art = draw()
+        art.save(out / f"lantern-{sid}.png")
+        card = Image.new("RGBA", (CELL, CELL), LANTERN_BG + (255,))
+        card.alpha_composite(art.resize((CELL, CELL), Image.NEAREST))
+        sheet.paste(card, (x, top + CELL + gap))
+    d.text((gap, top + 2 * (CELL + gap)), "Top: in the game today.  Bottom: Lantern pixel, twice the detail.",
+           fill=(160, 156, 180), font=font(20))
+    sheet.save(out / "lantern-cast.png")
 
 
 if __name__ == "__main__":
