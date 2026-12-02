@@ -103,6 +103,12 @@ def with_(q, **kw):
     return dict(q, **kw)
 
 
+def reach(q, key, dx, dy):
+    """Push an arm's hand by (dx, dy) and its elbow by half that; the shoulder stays on the body."""
+    s, e, h, open_hand = q[key]
+    return dict(q, **{key: (s, (e[0] + dx / 2, e[1] + dy / 2), (h[0] + dx, h[1] + dy), open_hand)})
+
+
 # MARK: Frame effects
 
 def hop(img, dy):
@@ -233,7 +239,7 @@ SWORD_VICTORY = dict(
 
 def sword_poses():
     idle = [sword_draw(shift(SWORD_IDLE, UPPER, 0, d)) for d in (0, 1, 2, 1)]
-    attack = [sword_draw(with_(shift(SWORD_ATTACK, ["front"], dx, -dx // 2), speed=[(dx, -dx // 2)]))
+    attack = [sword_draw(with_(reach(SWORD_ATTACK, "front", dx, -dx // 2), speed=[(dx, -dx // 2)]))
               for dx in (0, 2, 4, 2)]
     slain = [sword_draw(shift(SWORD_SLAIN, ["shoulders", "neck", "back"], 0, d)) for d in (0, 0, 1, 1)]
     v = sword_draw(SWORD_VICTORY)
@@ -514,7 +520,7 @@ FORMATION_VICTORY = with_(
 def formation_poses():
     idle = [formation_draw(with_(shift(FORMATION_IDLE, UPPER, 0, d), wave=w))
             for d, w in ((0, 0), (1, 2), (2, 3), (1, 1))]
-    attack = [formation_draw(with_(shift(FORMATION_ATTACK, ["front"], dx, -dx // 2),
+    attack = [formation_draw(with_(reach(FORMATION_ATTACK, "front", dx, -dx // 2),
                                    flag=((118 + dx, 70 - dx // 2), -35), wave=w, ring=((146 + dx, 28), r)))
               for dx, w, r in ((0, 2, 8), (2, 4, 11), (4, 3, 14), (2, 1, 11))]
     slain = [formation_draw(shift(FORMATION_SLAIN, ["shoulders", "neck", "back"], 0, d)) for d in (0, 0, 1, 1)]
