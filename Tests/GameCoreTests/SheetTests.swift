@@ -25,12 +25,13 @@ final class SheetTests: XCTestCase {
         XCTAssertEqual(size.height, 128, "a 1x2 Item is two cells tall")
     }
 
-    /// M38a to M38c: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
+    /// M38a to M38d: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
     func testLanternSubjectsAreOnTheBiggerFrame() throws {
         let sheets = try SheetIndex.load(from: TestContent.directory)
         for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf",
                    "skin_sword_wanderer", "skin_sword_blind_elder", "skin_sword_flying_prodigy",
-                   "skin_alchemy_refiner", "skin_alchemy_herb_gatherer", "skin_alchemy_furnace_apprentice"] {
+                   "skin_alchemy_refiner", "skin_alchemy_herb_gatherer", "skin_alchemy_furnace_apprentice",
+                   "skin_mage_scholar", "skin_mage_thunder_sage", "skin_mage_moon_priestess"] {
             let sheet = try XCTUnwrap(sheets.characters[id], id)
             XCTAssertEqual(sheet.frameSize, 160, id)
             XCTAssertEqual(sheet.artSize, 128, id)
