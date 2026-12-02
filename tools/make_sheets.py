@@ -6,7 +6,8 @@ Usage: python3 tools/make_sheets.py .     (needs Pillow)
 Reads the 16-pixel art in Content/sprites.json (drawn by tools/make_sprites.py) and writes PNG
 sheets into Content/sheets/ with an index in Content/sheets.json:
 
-- Items and effect sprites at 32 pixels per cell, one frame.
+- Items and effect sprites at 64 pixels per cell, one frame: drawn at 32 and doubled with hard
+  pixel edges, so they look as before (M38a), unless tools/lantern_poses.py draws the Item.
 - Cultivators and enemies drawn at 64x64, Bosses at 96x96, in frames with a margin of 1/8 on
   each side, one row per Pose and 4 frames per row.
 
@@ -14,7 +15,9 @@ Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth 
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
 Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
-M27b). Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
+M27b). Characters and Items in tools/lantern_poses.py (M38a, GDD 14y "M37 sign-off") are the
+Lantern pixel art: characters on a 160-pixel frame (Bosses 240) with the drawing 4/5 of it, as
+before, so they show at the same size with twice the detail. Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
 changes in the drawings, not in the PNGs.
 """
 import json
@@ -23,10 +26,12 @@ from pathlib import Path
 
 from PIL import Image
 
+import lantern_poses
 import native_art
 import skin_art
 
-ITEM_CELL = 32
+ITEM_CELL = 64
+OLD_ITEM_CELL = 32
 CHARACTER = 64
 BOSS = 96
 FRAMES = 4
@@ -184,8 +189,11 @@ def main(repo):
     index = {"version": 1, "itemCell": ITEM_CELL, "items": {}, "effects": {}, "characters": {}}
     for sid, rows in sorted(data["sprites"].items()):
         kind = "items" if sid in items else "effects"
-        factor = ITEM_CELL // 16
-        img = to_image(shade(upscale(rows, factor)), palette)
+        if sid in lantern_poses.ITEMS:
+            img = lantern_poses.item_art(sid)
+        else:
+            img = to_image(shade(upscale(rows, OLD_ITEM_CELL // 16)), palette)
+            img = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
         path = f"sheets/{kind}/{sid}.png"
         img.save(root / "Content" / path)
         index[kind][sid] = path
@@ -193,7 +201,25 @@ def main(repo):
     # Skins (GDD 14s) have no 16-pixel drawing: they exist only as native drawings.
     native_table = dict(native_art.NATIVE, **skin_art.SKINS)
     characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
+    lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS}
     for cid, poses in sorted(characters.items()):
+        if cid in lantern:
+            frame_size, fn, back = lantern[cid]
+            frames = lantern_poses.poses(fn, back)
+            if cid.startswith("cultivator_"):
+                frames["idle_shop"] = frames["idle"]
+            if back > 0:  # enemies are drawn facing left, as in the arena; the data faces right
+                frames = {k: [f.transpose(Image.FLIP_LEFT_RIGHT) for f in v] for k, v in frames.items()}
+            names = sorted(frames)
+            sheet = Image.new("RGBA", (frame_size * FRAMES, frame_size * len(names)), (0, 0, 0, 0))
+            for row, pose in enumerate(names):
+                for col, frame in enumerate(frames[pose]):
+                    sheet.paste(frame, (col * frame_size, row * frame_size))
+            path = f"sheets/characters/{cid}.png"
+            sheet.save(root / "Content" / path)
+            index["characters"][cid] = {"file": path, "frameSize": frame_size, "artSize": frame_size * 4 // 5,
+                                        "frames": FRAMES, "poses": names}
+            continue
         size = BOSS if enemies.get(cid, {}).get("boss") else CHARACTER
         # A margin of 1/8 on every side, so a lunge or a hop never cuts the drawing off.
         pad = size // 8

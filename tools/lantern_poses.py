@@ -736,6 +736,63 @@ def serpent_poses():
     return idle, attack, slain, victory
 
 
+# MARK: Items at 64 pixels to a cell
+
+class ScaledDraw:
+    """An ImageDraw that scales every coordinate by k, so a drawing made for an 80-pixel canvas
+    (lantern_art's Items, which run past their 64-pixel cell) is drawn again, as shapes, at 64."""
+
+    def __init__(self, d, k):
+        self.d, self.k = d, k
+
+    def _pts(self, v):
+        k = self.k
+        if v and isinstance(v[0], (tuple, list)):
+            return [(x * k, y * k) for x, y in v]
+        return [c * k for c in v]
+
+    def _w(self, kw):
+        if "width" in kw:
+            kw["width"] = max(1, round(kw["width"] * self.k))
+        return kw
+
+    def polygon(self, pts, **kw):
+        self.d.polygon(self._pts(pts), **kw)
+
+    def ellipse(self, box, **kw):
+        self.d.ellipse(self._pts(box), **self._w(kw))
+
+    def line(self, pts, **kw):
+        self.d.line(self._pts(pts), **self._w(kw))
+
+    def point(self, xy, **kw):
+        self.d.point(self._pts([xy]), **kw)
+
+    def arc(self, box, a, b, **kw):
+        self.d.arc(self._pts(box), a, b, **self._w(kw))
+
+    def chord(self, box, a, b, **kw):
+        self.d.chord(self._pts(box), a, b, **self._w(kw))
+
+
+ITEM_SCALE = 0.8  # lantern_art draws Items on 80 pixels to a cell; the game's cell is 64
+ITEMS = ["rusty_jian", "fire_pill", "fireball_scroll", "command_flag"]
+
+
+def item_art(item_id):
+    """A Lantern Item at 64 pixels to a cell: lantern_art's drawing redrawn at 0.8 scale."""
+    def scaled_pen(w=lc.S, h=None):
+        p = Pen(round(w * ITEM_SCALE), round((h or w) * ITEM_SCALE))
+        p.d = ScaledDraw(p.d, ITEM_SCALE)
+        return p
+    saved = la.Pen
+    la.Pen = scaled_pen
+    try:
+        return la.SUBJECTS[item_id]()
+    finally:
+        la.Pen = saved
+
+
 # MARK: All subjects
 
 # id, name, frame size, draw-poses function, direction away from the enemy

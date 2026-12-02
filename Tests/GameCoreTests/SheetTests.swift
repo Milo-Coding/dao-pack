@@ -8,7 +8,7 @@ final class SheetTests: XCTestCase {
         let sheets = try SheetIndex.load(from: dir)
         let sprites = try SpriteSheet.load(from: dir)
         XCTAssertEqual(sheets.validate(against: TestContent.library, sprites: sprites, directory: dir), [])
-        XCTAssertEqual(sheets.itemCell, 32)
+        XCTAssertEqual(sheets.itemCell, 64, "M38a: 64 pixels to a cell (ADR 0011)")
     }
 
     func testAPoseFallsBackToARowItHas() {
@@ -21,7 +21,26 @@ final class SheetTests: XCTestCase {
     func testPNGSizeIsReadFromTheHeader() throws {
         let file = TestContent.directory.appendingPathComponent("sheets/items/rusty_jian.png")
         let size = try XCTUnwrap(SheetIndex.pngSize(file))
-        XCTAssertEqual(size.width, 32)
-        XCTAssertEqual(size.height, 64, "a 1x2 Item is two cells tall")
+        XCTAssertEqual(size.width, 64)
+        XCTAssertEqual(size.height, 128, "a 1x2 Item is two cells tall")
+    }
+
+    /// M38a: the Lantern pixel subjects have every Pose on the bigger frame; the rest stay as they were.
+    func testLanternSubjectsAreOnTheBiggerFrame() throws {
+        let sheets = try SheetIndex.load(from: TestContent.directory)
+        for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf"] {
+            let sheet = try XCTUnwrap(sheets.characters[id], id)
+            XCTAssertEqual(sheet.frameSize, 160, id)
+            XCTAssertEqual(sheet.artSize, 128, id)
+        }
+        let boss = try XCTUnwrap(sheets.characters["boss_jade_serpent"])
+        XCTAssertEqual(boss.frameSize, 240)
+        XCTAssertEqual(boss.artSize, 192)
+        XCTAssertEqual(sheets.characters["bi_fang"]?.frameSize, 80, "not yet redrawn")
+    }
+
+    func testArtMustBeFourFifthsOfItsFrame() {
+        XCTAssertEqual(SheetIndex.artSizes(boss: false), [64, 128])
+        XCTAssertEqual(SheetIndex.artSizes(boss: true), [96, 192])
     }
 }

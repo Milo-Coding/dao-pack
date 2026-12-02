@@ -73,7 +73,7 @@ public struct SheetIndex: Codable, Hashable, Sendable {
                 problems.append("\(id): no \(pose.rawValue) row")
             }
             let boss = content.enemy(id)?.boss ?? false
-            if sheet.artSize != (boss ? 96 : 64) { problems.append("\(id): drawn at \(sheet.artSize), not \(boss ? 96 : 64)") }
+            checkArt(sheet, boss: boss, id, &problems)
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
                   id, directory, &problems)
         }
@@ -83,11 +83,26 @@ public struct SheetIndex: Codable, Hashable, Sendable {
             for pose in Pose.required(cultivator: true) where !sheet.poses.contains(pose.rawValue) {
                 problems.append("\(c.sprite): no \(pose.rawValue) row")
             }
-            if sheet.artSize != 64 { problems.append("\(c.sprite): drawn at \(sheet.artSize), not 64") }
+            checkArt(sheet, boss: false, c.sprite, &problems)
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
                   c.sprite, directory, &problems)
         }
         return problems
+    }
+
+    /// The art sizes a character may be drawn at: the 16-pixel drawings enlarged (64, Bosses 96),
+    /// or Lantern pixel (M38a, ADR 0011) at twice that. Either way the drawing is 4/5 of its
+    /// frame, so it shows at the same size on screen.
+    static func artSizes(boss: Bool) -> [Int] { boss ? [96, 192] : [64, 128] }
+
+    private func checkArt(_ sheet: Character, boss: Bool, _ id: String, _ problems: inout [String]) {
+        let sizes = Self.artSizes(boss: boss)
+        if !sizes.contains(sheet.artSize) {
+            problems.append("\(id): drawn at \(sheet.artSize), not one of \(sizes)")
+        }
+        if sheet.artSize * 5 != sheet.frameSize * 4 {
+            problems.append("\(id): drawing \(sheet.artSize) is not 4/5 of frame \(sheet.frameSize)")
+        }
     }
 
     private func check(_ file: String, width: Int, height: Int, _ id: String, _ directory: URL, _ problems: inout [String]) {

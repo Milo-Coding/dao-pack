@@ -99,9 +99,9 @@
    ]
   },
   "boss_jade_serpent": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_jade_serpent.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -183,9 +183,9 @@
    ]
   },
   "cultivator_alchemy": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/cultivator_alchemy.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -198,9 +198,9 @@
    ]
   },
   "cultivator_formation": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/cultivator_formation.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -213,9 +213,9 @@
    ]
   },
   "cultivator_mage": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/cultivator_mage.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -228,9 +228,9 @@
    ]
   },
   "cultivator_sword": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/cultivator_sword.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -257,9 +257,9 @@
    ]
   },
   "fang_wolf": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/fang_wolf.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -756,7 +756,7 @@
   "status_weaken": "sheets/effects/status_weaken.png",
   "ui_seal": "sheets/effects/ui_seal.png"
  },
- "itemCell": 32,
+ "itemCell": 64,
  "items": {
   "alchemy_furnace": "sheets/items/alchemy_furnace.png",
   "arcane_focus": "sheets/items/arcane_focus.png",
