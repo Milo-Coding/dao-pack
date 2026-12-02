@@ -574,9 +574,9 @@
    ]
   },
   "skin_sword_blind_elder": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_sword_blind_elder.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -589,9 +589,9 @@
    ]
   },
   "skin_sword_flying_prodigy": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_sword_flying_prodigy.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -604,9 +604,9 @@
    ]
   },
   "skin_sword_wanderer": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_sword_wanderer.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
