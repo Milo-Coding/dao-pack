@@ -700,27 +700,29 @@ def item_art(item_id):
 
 # MARK: Contact sheet
 
-def items_sheet(current):
+def items_sheet(current, ids=None, art=None, title="Sword Items"):
     """Each Item at 64 pixels to a cell on a Backpack-like grid, today's sheet beside it."""
     cell, gap, top = 64, 10, 18
-    ids = list(ITEMS)
+    ids = ids or list(ITEMS)
+    art = art or item_art
+    rows = -(-len(ids) // 7)
     cols = 7
     tile = 2 * cell + gap
     w = cols * (2 * tile + gap) + gap
-    h = top + 2 * (tile + 26) + gap
+    h = top + rows * (tile + 26) + gap
     img = Image.new("RGBA", (w, h), lp.BG + (255,))
     d = ImageDraw.Draw(img)
-    d.text((6, 4), "Sword Items at 64 px to a cell: today (left), Lantern (right)", fill=lp.TEXT)
+    d.text((6, 4), f"{title} at 64 px to a cell: today (left), Lantern (right)", fill=lp.TEXT)
     for k, iid in enumerate(ids):
         r, c = divmod(k, cols)
         x0, y0 = gap + c * (2 * tile + gap), top + r * (tile + 26)
-        for j, art in enumerate((current(iid), item_art(iid))):
+        for j, im in enumerate((current(iid), art(iid))):
             x = x0 + j * tile
             d.rectangle((x, y0, x + tile - gap - 1, y0 + tile - gap - 1), fill=lp.PANEL + (255,))
-            for cx in range(0, art.width, cell):
-                for cy in range(0, art.height, cell):
+            for cx in range(0, im.width, cell):
+                for cy in range(0, im.height, cell):
                     d.rectangle((x + cx + 1, y0 + cy + 1, x + cx + cell - 2, y0 + cy + cell - 2), outline=(70, 62, 92))
-            img.alpha_composite(art, (x, y0))
+            img.alpha_composite(im, (x, y0))
         d.text((x0, y0 + tile - gap + 2), iid, fill=lp.TEXT)
     return img.resize((w * 2, h * 2), Image.NEAREST)
 

@@ -439,9 +439,9 @@
    ]
   },
   "skin_alchemy_furnace_apprentice": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_alchemy_furnace_apprentice.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -454,9 +454,9 @@
    ]
   },
   "skin_alchemy_herb_gatherer": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_alchemy_herb_gatherer.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -469,9 +469,9 @@
    ]
   },
   "skin_alchemy_refiner": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_alchemy_refiner.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
