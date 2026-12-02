@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 import lantern_poses as lp
 import lantern_sword as ls
-from lantern_art import group
+from lantern_art import group, leg
 from lantern_cultivators import OUTLINE, SKIN, Pen, blush, sheen, small_eye, tones
 from lantern_cultivators import MOUTH as LIP
 from lantern_enemies import FANG, EYE_GOLD, part
@@ -91,14 +91,46 @@ def transforms(kind, idle, size=160):
     return attack, slain, victory
 
 
+# MARK: Legs: one jointed shape each, so thigh, shin and foot show no seams
+
+def beast_leg(p, hip, knee, paw, w, t, shade, foot=None, cut=None):
+    """A whole leg on one group layer (thigh, knee, shin and the foot), with a single outline round
+    it. `foot(q, x, y)` paints the hoof or paw inside the same layer; `cut` tucks the top into the
+    body with no line across it."""
+    def draw(q):
+        leg(q, hip, knee, paw, *w, t, shade)
+        if foot:
+            foot(q, *paw)
+    group(p, draw, OUTLINE, cut=cut)
+
+
+def hoof_of(col, w):
+    def foot(q, x, y):
+        q.poly([(x - w / 2, y - 4), (x + w / 2, y - 4), (x + w / 2 + 1, 149), (x - w / 2 - 1, 149)], col)
+    return foot
+
+
+def paw_of(t, w):
+    def foot(q, x, y):
+        q.ell((x - w / 2 - 3, y - 6, x + w / 2 + 2, 150), t["base"])
+    return foot
+
+
+def toes(p, x, w, col=OUTLINE):
+    for tx in (x - w // 4, x + w // 4):
+        p.line([(tx, 146), (tx, 149)], col)
+
+
 # MARK: Wild Boar (beast)
 
 def boar(d=0, tail=0):
     p = Pen()
     fur, dark, snout, hoof = tones("6b4226"), tones("3a2a20"), tones("c98b7a"), tones("2b2a33")
-    for x in (62, 116):
-        part(p, [(x, 112), (x + 11, 112), (x + 10, 144), (x, 144)], tones("4e301b"))
-        p.poly([(x - 1, 142), (x + 11, 142), (x + 11, 149), (x - 1, 149)], hoof["base"], hoof["line"])
+    far = tones("4e301b")
+    beast_leg(p, (68, 112), (64, 132), (66, 145), (16, 11, 10), far, 1, hoof_of(hoof["base"], 10))
+    beast_leg(p, (116, 108), (124, 130), (118, 145), (18, 11, 10), far, 1, hoof_of(hoof["base"], 10))
+    for x in (66, 118):
+        p.line([(x, 145), (x, 149)], hoof["light"])
 
     def bodyshape(g):
         g.ell((40, 70 + d, 136, 128 + d), fur["base"])
@@ -120,10 +152,10 @@ def boar(d=0, tail=0):
     p.line([(26, 120 + d), (20, 114 + d), (18, 104 + d)], OUTLINE, 5)
     p.line([(26, 120 + d), (20, 114 + d), (18, 104 + d)], FANG, 3)
     p.line([(134, 92 + d), (142, 86 + d + tail), (140, 80 + d + tail), (146, 78 + d + tail)], dark["base"], 2)
-    for x in (74, 128):
-        part(p, [(x, 114), (x + 12, 114), (x + 11, 144), (x, 144)], fur, shade=[(x + 7, 114), (x + 12, 114),
-                                                                               (x + 11, 144), (x + 7, 144)])
-        p.poly([(x - 1, 142), (x + 12, 142), (x + 12, 149), (x - 1, 149)], hoof["base"], hoof["line"])
+    beast_leg(p, (82, 110 + d), (78, 132), (80, 145), (18, 12, 11), fur, 1, hoof_of(hoof["base"], 11), cut=120)
+    beast_leg(p, (128, 106 + d), (136, 130), (130, 145), (20, 12, 11), fur, 1, hoof_of(hoof["base"], 11), cut=118)
+    for x in (80, 130):
+        p.line([(x, 145), (x, 149)], hoof["light"])
     return p.finish()
 
 
@@ -149,13 +181,13 @@ def kui(d=0, k=0):
 
     def bodyshape(g):
         g.ell((36, 62 + d, 132, 118 + d), hide["base"])
-        g.poly([(76, 110), (98, 110), (100, 142), (74, 142)], hide["base"])
         g.poly([(50, 64 + d), (24, 64 + d), (12, 78 + d), (12, 92 + d), (24, 100 + d), (56, 100 + d)], hide["base"])
     group(p, bodyshape, OUTLINE)
     p.d.chord((36, 62 + d, 132, 118 + d), 20, 160, fill=hide["shadow"] + (255,))
     p.d.arc((42, 66 + d, 124, 110 + d), 200, 300, fill=hide["light"] + (255,), width=2)
-    p.poly([(90, 110), (98, 110), (100, 142), (90, 142)], hide["shadow"])
-    p.poly([(70, 140), (104, 140), (106, 150), (68, 150)], tones("2b2a33")["base"], OUTLINE)
+    beast_leg(p, (88, 106 + d), (84, 128), (88, 143), (28, 20, 20), hide, 1, hoof_of(tones("2b2a33")["base"], 30),
+              cut=114)
+    p.line([(76, 144), (100, 144)], tones("2b2a33")["light"])
     p.ell((8, 82 + d, 22, 98 + d), tones("8c6fbf")["base"], hide["line"])
     p.px(12, 88 + d, hide["line"])
     p.poly([(52, 70 + d), (66, 64 + d), (62, 76 + d)], hide["shadow"], hide["line"])
@@ -184,23 +216,24 @@ def kui_poses():
 def ape(d=0):
     p = Pen()
     fur, face, iron = tones("5d6274"), tones("a0703e"), tones("aeb4c0")
-    part(p, [(66, 96 + d), (78, 96 + d), (70, 146), (56, 146)], tones("454a5a"))
-    p.ell((50, 140, 70, 150), tones("454a5a")["base"], OUTLINE)
+    far = tones("454a5a")
+    beast_leg(p, (74, 92 + d), (66, 118), (62, 142), (20, 15, 13), far, 1, paw_of(far, 16))
 
     def bodyshape(g):
         g.ell((44, 46 + d, 134, 124 + d), fur["base"])
         g.ell((18, 58 + d, 64, 104 + d), fur["base"])
-        g.poly([(104, 110), (128, 110), (130, 146), (100, 146)], fur["base"])
     group(p, bodyshape, OUTLINE)
     p.d.chord((44, 46 + d, 134, 124 + d), 30, 150, fill=fur["shadow"] + (255,))
-    p.poly([(116, 110), (128, 110), (130, 146), (116, 146)], fur["shadow"])
-    p.poly([(96, 144), (132, 144), (132, 150), (96, 150)], fur["shadow"], OUTLINE)
+    beast_leg(p, (114, 104 + d), (124, 128), (116, 142), (30, 22, 18), fur, 1, paw_of(fur, 24), cut=116)
+    toes(p, 116, 24, fur["line"])
     for k, (x0, y0) in enumerate(((70, 50), (92, 52), (112, 62))):
         p.poly([(x0, y0 + 8 + d), (x0 + 8, y0 + d), (x0 + 26, y0 + 2 + d), (x0 + 30, y0 + 16 + d), (x0 + 6, y0 + 20 + d)],
                iron["base"], iron["line"])
         p.line([(x0 + 8, y0 + 3 + d), (x0 + 24, y0 + 5 + d)], iron["light"], 2)
         for rx in (x0 + 8, x0 + 22):
             p.px(rx, y0 + 12 + d, iron["line"])
+    beast_leg(p, (66, 82 + d), (46, 114 + d // 2), (34, 141), (24, 19, 16), fur, -1, paw_of(fur, 22), cut=92)
+    toes(p, 34, 22, fur["line"])
     p.ell((22, 66 + d, 54, 100 + d), face["base"], face["line"])
     p.poly([(20, 70 + d), (56, 70 + d), (54, 78 + d), (22, 78 + d)], fur["base"], fur["line"])
     for x in (30, 44):
@@ -209,11 +242,6 @@ def ape(d=0):
     for x in (31, 39):
         p.px(x, 92 + d, OUTLINE)
     p.line([(28, 98 + d), (42, 98 + d)], OUTLINE)
-    p.limb((60, 78 + d), (36, 112 + d // 2), 22, 18, fur)
-    p.limb((36, 112 + d // 2), (30, 140), 18, 16, fur)
-    p.ell((18, 134, 44, 150), fur["base"], fur["line"])
-    for x in (22, 28, 34):
-        p.line([(x, 140), (x, 148)], fur["line"])
     return p.finish()
 
 
@@ -261,9 +289,9 @@ def outer_poses():
 def nian(d=0, tail=0):
     p = Pen()
     hide, mane, horn = tones("c0392b"), tones("f2c94c"), tones("d8dde6")
-    for x in (64, 118):
-        part(p, [(x, 110), (x + 12, 110), (x + 11, 144), (x, 144)], tones("8c2533"))
-        p.ell((x - 3, 140, x + 14, 150), tones("8c2533")["base"], OUTLINE)
+    far = tones("8c2533")
+    beast_leg(p, (72, 108), (66, 130), (68, 144), (18, 12, 11), far, 1, paw_of(far, 14))
+    beast_leg(p, (120, 106), (128, 128), (122, 144), (20, 12, 11), far, 1, paw_of(far, 14))
     p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], OUTLINE, 6)
     p.line([(136, 84 + d), (146, 66 + d), (150, 52 + d + tail)], hide["base"], 3)
     p.ell((142, 38 + d + tail, 158, 56 + d + tail), mane["base"], mane["line"])
@@ -291,12 +319,10 @@ def nian(d=0, tail=0):
     for x in (18, 30):
         p.poly([(x, 80 + d), (x + 4, 80 + d), (x + 2, 88 + d)], FANG, OUTLINE)
     p.ell((8, 70 + d, 18, 80 + d), tones("2b2a33")["base"], OUTLINE)
-    for x in (78, 128):
-        part(p, [(x, 112), (x + 13, 112), (x + 12, 144), (x, 144)], hide, shade=[(x + 8, 112), (x + 13, 112),
-                                                                                (x + 12, 144), (x + 8, 144)])
-        p.ell((x - 3, 140, x + 15, 150), hide["base"], OUTLINE)
-        p.line([(x + 2, 146), (x + 2, 149)], OUTLINE)
-        p.line([(x + 8, 146), (x + 8, 149)], OUTLINE)
+    beast_leg(p, (86, 108 + d), (80, 130), (82, 144), (20, 13, 12), hide, 1, paw_of(hide, 15), cut=118)
+    beast_leg(p, (132, 104 + d), (140, 128), (134, 144), (22, 13, 12), hide, 1, paw_of(hide, 15), cut=116)
+    for x in (82, 134):
+        toes(p, x, 15)
     return p.finish()
 
 
