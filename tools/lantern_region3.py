@@ -6,7 +6,7 @@ transforms, as in M38f and M38g:
 - figure (Terracotta Soldier, Inner Disciple, Core Disciple, Demonic Cultivator, Jiangshi): drawn on
   the Cultivator rig, facing right, and mirrored. `attack` lunges, `slain` falls backward in grey.
   The Jiangshi hops in place with its arms held out.
-- brute (Stone Golem, Bronze Sentinel): `attack` leans into a heavy swing, `slain` topples in grey.
+- brute (Stone Golem, Bronze Sentinel): `attack` leans into a heavy swing, `slain` tips over backward onto its back in grey.
 - demon (Blood Demon, Rakshasa): lunge, fall backward, hop with red sparkles.
 - beast (Taotie): charge, roll onto its back, hop.
 Bosses get every Pose hand-drawn: a floating hand mirror that throws a beam of light, cracks and
@@ -36,7 +36,7 @@ from lantern_cultivators import OUTLINE, SKIN, Pen, blush, sheen, small_eye, ton
 from lantern_cultivators import MOUTH as LIP
 from lantern_enemies import FANG
 from lantern_poses import RED, arm_of, body, figure, place_head, shift
-from lantern_region1 import GROUND, GLINT, beast_leg, grey, hoof_of, inside, lean, paw_of, toes, transforms, with_sparkles
+from lantern_region1 import GLINT, beast_leg, grey, hoof_of, inside, lean, paw_of, toes, transforms, with_sparkles
 from lantern_region2 import MOUTH_IN, bat_wing, claw_hand, demon_transforms, horn, soft_shade, under
 
 GOLD = "f2c94c"
@@ -302,34 +302,14 @@ def golem(stone, eye, k=0, d=0, bronze=False):
                                   for x in (66, 86)])
 
 
-def topple(img, angle, pivot=(118, 150), size=160, margin=2):
-    """Tip a facing-left figure backward (away from the Cultivator) about its back heel, keeping the heel
-    in place but never past the frame's edge, standing on the ground."""
-    pad = size // 2
-    big = Image.new("RGBA", (size + 2 * pad, size + 2 * pad), (0, 0, 0, 0))
-    big.alpha_composite(img, (pad, pad))
-    big = big.rotate(angle, Image.NEAREST, center=(pivot[0] + pad, pivot[1] + pad))
-    x0, y0, x1, y1 = big.getbbox()
-    dx = min(max(pad, x0 - margin), x1 + margin - size)
-    dy = y1 - GROUND
-    return big.crop((dx, dy, dx + size, dy + size))
-
-
-def brute_poses(idle):
-    attack, _, victory = transforms("brute", idle)
-    slain = [grey(topple(idle[0], a)) for a in (-30, -65, -90, -90)]
-    slain[3] = lp.nudge(slain[3], 0, 1)
-    return attack, slain, victory
-
-
 def stone_poses():
     idle = [golem("8e95a3", (110, 220, 245), k, d) for k, d in enumerate((0, 1, 2, 1))]
-    return (idle, *brute_poses(idle))
+    return (idle, *transforms("brute", idle))
 
 
 def bronze_poses():
     idle = [golem("c4932c", (232, 64, 52), k, d, bronze=True) for k, d in enumerate((0, 1, 2, 1))]
-    return (idle, *brute_poses(idle))
+    return (idle, *transforms("brute", idle))
 
 
 # MARK: Demons
