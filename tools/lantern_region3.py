@@ -543,8 +543,8 @@ def mirror(frame_col, face, mood, k, crowned=False, flash=0.0, cracks=(), shards
     trim = gold if face else tones("fff0b0")
 
     def handle(g):
-        rr(g, (108, 160, 132, 214), 8, fr["base"])
-        g.ell((100, 206, 140, 230), fr["base"])
+        rr(g, (108, 160, 132, 198), 8, fr["base"])
+        g.ell((100, 190, 140, 214), fr["base"])
         g.ell((52, 22, 188, 174), fr["base"])
         for cx in (46, 194):
             g.ell((cx - 12, 86, cx + 12, 110), fr["base"])
@@ -553,11 +553,11 @@ def mirror(frame_col, face, mood, k, crowned=False, flash=0.0, cracks=(), shards
     p.d.ellipse((52, 22, 188, 174), outline=fr["shadow"] + (255,), width=4)
     p.d.arc((54, 24, 186, 172), 190, 290, fill=fr["light"] + (255,), width=3)
     p.d.ellipse((58, 26, 182, 170), outline=trim["base"] + (255,), width=2)
-    p.d.rounded_rectangle((110, 162, 130, 212), 6, fill=fr["shadow"] + (255,))
-    for y in (170, 190):
+    p.d.rounded_rectangle((110, 162, 130, 196), 6, fill=fr["shadow"] + (255,))
+    for y in (170, 184):
         p.line([(110, y), (130, y)], trim["base"], 3)
-    p.ell((106, 210, 134, 226), fr["light"], fr["line"])
-    p.ell((114, 214, 126, 222), RED if face else (110, 220, 245), OUTLINE)
+    p.ell((106, 194, 134, 210), fr["light"], fr["line"])
+    p.ell((114, 198, 126, 206), RED if face else (110, 220, 245), OUTLINE)
     for cx in (46, 194):
         p.ell((cx - 7, 91, cx + 7, 105), RED if face else (110, 220, 245), OUTLINE)
     p.ell((114, 12, 126, 24), RED if face else (110, 220, 245), OUTLINE)
@@ -613,7 +613,7 @@ def sovereign_poses(frame_col, face, crowned):
                 sh.polygon([(x, y2), (x + 10, y2 + 4), (x + 4, y2 + 12)],
                            fill=tones("8fd8f0" if not face else "f08cb0")["base"] + (255,), outline=OUTLINE + (255,))
         f = grey(f) if k >= 1 else f
-        slain.append(lp.nudge(lean(f, -(0, 4, 8, 12)[k], (120, 220)), -(0, 0, 6, 10)[k], 4))
+        slain.append(lp.nudge(lean(f, -(0, 4, 8, 12)[k], (120, 204)), -(0, 0, 6, 10)[k], 4))
     victory = []
     for k, dy in enumerate((0, -2, -4, -2)):
         f = lp.nudge(m("victory", k), 0, 4 + dy)
