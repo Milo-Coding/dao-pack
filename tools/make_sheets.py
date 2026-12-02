@@ -31,6 +31,7 @@ import lantern_alchemy
 import lantern_formation
 import lantern_mage
 import lantern_region1
+import lantern_region2
 import lantern_sword
 import native_art
 import skin_art
@@ -216,7 +217,7 @@ def main(repo):
     characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
     lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS + lantern_sword.SUBJECTS
                + lantern_alchemy.SUBJECTS + lantern_mage.SUBJECTS
-               + lantern_formation.SUBJECTS + lantern_region1.SUBJECTS}
+               + lantern_formation.SUBJECTS + lantern_region1.SUBJECTS + lantern_region2.SUBJECTS}
     for cid, poses in sorted(characters.items()):
         if cid in lantern:
             frame_size, fn, back = lantern[cid]

@@ -71,9 +71,9 @@
    ]
   },
   "boss_endless_serpent": {
-   "artSize": 96,
+   "artSize": 192,
    "file": "sheets/characters/boss_endless_serpent.png",
-   "frameSize": 120,
+   "frameSize": 240,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -271,9 +271,9 @@
    ]
   },
   "fox_spirit": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/fox_spirit.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -285,9 +285,9 @@
    ]
   },
   "hungry_ghost": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/hungry_ghost.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -355,9 +355,9 @@
    ]
   },
   "lesser_imp": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/lesser_imp.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -425,9 +425,9 @@
    ]
   },
   "shui_gui": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/shui_gui.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -619,9 +619,9 @@
    ]
   },
   "spirit_wisp": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/spirit_wisp.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -675,9 +675,9 @@
    ]
   },
   "weeping_ghost": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/weeping_ghost.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -717,9 +717,9 @@
    ]
   },
   "yaksha": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/yaksha.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
