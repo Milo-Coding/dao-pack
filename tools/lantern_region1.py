@@ -95,9 +95,11 @@ def transforms(kind, idle, size=160):
 
 def beast_leg(p, hip, knee, paw, w, t, shade, foot=None, cut=None, hock=None):
     """A whole leg on one group layer (thigh, knee, shin and the foot), with a single outline round
-    it. `foot(q, x, y)` paints the hoof or paw inside the same layer; `cut` tucks the top into the
-    body with no line across it. A hind leg passes `hock`: the knee bends forward, the hock back,
-    and the foot comes straight down from the hock, as on a real beast."""
+    it. `foot(q, x, y)` paints the hoof or paw inside the same layer. A near leg passes `cut` and
+    grows out of the body: its outline is left off wherever the body already is, and its fill covers
+    the body's own outline, so the body and leg share one silhouette with no seam or notch at the
+    hip. A hind leg passes `hock`: the knee bends forward, the hock back, and the foot comes straight
+    down from the hock, as on a real beast."""
     def draw(q):
         if hock:
             leg(q, hip, knee, hock, *w, t, shade)
@@ -108,7 +110,22 @@ def beast_leg(p, hip, knee, paw, w, t, shade, foot=None, cut=None, hock=None):
             leg(q, hip, knee, paw, *w, t, shade)
         if foot:
             foot(q, *paw)
-    group(p, draw, OUTLINE, cut=cut)
+    if cut is None:
+        group(p, draw, OUTLINE)
+        return
+    from PIL import ImageChops, ImageFilter
+    sub = Pen(*p.img.size)
+    sub.plain = True
+    draw(sub)
+    a = sub.img.getchannel("A").point(lambda v: 255 if v else 0)
+    ring = ImageChops.subtract(a.filter(ImageFilter.MaxFilter(3)), a)
+    body_now = p.img.getchannel("A").point(lambda v: 255 if v else 0)
+    inner = ImageChops.subtract(body_now, body_now.filter(ImageFilter.MinFilter(3)))  # the body's outline
+    ring = ImageChops.subtract(ring, ImageChops.subtract(body_now, inner))  # no line inside the body
+    edge = Pen(*p.img.size).img
+    edge.paste(OUTLINE + (255,), (0, 0), ring)
+    p.img.alpha_composite(edge)
+    p.img.alpha_composite(sub.img)
 
 
 def hoof_of(col, w):
@@ -161,7 +178,7 @@ def boar(d=0, tail=0):
     p.line([(26, 120 + d), (20, 114 + d), (18, 104 + d)], FANG, 3)
     p.line([(134, 92 + d), (142, 86 + d + tail), (140, 80 + d + tail), (146, 78 + d + tail)], dark["base"], 2)
     beast_leg(p, (82, 110 + d), (78, 132), (80, 145), (18, 12, 11), fur, 1, hoof_of(hoof["base"], 11), cut=120)
-    beast_leg(p, (128, 106 + d), (120, 124), (134, 145), (20, 13, 11), fur, 1, hoof_of(hoof["base"], 11), cut=118,
+    beast_leg(p, (128, 106 + d), (120, 124), (134, 145), (26, 14, 11), fur, 1, hoof_of(hoof["base"], 11), cut=118,
               hock=(134, 134))
     for x in (80, 134):
         p.line([(x, 145), (x, 149)], hoof["light"])
@@ -329,7 +346,7 @@ def nian(d=0, tail=0):
         p.poly([(x, 80 + d), (x + 4, 80 + d), (x + 2, 88 + d)], FANG, OUTLINE)
     p.ell((8, 70 + d, 18, 80 + d), tones("2b2a33")["base"], OUTLINE)
     beast_leg(p, (86, 108 + d), (80, 130), (82, 144), (20, 13, 12), hide, 1, paw_of(hide, 15), cut=118)
-    beast_leg(p, (132, 104 + d), (124, 122), (138, 144), (22, 14, 12), hide, 1, paw_of(hide, 15), cut=116,
+    beast_leg(p, (132, 104 + d), (124, 122), (138, 144), (28, 15, 12), hide, 1, paw_of(hide, 15), cut=116,
               hock=(138, 133))
     for x in (82, 138):
         toes(p, x, 15)
