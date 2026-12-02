@@ -529,9 +529,9 @@
    ]
   },
   "skin_mage_moon_priestess": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_mage_moon_priestess.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -544,9 +544,9 @@
    ]
   },
   "skin_mage_scholar": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_mage_scholar.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",
@@ -559,9 +559,9 @@
    ]
   },
   "skin_mage_thunder_sage": {
-   "artSize": 64,
+   "artSize": 128,
    "file": "sheets/characters/skin_mage_thunder_sage.png",
-   "frameSize": 80,
+   "frameSize": 160,
    "frames": 4,
    "poses": [
     "afflicted",

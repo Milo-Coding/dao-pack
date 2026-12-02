@@ -15,7 +15,7 @@ Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth 
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
 Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
-M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_alchemy.py (M38c, GDD 14y "M37 sign-off") are the
+M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_alchemy.py (M38c) and tools/lantern_mage.py (M38d, GDD 14y "M37 sign-off") are the
 Lantern pixel art: characters on a 160-pixel frame (Bosses 240) with the drawing 4/5 of it, as
 before, so they show at the same size with twice the detail. Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
 changes in the drawings, not in the PNGs.
@@ -28,6 +28,7 @@ from PIL import Image
 
 import lantern_poses
 import lantern_alchemy
+import lantern_mage
 import lantern_sword
 import native_art
 import skin_art
@@ -197,6 +198,8 @@ def main(repo):
             img = lantern_sword.item_art(sid)
         elif sid in lantern_alchemy.ITEMS:
             img = lantern_alchemy.item_art(sid)
+        elif sid in lantern_mage.ITEMS:
+            img = lantern_mage.item_art(sid)
         else:
             img = to_image(shade(upscale(rows, OLD_ITEM_CELL // 16)), palette)
             img = img.resize((img.width * 2, img.height * 2), Image.NEAREST)
@@ -208,7 +211,7 @@ def main(repo):
     native_table = dict(native_art.NATIVE, **skin_art.SKINS)
     characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
     lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS + lantern_sword.SUBJECTS
-               + lantern_alchemy.SUBJECTS}
+               + lantern_alchemy.SUBJECTS + lantern_mage.SUBJECTS}
     for cid, poses in sorted(characters.items()):
         if cid in lantern:
             frame_size, fn, back = lantern[cid]
