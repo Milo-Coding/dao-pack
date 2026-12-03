@@ -2173,8 +2173,14 @@ Decided with the developer on 2026-12-03. These supersede the parts of sections 
 
 - **Per-effect trigger:** an effect may name its own `trigger`, which overrides its Item's. One Item can then fire on two triggers, for example a shield at battle start and a shield on its cooldown.
 - **Limited triggers:** `timesPerBattle: N` caps how often an effect fires in one battle. `oncePerBattle` stays as a shorthand for 1, so existing content loads unchanged.
-- **Items back to their M16 drafts (14l):** Thunderclap Saber and Heaven-Splitting Sword fire adjacent Weapons **twice per battle** (today: every time they fire). Golden Body Pill and Black Tortoise Shell give a big shield at battle start and a smaller one on their cooldown. Their numbers are re-measured in M44.
+- **Items back to their M16 drafts (14l):** Thunderclap Saber fires adjacent Weapons **twice per battle** (today: once). Golden Body Pill and Black Tortoise Shell give a big shield at battle start and a smaller one on their cooldown. Their numbers are re-measured in M44. (Heaven-Splitting Sword's draft already fires adjacent Weapons each time, as built, so it is unchanged; corrected 2026-12-03.)
 - `Describe` writes the new text ("twice per battle", "at battle start, then every …"). Tests cover both rules and determinism.
+- **As built (2026-12-03):**
+  - **Content:** `EffectDefinition` has `timesPerBattle` and `trigger`; `limit` reads either `timesPerBattle` or `oncePerBattle`. Thunderclap Saber's trigger is `timesPerBattle: 2`. Golden Body Pill is a **2.0x Defense** shield at battle start and **0.7x** every 3.1 s, and loses its +5 maximum health. Black Tortoise Shell is **3.0x** at battle start and **2.4x** every 5.1 s (all tune).
+  - **Rules:** a `ResolvedEffect` carries `limit` and `atBattleStart`. At battle start, Items fire in reading order: battle-start Items as before, and cooldown Items fire only their battle-start effects. That firing does not count toward "every Nth firing" and starts no Alchemy chain. Every other firing skips battle-start effects, so a triggered or echoed Item never repeats them. Validation: `timesPerBattle` at least 1, not with `oncePerBattle`, and an effect's own trigger only `battleStart` on a cooldown Item. The AutoPlayer scores a limited effect at a quarter per allowed firing, up to the full value at 4. A battle-start effect scores a quarter, as `oncePerBattle` did, so existing content scores the same.
+  - **Text:** "(twice per battle)", "(N times per battle)", and a "Battle start:" line before the cooldown line.
+  - **Simulator** (Expert, 300 Runs per Sect, paired against main): Sword 70.7 (+0.7), Alchemy 66.3 (+0.3), Mage 68.0 (+0.0), Formation 69.3 (+0.0). Barely changed.
+  - **Tests:** 376 pass, with new tests for the limit, the battle-start effect on a cooldown Item, validation and the text.
 
 ### M41: the AutoPlayer Seals
 
@@ -2215,7 +2221,7 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
 - **Play Styles:** each draft style (Tempo, Greedy, Committed) within 5 points of another style on every Sect is dropped. Greedy is kept, with no target, as a measure of saving-heavy play; its choices change only to fix a bug. Expert, Novice, Favorites and Attuned stay.
 - **Endless:** an Expert Disciple who wins the Run reaches a median of about **Round 30** (2 passes). Fewer than **5%** pass Round 48. The Simulator caps Endless at Round 60, and no Run reaches the cap.
 - **Cells:** Expert buys **14 to 18 of the 20** buyable cells by Round 18. Price ramps are compared with paired runs.
-- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the four M40 Items.
+- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the three M40 Items.
 - **Rivals:** the Rival Backpacks are regenerated last, against the retuned content.
 - **Steps:** one target per step, in the order listed, each with its Simulator table in this section.
 

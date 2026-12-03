@@ -204,7 +204,8 @@ public enum BattleSimulator {
         var events: [BattleEvent] = []
         // Mage Sect: cooldowns can start partly filled.
         var progress = items.map { item in Int(Double(item.cooldownTicks ?? 0) * item.headStartPercent) }
-        var usedOnce = Set<String>()
+        /// How many times each limited effect has fired, by "instance:effect index" (GDD 14z, M40).
+        var usedCount: [String: Int] = [:]
         var fired = Set<Int>()
         var damageTaken = 0
         var biggestEnemyHit = (name: "", amount: 0)
@@ -376,15 +377,18 @@ public enum BattleSimulator {
         /// `scale` multiplies every effect amount (Alchemy chain echoes fire weaker).
         /// `credit` is the Item the debrief credits with what this firing does: an Item fired
         /// by another (Echo Scroll) credits the one that fired it.
-        func fire(_ index: Int, allowTrigger: Bool, scale: Double = 1, credit: Int? = nil) {
+        /// `startOnly` fires only the effects marked to fire at battle start (GDD 14z, M40); it
+        /// does not count as one of the Item's firings. Every other firing skips those effects.
+        func fire(_ index: Int, allowTrigger: Bool, scale: Double = 1, credit: Int? = nil, startOnly: Bool = false) {
             let item = items[index]
             let source = credit ?? item.placed.id
             fired.insert(item.placed.id)
-            firings[index] += 1
+            if !startOnly { firings[index] += 1 }
             /// Whether this firing's damage has hit an enemy yet, for "on hit" effects.
             var hit = false
             for (e, original) in item.effects.enumerated() {
                 var effect = original
+                if effect.atBattleStart != startOnly { continue }
                 if let every = effect.every, firings[index] % every != 0 { continue }
                 switch effect.condition {
                 case .onHit?: if !hit { continue }
@@ -392,10 +396,10 @@ public enum BattleSimulator {
                 case nil: break
                 }
                 if scale != 1 { effect.amount = Int((Double(effect.amount) * scale).rounded()) }
-                if effect.oncePerBattle {
+                if let limit = effect.limit {
                     let key = "\(item.placed.id):\(e)"
-                    if usedOnce.contains(key) { continue }
-                    usedOnce.insert(key)
+                    if usedCount[key, default: 0] >= limit { continue }
+                    usedCount[key, default: 0] += 1
                 }
                 switch effect.kind {
                 case .damage:
@@ -455,8 +459,13 @@ public enum BattleSimulator {
                 if let stacks = modifiers.openingStatuses[status] { applyStatus(front, status, stacks, source: 0) }
             }
         }
-        for (i, item) in items.enumerated() where item.trigger == .battleStart && !fired.contains(item.placed.id) {
-            fire(i, allowTrigger: true)
+        for (i, item) in items.enumerated() {
+            if item.trigger == .battleStart && !fired.contains(item.placed.id) {
+                fire(i, allowTrigger: true)
+            } else if item.trigger == .cooldown && item.effects.contains(where: \.atBattleStart) {
+                // A cooldown Item's battle-start effects (GDD 14z, M40). Starts no chain.
+                fire(i, allowTrigger: false, startOnly: true)
+            }
         }
         record(.burn) // initial snapshot
 

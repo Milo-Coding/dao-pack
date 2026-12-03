@@ -78,10 +78,24 @@ public struct ResolvedEffect: Hashable, Sendable {
     public var kind: EffectKind
     public var amount: Int
     public var tag: Tag?
-    public var oncePerBattle: Bool
+    /// Fires at most this many times in one battle; nil for no limit.
+    public var limit: Int?
     public var condition: EffectCondition? = nil
     /// Applies only on every Nth firing.
     public var every: Int? = nil
+    /// Fires only when the battle starts, on an Item that otherwise fires on its cooldown.
+    public var atBattleStart: Bool = false
+
+    /// Fires at most once a battle: a limit of 1, or only at battle start.
+    public var oncePerBattle: Bool { limit == 1 || atBattleStart }
+
+    /// The share of a full battle's firings it keeps, for scoring: a limited effect counts
+    /// about a quarter per allowed firing (tune), and the full value from 4 on.
+    public var limitShare: Double {
+        if atBattleStart { return 0.25 }
+        guard let limit else { return 1 }
+        return min(1, Double(limit) / 4)
+    }
 
     /// The share of firings it applies on, for scoring: every Nth firing counts 1/N, and
     /// below half health about a third of the time (tune).
@@ -321,8 +335,9 @@ public struct BuildAnalysis: Sendable {
                 let base = ((effect.amount ?? 0) + flat) * statValue(effect.kind.scalingStat)
                 let amount = effect.kind == .triggerAdjacent ? 0 : max(0, Int((base * (1 + power / 100)).rounded()))
                 return ResolvedEffect(kind: effect.kind, amount: amount, tag: effect.tag,
-                                      oncePerBattle: effect.oncePerBattle ?? false,
-                                      condition: effect.condition, every: effect.every)
+                                      limit: effect.limit,
+                                      condition: effect.condition, every: effect.every,
+                                      atBattleStart: effect.trigger == .battleStart && def.trigger == .cooldown)
             }
 
             let ticks = def.trigger == .cooldown
