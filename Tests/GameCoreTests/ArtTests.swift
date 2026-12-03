@@ -102,7 +102,7 @@ final class AudioTests: XCTestCase {
         let bank = SoundBank(version: 1, effects: ["buy": [.init(wave: .square, from: -1, seconds: 0, volume: 2)]],
                              music: ["shop": .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4", "Z9"]),
                                                                                  .init(wave: .sine, volume: 0.1, steps: ["A4"])]),
-                                     "boss": .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4"])])],
+                                     "jingle": .init(beatsPerMinute: 90, voices: [.init(wave: .sine, volume: 0.1, steps: ["A4"])])],
                              crossfadeSeconds: -1)
         let problems = bank.validate()
         XCTAssertTrue(problems.contains("No sound for sell"))
@@ -114,7 +114,8 @@ final class AudioTests: XCTestCase {
         XCTAssertTrue(problems.contains("sounds.json version 1 is not 2"))
         XCTAssertTrue(problems.contains("No music for menu"))
         XCTAssertTrue(problems.contains("No music for battle"))
-        XCTAssertTrue(problems.contains("Music: unknown track boss"))
+        XCTAssertTrue(problems.contains("No music for boss"))
+        XCTAssertTrue(problems.contains("Music: unknown track jingle"))
         XCTAssertTrue(problems.contains("Music: crossfadeSeconds must be 0 to 3"))
     }
 
@@ -124,7 +125,7 @@ final class AudioTests: XCTestCase {
         let bank = try SoundBank.load(from: TestContent.directory)
         let minor: Set<String> = ["D", "E", "F", "G", "A", "Bb", "C"]
         let pentatonic: Set<String> = ["D", "F", "G", "A", "C"]
-        for track in SoundBank.Track.allCases {
+        for track in [SoundBank.Track.menu, .shop, .battle] {
             let loop = try XCTUnwrap(bank.loop(track), track.rawValue)
             for (i, voice) in loop.voices.enumerated() where voice.wave != .noise {
                 for step in voice.steps where step != "-" && step != "." {
@@ -137,6 +138,42 @@ final class AudioTests: XCTestCase {
         XCTAssertLessThan(bank.loop(.shop)!.beatsPerMinute, bank.loop(.battle)!.beatsPerMinute)
     }
 
+    /// GDD 14z (M42): the Boss and Region shop tracks keep the tonic D, so crossfades stay
+    /// clean, each in its own mode for its Region's Element.
+    func testBossAndRegionTracksAreModesOnD() throws {
+        let bank = try SoundBank.load(from: TestContent.directory)
+        let minor: Set<String> = ["D", "E", "F", "G", "A", "Bb", "C"]
+        let modes: [SoundBank.Track: Set<String>] = [
+            .boss: minor,
+            .shop(region: "thunder_peak_foothills"): ["D", "E", "F", "G", "A", "B", "C"],  // dorian
+            .shop(region: "jade_serpent_marsh"): minor,
+            .shop(region: "mirror_palace"): minor,
+            .shop(region: "bamboo_sea"): ["D", "E", "F#", "G", "A", "B"],  // major, no seventh
+            .shop(region: "ember_wastes"): ["D", "Eb", "F", "G", "A", "Bb", "C"],  // phrygian
+            .shop(region: "frost_peak_monastery"): minor,
+        ]
+        for (track, mode) in modes {
+            let loop = try XCTUnwrap(bank.loop(track), track.rawValue)
+            for (i, voice) in loop.voices.enumerated() where voice.wave != .noise {
+                for step in voice.steps where step != "-" && step != "." {
+                    XCTAssertTrue(mode.contains(String(step.filter { !$0.isNumber })), "\(track.rawValue) voice \(i): \(step)")
+                }
+            }
+        }
+        XCTAssertLessThan(bank.loop(.battle)!.beatsPerMinute, bank.loop(.boss)!.beatsPerMinute)
+    }
+
+    /// GDD 14z (M42): every Region has its own shop track, and a Region without one would fall
+    /// back to the shared shop track.
+    func testEveryRegionHasAShopTrack() throws {
+        let bank = try SoundBank.load(from: TestContent.directory)
+        for region in TestContent.library.regions {
+            XCTAssertNotNil(bank.loop(.shop(region: region.id)), region.id)
+        }
+        XCTAssertEqual(bank.playable(.shop(region: "nowhere"))?.track, .shop)
+        XCTAssertNil(bank.playable(SoundBank.Track(rawValue: "jingle")))
+    }
+
     /// GDD 14j: which track plays during a Run.
     func testTrackDuringARun() {
         XCTAssertEqual(SoundBank.Track.during(.shop, battle: .none), .shop)
@@ -147,6 +184,10 @@ final class AudioTests: XCTestCase {
         XCTAssertNil(SoundBank.Track.during(.defeat, battle: .none), "the Run Summary is quiet")
         XCTAssertNil(SoundBank.Track.during(.victory, battle: .none))
         XCTAssertNil(SoundBank.Track.during(.cashedOut, battle: .none))
+        XCTAssertEqual(SoundBank.Track.during(.shop, battle: .none, region: "bamboo_sea"), .shop(region: "bamboo_sea"))
+        XCTAssertEqual(SoundBank.Track.during(.shop, battle: .playing, region: "bamboo_sea"), .battle)
+        XCTAssertEqual(SoundBank.Track.during(.shop, battle: .playing, bossBattle: true), .boss, "every Boss, Endless too")
+        XCTAssertNil(SoundBank.Track.during(.shop, battle: .finished, bossBattle: true))
         XCTAssertTrue(SoundBank.Track.menu.resumes)
         XCTAssertFalse(SoundBank.Track.shop.resumes)
         XCTAssertFalse(SoundBank.Track.battle.resumes)
