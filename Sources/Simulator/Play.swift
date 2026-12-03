@@ -43,6 +43,9 @@ struct Tally {
     var enemyLeftOnLoss: [Int: [Double]] = [:]
     var lossNotes: [String] = []
     var cellsBought = 0
+    /// Sealed offers in the shop at each fight, summed, and the fights counted (GDD 14z, M41).
+    var sealedAtFights = 0
+    var fights = 0
     var encounterChoices: [String: Int] = [:]
     var pavilionBuys: [String: Int] = [:]
     var pavilionVisits = 0
@@ -66,6 +69,8 @@ struct Tally {
         join(&enemyLeftOnLoss, o.enemyLeftOnLoss)
         lossNotes += o.lossNotes
         cellsBought += o.cellsBought
+        sealedAtFights += o.sealedAtFights
+        fights += o.fights
         sum(&encounterChoices, o.encounterChoices)
         sum(&pavilionBuys, o.pavilionBuys)
         pavilionVisits += o.pavilionVisits
@@ -139,7 +144,11 @@ struct Counter: AutoPlayObserver {
     let content: ContentLibrary
     var tally = Tally()
 
-    mutating func willFight(_ run: Run) { measure(run, options, into: &tally) }
+    mutating func willFight(_ run: Run) {
+        tally.fights += 1
+        tally.sealedAtFights += run.state.shop.compactMap { $0 }.filter(\.isSealed).count
+        measure(run, options, into: &tally)
+    }
 
     mutating func didFight(_ report: BattleReport, round: Int, shopped: Bool) {
         if shopped {

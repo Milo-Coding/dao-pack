@@ -39,6 +39,8 @@ var comparePath: String?
 var pathArg = "sword"
 var cultivatorArg: String?
 var styleArg = "expert"
+/// --no-seal: every Play Style plays without Sealing, to measure what Sealing changes (GDD 14z, M41).
+var noSeal = false
 var options = PlayOptions()
 var untilSure = false
 var favoritesMode = false
@@ -77,6 +79,7 @@ while let arg = args.next() {
     case "--bench": benchFile = args.next()
     case "--calibrate": calibrateMode = true
     case "--fingerprint": fingerprintMode = true
+    case "--no-seal": noSeal = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -104,7 +107,11 @@ let tableRows: [TableRow] = cultivatorArg == "all"
     ?? pathIDs.map { TableRow(label: $0, pathID: $0, cultivatorID: nil) }
 let favorites = FavoritesFile.load(favoritesFile)
 func styles(for pathID: String) -> [PlayStyle] {
-    let all = PlayStyle.all(favorites: favorites?.paths[pathID] ?? [])
+    let all = PlayStyle.all(favorites: favorites?.paths[pathID] ?? []).map { s -> PlayStyle in
+        var s = s
+        if noSeal { s.seals = false }
+        return s
+    }
     if styleArg == "all" { return all }
     guard let style = all.first(where: { $0.id == styleArg }) else { print("Unknown Play Style \(styleArg)"); exit(2) }
     return [style]

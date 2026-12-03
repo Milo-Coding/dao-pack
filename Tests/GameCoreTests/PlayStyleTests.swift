@@ -55,6 +55,48 @@ final class PlayStyleTests: XCTestCase {
         XCTAssertTrue(AutoPlayer.allowed(neutral, run: holding, style: .committed), "the partner of a held Item")
     }
 
+    // MARK: Seals (GDD 14z, M41)
+
+    /// A Sword Run holding one ingredient of a two-Base-Item Recipe, offering the other with no
+    /// Spirit Stones left, plus `extra` offers.
+    func recipeShop(extra: [String] = []) throws -> (run: Run, partner: String) {
+        let recipe = try XCTUnwrap(library.recipes.first { r in
+            r.ingredients.count == 2 && r.ingredients.allSatisfy { id in
+                let item = library.item(id)
+                return !(item?.isEvolved ?? true) && (item?.paths == nil || item!.paths!.contains("sword")) && item!.footprint.count <= 2
+            }
+        })
+        let held = try XCTUnwrap(library.item(recipe.ingredients[0]))
+        let partner = recipe.ingredients[1]
+        var run = try shop([partner] + extra, backpack: [PlacedItem(id: 50, itemID: held.id, footprint: held.footprint, origin: Cell(1, 2))])
+        run.state.spiritStones = 0
+        return (run, partner)
+    }
+
+    func sealed(_ run: Run) -> [String] { run.offers.compactMap { $0 }.filter(\.isSealed).map(\.itemID) }
+
+    func testExpertSealsAnOfferThatCompletesARecipe() throws {
+        var (run, partner) = try recipeShop(extra: ["test_big"])
+        AutoPlayer.seal(&run, style: .expert)
+        XCTAssertEqual(sealed(run), [partner], "the Recipe partner, not the merely good offer")
+        XCTAssertEqual(held(run).count, 1, "Sealing buys nothing")
+    }
+
+    func testNoviceNeverSeals() throws {
+        var (run, _) = try recipeShop()
+        AutoPlayer.seal(&run, style: .novice)
+        XCTAssertEqual(sealed(run), [])
+    }
+
+    func testASealedOfferOutOfReachIsUnsealed() throws {
+        var (run, partner) = try recipeShop()
+        AutoPlayer.seal(&run, style: .expert)
+        XCTAssertEqual(sealed(run), [partner])
+        run.state.shop = run.state.shop.map { $0.map { ShopOffer(itemID: $0.itemID, price: 99, sealed: $0.isSealed) } }
+        AutoPlayer.seal(&run, style: .expert)
+        XCTAssertEqual(sealed(run), [], "priced beyond next Round's Spirit Stones")
+    }
+
     func testGreedySkipsTierOneItemsLater() throws {
         XCTAssertTrue(AutoPlayer.allowed("test_small", run: try shop([], round: 3), style: .greedy))
         XCTAssertFalse(AutoPlayer.allowed("test_small", run: try shop([], round: 4), style: .greedy))

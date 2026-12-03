@@ -12,6 +12,7 @@ func printReport(_ total: Tally, content: ContentLibrary, pathID: String, runs: 
     print(String(format: "Win rate: %.1f%% (%d of %d)  [target 40-60%%]", 100 * Double(wins) / Double(runs), wins, runs))
     print(String(format: "Average battle time per Run: %.0fs at 1x", battleSeconds / Double(runs)))
     print(String(format: "Backpack cells bought per Run: %.1f", Double(cellsBought) / Double(runs)))
+    print(String(format: "Sealed offers held at each fight: %.2f", Double(total.sealedAtFights) / Double(max(1, total.fights))))
 
     print(endless ? "\nRuns ending at each Round:" : "\nRuns ending at each Round (\(content.balance.rounds) includes wins):")
     for round in 1...max(content.balance.rounds, endRound.keys.max() ?? 0) {
