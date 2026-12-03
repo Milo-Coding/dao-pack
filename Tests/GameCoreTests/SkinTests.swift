@@ -21,16 +21,29 @@ final class SkinTests: XCTestCase {
 
     // MARK: Content
 
-    /// Every Cultivator has one Skin, except the Satchel Scholar, whose Skin comes later (GDD 14y).
-    func testEveryCultivatorHasOneSkin() {
-        XCTAssertEqual(content.skins.count, 16)
-        for c in content.cultivators {
-            XCTAssertEqual(content.skins(cultivator: c.id).count, c.id == "mage_satchel_scholar" ? 0 : 1, c.id)
-        }
+    /// Every Skin belongs to a real Cultivator. A Cultivator may have any number of Skins (GDD 14z, M39).
+    func testEverySkinBelongsToARealCultivator() {
+        XCTAssertFalse(content.skins.isEmpty)
         for s in content.skins {
-            XCTAssertEqual(s.price, 60, s.id)
+            XCTAssertGreaterThan(s.price, 0, s.id)
             XCTAssertNotNil(content.cultivator(s.cultivator), s.id)
         }
+    }
+
+    /// No Skin count is required: a Cultivator with none, or with two, is valid content (GDD 14z, M39).
+    func testACultivatorMayHaveZeroOrManySkins() {
+        let disciple = content.skins(cultivator: "sword_disciple")
+        let second = SkinDefinition(id: "sword_disciple_second", cultivator: "sword_disciple", name: "X",
+                                    flavor: "", sprite: content.skins.first { $0.cultivator != "sword_disciple" }!.sprite,
+                                    price: 60)
+        let others = content.skins.filter { $0.cultivator != "sword_disciple" && $0.sprite != second.sprite }
+        let withTwo = library(skins: others + disciple + [second])
+        XCTAssertEqual(withTwo.skins(cultivator: "sword_disciple").count, 2)
+        XCTAssertFalse(withTwo.validate().contains { $0.contains("Skin") }, "\(withTwo.validate())")
+
+        let withNone = library(skins: content.skins.filter { $0.cultivator != "sword_disciple" })
+        XCTAssertTrue(withNone.skins(cultivator: "sword_disciple").isEmpty)
+        XCTAssertFalse(withNone.validate().contains { $0.contains("Skin") }, "\(withNone.validate())")
     }
 
     func testSkinContentIsValidated() {
