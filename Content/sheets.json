@@ -693,6 +693,21 @@
     "victory"
    ]
   },
+  "skin_mage_satchel_scholar": {
+   "artSize": 128,
+   "file": "sheets/characters/skin_mage_satchel_scholar.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "idle_shop",
+    "slain",
+    "victory"
+   ]
+  },
   "skin_mage_scholar": {
    "artSize": 128,
    "file": "sheets/characters/skin_mage_scholar.png",

@@ -31,7 +31,7 @@ final class SheetTests: XCTestCase {
         for id in ["cultivator_sword", "cultivator_alchemy", "cultivator_mage", "cultivator_formation", "fang_wolf",
                    "skin_sword_wanderer", "skin_sword_blind_elder", "skin_sword_flying_prodigy",
                    "skin_alchemy_refiner", "skin_alchemy_herb_gatherer", "skin_alchemy_furnace_apprentice",
-                   "skin_mage_scholar", "skin_mage_thunder_sage", "skin_mage_moon_priestess",
+                   "skin_mage_scholar", "skin_mage_thunder_sage", "skin_mage_moon_priestess", "skin_mage_satchel_scholar",
                    "skin_formation_array_master", "skin_formation_talisman_monk", "skin_formation_jade_disc_girl",
                    "wild_boar", "kui", "iron_back_ape", "outer_disciple", "nian",
                    "spirit_wisp", "hungry_ghost", "lesser_imp", "fox_spirit", "weeping_ghost", "yaksha", "shui_gui",

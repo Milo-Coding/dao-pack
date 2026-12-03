@@ -68,6 +68,7 @@ public struct RunModifiers: Hashable, Sendable {
             }
         case .openingStatus:
             if let status = modifier.status { openingStatuses[status, default: 0] += Int(modifier.amount.rounded()) }
+        case .startCells: break  // unlocked when the Run begins (ContentLibrary.forCultivator)
         }
     }
 }

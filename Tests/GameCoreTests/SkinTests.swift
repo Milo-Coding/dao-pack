@@ -21,10 +21,11 @@ final class SkinTests: XCTestCase {
 
     // MARK: Content
 
+    /// Every Cultivator has one Skin, except the Satchel Scholar, whose Skin comes later (GDD 14y).
     func testEveryCultivatorHasOneSkin() {
         XCTAssertEqual(content.skins.count, 16)
         for c in content.cultivators {
-            XCTAssertEqual(content.skins(cultivator: c.id).count, 1, c.id)
+            XCTAssertEqual(content.skins(cultivator: c.id).count, c.id == "mage_satchel_scholar" ? 0 : 1, c.id)
         }
         for s in content.skins {
             XCTAssertEqual(s.price, 60, s.id)

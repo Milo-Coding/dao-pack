@@ -75,7 +75,8 @@ extension ContentLibrary {
             columns: b.backpackColumns, rows: b.backpackRows,
             startingCells: Set(b.startingCells),
             breakthroughCells: b.breakthroughUnlocks.map(Set.init),
-            buyableCells: Set(b.buyableCells ?? []),
+            // A Cultivator's free start cells (`startCells`) are no longer for sale.
+            buyableCells: Set(b.buyableCells ?? []).subtracting(b.startingCells),
             buyableAfterBreakthrough: (b.buyableAfterBreakthrough ?? []).map(Set.init))
     }
 

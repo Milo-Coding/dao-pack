@@ -171,7 +171,7 @@ Design rules for Sects:
 - A Sect rule must change **how the player arranges Items**, not only which Items appear.
 - Each Sect's rule must be learnable in one Run.
 - Each Sect has about 15 Items at full launch, plus shared neutral Items.
-- Each Sect has 4 Cultivators, sidegrades with their own stats and Innate (14y).
+- Each Sect has 4 Cultivators, sidegrades with their own stats and Innate (14y). The Mage Sect has a fifth, the Satchel Scholar (14y, M38n).
 - Further Sects (for example beast tamer, body cultivation) are post-launch ideas.
 
 ---
@@ -1931,7 +1931,7 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 
 ### Cultivator stats
 
-- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Sect's job.
+- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Sect's job, with one exception: the **start cells** Innate (M38n) unlocks some buyable cells at the start of the Run.
 - Content lists only the **differences** from `balance.json` (for example Qi +2, maximum health -15). This replaces 14v's "Qi and Defense are the same for every Sect".
 - **Balance:** there is no point budget. Each Sect's **Disciple** has no stat differences and must land inside **40 to 60%** in the Simulator (section 15), with the Disciples within 10 points of each other as the Sects were. Each Sect's `typePowerPercent` (its Sect bonus) is retuned first if a Disciple falls outside. Every **bought Cultivator** lands **0 to 20 points above** their Sect's Disciple (or close to it), so buying one is never a step down (decided by the developer on 2026-11-30, replacing "every Cultivator inside 40 to 60%"). Win rates are averages over all Play Styles, **Attuned** included (see Innates).
 - The new-player bound (section 10) becomes: a new player as the **Sword Disciple** wins about 25%.
@@ -1951,7 +1951,7 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 
 - **Changed on 2026-12-01:** the developer renamed **Path** to **Sect** to fit the theme, and flipped the order: Sect Select, then Cultivator Select, then the Sect details for the picked Cultivator with Begin Run (section 11). The Stats tab now shows the picked Cultivator's numbers. Code identifiers (`pathID`, `PathDefinition`, `paths.json`) keep the old name for now; renaming them changes the save format and is its own change.
 - **Sect Select, then Sect details, then Cultivator Select** (as first decided). The Sect details sheet keeps the **Info** and **Stats** tabs. Its Skins tab is removed (brought back for Cultivator Skins on 2026-12-02, see M38j), and **Begin Run** becomes **Choose Cultivator**. A locked Sect still shows unlock progress and no button.
-- **Cultivator Select** shows the Sect's 4 Cultivators as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
+- **Cultivator Select** shows the Sect's Cultivators (4, or 5 for Mage) as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
 - Each Sect **remembers its last-played Cultivator** (replacing `equippedSkins`): preselected on Cultivator Select and drawn on the Sect Select card and the Sect details sheet.
 - **Random Sect** picks a random Sect and a random owned Cultivator of it, and starts the Run at once.
 - The Sect details **Stats** tab keeps the Sect's base numbers. In a Run, the Cultivator's name shows where the Sect name does today (Round screen header, Run Summary). The Simulator reports win rates per Cultivator.
@@ -2150,6 +2150,12 @@ Signed off by the developer on 2026-12-02.
    - Each Skin touches its frame's edge only where its Cultivator's own look already does.
    - **As built (2026-12-02):** the developer approved doing the three Sects together, so M38k, M38l and M38m went in as one change. `Content/skins.json` now has all 16 Skins, one per Cultivator, at 60 Insight (tune). `make_sheets.py` writes the twelve new `skin_alchemy_*`, `skin_mage_*` and `skin_formation_*` sheets; no other sheet changed. No code change was needed: the M38j rules, Wardrobe and Look row take the new Skins as they are. `SkinTests` now checks every Cultivator has exactly one Skin.
      - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** the Wardrobe lists all four Sects. Buying the Eclipse Priestess and the Saffron Monk (500 to 380 Insight). Cultivator Select and the details showed the Moon Priestess in Eclipse, and she fought the Outer Disciple in it.
+13. **M38n, the Satchel Scholar** (decided with the developer on 2026-12-02): a **fifth Mage Cultivator**, the only Sect with five. Drawn from a photo the developer gave, in the Lantern style on the Cultivator rig, by `tools/lantern_satchel_scholar.py`: short dark hair with curtain bangs and eyebrows, clear six-sided glasses, a gold earring, a sage-green short robe over a white collar, maroon trousers and green shoes with white stripes. A tan satchel on a brown strap has a snail patch, a red mushroom patch, a cream charm and Scrolls poking out, with a snail familiar riding on it, and glowing mushroom spores float near. To attack, the Scholar pulls a Scroll out of the satchel and throws it open. Output in `docs/concept-art/satchel-scholar/`.
+   - **Content:** `mage_satchel_scholar`, 80 Insight like the other bought Cultivators, **no stat differences** (the developer's choice). Innate **Deep Satchel:** "Every Run starts with the 4 cells above the starting block unlocked" (row 1, columns 1 to 4), so the Mage Run starts on a 4 by 4 block. The free cells **do not raise the price** of the next bought cell, which still costs 4 Spirit Stones.
+   - **No Skin yet** (the developer's choice): the Satchel Scholar is the one Cultivator without a Skin, and `SkinTests` allows that for this Cultivator only. Their Skin comes later.
+   - **Rules in `GameCore`:** a new Innate modifier kind, `startCells`, with a list of `cells`. `ContentLibrary.forCultivator` adds them to the Run's starting cells, so a Run, a save and the Stats tab all see them, and `startingStats` no longer counts them as cells to buy. Content validation: the cells must be buyable cells, and only an Innate may use the kind (a Boon acts after the Run has begun). `InnateTests` covers the start, the price and the validation; `CultivatorTests` expects 5 Mage Cultivators.
+   - **Simulator** (`--cultivator all --path mage --style all --runs 100`, seed 1, 2026-12-02): the Satchel Scholar averages **68.7%** against the Mage Disciple's 54.7%, so **+14 points**, inside the 0 to 20 band for bought Cultivators. It is the strongest Mage Cultivator (the others are 56.0 to 57.1%), and Tempo gains the most (77% against 49%). The Simulator flags that the Mage averages are 14 points apart, over section 15's 10. Kept as built with no stat differences, as the developer chose.
+   - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** five Mage cards on Cultivator Select, buying the Satchel Scholar (380 to 300 Insight), the Stats tab (Start: 16 cells, Buy: +16), a Run starting on the 4 by 4 block with the first cell at 4 Spirit Stones, and a battle against the Spirit Wisp.
 
 ---
 

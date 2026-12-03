@@ -21,10 +21,11 @@ final class CultivatorTests: XCTestCase {
 
     // MARK: Content
 
-    func testEveryPathHasFourCultivatorsLedByItsDisciple() {
+    /// Four Cultivators a Sect, and a fifth for Mage, the Satchel Scholar (GDD 14y).
+    func testEveryPathHasItsCultivatorsLedByItsDisciple() {
         for path in content.paths {
             let cultivators = content.cultivators(path: path.id)
-            XCTAssertEqual(cultivators.count, 4, path.id)
+            XCTAssertEqual(cultivators.count, path.id == "mage" ? 5 : 4, path.id)
             XCTAssertEqual(cultivators.first?.id, CultivatorDefinition.discipleID(path: path.id))
             XCTAssertEqual(cultivators.first?.sprite, SpriteSheet.cultivatorID(path: path.id))
             XCTAssertEqual(cultivators.filter(\.isDisciple).count, 1, path.id)
