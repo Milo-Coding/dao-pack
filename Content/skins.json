@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sword_disciple_maple",
+    "cultivator": "sword_disciple",
+    "name": "Maple Duelist",
+    "flavor": "Red as the hills in autumn, and about as easy to climb.",
+    "sprite": "skin_sword_disciple_maple",
+    "price": 60
+  },
+  {
+    "id": "sword_wanderer_night_rain",
+    "cultivator": "sword_wanderer",
+    "name": "Night Rain Wanderer",
+    "flavor": "The gauze keeps off the rain. It also keeps anyone from seeing her coming.",
+    "sprite": "skin_sword_wanderer_night_rain",
+    "price": 60
+  },
+  {
+    "id": "sword_blind_elder_ink",
+    "cultivator": "sword_blind_elder",
+    "name": "Ink-Wash Elder",
+    "flavor": "He paints in black and white. He says the colors were never the point.",
+    "sprite": "skin_sword_blind_elder_ink",
+    "price": 60
+  },
+  {
+    "id": "sword_flying_prodigy_jade",
+    "cultivator": "sword_flying_prodigy",
+    "name": "Jade Lotus Prodigy",
+    "flavor": "Her jian took to the new color at once. It thinks it looks very fine.",
+    "sprite": "skin_sword_flying_prodigy_jade",
+    "price": 60
+  }
+]

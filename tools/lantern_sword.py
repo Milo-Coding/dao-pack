@@ -35,19 +35,33 @@ GLINT = (255, 252, 236)
 WATER = (120, 200, 240)
 SPIRIT = (200, 245, 255)
 
+# Colors a Skin may change (tools/lantern_skins.py); these are each Cultivator's own look.
+HAT, HAT_BAND, HAT_VEIL = "d9a63a", "8c2533", None
+TIE = RED
+BLINDFOLD = "3f6fc0"
+CANE_WOOD, CANE_BAND = "8a5a2b", "f7d14e"
+RIBBON = RED
+FLYING_BLADE = "cfeefa"
+
 
 # MARK: Heads (face centered on 80, 30; neck at 80, 46)
 
-def straw_hat(p, f=None):
+def straw_hat(p, f=None, veil=True):
     """The wide conical straw hat, drawn with its brim centered on (80, 22), through `f`."""
     x = XPen(p, f or xf())
-    h, band = tones("d9a63a"), tones("8c2533")
+    h, band = tones(HAT), tones(HAT_BAND)
     x.poly([(44, 23), (80, 1), (116, 23), (110, 27), (50, 27)], h["base"], h["line"])
     x.poly([(80, 1), (116, 23), (110, 27), (82, 26)], h["shadow"])
     for dx in (-24, -12, 12, 24):
         x.line([(80, 3), (80 + dx, 25)], h["line"])
     x.line([(50, 24), (80, 4)], h["light"])
     x.poly([(64, 13), (96, 13), (99, 17), (61, 17)], band["base"], band["line"])
+    if HAT_VEIL and veil:
+        # Gauze curtains hanging from the brim at the sides and back, in thin strands.
+        v = tones(HAT_VEIL)
+        for x0 in list(range(46, 60, 2)) + list(range(104, 116, 2)):
+            x.line([(x0, 26), (x0 + (1 if x0 > 80 else -1), 46 - abs(x0 - 80) // 4)], v["light"] if x0 % 4 else v["base"])
+        x.line([(45, 26), (115, 26)], v["line"])
 
 
 def wanderer_head(p, hat=True):
@@ -64,7 +78,8 @@ def wanderer_head(p, hat=True):
     p.poly([(64, 34), (64, 20), (72, 14), (88, 14), (96, 20), (96, 34), (92, 26), (86, 30), (80, 22), (74, 30),
             (68, 26)], h["base"], h["line"])
     sheen(p, h, (66, 12, 94, 30))
-    p.ell((60, 22, 68, 30), RED, (120, 30, 30))
+    tie = tones(TIE) if isinstance(TIE, str) else None
+    p.ell((60, 22, 68, 30), *((tie["base"], tie["line"]) if tie else (TIE, (120, 30, 30))))
     small_eye(p, 74, 33, (60, 90, 140))
     small_eye(p, 86, 33, (60, 90, 140))
     p.line([(78, 40), (82, 40)], LIP)
@@ -77,7 +92,7 @@ def wanderer_head(p, hat=True):
 def elder_head(p):
     """A white topknot, receding white hair, bushy brows over a blue blindfold with tails, a
     mustache and a long white beard to the chest."""
-    k, h, band = tones(SKIN), tones("e8e4dc"), tones("3f6fc0")
+    k, h, band = tones(SKIN), tones("e8e4dc"), tones(BLINDFOLD)
     p.poly([(64, 22), (70, 12), (80, 9), (90, 12), (96, 22), (97, 38), (66, 38), (63, 30)], h["shadow"], h["line"])
     p.ell((72, -3, 88, 12), h["base"], h["line"])
     p.d.arc((74, -1, 86, 10), 200, 290, fill=h["light"] + (255,), width=2)
@@ -109,8 +124,9 @@ def prodigy_head(p):
         p.ell((cx - 9, 2, cx + 9, 20), h["base"], h["line"])
         p.d.arc((cx - 7, 4, cx + 7, 18), 200, 290, fill=h["light"] + (255,), width=2)
         s = -1 if cx < 80 else 1
-        p.poly([(cx, 16), (cx + s * 8, 12), (cx + s * 8, 22)], RED, (120, 30, 30))
-        p.poly([(cx, 16), (cx + s * 4, 24), (cx + s * 8, 32), (cx + s * 2, 26)], RED, (120, 30, 30))
+        r = (RIBBON, (120, 30, 30)) if RIBBON == RED else (tones(RIBBON)["base"], tones(RIBBON)["line"])
+        p.poly([(cx, 16), (cx + s * 8, 12), (cx + s * 8, 22)], *r)
+        p.poly([(cx, 16), (cx + s * 4, 24), (cx + s * 8, 32), (cx + s * 2, 26)], *r)
     p.ell((65, 14, 95, 46), k["base"], k["line"])
     p.poly([(92, 34), (94, 37), (92, 42), (88, 44)], k["shadow"])
     p.poly([(64, 28), (66, 16), (74, 11), (86, 11), (94, 16), (96, 28), (92, 26), (88, 29), (84, 24), (78, 29),
@@ -138,7 +154,7 @@ def flying_jian(p, grip, angle, glow=1.0, streak=0):
             nx, ny = -math.sin(a) * off, -math.cos(a) * off
             p.line([(gx - math.cos(a) * 8 + nx, gy + math.sin(a) * 8 + ny),
                     (gx - math.cos(a) * (8 + streak) + nx, gy + math.sin(a) * (8 + streak) + ny)], SPIRIT)
-    blade = tones("cfeefa")
+    blade = tones(FLYING_BLADE)
     x.poly([(124, 60), (153, 20), (157, 17), (156, 22), (128, 63)], blade["base"], blade["line"])
     x.line([(125, 60), (153, 22)], (255, 255, 255))
     jian_hilt(p, f)
@@ -150,7 +166,7 @@ CANE_LEN = 84
 def cane(p, top, angle=0, blade_out=False):
     """The Elder's cane drawn from its top (a round knob) downward by CANE_LEN, turned by `angle`,
     with gold bands. With `blade_out` it is the empty sheath."""
-    wood, gold = tones("8a5a2b"), tones("f7d14e")
+    wood, gold = tones(CANE_WOOD), tones(CANE_BAND)
     x = XPen(p, xf((0, 0), angle, top))
     x.line([(0, 0), (0, CANE_LEN)], wood["line"], 6)
     x.line([(0, 1), (0, CANE_LEN - 1)], wood["base"], 4)
@@ -201,7 +217,7 @@ def wanderer_draw(q):
         jian_blade(XPen(p, f), q.get("glint", True))
     if "hat_at" in q:
         cx, cy, a = q["hat_at"]
-        straw_hat(p, xf((80, 22), a, (cx, cy)))
+        straw_hat(p, xf((80, 22), a, (cx, cy)), veil=not q.get("hat_fallen"))
     arm_of(p, q["front"], WANDERER[0], 1)
     if q.get("blade_hand") == "front":
         jian_hilt(p, f)
@@ -219,7 +235,7 @@ WANDERER_ATTACK = dict(
     drops=[(150, 70), (142, 84), (156, 90)])
 WANDERER_SLAIN = dict(
     lp.SWORD_SLAIN, front=((98, 88), (110, 96), (118, 96), False), blade=-90, blade_hand="front", glint=False,
-    head=closed_eyes(lambda q: wanderer_head(q, hat=False)), hat_at=(34, 140, 14))
+    head=closed_eyes(lambda q: wanderer_head(q, hat=False)), hat_at=(34, 140, 14), hat_fallen=True)
 WANDERER_VICTORY = dict(
     lp.SWORD_VICTORY, back=((70, 58), (62, 74), (64, 88), False), front=((92, 58), (106, 40), (110, 22), True),
     blade=-100, blade_behind=False, glint=False, hat_at=(108, 24, -10),

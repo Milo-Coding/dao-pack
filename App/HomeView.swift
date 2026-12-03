@@ -55,6 +55,14 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                if !(model.content?.skins.isEmpty ?? true) {
+                    Button {
+                        model.screen = .wardrobe
+                    } label: {
+                        Label("Wardrobe", systemImage: "tshirt.fill")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                }
             }
             Spacer().frame(height: 12)
         }

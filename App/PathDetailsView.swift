@@ -46,7 +46,7 @@ struct PathDetailsView: View {
             HStack(spacing: 12) {
                 Button { chosenID = nil } label: { Image(systemName: "chevron.left") }
                     .accessibilityLabel("Back to the \(path.name) Cultivators")
-                PixelSprite(character: cultivator.sprite, pose: .idleShop)
+                PixelSprite(character: model.sprite(cultivator), pose: .idleShop)
                     .frame(width: 72, height: 72)
                 VStack(alignment: .leading, spacing: 4) {
                     if isRandomPick {
@@ -60,6 +60,7 @@ struct PathDetailsView: View {
                 }
                 Spacer()
             }
+            SkinPicker(cultivator: cultivator)
             Picker("Tab", selection: $tab) {
                 ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }

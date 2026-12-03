@@ -51,7 +51,7 @@ private struct CultivatorCard: View {
     var body: some View {
         let owned = model.meta.owns(cultivator)
         HStack(spacing: 12) {
-            PixelSprite(character: cultivator.sprite, pose: .idleShop)
+            PixelSprite(character: model.sprite(cultivator), pose: .idleShop)
                 .frame(width: 64, height: 64)
                 .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
                 .opacity(owned ? 1 : 0.6)

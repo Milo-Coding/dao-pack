@@ -77,15 +77,16 @@ public struct SheetIndex: Codable, Hashable, Sendable {
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
                   id, directory, &problems)
         }
-        // Disciples are checked with the Sect Cultivators above.
-        for c in content.cultivators where !c.isDisciple {
-            guard let sheet = characters[c.sprite] else { problems.append("\(c.id): no sheet \(c.sprite)"); continue }
+        // Disciples are checked with the Sect Cultivators above. Skins are drawn like Cultivators.
+        let looks = content.cultivators.filter { !$0.isDisciple }.map { ($0.id, $0.sprite) } + content.skins.map { ($0.id, $0.sprite) }
+        for (id, sprite) in looks {
+            guard let sheet = characters[sprite] else { problems.append("\(id): no sheet \(sprite)"); continue }
             for pose in Pose.required(cultivator: true) where !sheet.poses.contains(pose.rawValue) {
-                problems.append("\(c.sprite): no \(pose.rawValue) row")
+                problems.append("\(sprite): no \(pose.rawValue) row")
             }
-            checkArt(sheet, boss: false, c.sprite, &problems)
+            checkArt(sheet, boss: false, sprite, &problems)
             check(sheet.file, width: sheet.frameSize * sheet.frames, height: sheet.frameSize * sheet.poses.count,
-                  c.sprite, directory, &problems)
+                  sprite, directory, &problems)
         }
         return problems
     }

@@ -176,6 +176,11 @@ def figure(p, pose, robe, hem, inner, sash, trousers, boots, skirt=False):
     torso(p, pose, robe, hem, inner, sash)
 
 
+# A Skin's hair ornament, drawn on the head after the head itself so it tilts with it (see
+# tools/lantern_skins.py). None for a Cultivator's own look.
+HEADWEAR = None
+
+
 def place_head(p, pose, draw_head):
     """Draw the head on its own layer at the standard spot (neck at 80, 46), tilt it, and set it
     on the pose's neck."""
@@ -184,6 +189,8 @@ def place_head(p, pose, draw_head):
     p.poly([(nx - 4, ny - 6), (nx + 4, ny - 6), (nx + 4, ny + 6), (nx - 4, ny + 6)], k["shadow"], k["line"])
     layer = Pen()
     draw_head(layer)
+    if HEADWEAR:
+        HEADWEAR(layer)
     img = layer.img.rotate(pose.tilt, Image.NEAREST, center=(80, 46))
     p.img.alpha_composite(img, (round(nx - 80), round(ny - 46)))
 
