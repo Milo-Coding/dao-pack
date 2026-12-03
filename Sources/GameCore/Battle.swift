@@ -175,6 +175,8 @@ public struct BattleReport: Codable, Hashable, Sendable {
 /// Deterministic, fixed-tick battle (GDD section 4). Same inputs always give the same report.
 public enum BattleSimulator {
     public static let tickSeconds = 0.1
+    /// The source of a burn a Rival put on the Cultivator: not an Item of the player's.
+    static let rivalSource = -1
     static let ticksPerSecond = 10
 
     private struct EnemyState {
@@ -186,13 +188,26 @@ public enum BattleSimulator {
         /// Each ability's progress in hundredths of a tick, so chill can slow it.
         var progress: [Int]
         var status = Afflictions()
+        /// A Rival's Backpack, which acts in place of abilities (ADR 0012).
+        var rival: RivalSide?
         var alive: Bool { health > 0 }
+    }
+
+    /// A Rival's Items as they stand in battle: the player's bookkeeping, for the other side.
+    private struct RivalSide {
+        var analysis: BuildAnalysis
+        var modifiers: RunModifiers
+        var items: [ResolvedItem]
+        var progress: [Int]
+        var firings: [Int]
+        var usedCount: [String: Int] = [:]
+        var lastEcho: [Int: Int] = [:]
     }
 
 
     public static func run(backpack: Backpack, content: ContentLibrary, pathID: String,
                            modifiers: RunModifiers, health: Int, enemyIDs: [String], round: Int,
-                           strength: Double = 1, seed: UInt64 = 0) -> BattleReport {
+                           strength: Double = 1, seed: UInt64 = 0, rival: RivalLoadout? = nil) -> BattleReport {
         let balance = content.balance
         let analysis = BuildAnalysis(backpack: backpack, content: content, pathID: pathID, modifiers: modifiers)
         let items = analysis.items
@@ -234,6 +249,15 @@ public enum BattleSimulator {
             let maxHP = max(1, Int((def.health * scale.health * strength).rounded()))
             return EnemyState(def: def, maxHealth: maxHP, health: maxHP, damageScale: scale.damage * strength,
                               progress: Array(repeating: 0, count: def.abilities.count))
+        }
+        // A Rival fights alone after any enemies listed, at their own numbers (GDD 14z, M43).
+        if let rival, let side = content.rivalSide(rival) {
+            let items = side.analysis.items
+            let health = side.analysis.maxHealth
+            enemies.append(EnemyState(def: side.definition, maxHealth: health, health: health, damageScale: 1, progress: [],
+                                      rival: RivalSide(analysis: side.analysis, modifiers: side.modifiers, items: items,
+                                                       progress: items.map { Int(Double($0.cooldownTicks ?? 0) * $0.headStartPercent) },
+                                                       firings: Array(repeating: 0, count: items.count))))
         }
         let snapshots = enemies.map { EnemySnapshot(enemyID: $0.def.id, name: $0.def.name, maxHealth: $0.maxHealth) }
 
@@ -451,6 +475,90 @@ public enum BattleSimulator {
             }
         }
 
+        /// A Rival's Item fires (ADR 0012): the player's `fire`, aimed the other way. Damage and
+        /// Statuses land on the Cultivator; shields and heals on the Rival. Nothing is credited
+        /// to the player's Items, except damage their weaken prevents.
+        func rivalFire(_ e: Int, _ index: Int, allowTrigger: Bool, scale: Double = 1, startOnly: Bool = false) {
+            guard var side = enemies[e].rival else { return }
+            let item = side.items[index]
+            if !startOnly { side.firings[index] += 1 }
+            enemies[e].rival = side
+            var hit = false
+            var shown: (EnemyAbilityKind, Int)?
+            for (n, original) in item.effects.enumerated() {
+                guard enemies[e].alive, hp > 0 else { break }
+                var effect = original
+                if effect.atBattleStart != startOnly { continue }
+                if let every = effect.every, side.firings[index] % every != 0 { continue }
+                switch effect.condition {
+                case .onHit?: if !hit { continue }
+                case .belowHalf?: if enemies[e].health * 2 >= enemies[e].maxHealth { continue }
+                case nil: break
+                }
+                if scale != 1 { effect.amount = Int((Double(effect.amount) * scale).rounded()) }
+                if let limit = effect.limit {
+                    let key = "\(item.placed.id):\(n)"
+                    if (enemies[e].rival?.usedCount[key] ?? 0) >= limit { continue }
+                    enemies[e].rival?.usedCount[key, default: 0] += 1
+                }
+                switch effect.kind {
+                case .damage, .damageAll:
+                    guard effect.amount > 0 else { continue }
+                    let dmg = weakened(effect.amount, by: enemies[e].status)
+                    if let source = enemies[e].status.weakenSource, effect.amount > dmg {
+                        contributions[source, default: .init()].prevented += effect.amount - dmg
+                    }
+                    hurtCultivator(dmg)
+                    note(nil, .damage, dmg)
+                    if dmg > biggestEnemyHit.amount { biggestEnemyHit = (enemies[e].def.name, dmg) }
+                    for h in side.modifiers.hitStatuses where h.applies(to: item.definition) {
+                        if Int.random(in: 0..<100, using: &rng) < h.chance { rivalAfflict(h.status, h.stacks) }
+                    }
+                    hit = true
+                    if shown == nil { shown = (.attack, dmg) }
+                case .heal:
+                    let healed = min(effect.amount, enemies[e].maxHealth - enemies[e].health)
+                    enemies[e].health += healed
+                    note(e, .heal, healed)
+                    if shown == nil { shown = (.heal, effect.amount) }
+                case .shield:
+                    enemies[e].shield += effect.amount
+                    note(e, .shield, effect.amount)
+                    if shown == nil { shown = (.shield, effect.amount) }
+                case .burn, .poison, .stun, .chill, .weaken:
+                    guard let status = StatusKind(rawValue: effect.kind.rawValue) else { continue }
+                    rivalAfflict(status, effect.amount)
+                    if shown == nil { shown = (status == .burn ? .attack : EnemyAbilityKind(rawValue: status.rawValue) ?? .attack, effect.amount) }
+                case .triggerAdjacent:
+                    guard allowTrigger, let tag = effect.tag else { continue }
+                    for other in side.analysis.reach[item.placed.id] ?? [] {
+                        guard let j = side.items.firstIndex(where: { $0.placed.id == other }),
+                              side.items[j].trigger == .cooldown, side.items[j].definition.has(tag) else { continue }
+                        enemies[e].rival?.progress[j] = 0
+                        rivalFire(e, j, allowTrigger: false)
+                    }
+                }
+            }
+            if let (kind, amount) = shown { record(.enemyActed(index: e, ability: kind, amount: amount)) }
+            // The Rival's Alchemy chain echoes, as the player's do.
+            if allowTrigger, let chain = side.analysis.pillChains[index] {
+                for j in chain {
+                    guard hp > 0, enemies[e].alive, let ticks = side.items[j].cooldownTicks else { continue }
+                    let spacing = Double(ticks) * 100 / (100 + side.items[j].speedPercent)
+                    if let last = enemies[e].rival?.lastEcho[j], Double(tick - last) < spacing { continue }
+                    enemies[e].rival?.lastEcho[j] = tick
+                    rivalFire(e, j, allowTrigger: false, scale: balance.chainEchoPercent / 100)
+                }
+            }
+        }
+
+        /// A Status from a Rival's Item on the Cultivator.
+        func rivalAfflict(_ status: StatusKind, _ stacks: Int) {
+            guard stacks > 0 else { return }
+            if status == .burn { cultivator.burns.append((Self.rivalSource, stacks)) }
+            else if let kind = EnemyAbilityKind(rawValue: status.rawValue) { afflictCultivator(kind, stacks) }
+        }
+
         // Battle start.
         if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
         // An Innate's opening Statuses (GDD 14y), credited to no Item (source 0 is never an Item).
@@ -465,6 +573,21 @@ public enum BattleSimulator {
             } else if item.trigger == .cooldown && item.effects.contains(where: \.atBattleStart) {
                 // A cooldown Item's battle-start effects (GDD 14z, M40). Starts no chain.
                 fire(i, allowTrigger: false, startOnly: true)
+            }
+        }
+        // The Rival's battle start: their start shield, their Innate's opening Statuses on the
+        // Cultivator, then their battle-start Items (ADR 0012).
+        for e in enemies.indices {
+            guard let side = enemies[e].rival else { continue }
+            if side.analysis.startShield > 0 { enemies[e].shield += side.analysis.startShield }
+            for status in StatusKind.allCases {
+                if let stacks = side.modifiers.openingStatuses[status] { rivalAfflict(status, stacks) }
+            }
+            for (i, item) in side.items.enumerated() {
+                if item.trigger == .battleStart { rivalFire(e, i, allowTrigger: true) }
+                else if item.trigger == .cooldown && item.effects.contains(where: \.atBattleStart) {
+                    rivalFire(e, i, allowTrigger: false, startOnly: true)
+                }
             }
         }
         record(.burn) // initial snapshot
@@ -490,6 +613,17 @@ public enum BattleSimulator {
             for e in enemies.indices where enemies[e].alive && hp > 0 {
                 if enemies[e].status.tickStun(immuneTicks: stunImmuneTicks) { continue }
                 let slow = enemies[e].status.slowPercent(rules)
+                if let side = enemies[e].rival {
+                    for i in side.items.indices {
+                        guard hp > 0, enemies[e].alive, let ticks = side.items[i].cooldownTicks else { continue }
+                        enemies[e].rival!.progress[i] += (100 + Int(side.items[i].speedPercent.rounded())) * (100 - slow) / 100
+                        if enemies[e].rival!.progress[i] >= ticks * 100 {
+                            enemies[e].rival!.progress[i] -= ticks * 100
+                            rivalFire(e, i, allowTrigger: true)
+                        }
+                    }
+                    continue
+                }
                 for a in enemies[e].def.abilities.indices {
                     let ability = enemies[e].def.abilities[a]
                     let ticks = max(1, Int((ability.cooldown / tickSeconds).rounded()))
@@ -562,7 +696,7 @@ public enum BattleSimulator {
                 // A bounced burn works the same on the Cultivator: shields absorb it.
                 for b in cultivator.burns.indices where hp > 0 {
                     hurtCultivator(cultivator.burns[b].stacks)
-                    reflectTaken += cultivator.burns[b].stacks
+                    if cultivator.burns[b].source != Self.rivalSource { reflectTaken += cultivator.burns[b].stacks }
                     note(nil, .burn, cultivator.burns[b].stacks)
                     cultivator.burns[b].stacks -= 1
                     burned = true
