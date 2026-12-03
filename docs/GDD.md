@@ -42,17 +42,17 @@ A **Run** is 18 **Rounds** (from M14, see 14k). Each Round has three phases:
 
 ### Regions
 
-Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. The Run crosses three Regions; each Boss but the last is followed by the Breakthrough, and the next Region's first shop opens as the **Treasure Pavilion** (see 14n). Endless cycles through the Regions again, harder each time (see 14i and 14k).
+Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. From M43 (14z), one of the 4 fights is a **Rival** at a fixed Round, and the Encounter is planned on the other Rounds. The Run crosses three Regions; each Boss but the last is followed by the Breakthrough, and the next Region's first shop opens as the **Treasure Pavilion** (see 14n). Endless cycles through the Regions again, harder each time (see 14i and 14k).
 
 ### Beats
 
 | Rounds | Region | Content |
 |---|---|---|
-| 1 to 5 | Region 1 | Four warm-up fights (single enemies, a pair in fight 4) and a Fortuitous Encounter |
+| 1 to 5 | Region 1 | Warm-up fights (single enemies, a pair in the last), a Fortuitous Encounter, and from M43 a **Rival** at Round 2 (14z) |
 | 6 | Region 1 | **Boss 1**, then **Breakthrough 1** (Round 7's shop opens as the **Treasure Pavilion**) |
-| 7 to 11 | Region 2 | Four fights against small groups and a Fortuitous Encounter; a **Rival** may appear at Round 9 |
+| 7 to 11 | Region 2 | Fights against small groups, a Fortuitous Encounter, and from M43 a **Rival** at Round 9 |
 | 12 | Region 2 | **Boss 2**, then **Breakthrough 2** (Round 13's shop opens as the Treasure Pavilion) |
-| 13 to 17 | Region 3 | Four fights against tougher groups and a Fortuitous Encounter; a Rival may appear at Round 15 |
+| 13 to 17 | Region 3 | Fights against tougher groups, a Fortuitous Encounter, and from M43 a Rival at Round 15 |
 | 18 | Region 3 | **Boss 3** (final) |
 
 ### Ending a Run
@@ -206,7 +206,7 @@ Five families, **4 enemies per family** (20 total, from M9). Each Region draws i
 | Spirits | Evasive, with debuffs |
 | Demons | High damage, self-damaging abilities |
 | Constructs | Armored, slow, with shields |
-| Rival Disciples | Mixed, mirror simple player builds |
+| Sect Disciples (Rival Disciples before M43) | Mixed; disciples of the Sects other than the player's (14z) |
 
 Early Rounds use a single enemy. Later Rounds use small groups (2 to 3).
 
@@ -227,6 +227,8 @@ Endless bosses reuse and combine these mechanics.
 ### Rivals
 
 A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and 15, from M14). A Rival's Backpack is a real build the player could have made, shown to the player after the fight. Rivals double as teaching: they demonstrate a synergy.
+
+From M43 (14z): Rivals are fought at **Rounds 2, 9 and 15** in place of a fight, never in Endless. Each is a different Cultivator of the **player's own Sect**, fighting alone with a real Backpack under the player's rules, with no Round scaling.
 
 ### Scaling
 
@@ -255,8 +257,8 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 **Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Sects **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
 
-- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
-- With **every Item unlocked**, each Sect stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
+- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run. (From M44, 14z: at least **15%** as Novice.)
+- With **every Item unlocked**, each Sect stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial. (From M44, 14z: each Disciple about 25% as Novice and 60 to 70% as Expert.)
 
 The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
@@ -2157,6 +2159,65 @@ Signed off by the developer on 2026-12-02.
    - **Simulator** (`--cultivator all --path mage --style all --runs 100`, seed 1, 2026-12-02): the Satchel Scholar averages **68.7%** against the Mage Disciple's 54.7%, so **+14 points**, inside the 0 to 20 band for bought Cultivators. It is the strongest Mage Cultivator (the others are 56.0 to 57.1%), and Tempo gains the most (77% against 49%). The Simulator flags that the Mage averages are 14 points apart, over section 15's 10. Kept as built with no stat differences, as the developer chose.
    - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** five Mage cards on Cultivator Select, buying the Satchel Scholar (380 to 300 Insight), the Stats tab (Start: 16 cells, Buy: +16), a Run starting on the 4 by 4 block with the first cell at 4 Spirit Stones, and a battle against the Spirit Wisp.
 
+## 14z. M39 to M44 decisions: Rivals, battle features, Seals, music and the rebalance
+
+Decided with the developer on 2026-12-03. These supersede the parts of sections 2, 8, 10, 14l, 14y and 15 they contradict. Numbers are **(tune)**. One PR per milestone, in this order, after M38n is committed. M43 and M44 go in steps.
+
+### M39: the Skin rule
+
+- A Cultivator may have **zero or more** Skins. `SkinTests` drops the "exactly one per Cultivator" check and the Satchel Scholar's exception.
+- Validation is unchanged: every Skin has a real Cultivator, a positive price, a sheet of its own and every Cultivator Pose. The Wardrobe and the Skins tab already handle a Cultivator with none.
+
+### M40: battle features
+
+- **Per-effect trigger:** an effect may name its own `trigger`, which overrides its Item's. One Item can then fire on two triggers, for example a shield at battle start and a shield on its cooldown.
+- **Limited triggers:** `timesPerBattle: N` caps how often an effect fires in one battle. `oncePerBattle` stays as a shorthand for 1, so existing content loads unchanged.
+- **Items back to their M16 drafts (14l):** Thunderclap Saber and Heaven-Splitting Sword fire adjacent Weapons **twice per battle** (today: every time they fire). Golden Body Pill and Black Tortoise Shell give a big shield at battle start and a smaller one on their cooldown. Their numbers are re-measured in M44.
+- `Describe` writes the new text ("twice per battle", "at battle start, then every …"). Tests cover both rules and determinism.
+
+### M41: the AutoPlayer Seals
+
+- Before a reroll and at the end of each shop, the AutoPlayer **Seals** an offer it values but cannot afford yet (a Recipe partner, or high worth per Spirit Stone). It unseals an offer it no longer values, or one that has sat Sealed for a few Rounds (tune).
+- **Every Play Style Seals except Novice.** A new player does not know the Seal yet.
+- **No limit on Seals.** Expert always plays as well as it can, as a stand-in for a skilled player. If Sealing raises win rates, the content is retuned (M44), not the player's tools or the AutoPlayer's choices.
+- The Simulator reports Seals per Run. A paired comparison (14r) measures the change in win rate, for the record.
+
+### M42: music
+
+- **New tracks:** one **Boss** track, played for every Boss battle, Endless Bosses included. One **shop** track for each of the 6 Regions (the 3 main and the 3 alternate). Each shop track carries its Region's favored Element in its mode or voices. Endless passes reuse their Region's shop track. Rivals use the normal battle track. The menu and battle tracks are unchanged.
+- The tracks are step sequences in `sounds.json`, like today's.
+- **Sign-off:** a tool renders each new track to a `.wav` in `docs/audio-previews/`. The developer listens and approves before the tracks go into the game, as with the art contact sheets.
+
+### M43: Rivals
+
+- **Where:** Rivals are fought at **Rounds 2, 9 and 15**, the 2nd Round of Region 1 and the 3rd of Regions 2 and 3. A Rival **takes a fight's place**: it replaces the Region's 2nd authored fight (Region 1) or 3rd (Regions 2 and 3), and that fight list is dropped. Each Region then has 3 fights, 1 Rival, 1 Fortuitous Encounter and its Boss, so a Run stays 18 Rounds. The Encounter is planned on the Region's Rounds 2 to 5 **other than the Rival's**. The pair fight just before each Boss stays. **No Rivals in Endless** in this batch.
+- **Who:** a Rival is a **different Cultivator of the player's own Sect**, never the one being played. The seed picks one for each of the three slots, with no repeats in a Run. Every Sect has enough Cultivators (3, or 4 for Mage). Rivals appear in their **default look**; Skins are the player's own.
+- **How a Rival fights:** with a **real Backpack** under the same rules as the player's: cooldowns, adjacency, their Sect's grid rule and boosted Type, Statuses and their Innate. The Rival uses their Cultivator's numbers (Qi, Defense, maximum health). They fight alone, with no other enemies, and **no Round scaling**: the Backpack sets the difficulty. The battle engine becomes two-sided for this; an ADR records the change.
+- **Rival Backpacks** are content: `Content/rivals.json` holds three per Cultivator, one for each slot (Round 2: 2 or 3 Items; Round 9: a mid build with a Recipe; Round 15: a full build showing the Sect's synergy).
+  - They are **generated by the Simulator**, not written by hand. A command plays each Cultivator up to Rounds 2, 9 and 15 with fixed seeds and writes the Backpacks to the file, so each is a build a player could have made. The developer reviews a contact sheet of them, and any Backpack can be hand-edited afterwards. The game reads only the JSON.
+  - **Difficulty goal:** the Novice Disciple beats each Rival about **60%** of the time and Expert about **85%** (tune). The generator has a **strength setting**: at 0 it plays as Expert, and above 0 it picks each buy at random among its top few options instead of always the best. The command starts at 0 and raises the setting for any slot that misses the goal. The setting exists only in the generator, never in the Expert Play Style.
+- **After the battle,** win or lose, a **reveal screen** shows the Rival's Backpack, with the same Item info as the shop, to teach the synergy it used.
+- **Rewards:** a lost Rival battle works like a lost fight. A won one pays the normal income and win heal, plus an **Insight bonus (tune) the first time each Rival is beaten**. No reward gives power.
+- **Sect Disciples:** the enemy family "Rival Disciples" is renamed **Sect Disciples**, so it is not confused with Rivals. The **Outer, Inner and Core Disciples** each appear as a disciple of one of the **three Sects other than the player's**, picked by the seed, with that Sect's robe colors and prop (jian, cauldron, Scroll, Flag) and its name ("Inner Disciple of the Mage Sect"). Look and name only: their stats are unchanged. That is 12 Lantern sheets (3 enemies, 4 Sects) on their existing rigs, approved from a contact sheet first. The Demonic Cultivator (a forbidden path, no Sect) and Xue Seng (a temple monk) stay as they are, in the family.
+- **Steps:** the two-sided battle and its ADR; Rival content, Round placement and the generator; the Sect Disciples; the reveal screen and rewards.
+
+### M44: the rebalance
+
+Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivator stats. The AutoPlayer's choices are not tuned to hit numbers, and Expert always plays its best. When the targets pull against each other, **Novice comes first**, and a result that cannot meet both goes to the developer with the numbers. All targets are with **every Item unlocked** unless stated otherwise.
+
+- **Disciples:**
+  - Novice wins **about 25% (20 to 30%)**.
+  - Expert wins **60 to 70%**, stretching to 55 to 75% before it counts as a miss.
+  - The four Sects are within **10 points** of each other under Novice and under Expert, judged per style rather than averaged.
+- **New player:** the Novice Sword Disciple with **starting Items only** wins at least **15%**.
+- **Bought Cultivators** win **2 to 10 points** more than their Sect's Disciple under Expert. This covers the Mage spread (the Satchel Scholar is +14 today).
+- **Play Styles:** each draft style (Tempo, Greedy, Committed) within 5 points of another style on every Sect is dropped. Greedy is kept, with no target, as a measure of saving-heavy play; its choices change only to fix a bug. Expert, Novice, Favorites and Attuned stay.
+- **Endless:** an Expert Disciple who wins the Run reaches a median of about **Round 30** (2 passes). Fewer than **5%** pass Round 48. The Simulator caps Endless at Round 60, and no Run reaches the cap.
+- **Cells:** Expert buys **14 to 18 of the 20** buyable cells by Round 18. Price ramps are compared with paired runs.
+- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the four M40 Items.
+- **Rivals:** the Rival Backpacks are regenerated last, against the retuned content.
+- **Steps:** one target per step, in the order listed, each with its Simulator table in this section.
+
 ---
 
 ## 15. Success criteria
@@ -2170,7 +2231,9 @@ Signed off by the developer on 2026-12-02.
 
 **Full game**
 
-- All four Sects within **10% win rate** of each other in simulation, averaged over all Play Styles (14r). Expert's own gaps are kept as small as possible.
+- From M44 (14z): every Sect's **Disciple wins about 25% (20 to 30%) as Novice and 60 to 70% (at most 55 to 75%) as Expert**, with every Item unlocked. The four Sects are within **10 points** of each other under each of those Play Styles. Novice's target comes first.
+- Bought Cultivators win **2 to 10 points** more than their Sect's Disciple under Expert.
+- (Until M44: all four Sects within 10% win rate of each other, averaged over all Play Styles, 14r.)
 - The developer **voluntarily opens the game several times a day for two weeks**.
 
 ---
@@ -2183,8 +2246,8 @@ From M11 (see 14j):
 
 - **Skins:** the 16 looks of M28 and M29b became Cultivators (14y). Per-Cultivator Skins come with the art overhaul (M38 and later).
 - **Per-Sect starting stats:** replaced by per-Cultivator stats (14y).
-- A **Boss battle** music track, and a Shop track per Region.
-- Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
+- A **Boss battle** music track, and a Shop track per Region. Planned for M42 (14z).
+- Teaching the Simulator's auto-player to **Seal**, then a balance pass. Planned for M41 and M44 (14z): no Seal limit.
 
 ---
 

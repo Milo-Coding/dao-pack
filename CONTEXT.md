@@ -179,8 +179,12 @@ One of three random Sect-flavored upgrades offered at each Breakthrough, of whic
 _Avoid_: Perk, blessing, talent
 
 **Rival**:
-A scripted opposing Cultivator fought at milestone Rounds, using a real build the player could make.
-_Avoid_: Ghost, PvP opponent
+A scripted opposing Cultivator of the player's own Sect, fought at milestone Rounds in place of a fight. A Rival fights with a real Backpack under the same rules as the player's, and that Backpack is shown to the player after the battle. Not to be confused with the Sect Disciples.
+_Avoid_: Ghost, PvP opponent, Rival Disciple
+
+**Sect Disciples**:
+An enemy family of human cultivators who are not of the player's Sect: disciples of the other Sects, and a few who follow no Sect. Unlike a Rival, a Sect Disciple is an ordinary enemy.
+_Avoid_: Rival Disciples
 
 **Collection Log**:
 The persistent record of every Item and Recipe the player has discovered. A discovered Item reveals which Recipes it belongs to; undiscovered partners and results stay hidden as silhouettes.
