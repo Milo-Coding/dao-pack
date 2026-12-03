@@ -36,9 +36,6 @@ final class Sound {
             if let loop = bank.loop(track) { musicBuffers[track] = makeBuffer(Synth.music(loop, sampleRate: rate)) }
         }
         crossfadeSeconds = bank.crossfadeSeconds
-        // Ambient: mixes with the player's own audio and respects the silent switch.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
         for _ in 0..<6 {
             let node = AVAudioPlayerNode()
             engine.attach(node)
@@ -52,13 +49,23 @@ final class Sound {
             engine.connect(node, to: engine.mainMixerNode, format: format)
             musicPlayers[track] = node
         }
-        do {
-            try engine.start()
-            started = true
-        } catch {
-            started = false
+        // Activating the audio session can block, so it runs off the main thread; the engine
+        // starts once it is done. Ambient: mixes with the player's own audio and respects
+        // the silent switch.
+        Task {
+            await Task.detached(priority: .userInitiated) {
+                let session = AVAudioSession.sharedInstance()
+                try? session.setCategory(.ambient, options: [.mixWithOthers])
+                try? session.setActive(true)
+            }.value
+            do {
+                try engine.start()
+                started = true
+            } catch {
+                started = false
+            }
+            updateMusic()
         }
-        updateMusic()
     }
 
     /// Plays an effect. `minimumGap` drops repeats that come too fast (battle hits).
