@@ -15,7 +15,7 @@ Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth 
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
 Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
-M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_alchemy.py (M38c) and tools/lantern_mage.py (M38d) and tools/lantern_formation.py (M38e, GDD 14y "M37 sign-off"), and the Skins in tools/lantern_skins.py (M38j), are the
+M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_alchemy.py (M38c) and tools/lantern_mage.py (M38d) and tools/lantern_formation.py (M38e, GDD 14y "M37 sign-off"), and the Skins in tools/lantern_skins.py (M38j), and the Satchel Scholar in tools/lantern_satchel_scholar.py, are the
 Lantern pixel art: characters on a 160-pixel frame (Bosses 240) with the drawing 4/5 of it, as
 before, so they show at the same size with twice the detail. Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
 changes in the drawings, not in the PNGs.
@@ -35,6 +35,7 @@ import lantern_region2
 import lantern_region3
 import lantern_alternate
 import lantern_skins
+import lantern_satchel_scholar
 import lantern_sword
 import native_art
 import skin_art
@@ -220,10 +221,13 @@ def main(repo):
     characters = dict(data["characters"], **{sid: {} for sid in skin_art.SKINS})
     # Per-Cultivator Skins (GDD 14y, M38j) are Lantern drawings only.
     characters.update({sid: {} for sid, *_ in lantern_skins.SUBJECTS})
+    # The Satchel Scholar (GDD 14y) is a Lantern drawing only.
+    characters.update({sid: {} for sid, *_ in lantern_satchel_scholar.SUBJECTS})
     lantern = {sid: (size, fn, back) for sid, _, size, fn, back in lantern_poses.SUBJECTS + lantern_sword.SUBJECTS
                + lantern_alchemy.SUBJECTS + lantern_mage.SUBJECTS
                + lantern_formation.SUBJECTS + lantern_region1.SUBJECTS + lantern_region2.SUBJECTS
-               + lantern_region3.SUBJECTS + lantern_alternate.SUBJECTS + lantern_skins.SUBJECTS}
+               + lantern_region3.SUBJECTS + lantern_alternate.SUBJECTS + lantern_skins.SUBJECTS
+               + lantern_satchel_scholar.SUBJECTS}
     for cid, poses in sorted(characters.items()):
         if cid in lantern:
             frame_size, fn, back = lantern[cid]

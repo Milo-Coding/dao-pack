@@ -2,7 +2,7 @@ import GameCore
 import SwiftUI
 
 /// The Sect sheet on Sect Select (GDD 11, 14y): it opens on Cultivator Select, and picking a
-/// Cultivator shows the Sect's details for them (Info and Stats tabs) with Begin Run. A locked
+/// Cultivator shows the Sect's details for them (Info, Stats and Skins tabs) with Begin Run. A locked
 /// Sect shows its unlock progress instead. A Random Sect pick opens straight on the details of the
 /// Cultivator the seed picked. Everything shown comes from GameCore.
 struct PathDetailsView: View {
@@ -12,7 +12,7 @@ struct PathDetailsView: View {
     /// Set when the Random Sect card picked this Sect: the Run begins with the seed that picked it.
     var randomSeed: UInt64? = nil
 
-    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats" }
+    enum Tab: String, CaseIterable { case info = "Info", stats = "Stats", skins = "Skins" }
     @State private var tab: Tab = .info
     /// The Cultivator whose details are shown; nil shows Cultivator Select.
     @State private var chosenID: String?
@@ -60,7 +60,6 @@ struct PathDetailsView: View {
                 }
                 Spacer()
             }
-            SkinPicker(cultivator: cultivator)
             Picker("Tab", selection: $tab) {
                 ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -70,6 +69,7 @@ struct PathDetailsView: View {
                     switch tab {
                     case .info: PathInfoTab(path: path, content: content)
                     case .stats: PathStatsTab(stats: content.forCultivator(cultivator).startingStats(pathID: path.id))
+                    case .skins: CultivatorSkinsTab(cultivator: cultivator)
                     }
                 }
             }
@@ -165,10 +165,14 @@ private struct PathStatsTab: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Backpack").font(.headline)
                 grid.frame(maxHeight: 220).frame(maxWidth: .infinity)
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
+                                    GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 6) {
                     legend(startColor, "Start: \(stats.startingCells.count) cells")
                     ForEach(stats.breakthroughCells.indices, id: \.self) { i in
                         legend(breakthroughColor(i), "Breakthrough \(i + 1): +\(stats.breakthroughCells[i].count)")
+                    }
+                    if !stats.buyableCells.isEmpty {
+                        legend(buyGrey.opacity(0.18), "Buy: +\(stats.buyableCells.count)", plus: buyGrey)
                     }
                 }
                 .font(.caption)
@@ -190,21 +194,47 @@ private struct PathStatsTab: View {
                         color = startColor
                     } else if let i = stats.breakthroughCells.firstIndex(where: { $0.contains(c) }) {
                         color = breakthroughColor(i)
+                    } else if let hue = buyHue(c) {
+                        color = hue.opacity(0.18)
                     } else {
                         color = Theme.lockedCell
                     }
                     context.fill(Path(roundedRect: rect, cornerRadius: 5), with: .color(color))
+                    if let hue = buyHue(c) { drawPlus(in: rect, color: hue, context: context) }
                 }
             }
         }
         .aspectRatio(CGFloat(stats.columns) / CGFloat(stats.rows), contentMode: .fit)
-        .accessibilityLabel("Backpack: \(stats.startingCells.count) cells at the start")
+        .accessibilityLabel("Backpack: \(stats.startingCells.count) cells at the start, "
+                            + "\(stats.buyableCells.count) more can be bought in the shop")
+    }
+
+    /// The hue of a cell bought in the shop: its Breakthrough's color if it goes on sale after one
+    /// (the corners), grey otherwise. Nil for cells that are not bought.
+    private func buyHue(_ cell: Cell) -> Color? {
+        guard stats.buyableCells.contains(cell) else { return nil }
+        if let i = stats.buyableAfterBreakthrough.firstIndex(where: { $0.contains(cell) }) {
+            return breakthroughHue(i)
+        }
+        return buyGrey
+    }
+
+    private var buyGrey: Color { .gray }
+
+    private func drawPlus(in rect: CGRect, color: Color, context: GraphicsContext) {
+        let arm = min(rect.width, rect.height) * 0.16
+        var plus = Path()
+        plus.move(to: CGPoint(x: rect.midX - arm, y: rect.midY)); plus.addLine(to: CGPoint(x: rect.midX + arm, y: rect.midY))
+        plus.move(to: CGPoint(x: rect.midX, y: rect.midY - arm)); plus.addLine(to: CGPoint(x: rect.midX, y: rect.midY + arm))
+        context.stroke(plus, with: .color(color.opacity(0.6)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
     }
 
     private var startColor: Color { Theme.accent.opacity(0.55) }
 
-    private func breakthroughColor(_ index: Int) -> Color {
-        [Theme.incoming, Theme.insight, Theme.outgoing][index % 3].opacity(0.45)
+    private func breakthroughColor(_ index: Int) -> Color { breakthroughHue(index).opacity(0.45) }
+
+    private func breakthroughHue(_ index: Int) -> Color {
+        [Theme.incoming, Theme.insight, Theme.outgoing][index % 3]
     }
 
     private func row(_ title: String, _ value: String, _ symbol: String, _ color: Color) -> some View {
@@ -216,9 +246,15 @@ private struct PathStatsTab: View {
         .font(.subheadline)
     }
 
-    private func legend(_ color: Color, _ text: String) -> some View {
+    private func legend(_ color: Color, _ text: String, plus: Color? = nil) -> some View {
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 3).fill(color).frame(width: 12, height: 12)
+                .overlay {
+                    if let plus {
+                        Image(systemName: "plus").font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(plus.opacity(0.8))
+                    }
+                }
             Text(text).foregroundStyle(.secondary)
         }
     }

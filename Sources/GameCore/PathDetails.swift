@@ -57,6 +57,10 @@ public struct PathStartingStats: Hashable, Sendable {
     public var startingCells: Set<Cell>
     /// Cells each Breakthrough adds, in order.
     public var breakthroughCells: [Set<Cell>]
+    /// Locked cells that can be bought in the shop during the Run (GDD section 9), corners included.
+    public var buyableCells: Set<Cell>
+    /// Buyable cells that go on sale only after each Breakthrough, in Breakthrough order (the corners).
+    public var buyableAfterBreakthrough: [Set<Cell>]
 }
 
 extension ContentLibrary {
@@ -70,7 +74,10 @@ extension ContentLibrary {
             freeRerollsPerRound: b.freeRerollsPerRound + modifiers.freeRerolls,
             columns: b.backpackColumns, rows: b.backpackRows,
             startingCells: Set(b.startingCells),
-            breakthroughCells: b.breakthroughUnlocks.map(Set.init))
+            breakthroughCells: b.breakthroughUnlocks.map(Set.init),
+            // A Cultivator's free start cells (`startCells`) are no longer for sale.
+            buyableCells: Set(b.buyableCells ?? []).subtracting(b.startingCells),
+            buyableAfterBreakthrough: (b.buyableAfterBreakthrough ?? []).map(Set.init))
     }
 
     /// The Sect's example Backpack and what its rule does there. Nil if the Sect has no details.

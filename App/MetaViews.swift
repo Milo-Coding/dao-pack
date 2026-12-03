@@ -237,9 +237,11 @@ struct WardrobeView: View {
 }
 
 /// One Skin: its look, name, whose it is and flavor, and Equipped, Equip or Buy.
-private struct SkinCard: View {
+struct SkinCard: View {
     @EnvironmentObject var model: AppModel
     let skin: SkinDefinition
+    /// The card's fill; the Sect details sheet is already panel-colored, so it passes a darker one.
+    var fill: Color = Theme.panel
 
     var body: some View {
         let wearer = model.content?.cultivator(skin.cultivator)
@@ -276,50 +278,48 @@ private struct SkinCard: View {
             }
         }
         .padding(10)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+        .background(fill, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(equipped ? Theme.accent : .clear, lineWidth: 2))
     }
 }
 
-/// On Cultivator Select's details for one Cultivator: their own look and each owned Skin, to switch
-/// before a Run. Hidden while a Cultivator has no Skins at all.
-struct SkinPicker: View {
+/// The Sect details sheet's Skins tab (GDD 14y): the Cultivator's default look and each of their
+/// Skins, to equip or buy before a Run. With no Skins it shows the default look alone.
+struct CultivatorSkinsTab: View {
     @EnvironmentObject var model: AppModel
     let cultivator: CultivatorDefinition
 
+    private var fill: Color { Theme.background.opacity(0.6) }
+
     var body: some View {
-        let skins = model.content?.skins(cultivator: cultivator.id) ?? []
-        let owned = skins.filter(model.meta.owns)
-        let current = model.sprite(cultivator)
-        if !skins.isEmpty, model.meta.owns(cultivator) {
-            HStack(spacing: 8) {
-                Text("Look").font(.caption.bold()).foregroundStyle(.secondary)
-                look(sprite: cultivator.sprite, name: "Own look", selected: current == cultivator.sprite) {
-                    model.equipSkin(nil, cultivator: cultivator.id)
-                }
-                ForEach(owned) { skin in
-                    look(sprite: skin.sprite, name: skin.name, selected: current == skin.sprite) {
-                        model.equipSkin(skin.id, cultivator: cultivator.id)
-                    }
-                }
-                if owned.count < skins.count {
-                    Label("\(skins.count - owned.count) more in the Wardrobe", systemImage: "tshirt")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            defaultLook
+            ForEach(model.content?.skins(cultivator: cultivator.id) ?? []) { SkinCard(skin: $0, fill: fill) }
         }
+        .padding(.top, 4)
     }
 
-    private func look(sprite: String, name: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            PixelSprite(character: sprite, pose: .idleShop)
-                .frame(width: 40, height: 40)
+    private var defaultLook: some View {
+        let equipped = model.sprite(cultivator) == cultivator.sprite
+        return HStack(spacing: 12) {
+            PixelSprite(character: cultivator.sprite, pose: .idleShop)
+                .frame(width: 64, height: 64)
                 .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(selected ? Theme.accent : .clear, lineWidth: 2))
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Default look").font(.subheadline.bold())
+                Text(cultivator.name).font(.caption.bold()).foregroundStyle(Theme.accent)
+            }
+            Spacer(minLength: 4)
+            if equipped {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    .accessibilityLabel("Equipped")
+            } else if model.meta.owns(cultivator) {
+                Button("Equip") { model.equipSkin(nil, cultivator: cultivator.id) }
+                    .font(.subheadline.bold()).buttonStyle(.bordered)
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
+        .padding(10)
+        .background(fill, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(equipped ? Theme.accent : .clear, lineWidth: 2))
     }
 }

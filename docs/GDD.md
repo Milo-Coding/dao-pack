@@ -42,17 +42,17 @@ A **Run** is 18 **Rounds** (from M14, see 14k). Each Round has three phases:
 
 ### Regions
 
-Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. The Run crosses three Regions; each Boss but the last is followed by the Breakthrough, and the next Region's first shop opens as the **Treasure Pavilion** (see 14n). Endless cycles through the Regions again, harder each time (see 14i and 14k).
+Every 6 Rounds form a **Region**: a themed place with its own enemies, its own Boss and a shop that favors one Element (section 9). A Region has **4 fights**, **1 Fortuitous Encounter** on a seeded Round from its 2nd to its 5th, and its **Boss**. From M43 (14z), one of the 4 fights is a **Rival** at a fixed Round, and the Encounter is planned on the other Rounds. The Run crosses three Regions; each Boss but the last is followed by the Breakthrough, and the next Region's first shop opens as the **Treasure Pavilion** (see 14n). Endless cycles through the Regions again, harder each time (see 14i and 14k).
 
 ### Beats
 
 | Rounds | Region | Content |
 |---|---|---|
-| 1 to 5 | Region 1 | Four warm-up fights (single enemies, a pair in fight 4) and a Fortuitous Encounter |
+| 1 to 5 | Region 1 | Warm-up fights (single enemies, a pair in the last), a Fortuitous Encounter, and from M43 a **Rival** at Round 2 (14z) |
 | 6 | Region 1 | **Boss 1**, then **Breakthrough 1** (Round 7's shop opens as the **Treasure Pavilion**) |
-| 7 to 11 | Region 2 | Four fights against small groups and a Fortuitous Encounter; a **Rival** may appear at Round 9 |
+| 7 to 11 | Region 2 | Fights against small groups, a Fortuitous Encounter, and from M43 a **Rival** at Round 9 |
 | 12 | Region 2 | **Boss 2**, then **Breakthrough 2** (Round 13's shop opens as the Treasure Pavilion) |
-| 13 to 17 | Region 3 | Four fights against tougher groups and a Fortuitous Encounter; a Rival may appear at Round 15 |
+| 13 to 17 | Region 3 | Fights against tougher groups, a Fortuitous Encounter, and from M43 a Rival at Round 15 |
 | 18 | Region 3 | **Boss 3** (final) |
 
 ### Ending a Run
@@ -171,7 +171,7 @@ Design rules for Sects:
 - A Sect rule must change **how the player arranges Items**, not only which Items appear.
 - Each Sect's rule must be learnable in one Run.
 - Each Sect has about 15 Items at full launch, plus shared neutral Items.
-- Each Sect has 4 Cultivators, sidegrades with their own stats and Innate (14y).
+- Each Sect has 4 Cultivators, sidegrades with their own stats and Innate (14y). The Mage Sect has a fifth, the Satchel Scholar (14y, M38n).
 - Further Sects (for example beast tamer, body cultivation) are post-launch ideas.
 
 ---
@@ -206,7 +206,7 @@ Five families, **4 enemies per family** (20 total, from M9). Each Region draws i
 | Spirits | Evasive, with debuffs |
 | Demons | High damage, self-damaging abilities |
 | Constructs | Armored, slow, with shields |
-| Rival Disciples | Mixed, mirror simple player builds |
+| Sect Disciples (Rival Disciples before M43) | Mixed; disciples of the Sects other than the player's (14z) |
 
 Early Rounds use a single enemy. Later Rounds use small groups (2 to 3).
 
@@ -227,6 +227,8 @@ Endless bosses reuse and combine these mechanics.
 ### Rivals
 
 A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and 15, from M14). A Rival's Backpack is a real build the player could have made, shown to the player after the fight. Rivals double as teaching: they demonstrate a synergy.
+
+From M43 (14z): Rivals are fought at **Rounds 2, 9 and 15** in place of a fight, never in Endless. Each is a different Cultivator of the **player's own Sect**, fighting alone with a real Backpack under the player's rules, with no Round scaling.
 
 ### Scaling
 
@@ -255,8 +257,8 @@ A **Rival** is a scripted opposing Cultivator, fought at milestone Rounds (9 and
 
 **Unlocks, not stats.** Meta-progression never gives flat power: no extra health, damage, Spirit Stones or starting Items that work without being found in a Run. Unlocking Items and Sects **may** make Runs somewhat stronger, since more Items and Recipes become reachable, and that is accepted (decided with the developer on 2026-11-23, loosening the earlier "no permanent power" rule). Two bounds keep the loop skill-based **(tune)**:
 
-- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run.
-- With **every Item unlocked**, each Sect stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial.
+- A **new player** (starting Items only, as the Sword Disciple) still wins at least **about 25%** of simulated Sword Runs, so the game is winnable from the first Run. (From M44, 14z: at least **15%** as Novice.)
+- With **every Item unlocked**, each Sect stays inside the **40 to 60%** target (section 15), so unlocks never make Runs trivial. (From M44, 14z: each Disciple about 25% as Novice and 60 to 70% as Expert.)
 
 The Simulator checks both: `--starting-items` for the first, a normal run for the second.
 
@@ -823,6 +825,7 @@ Decided with the developer on 2026-11-22. Three independent steps, one PR each.
 - **No Skins tab** until the first Skin exists. No save changes.
 - The `details` text and examples are drafted by Claude and edited by the developer in review.
 - **As built:** `PathDetails` and `PathExample` in `GameCore` (`PathDetails.swift`); `ContentLibrary.showcase(pathID:)` builds the example on the starting cells, runs `BuildAnalysis`, and returns the Items the rule acts on, each Item's Head Start and any problems, which content validation reports. `startingStats(pathID:)` feeds the Stats tab. The app draws the example with `BackpackView` (rule Items glow, Head Start as cooldown fill) in `PathDetailsView.swift`. Locked Sect cards are tappable now.
+- **Bought Cells on the Stats tab** (decided 2026-12-02): the mini Backpack also colors the cells that can be bought in the shop, corners included, each with a faint fill and a "+", matching the Round screen. Each corner takes the faint color of the Breakthrough that puts it on sale; the other buyable cells are grey (changed by the developer the same day, replacing one Spirit Stones color). The key is a 2 by 2 grid: Start, Breakthrough 1, Breakthrough 2, and "Buy: +20" in grey; the corners have no key entry. `PathStartingStats.buyableCells` and `buyableAfterBreakthrough` come from `balance.json`. The Info tab's example is unchanged.
 
 ### Step 2: music
 
@@ -1930,7 +1933,7 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 
 ### Cultivator stats
 
-- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Sect's job.
+- A Cultivator may differ from `balance.json` in **Qi, Defense, maximum health, starting Spirit Stones, income, Storage Ring slots and free rerolls**. The Backpack's shape stays the Sect's job, with one exception: the **start cells** Innate (M38n) unlocks some buyable cells at the start of the Run.
 - Content lists only the **differences** from `balance.json` (for example Qi +2, maximum health -15). This replaces 14v's "Qi and Defense are the same for every Sect".
 - **Balance:** there is no point budget. Each Sect's **Disciple** has no stat differences and must land inside **40 to 60%** in the Simulator (section 15), with the Disciples within 10 points of each other as the Sects were. Each Sect's `typePowerPercent` (its Sect bonus) is retuned first if a Disciple falls outside. Every **bought Cultivator** lands **0 to 20 points above** their Sect's Disciple (or close to it), so buying one is never a step down (decided by the developer on 2026-11-30, replacing "every Cultivator inside 40 to 60%"). Win rates are averages over all Play Styles, **Attuned** included (see Innates).
 - The new-player bound (section 10) becomes: a new player as the **Sword Disciple** wins about 25%.
@@ -1949,8 +1952,8 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
 ### Screens
 
 - **Changed on 2026-12-01:** the developer renamed **Path** to **Sect** to fit the theme, and flipped the order: Sect Select, then Cultivator Select, then the Sect details for the picked Cultivator with Begin Run (section 11). The Stats tab now shows the picked Cultivator's numbers. Code identifiers (`pathID`, `PathDefinition`, `paths.json`) keep the old name for now; renaming them changes the save format and is its own change.
-- **Sect Select, then Sect details, then Cultivator Select** (as first decided). The Sect details sheet keeps the **Info** and **Stats** tabs. Its Skins tab is removed, and **Begin Run** becomes **Choose Cultivator**. A locked Sect still shows unlock progress and no button.
-- **Cultivator Select** shows the Sect's 4 Cultivators as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
+- **Sect Select, then Sect details, then Cultivator Select** (as first decided). The Sect details sheet keeps the **Info** and **Stats** tabs. Its Skins tab is removed (brought back for Cultivator Skins on 2026-12-02, see M38j), and **Begin Run** becomes **Choose Cultivator**. A locked Sect still shows unlock progress and no button.
+- **Cultivator Select** shows the Sect's Cultivators (4, or 5 for Mage) as cards: sprite, name, flavor, stat differences ("Qi 12 (+2) · Health 85 (-15)") and Innate sentence, with **Buy (80 Insight)** or **Begin Run**.
 - Each Sect **remembers its last-played Cultivator** (replacing `equippedSkins`): preselected on Cultivator Select and drawn on the Sect Select card and the Sect details sheet.
 - **Random Sect** picks a random Sect and a random owned Cultivator of it, and starts the Run at once.
 - The Sect details **Stats** tab keeps the Sect's base numbers. In a Run, the Cultivator's name shows where the Sect name does today (Round screen header, Run Summary). The Simulator reports win rates per Cultivator.
@@ -2140,8 +2143,80 @@ Signed off by the developer on 2026-12-02.
    - **As built (2026-12-02):**
      - **Content:** `Content/skins.json` holds each Skin's id, its Cultivator, name, flavor, sheet and price (60 Insight, tune). `make_sheets.py` writes the four `skin_sword_*` sheets from `tools/lantern_skins.py`; no other sheet changed.
      - **Rules in `GameCore`:** `SkinDefinition`, `ContentLibrary.skins`, `skin(_:)` and `skins(cultivator:)`. `MetaProgress` has `skinsOwned` and `skinsEquipped` (Cultivator id to Skin id), both optional, so older `meta.json` files load with no schema bump. They are named apart from the pre-M34 `ownedSkins` and `equippedSkins`, which still convert to Cultivators. It also has `buy(skin:)`, `equip(skin:)`, `unequipSkin(cultivator:)`, `activeSkin(cultivator:)` and `sprite(_:)`. A Skin bought for an owned Cultivator is equipped at once; one bought for a Cultivator not owned yet is equipped when that Cultivator is bought. An equipped Skin that is not owned, or belongs to someone else, falls back to the Cultivator's own look. Content validation: unique ids, a real Cultivator, a positive price, and a sheet of its own; the sheet index checks each Skin has every Cultivator Pose. `SkinTests` covers all of it.
-     - **App:** the **Wardrobe** button is back on the main menu under Collection Log, shown once any Skin exists. The Wardrobe lists Skins by Sect with Buy, Equip, Equipped, or "Equips once … joins you". The Cultivator's details after Cultivator Select have a **Look** row: their own look and each owned Skin, plus how many more are in the Wardrobe. The equipped Skin shows everywhere the Cultivator does: Sect Select, Cultivator Select, the details, the arena and the Region Map.
+     - **App:** the **Wardrobe** button is back on the main menu under Collection Log, shown once any Skin exists. The Wardrobe lists Skins by Sect with Buy, Equip, Equipped, or "Equips once … joins you". The Cultivator's details after Cultivator Select have a **Look** row: their own look and each owned Skin, plus how many more are in the Wardrobe. *(Replaced on 2026-12-02 by a **Skins** tab, decided with the developer: the tabs are Info, Stats and Skins, and the sheet still opens on Info. The tab lists the Cultivator's default look and each of their Skins as cards with sprite, name and flavor. An owned card is equipped with Equip; a Skin not owned is bought right there for its Insight price. The large sprite at the top shows the equipped look at once. A Cultivator with no Skins still gets the tab, showing their default look alone. The Wardrobe stays for browsing every Sect's Skins.)* The equipped Skin shows everywhere the Cultivator does: Sect Select, Cultivator Select, the details, the arena and the Region Map.
      - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** buying the Maple Duelist (300 to 240 Insight, equipped at once) and the Night Rain Wanderer before owning the Swordswoman (waiting). Buying the Swordswoman (to 100), who joined in Night Rain. Switching the Disciple's Look both ways, and the Maple Duelist in a battle against the Fang Wolf.
+12. **M38k, M38l and M38m, the Alchemy, Mage and Formation Skins** (contact sheets 2026-12-02, approved by the developer the same day): `tools/lantern_skins.py` draws one Skin for each of the other twelve Cultivators, the same way as M38j: a new outfit on their own rig, through the robe colors and a hair ornament. Output in `docs/concept-art/m38/`: `skins-<sect>-key.png` (each Cultivator above their Skin), one `skins-<sect>-<id>.png` per Skin and `skins-<sect>.gif`, for `alchemy`, `mage` and `formation`.
+   - **Alchemy:** **Peach Blossom Brewer** (Alchemy Disciple): a pink robe with a white hem and a plum sash, and peach blossoms in her bun. **Cinnabar Refiner** (Old Pill-Refiner): a vermilion robe with a gold hem and a black sash, and a gold crown with a red jewel on his topknot. **Autumn Forager** (Herb-Gatherer): a rust-orange robe, a dark red sash, brown trousers, and red berries with an autumn leaf in place of her flower. **Ash-Black Apprentice** (Furnace Apprentice): a charcoal robe with an orange hem and sash, and brass goggles pushed up on his hair.
+   - **Mage:** **Starlit Mage** (Mage Disciple): a midnight-blue robe with a silver hem and sash, and stars on her hat. **Imperial Examiner** (Young Scholar): a crimson robe with a gold hem and sash, and a red knob on his cap. **Storm-Cloud Sage** (Thunder Sage): a storm-grey robe with a yellow hem and a violet sash, and a lightning-bolt pin in his crown. **Eclipse Priestess** (Moon Priestess): a dark violet-black robe with lilac bands, and a red jewel in place of her blue one.
+   - **Formation:** **Iron Banner Disciple** (Formation Disciple): a steel-blue robe with a dark hem and sash, and a steel plate on the headband. **Moonlit Array Master** (Array Master): an indigo robe with a silver hem and sash, and a silver hairpin with a blue bead. **Saffron Monk** (Talisman Monk): a saffron robe with a red hem and a dark red sash, and a gold earring. **Spring Willow Girl** (Jade-Disc Girl): a pale teal robe with a pink sash, and pink ribbons in place of her green ones.
+   - Each Skin touches its frame's edge only where its Cultivator's own look already does.
+   - **As built (2026-12-02):** the developer approved doing the three Sects together, so M38k, M38l and M38m went in as one change. `Content/skins.json` now has all 16 Skins, one per Cultivator, at 60 Insight (tune). `make_sheets.py` writes the twelve new `skin_alchemy_*`, `skin_mage_*` and `skin_formation_*` sheets; no other sheet changed. No code change was needed: the M38j rules, Wardrobe and Look row take the new Skins as they are. `SkinTests` now checks every Cultivator has exactly one Skin.
+     - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** the Wardrobe lists all four Sects. Buying the Eclipse Priestess and the Saffron Monk (500 to 380 Insight). Cultivator Select and the details showed the Moon Priestess in Eclipse, and she fought the Outer Disciple in it.
+13. **M38n, the Satchel Scholar** (decided with the developer on 2026-12-02): a **fifth Mage Cultivator**, the only Sect with five. Drawn from a photo the developer gave, in the Lantern style on the Cultivator rig, by `tools/lantern_satchel_scholar.py`: short dark hair with curtain bangs and eyebrows, clear six-sided glasses, a gold earring, a sage-green short robe over a white collar, maroon trousers and green shoes with white stripes. A tan satchel on a brown strap has a snail patch, a red mushroom patch, a cream charm and Scrolls poking out, with a snail familiar riding on it, and glowing mushroom spores float near. To attack, the Scholar pulls a Scroll out of the satchel and throws it open. Output in `docs/concept-art/satchel-scholar/`.
+   - **Content:** `mage_satchel_scholar`, 80 Insight like the other bought Cultivators, **no stat differences** (the developer's choice). Innate **Deep Satchel:** "Every Run starts with the 4 cells above the starting block unlocked" (row 1, columns 1 to 4), so the Mage Run starts on a 4 by 4 block. The free cells **do not raise the price** of the next bought cell, which still costs 4 Spirit Stones.
+   - **No Skin yet** (the developer's choice): the Satchel Scholar is the one Cultivator without a Skin, and `SkinTests` allows that for this Cultivator only. Their Skin comes later.
+   - **Rules in `GameCore`:** a new Innate modifier kind, `startCells`, with a list of `cells`. `ContentLibrary.forCultivator` adds them to the Run's starting cells, so a Run, a save and the Stats tab all see them, and `startingStats` no longer counts them as cells to buy. Content validation: the cells must be buyable cells, and only an Innate may use the kind (a Boon acts after the Run has begun). `InnateTests` covers the start, the price and the validation; `CultivatorTests` expects 5 Mage Cultivators.
+   - **Simulator** (`--cultivator all --path mage --style all --runs 100`, seed 1, 2026-12-02): the Satchel Scholar averages **68.7%** against the Mage Disciple's 54.7%, so **+14 points**, inside the 0 to 20 band for bought Cultivators. It is the strongest Mage Cultivator (the others are 56.0 to 57.1%), and Tempo gains the most (77% against 49%). The Simulator flags that the Mage averages are 14 points apart, over section 15's 10. Kept as built with no stat differences, as the developer chose.
+   - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** five Mage cards on Cultivator Select, buying the Satchel Scholar (380 to 300 Insight), the Stats tab (Start: 16 cells, Buy: +16), a Run starting on the 4 by 4 block with the first cell at 4 Spirit Stones, and a battle against the Spirit Wisp.
+
+## 14z. M39 to M44 decisions: Rivals, battle features, Seals, music and the rebalance
+
+Decided with the developer on 2026-12-03. These supersede the parts of sections 2, 8, 10, 14l, 14y and 15 they contradict. Numbers are **(tune)**. One PR per milestone, in this order, after M38n is committed. M43 and M44 go in steps.
+
+### M39: the Skin rule
+
+- A Cultivator may have **zero or more** Skins. `SkinTests` drops the "exactly one per Cultivator" check and the Satchel Scholar's exception.
+- Validation is unchanged: every Skin has a real Cultivator, a positive price, a sheet of its own and every Cultivator Pose. The Wardrobe and the Skins tab already handle a Cultivator with none.
+
+### M40: battle features
+
+- **Per-effect trigger:** an effect may name its own `trigger`, which overrides its Item's. One Item can then fire on two triggers, for example a shield at battle start and a shield on its cooldown.
+- **Limited triggers:** `timesPerBattle: N` caps how often an effect fires in one battle. `oncePerBattle` stays as a shorthand for 1, so existing content loads unchanged.
+- **Items back to their M16 drafts (14l):** Thunderclap Saber and Heaven-Splitting Sword fire adjacent Weapons **twice per battle** (today: every time they fire). Golden Body Pill and Black Tortoise Shell give a big shield at battle start and a smaller one on their cooldown. Their numbers are re-measured in M44.
+- `Describe` writes the new text ("twice per battle", "at battle start, then every …"). Tests cover both rules and determinism.
+
+### M41: the AutoPlayer Seals
+
+- Before a reroll and at the end of each shop, the AutoPlayer **Seals** an offer it values but cannot afford yet (a Recipe partner, or high worth per Spirit Stone). It unseals an offer it no longer values, or one that has sat Sealed for a few Rounds (tune).
+- **Every Play Style Seals except Novice.** A new player does not know the Seal yet.
+- **No limit on Seals.** Expert always plays as well as it can, as a stand-in for a skilled player. If Sealing raises win rates, the content is retuned (M44), not the player's tools or the AutoPlayer's choices.
+- The Simulator reports Seals per Run. A paired comparison (14r) measures the change in win rate, for the record.
+
+### M42: music
+
+- **New tracks:** one **Boss** track, played for every Boss battle, Endless Bosses included. One **shop** track for each of the 6 Regions (the 3 main and the 3 alternate). Each shop track carries its Region's favored Element in its mode or voices. Endless passes reuse their Region's shop track. Rivals use the normal battle track. The menu and battle tracks are unchanged.
+- The tracks are step sequences in `sounds.json`, like today's.
+- **Sign-off:** a tool renders each new track to a `.wav` in `docs/audio-previews/`. The developer listens and approves before the tracks go into the game, as with the art contact sheets.
+
+### M43: Rivals
+
+- **Where:** Rivals are fought at **Rounds 2, 9 and 15**, the 2nd Round of Region 1 and the 3rd of Regions 2 and 3. A Rival **takes a fight's place**: it replaces the Region's 2nd authored fight (Region 1) or 3rd (Regions 2 and 3), and that fight list is dropped. Each Region then has 3 fights, 1 Rival, 1 Fortuitous Encounter and its Boss, so a Run stays 18 Rounds. The Encounter is planned on the Region's Rounds 2 to 5 **other than the Rival's**. The pair fight just before each Boss stays. **No Rivals in Endless** in this batch.
+- **Who:** a Rival is a **different Cultivator of the player's own Sect**, never the one being played. The seed picks one for each of the three slots, with no repeats in a Run. Every Sect has enough Cultivators (3, or 4 for Mage). Rivals appear in their **default look**; Skins are the player's own.
+- **How a Rival fights:** with a **real Backpack** under the same rules as the player's: cooldowns, adjacency, their Sect's grid rule and boosted Type, Statuses and their Innate. The Rival uses their Cultivator's numbers (Qi, Defense, maximum health). They fight alone, with no other enemies, and **no Round scaling**: the Backpack sets the difficulty. The battle engine becomes two-sided for this; an ADR records the change.
+- **Rival Backpacks** are content: `Content/rivals.json` holds three per Cultivator, one for each slot (Round 2: 2 or 3 Items; Round 9: a mid build with a Recipe; Round 15: a full build showing the Sect's synergy).
+  - They are **generated by the Simulator**, not written by hand. A command plays each Cultivator up to Rounds 2, 9 and 15 with fixed seeds and writes the Backpacks to the file, so each is a build a player could have made. The developer reviews a contact sheet of them, and any Backpack can be hand-edited afterwards. The game reads only the JSON.
+  - **Difficulty goal:** the Novice Disciple beats each Rival about **60%** of the time and Expert about **85%** (tune). The generator has a **strength setting**: at 0 it plays as Expert, and above 0 it picks each buy at random among its top few options instead of always the best. The command starts at 0 and raises the setting for any slot that misses the goal. The setting exists only in the generator, never in the Expert Play Style.
+- **After the battle,** win or lose, a **reveal screen** shows the Rival's Backpack, with the same Item info as the shop, to teach the synergy it used.
+- **Rewards:** a lost Rival battle works like a lost fight. A won one pays the normal income and win heal, plus an **Insight bonus (tune) the first time each Rival is beaten**. No reward gives power.
+- **Sect Disciples:** the enemy family "Rival Disciples" is renamed **Sect Disciples**, so it is not confused with Rivals. The **Outer, Inner and Core Disciples** each appear as a disciple of one of the **three Sects other than the player's**, picked by the seed, with that Sect's robe colors and prop (jian, cauldron, Scroll, Flag) and its name ("Inner Disciple of the Mage Sect"). Look and name only: their stats are unchanged. That is 12 Lantern sheets (3 enemies, 4 Sects) on their existing rigs, approved from a contact sheet first. The Demonic Cultivator (a forbidden path, no Sect) and Xue Seng (a temple monk) stay as they are, in the family.
+- **Steps:** the two-sided battle and its ADR; Rival content, Round placement and the generator; the Sect Disciples; the reveal screen and rewards.
+
+### M44: the rebalance
+
+Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivator stats. The AutoPlayer's choices are not tuned to hit numbers, and Expert always plays its best. When the targets pull against each other, **Novice comes first**, and a result that cannot meet both goes to the developer with the numbers. All targets are with **every Item unlocked** unless stated otherwise.
+
+- **Disciples:**
+  - Novice wins **about 25% (20 to 30%)**.
+  - Expert wins **60 to 70%**, stretching to 55 to 75% before it counts as a miss.
+  - The four Sects are within **10 points** of each other under Novice and under Expert, judged per style rather than averaged.
+- **New player:** the Novice Sword Disciple with **starting Items only** wins at least **15%**.
+- **Bought Cultivators** win **2 to 10 points** more than their Sect's Disciple under Expert. This covers the Mage spread (the Satchel Scholar is +14 today).
+- **Play Styles:** each draft style (Tempo, Greedy, Committed) within 5 points of another style on every Sect is dropped. Greedy is kept, with no target, as a measure of saving-heavy play; its choices change only to fix a bug. Expert, Novice, Favorites and Attuned stay.
+- **Endless:** an Expert Disciple who wins the Run reaches a median of about **Round 30** (2 passes). Fewer than **5%** pass Round 48. The Simulator caps Endless at Round 60, and no Run reaches the cap.
+- **Cells:** Expert buys **14 to 18 of the 20** buyable cells by Round 18. Price ramps are compared with paired runs.
+- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the four M40 Items.
+- **Rivals:** the Rival Backpacks are regenerated last, against the retuned content.
+- **Steps:** one target per step, in the order listed, each with its Simulator table in this section.
 
 ---
 
@@ -2156,7 +2231,9 @@ Signed off by the developer on 2026-12-02.
 
 **Full game**
 
-- All four Sects within **10% win rate** of each other in simulation, averaged over all Play Styles (14r). Expert's own gaps are kept as small as possible.
+- From M44 (14z): every Sect's **Disciple wins about 25% (20 to 30%) as Novice and 60 to 70% (at most 55 to 75%) as Expert**, with every Item unlocked. The four Sects are within **10 points** of each other under each of those Play Styles. Novice's target comes first.
+- Bought Cultivators win **2 to 10 points** more than their Sect's Disciple under Expert.
+- (Until M44: all four Sects within 10% win rate of each other, averaged over all Play Styles, 14r.)
 - The developer **voluntarily opens the game several times a day for two weeks**.
 
 ---
@@ -2169,8 +2246,8 @@ From M11 (see 14j):
 
 - **Skins:** the 16 looks of M28 and M29b became Cultivators (14y). Per-Cultivator Skins come with the art overhaul (M38 and later).
 - **Per-Sect starting stats:** replaced by per-Cultivator stats (14y).
-- A **Boss battle** music track, and a Shop track per Region.
-- Teaching the Simulator's auto-player to **Seal**, then a balance pass (is a limit on Seals needed?).
+- A **Boss battle** music track, and a Shop track per Region. Planned for M42 (14z).
+- Teaching the Simulator's auto-player to **Seal**, then a balance pass. Planned for M41 and M44 (14z): no Seal limit.
 
 ---
 

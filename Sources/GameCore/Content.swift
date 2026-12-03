@@ -454,6 +454,10 @@ public enum BoonModifierKind: String, Codable, Sendable {
     /// Every battle starts with `amount` stacks of `status` on the front enemy (GDD 14y). A
     /// stun's `amount` is in tenths of a second, as for Items.
     case openingStatus
+    /// The Run starts with `cells`, all buyable cells, already unlocked. They are free and do
+    /// not raise the price of the next bought cell. Innates only, since it acts when the Run
+    /// begins (GDD 14y).
+    case startCells
 }
 
 public struct BoonModifier: Codable, Hashable, Sendable {
@@ -468,11 +472,13 @@ public struct BoonModifier: Codable, Hashable, Sendable {
     public var status: StatusKind?
     /// For `hitStatus`: stacks put on per success.
     public var stacks: Int?
+    /// For `startCells`: the cells unlocked when the Run begins.
+    public var cells: [Cell]?
 
     public init(kind: BoonModifierKind, amount: Double, type: ItemType? = nil, pattern: PatternKind? = nil,
-                element: Element? = nil, status: StatusKind? = nil, stacks: Int? = nil) {
+                element: Element? = nil, status: StatusKind? = nil, stacks: Int? = nil, cells: [Cell]? = nil) {
         self.kind = kind; self.amount = amount; self.type = type; self.pattern = pattern
-        self.element = element; self.status = status; self.stacks = stacks
+        self.element = element; self.status = status; self.stacks = stacks; self.cells = cells
     }
 
     /// What is wrong with it, if anything, for content validation.
@@ -486,6 +492,7 @@ public struct BoonModifier: Codable, Hashable, Sendable {
             if amount <= 0 || amount > 100 { p.append("hitStatus needs a chance from 1 to 100") }
         }
         if kind == .openingStatus && (status == nil || amount <= 0) { p.append("openingStatus needs a status and positive stacks") }
+        if kind == .startCells && (cells ?? []).isEmpty { p.append("startCells needs cells") }
         return p
     }
 }
@@ -876,11 +883,16 @@ public struct ContentLibrary: Sendable {
     /// The same content with `balance` holding this Cultivator's starting numbers (GDD 14y), so
     /// every rule and every line of Item text reads that Cultivator's Qi, Defense and the rest.
     /// Returns itself when the Cultivator differs in nothing.
+    /// The Cultivator's stat differences and `startCells` Innate are folded into the balance.
     public func forCultivator(_ cultivator: CultivatorDefinition?) -> ContentLibrary {
-        guard let stats = cultivator?.stats, !stats.isEmpty else { return self }
+        let stats = cultivator?.stats ?? CultivatorStats()
+        let startCells = (cultivator?.innate?.modifiers ?? []).filter { $0.kind == .startCells }.flatMap { $0.cells ?? [] }
+        guard !stats.isEmpty || !startCells.isEmpty else { return self }
+        var b = stats.applied(to: balance)
+        b.startingCells += startCells.filter { !b.startingCells.contains($0) }
         return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
-                              cultivators: cultivators, skins: skins, balance: stats.applied(to: balance))
+                              cultivators: cultivators, skins: skins, balance: b)
     }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
@@ -1179,6 +1191,9 @@ public struct ContentLibrary: Sendable {
         for boon in boons {
             if let path = boon.path, !pathIDs.contains(path) { problems.append("\(boon.id): unknown Sect \(path)") }
             for m in boon.modifiers { problems += m.problems.map { "\(boon.id): \($0)" } }
+            if boon.modifiers.contains(where: { $0.kind == .startCells }) {
+                problems.append("\(boon.id): startCells is for Innates only")
+            }
         }
 
         let b = balance
@@ -1207,6 +1222,11 @@ public struct ContentLibrary: Sendable {
             if let innate = c.innate {
                 if innate.modifiers.isEmpty { problems.append("\(c.id): an Innate needs a modifier") }
                 for m in innate.modifiers { problems += m.problems.map { "\(c.id): \($0)" } }
+                let buyable = Set(balance.buyableCells ?? [])
+                for cell in innate.modifiers.filter({ $0.kind == .startCells }).flatMap({ $0.cells ?? [] })
+                where !buyable.contains(cell) {
+                    problems.append("\(c.id): start cell [\(cell.column), \(cell.row)] is not a buyable cell")
+                }
             }
             if let stats = c.stats {
                 let b = stats.applied(to: balance)

@@ -118,6 +118,45 @@ final class InnateTests: XCTestCase {
                                                  "openingStatus needs a status and positive stacks"])
     }
 
+    // MARK: Start cells
+
+    func testTheSatchelScholarStartsWithTheRowAboveUnlocked() throws {
+        let content = TestContent.library
+        let row = (1...4).map { Cell($0, 1) }
+        let scholar = Run(content: content, seed: 1, pathID: "mage", cultivatorID: "mage_satchel_scholar")
+        let disciple = Run(content: content, seed: 1, pathID: "mage")
+        XCTAssertTrue(row.allSatisfy(scholar.state.backpack.isUnlocked))
+        XCTAssertFalse(row.contains(where: disciple.state.backpack.isUnlocked))
+        XCTAssertEqual(scholar.state.backpack.unlocked.count, disciple.state.backpack.unlocked.count + 4)
+        XCTAssertTrue(Set(scholar.buyableCells).isDisjoint(with: row), "unlocked cells are not for sale")
+        XCTAssertTrue(scholar.buyableCells.contains(Cell(1, 0)), "the row above them goes on sale")
+        XCTAssertEqual(scholar.state.cellsBought, 0)
+        XCTAssertEqual(scholar.cellPrice, disciple.cellPrice, "free cells do not raise the price")
+        let stats = content.forCultivator(content.cultivator("mage_satchel_scholar")).startingStats(pathID: "mage")
+        XCTAssertEqual(stats.startingCells.count, 16, "the Stats tab shows them as starting cells")
+        XCTAssertEqual(stats.buyableCells.count, 16, "and no longer as cells to buy")
+    }
+
+    func testStartCellsMustBeBuyableAndOnlyOnInnates() {
+        XCTAssertEqual(BoonModifier(kind: .startCells, amount: 0).problems, ["startCells needs cells"])
+        let base = TestContent.library
+        let cultivators = base.cultivators.map { c -> CultivatorDefinition in
+            var c = c
+            if c.id == "mage_satchel_scholar" {
+                c.innate?.modifiers = [BoonModifier(kind: .startCells, amount: 1, cells: [Cell(2, 3)])]
+            }
+            return c
+        }
+        let boons = base.boons + [BoonDefinition(id: "free_room", name: "X", text: "", path: nil,
+                                                 modifiers: [BoonModifier(kind: .startCells, amount: 1, cells: [Cell(1, 1)])])]
+        let lib = ContentLibrary(items: base.items, enemies: base.enemies, regions: base.regions, boons: boons,
+                                 paths: base.paths, cosmetics: base.cosmetics, recipes: base.recipes, patterns: base.patterns,
+                                 encounters: base.encounters, cultivators: cultivators, skins: base.skins, balance: base.balance)
+        let problems = lib.validate()
+        XCTAssertTrue(problems.contains("mage_satchel_scholar: start cell [2, 3] is not a buyable cell"), "\(problems)")
+        XCTAssertTrue(problems.contains("free_room: startCells is for Innates only"), "\(problems)")
+    }
+
     // MARK: The Attuned Play Style
 
     func run(_ cultivatorID: String) -> Run {
