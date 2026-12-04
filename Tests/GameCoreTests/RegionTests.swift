@@ -16,7 +16,7 @@ final class RegionTests: XCTestCase {
         XCTAssertEqual(content.balance.rounds, 18)
         XCTAssertEqual(content.roundsPerRegion, 6)
         XCTAssertEqual(content.balance.breakthroughRounds, [6, 12])
-        XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 4 }, "4 fights, 1 Fortuitous Encounter and the Boss")
+        XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 3 }, "3 fights, a Rival, 1 Fortuitous Encounter and the Boss (GDD 14z)")
         for round in 1...18 {
             let region = content.region(round: round)!
             XCTAssertEqual(region.id, defaults[(round - 1) / 6].id, "Round \(round)")
@@ -40,7 +40,7 @@ final class RegionTests: XCTestCase {
         let signatures = Set(content.regions.map(\.signatureEnemy))
         XCTAssertEqual(signatures.count, 6)
         let byFamily = Dictionary(grouping: ordinary.filter { !signatures.contains($0.id) }, by: \.family).mapValues(\.count)
-        XCTAssertEqual(byFamily, ["Beasts": 4, "Spirits": 4, "Demons": 4, "Constructs": 4, "Rival Disciples": 4])
+        XCTAssertEqual(byFamily, ["Beasts": 4, "Spirits": 4, "Demons": 4, "Constructs": 4, "Sect Disciples": 4])
         XCTAssertEqual(ordinary.count, 26)
     }
 

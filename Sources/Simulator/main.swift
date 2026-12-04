@@ -26,6 +26,8 @@ import GameCore
 // --bench FILE fights only the battles saved in FILE, with the current content (and --compare's).
 // --cultivator ID plays that Cultivator on their Sect (GDD 14y); without it each Sect plays its
 //   Disciple. --cultivator all prints a table with a row per Cultivator of the --path Sects.
+// --make-rivals plays each Cultivator up to each Rival Round and writes their Backpacks to
+//   Content/rivals.json, measured against the Novice and Expert Disciples (GDD 14z, M43).
 // --calibrate fits the AutoPlayer's effect weights to measured Worth and prints them for
 //   balance.json (M26f).
 
@@ -51,6 +53,7 @@ var snapshotFile: String?
 var benchFile: String?
 var calibrateMode = false
 var fingerprintMode = false
+var makeRivalsMode = false
 var favoritesFile = "Sources/Simulator/favorites.json"
 /// One worker per performance core by default. On Apple silicon the efficiency cores are
 /// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
@@ -85,6 +88,7 @@ while let arg = args.next() {
     case "--calibrate": calibrateMode = true
     case "--fingerprint": fingerprintMode = true
     case "--no-seal": noSeal = true
+    case "--make-rivals": makeRivalsMode = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -128,7 +132,9 @@ func styles(for pathID: String) -> [PlayStyle] {
 }
 let start = Date()
 
-if fingerprintMode {
+if makeRivalsMode {
+    makeRivals(content: content, runs: runs ?? 100, firstSeed: firstSeed, jobs: jobs, to: contentPath + "/rivals.json")
+} else if fingerprintMode {
     printFingerprint(pathIDs: pathIDs, styles: styles, content: content, runs: runs ?? 20, firstSeed: firstSeed, jobs: jobs)
 } else if let benchFile {
     runBench(benchFile, content: content, other: other, jobs: jobs)

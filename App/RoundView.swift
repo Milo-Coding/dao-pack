@@ -545,7 +545,41 @@ struct RoundView: View {
         }
     }
 
+    @ViewBuilder
     private var nextEnemies: some View {
+        if let id = run.state.upcomingRival {
+            nextRival(id)
+        } else {
+            nextFight
+        }
+    }
+
+    /// A Rival of the player's own Sect (GDD 14z, M43).
+    private func nextRival(_ id: String) -> some View {
+        let cultivator = run.content.cultivator(id)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("RIVAL").font(.caption.bold())
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Color.orange, in: Capsule())
+                Text(cultivator?.name ?? "Rival").font(.subheadline)
+                Spacer()
+            }
+            Label("Another Cultivator of your Sect, with a real Backpack under your rules. You see it after the battle.",
+                  systemImage: "person.2.fill")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let innate = cultivator?.innate {
+                Label("\(innate.name): \(innate.text)", systemImage: "sparkle")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if !model.meta.hasBeaten(rival: id), let insight = run.content.balance.rivalInsight, insight > 0 {
+                Label("First win: +\(insight) Insight", systemImage: "sparkles")
+                    .font(.caption).foregroundStyle(.yellow)
+            }
+        }
+    }
+
+    private var nextFight: some View {
         let enemies = run.state.upcomingEnemies.compactMap(run.content.enemy)
         return VStack(alignment: .leading, spacing: 2) {
             HStack {

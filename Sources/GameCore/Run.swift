@@ -117,6 +117,10 @@ public struct RunState: Codable, Hashable, Sendable {
     public internal(set) var bonusMaxHealth: Int = 0
     /// The Cultivator played (GDD 14y).
     public internal(set) var cultivatorID: String = ""
+    /// The Rival of each Rival Round, in order, picked when the Run starts (GDD 14z, M43).
+    public internal(set) var rivalIDs: [String] = []
+    /// The Rival fought this Round, if it is a Rival Round.
+    public internal(set) var upcomingRival: String?
 }
 
 extension RunState {
@@ -161,6 +165,9 @@ extension RunState {
         // Saves from before M34 played the Sect's only Cultivator, now its Disciple.
         cultivatorID = try c.decodeIfPresent(String.self, forKey: .cultivatorID)
             ?? CultivatorDefinition.discipleID(path: pathID)
+        // Saves from before M43 have no Rivals: their Rival Rounds are ordinary fights.
+        rivalIDs = try c.decodeIfPresent([String].self, forKey: .rivalIDs) ?? []
+        upcomingRival = try c.decodeIfPresent(String.self, forKey: .upcomingRival)
     }
 }
 
@@ -224,6 +231,7 @@ public struct Run: Sendable {
         state.regionIDs = content.regionSlots.map { slot in
             slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
         }
+        state.rivalIDs = Self.pickRivals(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID)
         startRound()
     }
 
@@ -521,12 +529,13 @@ public struct Run: Sendable {
     public mutating func fight() throws -> BattleReport {
         guard state.phase == .shop, !isEncounterRound else { throw RunError.wrongPhase }
         guard state.backpack.isLegal else { throw RunError.illegalArrangement }
-        let report = battle(state.upcomingEnemies)
+        let report = battle(state.upcomingEnemies, rival: upcomingRivalLoadout)
 
         guard report.outcome == .victory else {
             state.phase = .defeat
             return report
         }
+        if let rival = state.upcomingRival { events.append(.beatRival(cultivatorID: rival)) }
         if state.upcomingEnemies.contains(where: { content.enemy($0)?.boss ?? false }) {
             state.bossesDefeated += 1
         }
@@ -560,10 +569,10 @@ public struct Run: Sendable {
     /// Fights `enemyIDs` with the Backpack as it stands and keeps what the battle did: its
     /// report and length, the single-use Items spent and the health left. The caller decides
     /// what winning or losing leads to.
-    mutating func battle(_ enemyIDs: [String], strength: Double = 1) -> BattleReport {
+    mutating func battle(_ enemyIDs: [String], strength: Double = 1, rival: RivalLoadout? = nil) -> BattleReport {
         let report = BattleSimulator.run(backpack: state.backpack, content: content, pathID: state.pathID,
                                          modifiers: modifiers, health: state.health, enemyIDs: enemyIDs,
-                                         round: state.round, strength: strength, seed: battleSeed)
+                                         round: state.round, strength: strength, seed: battleSeed, rival: rival)
         state.lastBattle = report
         state.battleSeconds += report.seconds
         for id in report.consumed { _ = try? state.backpack.remove(id) }
@@ -579,8 +588,62 @@ public struct Run: Sendable {
     /// to measure what each Item adds, by fighting once without it.
     public func trialFight(_ backpack: Backpack) -> BattleReport {
         BattleSimulator.run(backpack: backpack, content: content, pathID: state.pathID, modifiers: modifiers,
-                            health: state.health, enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed)
+                            health: state.health, enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed,
+                            rival: upcomingRivalLoadout)
     }
+
+    /// The coming battle fought against `rival` in place of this Round's opponent, changing
+    /// nothing. The Simulator uses it to measure a Rival Backpack.
+    public func trialFight(_ backpack: Backpack, rival: RivalLoadout) -> BattleReport {
+        BattleSimulator.run(backpack: backpack, content: content, pathID: state.pathID, modifiers: modifiers,
+                            health: state.health, enemyIDs: [], round: state.round, seed: battleSeed, rival: rival)
+    }
+
+    /// A Sect Disciple dressed as a disciple of one of the Sects other than the player's,
+    /// picked from the seed, the Round and its place, so the Run's generator is untouched
+    /// (GDD 14z, M43). Any other enemy is returned as it is.
+    func dressed(_ enemyID: String, index: Int) -> String {
+        guard content.enemy(enemyID)?.sectLooks == true, !enemyID.contains("@") else { return enemyID }
+        let others = content.paths.map(\.id).filter { $0 != state.pathID }.sorted()
+        guard !others.isEmpty else { return enemyID }
+        var pick = SeededGenerator(seed: state.seed ^ 0x5345_4354_0000_0000 ^ UInt64(state.round) << 8 ^ UInt64(index))
+        return ContentLibrary.sectDiscipleID(enemyID, sect: others[Int(pick.next() % UInt64(others.count))])
+    }
+
+    // MARK: Rivals (GDD 14z, M43)
+
+    /// Different Cultivators of the player's Sect, one per Rival Round, in a seeded order with
+    /// no repeats while there are enough. Drawn on a generator of their own, so the shop and
+    /// the enemies are drawn as they were before Rivals.
+    static func pickRivals(content: ContentLibrary, seed: UInt64, pathID: String, cultivatorID: String) -> [String] {
+        let others = content.cultivators(path: pathID).map(\.id).filter { $0 != cultivatorID }
+        guard !others.isEmpty, !content.rivalRounds.isEmpty else { return [] }
+        var rng = SeededGenerator(seed: seed ^ 0x5249_5641_4C53_0000)
+        var pool: [String] = []
+        return content.rivalRounds.map { _ in
+            if pool.isEmpty { pool = others }
+            return pool.remove(at: Int.random(in: 0..<pool.count, using: &rng))
+        }
+    }
+
+    /// The Rival of this Round, if it is a Rival Round of a Run that has Rivals. Never in Endless.
+    var rivalThisRound: String? {
+        guard !content.isEndless(round: state.round), let index = content.rivalRounds.firstIndex(of: state.round),
+              state.rivalIDs.indices.contains(index) else { return nil }
+        return state.rivalIDs[index]
+    }
+
+    /// The coming Rival and the Backpack they fight with. A Rival with no Backpack in the
+    /// content fights empty-handed.
+    public var upcomingRivalLoadout: RivalLoadout? {
+        guard let id = state.upcomingRival else { return nil }
+        let backpack = content.rival(id, round: state.round)?.backpack
+            ?? Backpack(columns: content.balance.backpackColumns, rows: content.balance.backpackRows, unlocked: [])
+        return RivalLoadout(cultivatorID: id, backpack: backpack)
+    }
+
+    /// Whether this Round has a battle to fight: enemies or a Rival.
+    public var hasOpponent: Bool { !state.upcomingEnemies.isEmpty || state.upcomingRival != nil }
 
     /// This Run with another Backpack, for measuring what-ifs. Nothing else changes and no
     /// Refinement settles, so it is not a move the player could make.
@@ -712,6 +775,7 @@ public struct Run: Sendable {
 
     private mutating func startRound() {
         state.rerollsThisRound = 0
+        state.upcomingRival = nil
         if content.roundInRegion(state.round) == 1 {
             planEndlessPass()
             planEncounter()
@@ -722,11 +786,15 @@ public struct Run: Sendable {
             try? enterEncounter()
             return
         }
-        let groups = content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
-        state.upcomingEnemies = groups.isEmpty ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
+        state.upcomingRival = rivalThisRound
+        let groups = state.upcomingRival != nil ? [[]]
+            : content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
+        state.upcomingEnemies = state.upcomingRival != nil || groups.isEmpty
+            ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
         if content.isEndless(round: state.round), content.isBossRound(state.round), let boss = endlessPassBoss {
             state.upcomingEnemies = [boss]
         }
+        state.upcomingEnemies = state.upcomingEnemies.enumerated().map { dressed($1, index: $0) }
         if state.pavilion != nil {
             // The Treasure Pavilion fills the shop; Sealed offers wait untouched and the
             // others are drawn when it closes (GDD 14n).
@@ -786,8 +854,10 @@ public struct Run: Sendable {
         if seen.count >= usable.count { seen = [] }
         let candidates = usable.filter { !seen.contains($0.id) }
         let kind = candidates[Int.random(in: 0..<candidates.count, using: &state.rng)]
-        let spots = content.encounterSpots
-        let place = Int.random(in: spots, using: &state.rng)
+        // Never on the Rival's place (GDD 14z, M43). Saves from before M43 have no Rivals.
+        let rival = state.rivalIDs.isEmpty ? nil : content.rivalSpot(round: state.round)
+        let spots = content.encounterSpots.filter { $0 != rival }
+        let place = spots[Int.random(in: 0..<spots.count, using: &state.rng)]
         state.encounterPlans = state.encounterPlans + [EncounterPlan(round: state.round + place - 1, encounterID: kind.id)]
     }
 

@@ -3,7 +3,7 @@
 /// changing the shape of the data; today every node has one next node.
 public struct RegionMap: Hashable, Sendable {
     public enum NodeKind: String, Hashable, Sendable {
-        case fight, encounter, boss
+        case fight, encounter, boss, rival
     }
 
     public struct Node: Hashable, Sendable, Identifiable {
@@ -42,7 +42,9 @@ extension Run {
         default: wonThisRound = false
         }
         let nodes = rounds.enumerated().map { index, round -> RegionMap.Node in
+            let rivalHere = !state.rivalIDs.isEmpty && !content.isEndless(round: round) && content.isRivalRound(round)
             let kind: RegionMap.NodeKind = content.isBossRound(round) ? .boss
+                : rivalHere ? .rival
                 : (content.roundInRegion(round) == spot ? .encounter : .fight)
             let cleared = round < state.round || (round == state.round && wonThisRound)
             return RegionMap.Node(round: round, kind: kind, cleared: cleared, current: round == state.round,

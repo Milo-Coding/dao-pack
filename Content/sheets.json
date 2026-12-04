@@ -182,6 +182,62 @@
     "victory"
    ]
   },
+  "core_disciple_alchemy": {
+   "artSize": 128,
+   "file": "sheets/characters/core_disciple_alchemy.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "core_disciple_formation": {
+   "artSize": 128,
+   "file": "sheets/characters/core_disciple_formation.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "core_disciple_mage": {
+   "artSize": 128,
+   "file": "sheets/characters/core_disciple_mage.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "core_disciple_sword": {
+   "artSize": 128,
+   "file": "sheets/characters/core_disciple_sword.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
   "cultivator_alchemy": {
    "artSize": 128,
    "file": "sheets/characters/cultivator_alchemy.png",
@@ -312,6 +368,62 @@
     "victory"
    ]
   },
+  "inner_disciple_alchemy": {
+   "artSize": 128,
+   "file": "sheets/characters/inner_disciple_alchemy.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "inner_disciple_formation": {
+   "artSize": 128,
+   "file": "sheets/characters/inner_disciple_formation.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "inner_disciple_mage": {
+   "artSize": 128,
+   "file": "sheets/characters/inner_disciple_mage.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "inner_disciple_sword": {
+   "artSize": 128,
+   "file": "sheets/characters/inner_disciple_sword.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
   "iron_back_ape": {
    "artSize": 128,
    "file": "sheets/characters/iron_back_ape.png",
@@ -385,6 +497,62 @@
   "outer_disciple": {
    "artSize": 128,
    "file": "sheets/characters/outer_disciple.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "outer_disciple_alchemy": {
+   "artSize": 128,
+   "file": "sheets/characters/outer_disciple_alchemy.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "outer_disciple_formation": {
+   "artSize": 128,
+   "file": "sheets/characters/outer_disciple_formation.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "outer_disciple_mage": {
+   "artSize": 128,
+   "file": "sheets/characters/outer_disciple_mage.png",
+   "frameSize": 160,
+   "frames": 4,
+   "poses": [
+    "afflicted",
+    "attack",
+    "hit",
+    "idle",
+    "slain",
+    "victory"
+   ]
+  },
+  "outer_disciple_sword": {
+   "artSize": 128,
+   "file": "sheets/characters/outer_disciple_sword.png",
    "frameSize": 160,
    "frames": 4,
    "poses": [

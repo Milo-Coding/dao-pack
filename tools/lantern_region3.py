@@ -46,7 +46,7 @@ def rr(g, box, r, col):
     g.d.rounded_rectangle(box, r, fill=col + (255,))
 
 
-# MARK: Rival Disciples (figure), drawn facing right on the Cultivator rig and mirrored
+# MARK: Sect Disciples (figure), drawn facing right on the Cultivator rig and mirrored
 
 def bowl_hair(p, col, bun=False, crown=None):
     h = tones(col)

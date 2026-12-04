@@ -5,6 +5,8 @@
   "breakthroughUnlocks": [[[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]], [[5, 1], [5, 2], [5, 3], [5, 4], [5, 5]]],
   "rounds": 18,
   "breakthroughRounds": [6, 12],
+  "rivalRounds": [2, 9, 15],
+  "rivalInsight": 10,
   "baseMaxHealth": 100,
   "qi": 10,
   "defense": 10,
