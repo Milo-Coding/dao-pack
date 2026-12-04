@@ -2300,7 +2300,12 @@ The `Simulator` command-line target, and the `GameCore` tests, build and run on 
 - **Speed:** a 300-Run all-Sect Novice and Expert sweep is timed on the Windows PC and recorded here, next to the Mac's (about 10 minutes on an M2).
 - **How to run it:** a short guide in `docs/` covers installing Swift on Windows, building with `swift build -c release`, running the `Simulator` and running `swift test`.
 - **Not in M45:** a step-by-step interface for a learned AutoPlayer (state, legal actions, one action at a time). That is its own milestone once the developer has decided its design.
-- **Steps:** (1) the portable code and paths, checked with a Linux build; (2) the build, tests and fingerprint on the developer's Windows PC; (3) the guide and the timing.
+- **Steps:** (1) the portable code and paths, built and tested on the Mac (the Linux check was skipped, decided with the developer on 2026-12-04: the Windows build is the real check); (2) the build, tests and fingerprint on the developer's Windows PC; (3) the guide and the timing.
+- **As built, step 1 (2026-12-04):**
+  - The default `--jobs` reads the Mac's performance cores only `#if canImport(Darwin)`; elsewhere it is every logical core. `--make-rivals` builds the path of `rivals.json` and writes it through `URL`, not by joining strings with `/`. Nothing else in `GameCore`, the `Simulator` or the tests is Apple-only: they use Foundation, and the tests find `Content/` with `URL(fileURLWithPath: #filePath)`.
+  - The 399 tests pass on the Mac.
+  - `docs/simulator/fingerprint-mac.txt` holds the Mac's `--fingerprint --path all --style all --runs 20` (560 Runs, 4 Sects by 7 Play Styles, every 5th into Endless to Round 30), without the timing line. `--jobs 1` gives the same lines.
+  - `docs/simulator/windows.md` is the guide for step 2: install Swift, build, test, compare the fingerprint, and run a sweep. Step 3 finishes it with the Windows timing.
 
 ---
 

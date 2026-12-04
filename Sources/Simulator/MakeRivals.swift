@@ -16,7 +16,7 @@ import GameCore
 ///
 /// The goal was 60% and 85% in M43. A lost battle ends the Run, so three Rivals at 60% held
 /// the Novice under 22% however easy the rest was; M44 raised it (GDD 14z).
-func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int, to file: String) {
+func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int, to file: URL) {
     let noviceGoal = 0.90, expertGoal = 0.97, slack = 0.05, maxStrength = 7
     /// The most Items a Rival Backpack keeps by Round (GDD 14z: the first Rival shows only a
     /// few), and the fewest it may be cut down to.
@@ -122,12 +122,12 @@ func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int
         print("")
     }
     saveRivals(rivals, to: file)
-    print("Wrote \(rivals.count) Rival Backpacks to \(file)")
+    print("Wrote \(rivals.count) Rival Backpacks to \(file.path)")
 }
 
 /// Writes the Rivals one per line, with every key and unlocked cell in a fixed order, so the
 /// file only changes where a Backpack does.
-func saveRivals(_ rivals: [RivalDefinition], to file: String) {
+func saveRivals(_ rivals: [RivalDefinition], to file: URL) {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     let lines = rivals.sorted { ($0.cultivator, $0.round) < ($1.cultivator, $1.round) }.compactMap { rival -> String? in
@@ -139,5 +139,5 @@ func saveRivals(_ rivals: [RivalDefinition], to file: String) {
         guard let line = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]) else { return nil }
         return "  " + String(decoding: line, as: UTF8.self)
     }
-    try? ("[\n" + lines.joined(separator: ",\n") + "\n]\n").write(toFile: file, atomically: true, encoding: .utf8)
+    try? ("[\n" + lines.joined(separator: ",\n") + "\n]\n").write(to: file, atomically: true, encoding: .utf8)
 }

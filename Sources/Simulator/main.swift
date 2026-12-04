@@ -57,11 +57,14 @@ var makeRivalsMode = false
 var favoritesFile = "Sources/Simulator/favorites.json"
 /// One worker per performance core by default. On Apple silicon the efficiency cores are
 /// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
+/// Other systems, such as Windows (M45), use every core.
 var jobs: Int = {
+    #if canImport(Darwin)
     var cores: Int32 = 0
     var size = MemoryLayout<Int32>.size
-    let found = sysctlbyname("hw.perflevel0.logicalcpu", &cores, &size, nil, 0) == 0 && cores > 0
-    return found ? Int(cores) : ProcessInfo.processInfo.activeProcessorCount
+    if sysctlbyname("hw.perflevel0.logicalcpu", &cores, &size, nil, 0) == 0, cores > 0 { return Int(cores) }
+    #endif
+    return ProcessInfo.processInfo.activeProcessorCount
 }()
 var args = CommandLine.arguments.dropFirst().makeIterator()
 while let arg = args.next() {
@@ -133,7 +136,7 @@ func styles(for pathID: String) -> [PlayStyle] {
 let start = Date()
 
 if makeRivalsMode {
-    makeRivals(content: content, runs: runs ?? 100, firstSeed: firstSeed, jobs: jobs, to: contentPath + "/rivals.json")
+    makeRivals(content: content, runs: runs ?? 100, firstSeed: firstSeed, jobs: jobs, to: URL(fileURLWithPath: contentPath).appendingPathComponent("rivals.json"))
 } else if fingerprintMode {
     printFingerprint(pathIDs: pathIDs, styles: styles, content: content, runs: runs ?? 20, firstSeed: firstSeed, jobs: jobs)
 } else if let benchFile {
