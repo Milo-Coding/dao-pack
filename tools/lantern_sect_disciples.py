@@ -13,7 +13,7 @@ The sash shows the rank: grey for an Outer Disciple, the Sect's own for an Inner
 Enemies are drawn facing right on a 160 frame and mirrored into the sheets.
 
 Contact sheet:  python3 tools/lantern_sect_disciples.py docs/concept-art/m43
-(The game sheets follow once the contact sheet is signed off.)
+Game sheets:    python3 tools/make_sheets.py .  (signed off 2026-12-04)
 """
 import sys
 from pathlib import Path
