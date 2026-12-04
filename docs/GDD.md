@@ -2283,6 +2283,9 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
     - **Sect bonus** raised (Sword 38/44, Alchemy 5/10, Mage 45/55): Expert gains about three times what the Novice gains (Sword Expert +9.4 for Novice +3).
     - **Disciple stats:** not allowed (14y, and validation): a Disciple has no stat differences.
     - **Tier 1 Items toward budget** (support Items raised, Fireball Scroll, Green Bamboo Viper and Venom Pill lowered): Novice fell on three Sects (Mage 11.0 to 7.7). The Novice buys the best-scoring cheap offer, so stronger support Items crowd out its damage.
+    - **Enemy damage growth** `enemyDamagePerRound` 0.29 to 0.24: Novice Sword 24.0, Alchemy 25.0, Mage 12.7, Formation 26.7; Expert 78.0, 73.7, 68.7, 68.3. The best lever so far, but Sword Expert goes over 75 and Mage's Novice barely moves (it dies in Region 1, before the growth matters).
+    - **On top of that:** Alchemy's `chainEchoPercent` 35 to 28 brings Alchemy Expert to 65.7 (Novice 21.3). Sword's Sect bonus 32 to 26 does not lower Sword Expert (79.3) and costs its Novice 3.3. Healing Sutra 0.05 heal and Echo Scroll 3.5 s leave Mage's Novice at 12.3.
+    - **Refitting `autoPlayerWeights`** (`--calibrate`, all battles: heal 3.85, shield 1.12, poison 4.05, weaken 6.17): Expert plays worse (Sword 54, Alchemy 54, Formation 44, Mage 71), so the M26f weights stay. It lifts Mage's Novice to 21: the Mage Novice loses to Tribulation Pressure, holding cheap heal and shield Scrolls (Healing Sutra, Barrier Scroll) rather than damage.
 
 ---
 
