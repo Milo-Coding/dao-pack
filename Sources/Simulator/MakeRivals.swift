@@ -8,14 +8,20 @@ import GameCore
 /// Every Backpack is measured against the Novice and Expert Disciples of its Sect at the same
 /// Round (`runs` seeds each). The goal is met within 5 points for the Novice and from 5
 /// below for Expert. One that misses is made again at a higher strength setting: each buy is
-/// picked among the top few by gain instead of always the best (`PlayStyle.topBuys`). The
-/// lowest setting that meets the goal is kept, or else the nearest miss, Novice first. Rounds are made in order, so the players measured at
+/// picked among the top few by gain instead of always the best (`PlayStyle.topBuys`), and at
+/// each setting its weakest Items are taken out one at a time, down to a floor per Round. The
+/// strongest Backpack that meets the goal is kept (lowest setting, then most Items), or else
+/// the nearest miss, Novice first. Rounds are made in order, so the players measured at
 /// Round 9 have already fought the new Round 2 Rivals.
+///
+/// The goal was 60% and 85% in M43. A lost battle ends the Run, so three Rivals at 60% held
+/// the Novice under 22% however easy the rest was; M44 raised it (GDD 14z).
 func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int, to file: String) {
-    let noviceGoal = 0.60, expertGoal = 0.85, slack = 0.05, maxStrength = 7
-    /// The most Items a Rival Backpack keeps, by Round, fewest tried first (GDD 14z: the
-    /// first Rival shows only a few).
-    let itemCaps = [2: [3, 4]]
+    let noviceGoal = 0.90, expertGoal = 0.97, slack = 0.05, maxStrength = 7
+    /// The most Items a Rival Backpack keeps by Round (GDD 14z: the first Rival shows only a
+    /// few), and the fewest it may be cut down to.
+    let itemCaps = [2: 4]
+    let itemFloors = [2: 2, 9: 6, 15: 9]
     let generationSeed: UInt64 = 9_001
     var rivals: [RivalDefinition] = []
     print("\(GameCore.title) Simulator: Rival Backpacks, measured on \(runs) Runs per Disciple and Play Style from seed \(firstSeed)")
@@ -59,7 +65,6 @@ func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int
         let made = parallelMap(cultivators.count, jobs: jobs) { i -> Made? in
             let c = cultivators[i]
             var tried: [Made] = []
-            for cap in itemCaps[round] ?? [Int.max] {
             for strength in 0...maxStrength {
                 var style = PlayStyle.expert
                 style.topBuys = 1 + strength
@@ -71,29 +76,34 @@ func makeRivals(content: ContentLibrary, runs: Int, firstSeed: UInt64, jobs: Int
                                     cultivatorID: c.id, style: style)
                 }
                 guard var run = reached else { continue }
-                // The first Rival shows only a few Items (GDD 14z): the weakest go first.
-                while run.state.backpack.items.count > cap {
-                    let next = run.state.backpack.items.map { placed -> Run in
+                let floor = itemFloors[round] ?? 1
+                while true {
+                    if run.state.backpack.items.count <= (itemCaps[round] ?? Int.max) {
+                        let items = run.state.backpack.items.enumerated().map { n, p in
+                            PlacedItem(id: n + 1, itemID: p.itemID, footprint: p.footprint, origin: p.origin, rotation: p.rotation)
+                        }
+                        let pack = Backpack(columns: run.state.backpack.columns, rows: run.state.backpack.rows,
+                                            unlocked: run.state.backpack.unlocked, items: items)
+                        let loadout = RivalLoadout(cultivatorID: c.id, backpack: pack)
+                        let novice = beatRate(loadout, pathID: c.path, novice: true)
+                        let expert = beatRate(loadout, pathID: c.path, novice: false)
+                        let met = abs(novice - noviceGoal) <= slack && expert >= expertGoal - slack
+                        tried.append(Made(definition: RivalDefinition(cultivator: c.id, round: round, backpack: pack),
+                                          strength: strength, novice: novice, expert: expert, met: met))
+                        // Fewer Items only make it weaker: stop once the Novice is past the goal.
+                        if met || novice > noviceGoal + slack { break }
+                    }
+                    guard run.state.backpack.items.count > floor else { break }
+                    // The weakest Item by the AutoPlayer's score goes first.
+                    run = run.state.backpack.items.map { placed -> Run in
                         var copy = run
                         try? copy.sell(placed.id)
                         return copy
                     }.max { AutoPlayer.score($0) < AutoPlayer.score($1) }!
-                    run = next
                 }
-                let items = run.state.backpack.items.enumerated().map { n, p in
-                    PlacedItem(id: n + 1, itemID: p.itemID, footprint: p.footprint, origin: p.origin, rotation: p.rotation)
-                }
-                let pack = Backpack(columns: run.state.backpack.columns, rows: run.state.backpack.rows,
-                                    unlocked: run.state.backpack.unlocked, items: items)
-                let loadout = RivalLoadout(cultivatorID: c.id, backpack: pack)
-                let novice = beatRate(loadout, pathID: c.path, novice: true)
-                let expert = beatRate(loadout, pathID: c.path, novice: false)
-                let met = abs(novice - noviceGoal) <= slack && expert >= expertGoal - slack
-                tried.append(Made(definition: RivalDefinition(cultivator: c.id, round: round, backpack: pack),
-                                  strength: strength, novice: novice, expert: expert, met: met))
+                if tried.contains(where: \.met) { break }
             }
-            }
-            // The lowest setting that meets the goal, else the nearest miss, Novice first.
+            // The strongest that meets the goal (tried in that order), else the nearest miss, Novice first.
             return tried.first(where: \.met) ?? tried.min {
                 2 * abs($0.novice - noviceGoal) + abs($0.expert - expertGoal) < 2 * abs($1.novice - noviceGoal) + abs($1.expert - expertGoal)
             }

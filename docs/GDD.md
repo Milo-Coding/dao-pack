@@ -2254,7 +2254,35 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
 - **Cells:** Expert buys **14 to 18 of the 20** buyable cells by Round 18. Price ramps are compared with paired runs.
 - **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the three M40 Items.
 - **Rivals:** the Rival Backpacks are regenerated last, against the retuned content.
+- **Rival goal raised (decided with the developer on 2026-12-03):** a lost battle ends the Run, so M43's goal (the Novice beats each Rival 60%, Expert 85%) held the Novice under 0.6³ ≈ 22% and Expert under 0.85³ ≈ 61% however easy the rest was. The goal is now **90% for the Novice and 97% for Expert** per Rival (tune). The Rivals are regenerated **first**, against today's content, then the Disciples are tuned, then the Rivals are regenerated again last. The generator also cuts a Backpack's weakest Items one at a time (down to 2 at Round 2, 6 at Round 9 and 9 at Round 15) when the strength setting alone cannot reach the goal, and keeps the strongest Backpack that meets it.
 - **Steps:** one target per step, in the order listed, each with its Simulator table in this section.
+- **As built, step 0 (2026-12-03): the Rival goal.**
+  - **Before** (300 Runs each, all Items, M43 Rivals):
+
+    | Sect | Expert | Tempo | Greedy | Committed | Novice | Favorites | Attuned |
+    |---|---|---|---|---|---|---|---|
+    | Sword | 44.3 | 23.0 | 0.3 | 45.3 | 4.0 | 41.3 | 46.3 |
+    | Alchemy | 48.0 | 23.7 | 7.3 | 82.0 | 7.3 | 58.7 | 50.3 |
+    | Mage | 41.7 | 26.0 | 3.3 | 58.3 | 4.3 | 39.7 | 41.3 |
+    | Formation | 40.7 | 28.3 | 9.3 | 56.0 | 6.7 | 41.7 | 43.0 |
+
+    123 of the Sword Novice's 194 lost Runs ended at a Rival Round.
+  - **Generator:** goal 90% and 97%; it also cuts a Backpack's weakest Items (floors 2, 6 and 9) and keeps the strongest Backpack that meets the goal. All 51 Rivals meet it (Novice 85 to 95%, Expert 92 to 100%). Report and contact sheet: `docs/concept-art/m44/rival-report-step0.txt` and `rival-backpacks-step0.png`.
+  - **After** (300 Runs each):
+
+    | Sect | Expert | Novice |
+    |---|---|---|
+    | Sword | 67.3 | 14.0 |
+    | Alchemy | 58.3 | 17.7 |
+    | Mage | 65.0 | 11.0 |
+    | Formation | 60.3 | 19.7 |
+
+    Expert is inside 55 to 75% on every Sect and the Sects are 9 points apart. The Novice is 0.3 to 9 points under 20%. The new player (Novice Sword, starting Items only) wins 2.3%.
+  - **Tried for the Novice and not kept** (paired, 300 Runs per Sect):
+    - **Win heal** 5% to 10% / 15%: Novice Sword +6.7 / +9, the others +0.3 to +2.6; Expert Sword +7.4 / +12 (to 79%).
+    - **Sect bonus** raised (Sword 38/44, Alchemy 5/10, Mage 45/55): Expert gains about three times what the Novice gains (Sword Expert +9.4 for Novice +3).
+    - **Disciple stats:** not allowed (14y, and validation): a Disciple has no stat differences.
+    - **Tier 1 Items toward budget** (support Items raised, Fireball Scroll, Green Bamboo Viper and Venom Pill lowered): Novice fell on three Sects (Mage 11.0 to 7.7). The Novice buys the best-scoring cheap offer, so stronger support Items crowd out its damage.
 
 ---
 
