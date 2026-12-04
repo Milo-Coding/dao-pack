@@ -2159,9 +2159,9 @@ Signed off by the developer on 2026-12-02.
    - **Simulator** (`--cultivator all --path mage --style all --runs 100`, seed 1, 2026-12-02): the Satchel Scholar averages **68.7%** against the Mage Disciple's 54.7%, so **+14 points**, inside the 0 to 20 band for bought Cultivators. It is the strongest Mage Cultivator (the others are 56.0 to 57.1%), and Tempo gains the most (77% against 49%). The Simulator flags that the Mage averages are 14 points apart, over section 15's 10. Kept as built with no stat differences, as the developer chose.
    - **Checked in the iOS Simulator on an iPhone 15 Pro Max:** five Mage cards on Cultivator Select, buying the Satchel Scholar (380 to 300 Insight), the Stats tab (Start: 16 cells, Buy: +16), a Run starting on the 4 by 4 block with the first cell at 4 Spirit Stones, and a battle against the Spirit Wisp.
 
-## 14z. M39 to M44 decisions: Rivals, battle features, Seals, music and the rebalance
+## 14z. M39 to M45 decisions: Rivals, battle features, Seals, music, the rebalance and the Simulator on Windows
 
-Decided with the developer on 2026-12-03. These supersede the parts of sections 2, 8, 10, 14l, 14y and 15 they contradict. Numbers are **(tune)**. One PR per milestone, in this order, after M38n is committed. M43 and M44 go in steps.
+Decided with the developer on 2026-12-03. These supersede the parts of sections 2, 8, 10, 14l, 14y and 15 they contradict. Numbers are **(tune)**. One PR per milestone, in this order, after M38n is committed. M43 and M44 go in steps. M44 is paused after step 0 and M45 comes first (decided with the developer on 2026-12-04).
 
 ### M39: the Skin rule
 
@@ -2241,6 +2241,8 @@ Decided with the developer on 2026-12-03. These supersede the parts of sections 
 
 ### M44: the rebalance
 
+**Paused (decided with the developer on 2026-12-04).** Step 0 is done and pushed. The proper rebalance, step 1 on, is delayed until after M45. Step 1 stopped on two open questions for the developer: Sword Expert goes over 75% with the best lever found (enemy damage growth 0.24), and the Mage Novice stays near 12% because it fills its Backpack with cheap heal and shield Scrolls. The levers measured so far are listed under step 0. The best candidate (enemy damage growth 0.24 and Alchemy's `chainEchoPercent` 28) is not in the content.
+
 Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivator stats. The AutoPlayer's choices are not tuned to hit numbers, and Expert always plays its best. When the targets pull against each other, **Novice comes first**, and a result that cannot meet both goes to the developer with the numbers. All targets are with **every Item unlocked** unless stated otherwise.
 
 - **Disciples:**
@@ -2286,6 +2288,19 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
     - **Enemy damage growth** `enemyDamagePerRound` 0.29 to 0.24: Novice Sword 24.0, Alchemy 25.0, Mage 12.7, Formation 26.7; Expert 78.0, 73.7, 68.7, 68.3. The best lever so far, but Sword Expert goes over 75 and Mage's Novice barely moves (it dies in Region 1, before the growth matters).
     - **On top of that:** Alchemy's `chainEchoPercent` 35 to 28 brings Alchemy Expert to 65.7 (Novice 21.3). Sword's Sect bonus 32 to 26 does not lower Sword Expert (79.3) and costs its Novice 3.3. Healing Sutra 0.05 heal and Echo Scroll 3.5 s leave Mage's Novice at 12.3.
     - **Refitting `autoPlayerWeights`** (`--calibrate`, all battles: heal 3.85, shield 1.12, poison 4.05, weaken 6.17): Expert plays worse (Sword 54, Alchemy 54, Formation 44, Mage 71), so the M26f weights stay. It lifts Mage's Novice to 21: the Mage Novice loses to Tribulation Pressure, holding cheap heal and shield Scrolls (Healing Sutra, Barrier Scroll) rather than damage.
+
+### M45: the Simulator on Windows
+
+The `Simulator` command-line target, and the `GameCore` tests, build and run on a Windows PC, so balance runs and later tools (such as a learned AutoPlayer) are not tied to a Mac. The iOS app is unchanged and still needs a Mac.
+
+- **Toolchain:** the official Swift toolchain for Windows, native, or Linux under WSL2. Both are supported. No new package dependencies.
+- **Portable code:** `GameCore` and the `Simulator` use only Foundation (`Thread`, `NSLock`, `DispatchGroup`, `FileManager`, JSON). The one Apple-only call is `sysctlbyname` in the `Simulator`, which picks the default `--jobs` from the Mac's performance cores. It moves behind `#if canImport(Darwin)`, and other systems use `ProcessInfo.activeProcessorCount`. Any other Apple-only call the Windows build finds is fixed the same way, never by changing a game rule.
+- **Same results on every computer:** the same seed, content and Play Style give the same Run on Windows as on a Mac. The battle code uses only basic arithmetic and `rounded()`, which give the same answer everywhere. The maths library calls (`pow`, `exp`, `sin`) are only in the music code. Checked with `--fingerprint`: the output on Windows matches the Mac's, line by line. A mismatch goes to the developer before anything else changes.
+- **Paths:** `--content` and the Favorites file take Windows paths (`C:\...` and `\`), and the defaults work when run from the repository root.
+- **Speed:** a 300-Run all-Sect Novice and Expert sweep is timed on the Windows PC and recorded here, next to the Mac's (about 10 minutes on an M2).
+- **How to run it:** a short guide in `docs/` covers installing Swift on Windows, building with `swift build -c release`, running the `Simulator` and running `swift test`.
+- **Not in M45:** a step-by-step interface for a learned AutoPlayer (state, legal actions, one action at a time). That is its own milestone once the developer has decided its design.
+- **Steps:** (1) the portable code and paths, checked with a Linux build; (2) the build, tests and fingerprint on the developer's Windows PC; (3) the guide and the timing.
 
 ---
 
