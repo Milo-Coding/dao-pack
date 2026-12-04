@@ -16,7 +16,7 @@ final class RegionTests: XCTestCase {
         XCTAssertEqual(content.balance.rounds, 18)
         XCTAssertEqual(content.roundsPerRegion, 6)
         XCTAssertEqual(content.balance.breakthroughRounds, [6, 12])
-        XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 4 }, "4 fights, 1 Fortuitous Encounter and the Boss")
+        XCTAssertTrue(content.regions.allSatisfy { $0.fights.count == 3 }, "3 fights, a Rival, 1 Fortuitous Encounter and the Boss (GDD 14z)")
         for round in 1...18 {
             let region = content.region(round: round)!
             XCTAssertEqual(region.id, defaults[(round - 1) / 6].id, "Round \(round)")

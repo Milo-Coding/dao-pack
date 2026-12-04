@@ -761,6 +761,10 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var storageRingSlots: Int?
     /// Evolved Items offered in each Treasure Pavilion (GDD 14k).
     public var pavilionSize: Int?
+    /// Rounds where a Rival takes a fight's place (GDD 14z, M43). Optional so older content loads.
+    public var rivalRounds: [Int]?
+    /// Insight for beating each Rival the first time (GDD 14z, M43, tune).
+    public var rivalInsight: Int?
     /// Expected contribution per cell at Tier 1, 2, ... 6, relative to Tier 1 (GDD 14k). Used
     /// only by the Simulator's report, never by the rules.
     public var tierPowerBudget: [Double]?
@@ -807,6 +811,8 @@ public struct ContentLibrary: Sendable {
     public let cosmetics: [CosmeticDefinition]
     public let cultivators: [CultivatorDefinition]
     public let skins: [SkinDefinition]
+    /// Each Cultivator's Backpack for each Rival Round (GDD 14z, M43).
+    public let rivals: [RivalDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
     public let balance: BalanceConfig
@@ -818,8 +824,9 @@ public struct ContentLibrary: Sendable {
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
                 encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [],
-                skins: [SkinDefinition] = [], balance: BalanceConfig) {
+                skins: [SkinDefinition] = [], rivals: [RivalDefinition] = [], balance: BalanceConfig) {
         self.items = items
+        self.rivals = rivals
         self.cultivators = cultivators
         self.skins = skins
         self.encounters = encounters
@@ -904,7 +911,7 @@ public struct ContentLibrary: Sendable {
         b.startingCells += startCells.filter { !b.startingCells.contains($0) }
         return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
-                              cultivators: cultivators, skins: skins, balance: b)
+                              cultivators: cultivators, skins: skins, rivals: rivals, balance: b)
     }
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
@@ -1018,6 +1025,31 @@ public struct ContentLibrary: Sendable {
     /// first Round or the Boss.
     public var encounterSpots: ClosedRange<Int> { 2...max(2, roundsPerRegion - 1) }
 
+    // MARK: Rivals (GDD 14z, M43)
+
+    /// Rounds a Rival is fought, in order. Never in Endless.
+    public var rivalRounds: [Int] { (balance.rivalRounds ?? []).sorted() }
+
+    public func isRivalRound(_ round: Int) -> Bool { rivalRounds.contains(round) }
+
+    /// The place in its Region of the Rival in `round`'s Region pass, if it has one.
+    public func rivalSpot(round: Int) -> Int? {
+        let pass = (max(1, round) - 1) / roundsPerRegion
+        return rivalRounds.first { ($0 - 1) / roundsPerRegion == pass }.map(roundInRegion)
+    }
+
+    /// How many fights a Region in `slot` has before its Boss: one Round is its Fortuitous
+    /// Encounter, and one its Rival where the slot has one.
+    public func fightCount(slot: Int) -> Int {
+        let rivalHere = rivalRounds.contains { ($0 - 1) / roundsPerRegion == slot - 1 }
+        return roundsPerRegion - 2 - (rivalHere ? 1 : 0)
+    }
+
+    /// The Backpack `cultivatorID` fights with as the Rival of `round`.
+    public func rival(_ cultivatorID: String, round: Int) -> RivalDefinition? {
+        rivals.first { $0.cultivator == cultivatorID && $0.round == round }
+    }
+
     /// The enemy groups one of which is fought this Round. `encounterSpot` is the place in the
     /// Region of its Fortuitous Encounter: that Round has no enemies (an empty list), and the
     /// fights after it move up one. Without one, Rounds map to fights in order.
@@ -1027,7 +1059,9 @@ public struct ContentLibrary: Sendable {
         let place = roundInRegion(round)
         if place == encounterSpot { return [] }
         if isEndless(round: round) { return region.endlessGroups.isEmpty ? [[]] : region.endlessGroups }
-        let index = place - 1 - (encounterSpot.map { place > $0 ? 1 : 0 } ?? 0)
+        // The fights fill the Region's other places in order, skipping its Encounter and its Rival.
+        let rival = rivalSpot(round: round)
+        let index = place - 1 - (encounterSpot.map { place > $0 ? 1 : 0 } ?? 0) - (rival.map { place > $0 ? 1 : 0 } ?? 0)
         return region.fights.indices.contains(index) ? region.fights[index] : [[]]
     }
 
@@ -1082,6 +1116,7 @@ public struct ContentLibrary: Sendable {
             encounters: try decode("encounters.json", as: [EncounterDefinition].self),
             cultivators: try decode("cultivators.json", as: [CultivatorDefinition].self),
             skins: try decode("skins.json", as: [SkinDefinition].self),
+            rivals: try decode("rivals.json", as: [RivalDefinition].self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -1270,6 +1305,7 @@ public struct ContentLibrary: Sendable {
             }
         }
         // Skins (GDD 14y): each belongs to a real Cultivator and has its own sheet.
+        problems += validateRivals()
         if Set(skins.map(\.id)).count != skins.count { problems.append("Duplicate Skin ids") }
         for s in skins {
             guard let c = cultivator(s.cultivator) else { problems.append("\(s.id): unknown Cultivator \(s.cultivator)"); continue }
@@ -1317,9 +1353,10 @@ public struct ContentLibrary: Sendable {
         }
         for region in regions {
             let id = region.id
-            // One Round per Region is a Fortuitous Encounter, so there is one fight fewer.
-            if region.fights.count != roundsPerRegion - 2 {
-                problems.append("\(id): needs groups for \(roundsPerRegion - 2) fights before its Boss")
+            // One Round per Region is a Fortuitous Encounter, and one may be a Rival, so there
+            // are fewer fights.
+            if region.fights.count != fightCount(slot: region.slot) {
+                problems.append("\(id): needs groups for \(fightCount(slot: region.slot)) fights before its Boss")
             }
             for (i, groups) in region.fights.enumerated() where groups.isEmpty || groups.contains(where: \.isEmpty) {
                 problems.append("\(id): fight \(i + 1) needs non-empty groups")

@@ -78,11 +78,14 @@ final class EncounterTests: XCTestCase {
     func testTheEncounterRoundHasNoBattleAndFightsShiftAround() {
         let real = TestContent.library
         let region = real.regions[0]
+        // Region 1: fight 1, the Rival at Round 2 (GDD 14z), the Encounter, then fights 2 and 3.
+        XCTAssertEqual(real.enemyGroups(round: 1, encounterSpot: 3), region.fights[0])
         XCTAssertEqual(real.enemyGroups(round: 3, encounterSpot: 3), [])
-        XCTAssertEqual(real.enemyGroups(round: 2, encounterSpot: 3), region.fights[1])
-        XCTAssertEqual(real.enemyGroups(round: 4, encounterSpot: 3), region.fights[2], "the fight after it moves up")
-        XCTAssertEqual(real.enemyGroups(round: 5, encounterSpot: 3), region.fights[3])
+        XCTAssertEqual(real.enemyGroups(round: 4, encounterSpot: 3), region.fights[1], "past the Rival and the Encounter")
+        XCTAssertEqual(real.enemyGroups(round: 5, encounterSpot: 3), region.fights[2])
         XCTAssertEqual(real.enemyGroups(round: 6, encounterSpot: 3), [[region.boss]])
+        // Without the Encounter in the way, the fight after the Rival moves up one.
+        XCTAssertEqual(real.enemyGroups(round: 3, encounterSpot: 5), region.fights[1])
     }
 
     func testAnEncounterRoundOpensStraightIntoTheEncounterWithNoShop() throws {

@@ -6,7 +6,6 @@
     "signatureEnemy": "nian", "boss": "boss_tribulation", "endlessBoss": "boss_endless_tribulation",
     "fights": [
       [["wild_boar"], ["fang_wolf"], ["outer_disciple"]],
-      [["kui"], ["outer_disciple"], ["fang_wolf"]],
       [["iron_back_ape"], ["nian"], ["kui"]],
       [["nian", "wild_boar"], ["kui", "fang_wolf"], ["iron_back_ape", "outer_disciple"]]
     ],
@@ -20,7 +19,6 @@
     "fights": [
       [["spirit_wisp", "hungry_ghost"], ["lesser_imp", "lesser_imp"], ["fox_spirit"]],
       [["weeping_ghost", "lesser_imp"], ["fox_spirit", "spirit_wisp"], ["yaksha"]],
-      [["shui_gui", "hungry_ghost"], ["yaksha", "lesser_imp"], ["weeping_ghost", "fox_spirit"]],
       [["shui_gui", "fox_spirit"], ["yaksha", "hungry_ghost"], ["weeping_ghost", "spirit_wisp", "lesser_imp"]]
     ],
     "endlessGroups": [["shui_gui", "yaksha"], ["fox_spirit", "hungry_ghost", "weeping_ghost"], ["yaksha", "yaksha", "spirit_wisp"]]
@@ -33,7 +31,6 @@
     "fights": [
       [["terracotta_soldier", "blood_demon"], ["jiangshi", "inner_disciple"], ["bronze_sentinel", "core_disciple"]],
       [["stone_golem", "rakshasa"], ["demonic_cultivator", "terracotta_soldier"], ["taotie"]],
-      [["taotie", "bronze_sentinel"], ["jiangshi", "rakshasa", "inner_disciple"], ["core_disciple", "demonic_cultivator", "terracotta_soldier"]],
       [["taotie", "terracotta_soldier"], ["rakshasa", "jiangshi"], ["demonic_cultivator", "stone_golem", "inner_disciple"]]
     ],
     "endlessGroups": [["taotie", "rakshasa"], ["jiangshi", "core_disciple", "demonic_cultivator"], ["terracotta_soldier", "terracotta_soldier", "blood_demon"]]
@@ -45,7 +42,6 @@
     "signatureEnemy": "qing_she", "boss": "boss_bamboo_elder", "endlessBoss": "boss_bamboo_elder",
     "fights": [
       [["wild_boar"], ["spirit_wisp"], ["fang_wolf"]],
-      [["kui"], ["hungry_ghost"], ["fang_wolf"]],
       [["iron_back_ape"], ["qing_she"], ["weeping_ghost"]],
       [["qing_she", "wild_boar"], ["kui", "spirit_wisp"], ["iron_back_ape", "hungry_ghost"]]
     ],
@@ -59,7 +55,6 @@
     "fights": [
       [["lesser_imp", "lesser_imp"], ["bronze_sentinel"], ["yaksha"]],
       [["blood_demon"], ["terracotta_soldier", "lesser_imp"], ["bi_fang"]],
-      [["bi_fang", "lesser_imp"], ["yaksha", "bronze_sentinel"], ["stone_golem"]],
       [["bi_fang", "terracotta_soldier"], ["yaksha", "lesser_imp", "lesser_imp"], ["blood_demon", "bronze_sentinel"]]
     ],
     "endlessGroups": [["bi_fang", "yaksha"], ["stone_golem", "blood_demon"], ["terracotta_soldier", "lesser_imp", "bi_fang"]]
@@ -72,7 +67,6 @@
     "fights": [
       [["xue_seng", "inner_disciple"], ["jiangshi", "weeping_ghost"], ["bronze_sentinel", "core_disciple"]],
       [["stone_golem", "weeping_ghost"], ["xue_seng", "terracotta_soldier"], ["core_disciple", "spirit_wisp"]],
-      [["xue_seng", "bronze_sentinel"], ["jiangshi", "fox_spirit", "inner_disciple"], ["demonic_cultivator", "hungry_ghost", "terracotta_soldier"]],
       [["xue_seng", "jiangshi"], ["stone_golem", "core_disciple"], ["demonic_cultivator", "weeping_ghost", "inner_disciple"]]
     ],
     "endlessGroups": [["xue_seng", "stone_golem"], ["jiangshi", "core_disciple", "fox_spirit"], ["xue_seng", "terracotta_soldier", "fox_spirit"]]

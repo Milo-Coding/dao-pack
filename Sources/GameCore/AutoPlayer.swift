@@ -430,7 +430,7 @@ public enum AutoPlayer {
         }
         if let bestFavorite { run = bestFavorite.run; return true }
         guard let best else { return false }
-        guard style.testBattles, !style.cheapestFirst, !run.state.upcomingEnemies.isEmpty, shortlist.count > 1 else {
+        guard style.testBattles, !style.cheapestFirst, run.hasOpponent, shortlist.count > 1 else {
             run = best.run
             return true
         }

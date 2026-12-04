@@ -69,7 +69,7 @@ final class ContentTests: XCTestCase {
         XCTAssertTrue(problems.contains { $0.contains("bad: invalid footprint") })
         XCTAssertTrue(problems.contains { $0.contains("noTag: synergy needs exactly one tag") })
         XCTAssertTrue(problems.contains { $0.contains("unknown enemy ghost") })
-        XCTAssertTrue(problems.contains { $0.contains("r: needs groups for 16 fights before its Boss") })
+        XCTAssertTrue(problems.contains { $0.contains("r: needs groups for 15 fights before its Boss") })
         XCTAssertTrue(problems.contains("No Fortuitous Encounters"))
         XCTAssertTrue(problems.contains { $0.contains("r: signature enemy nobody never appears") })
         XCTAssertTrue(problems.contains { $0.contains("r: ghost is not a Boss") })

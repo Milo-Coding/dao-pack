@@ -71,4 +71,55 @@ final class RivalTests: XCTestCase {
         XCTAssertEqual(fight(player: [Self.charm], rival: [Self.venom, Self.charm], cultivator: "sword_blind_elder", seed: 4),
                        fight(player: [Self.charm], rival: [Self.venom, Self.charm], cultivator: "sword_blind_elder", seed: 4))
     }
+
+    // MARK: In a Run
+
+    func testRivalsAreOtherCultivatorsOfTheSectWithNoRepeats() {
+        let real = TestContent.library
+        for seed: UInt64 in 1...12 {
+            for c in real.cultivators {
+                let run = Run(content: real, seed: seed, pathID: c.path, cultivatorID: c.id)
+                XCTAssertEqual(run.state.rivalIDs.count, 3, c.id)
+                XCTAssertFalse(run.state.rivalIDs.contains(c.id), "never the Cultivator played")
+                XCTAssertTrue(run.state.rivalIDs.allSatisfy { real.cultivator($0)?.path == c.path }, "of the player's own Sect")
+                XCTAssertEqual(Set(run.state.rivalIDs).count, 3, "no repeats, seed \(seed)")
+            }
+        }
+        XCTAssertEqual(Run(content: real, seed: 9).state.rivalIDs, Run(content: real, seed: 9).state.rivalIDs)
+        XCTAssertNotEqual(Set((1...8).map { Run(content: real, seed: $0).state.rivalIDs }).count, 1, "seeds differ")
+    }
+
+    func testARivalRoundHasTheRivalAndNoEnemiesAndNeverTheEncounter() {
+        let real = TestContent.library
+        for seed: UInt64 in 1...20 {
+            var run = Run(content: real, seed: seed)
+            XCTAssertTrue(run.state.encounterPlans.allSatisfy { $0.round != 2 }, "seed \(seed)")
+            run.nextRound()
+            XCTAssertEqual(run.state.round, 2)
+            XCTAssertEqual(run.state.upcomingRival, run.state.rivalIDs[0], "seed \(seed)")
+            XCTAssertEqual(run.state.upcomingEnemies, [])
+            XCTAssertTrue(run.hasOpponent)
+            run.nextRound()
+            XCTAssertNil(run.state.upcomingRival, "Round 3 is not a Rival Round")
+        }
+    }
+
+    func testARivalRoundIsFoughtWithTheRivalsBackpack() throws {
+        let real = TestContent.library
+        var run = Run(content: real, seed: 3)
+        run.nextRound()
+        let rival = try XCTUnwrap(run.state.upcomingRival)
+        let report = try run.fight()
+        XCTAssertEqual(report.enemies.map(\.enemyID), [rival])
+    }
+
+    func testSavesFromBeforeRivalsHaveNone() throws {
+        let run = Run(content: TestContent.library, seed: 3)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run.state)) as! [String: Any]
+        json.removeValue(forKey: "rivalIDs")
+        json.removeValue(forKey: "upcomingRival")
+        let old = try JSONDecoder().decode(RunState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.rivalIDs, [])
+        XCTAssertNil(Run(content: TestContent.library, state: old).rivalThisRound)
+    }
 }
