@@ -35,6 +35,10 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
     public var arrangePasses = 2
     /// Multiplies the gain of a buy whose Item the Cultivator's Innate boosts (Attuned).
     public var innateGainFactor = 1.0
+    /// Seals an offer that completes a Recipe for next Round (GDD 14z, M41).
+    public var seals = true
+    /// Sealed offers kept at most (tune): 2 Sealed made Expert lose more than 1.
+    public var maxSeals = 1
 
     public init(id: String, name: String) {
         self.id = id
@@ -84,6 +88,7 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
         s.craftsRecipes = false
         s.testBattles = false
         s.arrangePasses = 1
+        s.seals = false
         return s
     }()
 

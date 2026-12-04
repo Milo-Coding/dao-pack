@@ -265,6 +265,7 @@ public enum AutoPlayer {
             try? run.reroll()
             rerolls += 1
         }
+        seal(&run, style: style)
         if style.craftsRecipes { craftRecipes(&run, fixed: fixed) }
         arrange(&run, passes: style.arrangePasses, fixed: fixed)
     }
@@ -451,6 +452,40 @@ public enum AutoPlayer {
         }
         run = pick.run
         return true
+    }
+
+    /// Seals (GDD 14z, M41): at the end of the shop, Seals an offer still in it that completes a
+    /// Recipe and can be afforded next Round, and unseals each Sealed offer that no longer
+    /// does. At most `maxSeals` are kept, the best first. Measured with the Simulator, Sealing
+    /// anything else (good offers it cannot afford yet) made Expert lose more, since a Sealed
+    /// slot is one fewer fresh offer.
+    static func seal(_ run: inout Run, style: PlayStyle) {
+        guard style.seals, !run.isPavilionOpen else { return }
+        let base = score(run)
+        var wanted: [(slot: Int, gain: Double)] = []
+        for slot in run.offers.indices {
+            if let gain = sealGain(run, slot: slot, base: base, style: style) { wanted.append((slot, gain)) }
+        }
+        let keep = Set(wanted.sorted { ($0.gain, $1.slot) > ($1.gain, $0.slot) }.prefix(style.maxSeals).map(\.slot))
+        for slot in run.offers.indices {
+            guard let offer = run.offers[slot], offer.isSealed != keep.contains(slot) else { continue }
+            try? run.toggleSeal(slot: slot)
+        }
+    }
+
+    /// What an offer would add per Spirit Stone if it were bought now with Spirit Stones to
+    /// spare, when it is worth Sealing: it reaches the Backpack and completes a Recipe.
+    static func sealGain(_ run: Run, slot: Int, base: Double, style: PlayStyle) -> Double? {
+        guard let offer = run.offers[slot], allowed(offer.itemID, run: run, style: style),
+              offer.price <= run.state.spiritStones + run.income else { return nil }
+        var rich = run
+        rich.state.spiritStones += offer.price
+        guard (try? rich.buy(slot: slot)) != nil, rich.storage.count <= run.storage.count else { return nil }
+        let completes = Set(run.recipesCompleted(byBuying: offer.itemID))
+        guard style.craftsRecipes, !completes.isEmpty else { return nil }
+        craftRecipes(&rich, only: completes, rounds: 1, fixed: Set(style.favorites))
+        let gain = (score(rich) - base) / Double(max(1, offer.price))
+        return gain > 0 ? gain : nil
     }
 
     /// Whether the Cultivator's Innate boosts `itemID`: an Element or Type boost for its Element

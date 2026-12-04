@@ -2188,6 +2188,21 @@ Decided with the developer on 2026-12-03. These supersede the parts of sections 
 - **Every Play Style Seals except Novice.** A new player does not know the Seal yet.
 - **No limit on Seals.** Expert always plays as well as it can, as a stand-in for a skilled player. If Sealing raises win rates, the content is retuned (M44), not the player's tools or the AutoPlayer's choices.
 - The Simulator reports Seals per Run. A paired comparison (14r) measures the change in win rate, for the record.
+- **As built (2026-12-03):**
+  - **What Expert Seals,** chosen by the Simulator: an offer that **completes a Recipe** with an Item it holds and that it can afford with next Round's income, **one at a time** (`maxSeals` 1, tune). It Seals at the end of the shop, after its rerolls, and unseals an offer that no longer qualifies. A Sealed offer it can afford is weighed like any other.
+  - **Why so narrow:** every wider rule lost Expert win rate (Expert, 300 Runs per Sect, seed 1; no Sealing averages 68.6%):
+
+    | Rule | Sword | Alchemy | Mage | Formation | Average |
+    |---|---|---|---|---|---|
+    | No Sealing | 70.7 | 66.3 | 68.0 | 69.3 | 68.6 |
+    | Good offers it cannot afford yet, at most 1 | 68.0 | 66.7 | 65.3 | 65.0 | 66.3 |
+    | The same, at most 2 | 65.7 | 64.7 | 67.0 | 63.3 | 65.2 |
+    | **Recipe completions only, at most 1** | 69.7 | 67.3 | 69.0 | 69.3 | **68.8** |
+
+    A Sealed slot is one fewer fresh offer in every reroll and Round, and an AutoPlayer that spends what it has rarely saves for the Sealed Item. Sealing a Recipe's missing half pays that back; Sealing a merely good offer does not. Sealing therefore changes Expert's win rate by about +0.2 points, inside the noise, and there is no limit on Seals for the player.
+  - **Play Styles:** every style but Novice has `seals` on. `AutoPlayer.seal` runs in `shopAndArrange`.
+  - **Simulator:** prints "Sealed offers held at each fight" (about 0.04 for Expert), and `--no-seal` plays every style without Sealing, to measure it.
+  - **Tests:** Expert Seals a Recipe partner and not a merely good offer, Novice never Seals, and an offer out of reach is unsealed.
 
 ### M42: music
 
