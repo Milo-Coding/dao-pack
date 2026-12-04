@@ -114,10 +114,10 @@ public struct SoundBank: Codable, Hashable, Sendable {
         }
         if version != Self.currentVersion { problems.append("sounds.json version \(version) is not \(Self.currentVersion)") }
         if !(0...3).contains(crossfadeSeconds) { problems.append("Music: crossfadeSeconds must be 0 to 3") }
-        for track in Track.allCases where music[track.rawValue] == nil {
+        for track in Track.required where music[track.rawValue] == nil {
             problems.append("No music for \(track.rawValue)")
         }
-        for name in music.keys.sorted() where Track(rawValue: name) == nil {
+        for name in music.keys.sorted() where !Track.required.contains(Track(rawValue: name)) && Track(rawValue: name).regionID == nil {
             problems.append("Music: unknown track \(name)")
         }
         for (name, loop) in music.sorted(by: { $0.key < $1.key }) {
@@ -137,22 +137,42 @@ public struct SoundBank: Codable, Hashable, Sendable {
 }
 
 extension SoundBank {
-    /// Which music plays where (GDD 14j). Menu plays outside a Run; the app picks it for Home,
-    /// Sect Select, the Collection Log, Themes and Settings.
-    public enum Track: String, CaseIterable, Sendable {
-        case menu, shop, battle
+    /// Which music plays where (GDD 14j and 14z). Menu plays outside a Run; the app picks it
+    /// for Home, Sect Select, the Collection Log, Themes and Settings. A Run plays its Region's
+    /// shop track (falling back to the shared shop track), the battle track, and the Boss track
+    /// in every Boss battle.
+    public struct Track: Hashable, Sendable, RawRepresentable {
+        public var rawValue: String
+        public init(rawValue: String) { self.rawValue = rawValue }
 
-        /// The track during a Run. Shop for the Round screen and Breakthrough, Battle while a
-        /// fight plays, and silence once it ends (the debrief) and on the Run's last screens, so
-        /// the victory or defeat sound plays alone.
-        public static func during(_ phase: RunPhase, battle: BattleMusic) -> Track? {
+        public static let menu = Track(rawValue: "menu")
+        public static let shop = Track(rawValue: "shop")
+        public static let battle = Track(rawValue: "battle")
+        /// Every Boss battle, Endless Bosses included (GDD 14z, M42).
+        public static let boss = Track(rawValue: "boss")
+        /// One Region's shop track, `shop_<region id>` (GDD 14z, M42).
+        public static func shop(region: String) -> Track { Track(rawValue: "shop_\(region)") }
+
+        /// The tracks every bank must have.
+        public static let required: [Track] = [.menu, .shop, .battle, .boss]
+
+        /// A Region shop track's Region id, if this is one.
+        public var regionID: String? {
+            rawValue.hasPrefix("shop_") ? String(rawValue.dropFirst("shop_".count)) : nil
+        }
+
+        /// The track during a Run. Shop for the Round screen and Breakthrough, Battle (or Boss)
+        /// while a fight plays, and silence once it ends (the debrief) and on the Run's last
+        /// screens, so the victory or defeat sound plays alone.
+        public static func during(_ phase: RunPhase, battle: BattleMusic, region: String? = nil,
+                                  bossBattle: Bool = false) -> Track? {
             switch battle {
-            case .playing: return .battle
+            case .playing: return bossBattle ? .boss : .battle
             case .finished: return nil
             case .none: break
             }
             switch phase {
-            case .shop, .breakthrough, .encounter, .pavilion: return .shop
+            case .shop, .breakthrough, .encounter, .pavilion: return region.map { .shop(region: $0) } ?? .shop
             case .victory, .defeat, .cashedOut: return nil
             }
         }
@@ -163,5 +183,96 @@ extension SoundBank {
         /// True if the track picks up where it left off; false if it starts from the top each
         /// time it comes in, so every fight and every Round opens the same way.
         public var resumes: Bool { self == .menu }
+    }
+
+    /// The loop that plays for `track`: a Region shop track with no loop of its own falls back
+    /// to the shared shop track.
+    public func playable(_ track: Track) -> (track: Track, loop: MusicLoop)? {
+        if let loop = loop(track) { return (track, loop) }
+        if track.regionID != nil, let loop = loop(.shop) { return (.shop, loop) }
+        return nil
+    }
+}
+
+/// Plain sample generation for the sounds in `sounds.json`, no audio APIs. The app plays it;
+/// the Simulator writes it to `.wav` files for sign-off (GDD 14z, M42).
+public enum Synth {
+
+    public static func effect(_ tones: [SoundBank.Tone], sampleRate: Double) -> [Float] {
+        let length = tones.map { ($0.delay ?? 0) + $0.seconds }.max() ?? 0
+        var out = [Float](repeating: 0, count: Int(length * sampleRate) + 1)
+        for tone in tones {
+            let start = Int((tone.delay ?? 0) * sampleRate)
+            let count = Int(tone.seconds * sampleRate)
+            var osc = Oscillator(wave: tone.wave)
+            for i in 0..<count {
+                let t = Double(i) / sampleRate
+                let progress = t / tone.seconds
+                let frequency = tone.from + ((tone.to ?? tone.from) - tone.from) * progress
+                // Quick attack, then a smooth fade to silence.
+                let envelope = min(1, t / 0.004) * pow(1 - progress, 1.6)
+                out[start + i] += Float(osc.next(frequency: frequency, sampleRate: sampleRate) * envelope * tone.volume)
+            }
+        }
+        return out
+    }
+
+    public static func music(_ loop: SoundBank.MusicLoop, sampleRate: Double) -> [Float] {
+        let steps = loop.voices.map(\.steps.count).max() ?? 0
+        let stepSamples = Int(loop.stepSeconds * sampleRate)
+        var out = [Float](repeating: 0, count: steps * stepSamples)
+        for voice in loop.voices {
+            // Group each note with its "-" holds.
+            var notes: [(start: Int, length: Int, frequency: Double)] = []
+            for (i, step) in voice.steps.enumerated() {
+                if step == "-", !notes.isEmpty, notes[notes.count - 1].start + notes[notes.count - 1].length == i {
+                    notes[notes.count - 1].length += 1
+                } else if let f = SoundBank.frequency(of: step) {
+                    notes.append((i, 1, f))
+                }
+            }
+            for note in notes {
+                var osc = Oscillator(wave: voice.wave)
+                let count = note.length * stepSamples
+                let release = min(Double(count), 0.05 * sampleRate)
+                for i in 0..<count {
+                    let t = Double(i) / sampleRate
+                    let attack = min(1, t / 0.01)
+                    let decay = 0.65 + 0.35 * exp(-t * 6)
+                    let tail = min(1, Double(count - i) / release)
+                    let index = note.start * stepSamples + i
+                    out[index] += Float(osc.next(frequency: note.frequency, sampleRate: sampleRate) * attack * decay * tail * voice.volume)
+                }
+            }
+        }
+        return out
+    }
+
+    struct Oscillator {
+        let wave: SoundBank.Wave
+        var phase = 0.0
+        var noise = 0.0
+        var seed: UInt32 = 0x1234_5678
+
+        init(wave: SoundBank.Wave) { self.wave = wave }
+
+        mutating func next(frequency: Double, sampleRate: Double) -> Double {
+            let value: Double
+            switch wave {
+            case .square: value = phase < 0.5 ? 0.6 : -0.6
+            case .triangle: value = 4 * abs(phase - 0.5) - 1
+            case .sine: value = sin(phase * 2 * .pi)
+            case .saw: value = (2 * phase - 1) * 0.6
+            case .noise: value = noise
+            }
+            phase += frequency / sampleRate
+            if phase >= 1 {
+                phase -= 1
+                // Fixed-seed noise, new value each cycle, so `from` sets its pitch.
+                seed = seed &* 1_664_525 &+ 1_013_904_223
+                noise = Double(seed >> 8) / Double(1 << 24) * 2 - 1
+            }
+            return value
+        }
     }
 }

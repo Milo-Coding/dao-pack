@@ -35,6 +35,9 @@ setvbuf(stdout, nil, _IOLBF, 0)
 var runs: Int?
 var firstSeed: UInt64 = 1
 var contentPath = "Content"
+/// --render-music DIR [tracks]: write the music to .wav files and stop (GDD 14z, M42).
+var renderMusicDir: String?
+var renderTracks: Set<String>?
 var comparePath: String?
 var pathArg = "sword"
 var cultivatorArg: String?
@@ -66,6 +69,8 @@ while let arg = args.next() {
     case "--cultivator": cultivatorArg = args.next()
     case "--style": styleArg = args.next() ?? styleArg
     case "--content": contentPath = args.next() ?? contentPath
+    case "--render-music": renderMusicDir = args.next()
+    case "--tracks": renderTracks = Set((args.next() ?? "").split(separator: ",").map(String.init))
     case "--compare": comparePath = args.next()
     case "--starting-items": options.startingItemsOnly = true
     case "--endless": options.endless = true
@@ -82,6 +87,11 @@ while let arg = args.next() {
     case "--no-seal": noSeal = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
+}
+
+if let renderMusicDir {
+    renderMusic(contentPath: contentPath, to: renderMusicDir, only: renderTracks)
+    exit(0)
 }
 
 func load(_ path: String) -> ContentLibrary {

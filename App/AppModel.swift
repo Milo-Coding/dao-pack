@@ -81,7 +81,11 @@ final class AppModel: ObservableObject {
     private func updateMusic() {
         let track: SoundBank.Track?
         if screen == .run, let run {
-            track = SoundBank.Track.during(run.state.phase, battle: battleMusic)
+            // The Run has moved on by the time its battle plays, so the report says whether it
+            // was a Boss.
+            let boss = battle?.report.enemies.contains { content?.enemy($0.enemyID)?.boss ?? false } ?? false
+            track = SoundBank.Track.during(run.state.phase, battle: battleMusic, region: run.region?.id,
+                                           bossBattle: boss)
         } else {
             track = .menu
         }
