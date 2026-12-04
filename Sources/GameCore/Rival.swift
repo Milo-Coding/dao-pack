@@ -12,6 +12,9 @@ public struct RivalLoadout: Codable, Hashable, Sendable {
 }
 
 extension ContentLibrary {
+    /// A Rival's Backpack resolved under their own rules, for the reveal's live numbers.
+    public func rivalAnalysis(_ rival: RivalLoadout) -> BuildAnalysis? { rivalSide(rival)?.analysis }
+
     /// What a Rival fights with: their own numbers (Qi, Defense, maximum health), their Sect's
     /// rules and their Innate, with no Boons and no Round scaling.
     func rivalSide(_ rival: RivalLoadout) -> (definition: EnemyDefinition, analysis: BuildAnalysis, modifiers: RunModifiers)? {

@@ -535,6 +535,7 @@ public struct Run: Sendable {
             state.phase = .defeat
             return report
         }
+        if let rival = state.upcomingRival { events.append(.beatRival(cultivatorID: rival)) }
         if state.upcomingEnemies.contains(where: { content.enemy($0)?.boss ?? false }) {
             state.bossesDefeated += 1
         }
@@ -589,6 +590,24 @@ public struct Run: Sendable {
         BattleSimulator.run(backpack: backpack, content: content, pathID: state.pathID, modifiers: modifiers,
                             health: state.health, enemyIDs: state.upcomingEnemies, round: state.round, seed: battleSeed,
                             rival: upcomingRivalLoadout)
+    }
+
+    /// The coming battle fought against `rival` in place of this Round's opponent, changing
+    /// nothing. The Simulator uses it to measure a Rival Backpack.
+    public func trialFight(_ backpack: Backpack, rival: RivalLoadout) -> BattleReport {
+        BattleSimulator.run(backpack: backpack, content: content, pathID: state.pathID, modifiers: modifiers,
+                            health: state.health, enemyIDs: [], round: state.round, seed: battleSeed, rival: rival)
+    }
+
+    /// A Sect Disciple dressed as a disciple of one of the Sects other than the player's,
+    /// picked from the seed, the Round and its place, so the Run's generator is untouched
+    /// (GDD 14z, M43). Any other enemy is returned as it is.
+    func dressed(_ enemyID: String, index: Int) -> String {
+        guard content.enemy(enemyID)?.sectLooks == true, !enemyID.contains("@") else { return enemyID }
+        let others = content.paths.map(\.id).filter { $0 != state.pathID }.sorted()
+        guard !others.isEmpty else { return enemyID }
+        var pick = SeededGenerator(seed: state.seed ^ 0x5345_4354_0000_0000 ^ UInt64(state.round) << 8 ^ UInt64(index))
+        return ContentLibrary.sectDiscipleID(enemyID, sect: others[Int(pick.next() % UInt64(others.count))])
     }
 
     // MARK: Rivals (GDD 14z, M43)
@@ -775,6 +794,7 @@ public struct Run: Sendable {
         if content.isEndless(round: state.round), content.isBossRound(state.round), let boss = endlessPassBoss {
             state.upcomingEnemies = [boss]
         }
+        state.upcomingEnemies = state.upcomingEnemies.enumerated().map { dressed($1, index: $0) }
         if state.pavilion != nil {
             // The Treasure Pavilion fills the shop; Sealed offers wait untouched and the
             // others are drawn when it closes (GDD 14n).

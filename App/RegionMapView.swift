@@ -93,6 +93,7 @@ struct RegionMapView: View {
         case .fight: symbol = "figure.fencing"; color = Theme.accent
         case .encounter: symbol = "sparkles"; color = .purple
         case .boss: symbol = "crown.fill"; color = .red
+        case .rival: symbol = "person.2.fill"; color = .orange
         }
         let size: CGFloat = node.kind == .boss ? 50 : 40
         return ZStack {
@@ -129,6 +130,7 @@ struct RegionMapView: View {
         case .fight: return "Next: a fight."
         case .encounter: return "Next: a Fortuitous Encounter."
         case .boss: return "Next: the Region's Boss."
+        case .rival: return "Next: your Rival, another Cultivator of your Sect."
         }
     }
 }

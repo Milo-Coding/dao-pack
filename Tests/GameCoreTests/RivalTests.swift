@@ -113,6 +113,45 @@ final class RivalTests: XCTestCase {
         XCTAssertEqual(report.enemies.map(\.enemyID), [rival])
     }
 
+    func testTheReportCarriesTheRivalForTheReveal() {
+        let report = fight(player: [Self.charm], rival: [Self.charm])
+        XCTAssertEqual(report.rival?.cultivatorID, "sword_disciple")
+        XCTAssertEqual(report.rival?.backpack.items.map(\.itemID), ["charm"])
+    }
+
+    func testTheFirstWinAgainstEachRivalPaysInsightOnce() {
+        var meta = MetaProgress()
+        let real = TestContent.library
+        let bonus = real.balance.rivalInsight ?? 0
+        XCTAssertGreaterThan(bonus, 0)
+        XCTAssertEqual(meta.apply([.beatRival(cultivatorID: "sword_wanderer")], content: real).rivalInsight, bonus)
+        XCTAssertEqual(meta.apply([.beatRival(cultivatorID: "sword_wanderer")], content: real).rivalInsight, 0, "only the first time")
+        XCTAssertEqual(meta.apply([.beatRival(cultivatorID: "sword_blind_elder")], content: real).rivalInsight, bonus, "each Rival")
+        XCTAssertEqual(meta.insight, 2 * bonus)
+        XCTAssertTrue(meta.hasBeaten(rival: "sword_wanderer"))
+    }
+
+    func testWinningARivalBattleRecordsTheWin() throws {
+        let real = TestContent.library
+        for seed: UInt64 in 1...10 {
+            var run = Run(content: real, seed: seed)
+            run.nextRound()
+            let rival = try XCTUnwrap(run.state.upcomingRival)
+            _ = run.takeEvents()
+            let report = try run.fight()
+            let wins = run.takeEvents().filter { $0 == .beatRival(cultivatorID: rival) }.count
+            XCTAssertEqual(wins, report.outcome == .victory ? 1 : 0)
+        }
+    }
+
+    func testTheRegionMapShowsTheRival() {
+        let real = TestContent.library
+        var run = Run(content: real, seed: 2)
+        XCTAssertEqual(run.regionMap.nodes.filter { $0.kind == .rival }.map(\.round), [2])
+        for _ in 0..<7 { run.nextRound() }
+        XCTAssertEqual(run.regionMap.nodes.filter { $0.kind == .rival }.map(\.round), [9])
+    }
+
     func testSavesFromBeforeRivalsHaveNone() throws {
         let run = Run(content: TestContent.library, seed: 3)
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run.state)) as! [String: Any]
@@ -121,5 +160,58 @@ final class RivalTests: XCTestCase {
         let old = try JSONDecoder().decode(RunState.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertEqual(old.rivalIDs, [])
         XCTAssertNil(Run(content: TestContent.library, state: old).rivalThisRound)
+    }
+}
+
+/// Sect Disciples (GDD 14z, M43): the Outer, Inner and Core Disciples appear as disciples of a
+/// Sect other than the player's, in look and name only.
+final class SectDiscipleTests: XCTestCase {
+    let real = TestContent.library
+
+    func testADressedDiscipleKeepsItsNumbersAndTakesTheSectsNameAndLook() throws {
+        let base = try XCTUnwrap(real.enemy("inner_disciple"))
+        let dressed = try XCTUnwrap(real.enemy(ContentLibrary.sectDiscipleID("inner_disciple", sect: "mage")))
+        XCTAssertEqual(dressed.name, "Inner Disciple of the Mage Sect")
+        XCTAssertEqual(dressed.spriteID, "inner_disciple_mage")
+        XCTAssertEqual(dressed.health, base.health)
+        XCTAssertEqual(dressed.abilities, base.abilities)
+        XCTAssertEqual(dressed.family, "Sect Disciples")
+        XCTAssertNil(real.enemy("inner_disciple@nowhere"))
+        XCTAssertNil(real.enemy("demonic_cultivator@mage"), "the Demonic Cultivator follows no Sect")
+    }
+
+    func testOnlyTheThreeDisciplesTakeASectsLook() {
+        XCTAssertEqual(Set(real.enemies.filter { $0.sectLooks == true }.map(\.id)), ["outer_disciple", "inner_disciple", "core_disciple"])
+    }
+
+    func testSectDisciplesAreNeverOfThePlayersSect() {
+        var seen: [String: Set<String>] = [:]
+        for path in real.paths {
+            for seed: UInt64 in 1...30 {
+                var run = Run(content: real, seed: seed, pathID: path.id)
+                for _ in 0..<17 where run.state.phase == .shop || run.state.phase == .encounter {
+                    for id in run.state.upcomingEnemies {
+                        XCTAssertFalse(id.hasPrefix("outer_disciple") && !id.contains("@"), "always dressed")
+                        let parts = id.split(separator: "@")
+                        guard parts.count == 2 else { continue }
+                        XCTAssertNotEqual(String(parts[1]), path.id, "\(id) on the \(path.id) Sect")
+                        seen[path.id, default: []].insert(String(parts[1]))
+                    }
+                    run.nextRound()
+                }
+            }
+        }
+        for path in real.paths { XCTAssertEqual(seen[path.id]?.count, 3, "every other Sect appears for \(path.id)") }
+    }
+
+    func testDressingDoesNotChangeTheBattle() throws {
+        var run = Run(content: real, seed: 5)
+        while !run.state.upcomingEnemies.contains(where: { $0.contains("@") }) { run.nextRound() }
+        let report = run.trialFight(run.state.backpack)
+        let plain = BattleSimulator.run(backpack: run.state.backpack, content: real, pathID: run.state.pathID, modifiers: run.modifiers,
+                                        health: run.state.health, enemyIDs: run.state.upcomingEnemies.map { String($0.split(separator: "@")[0]) },
+                                        round: run.state.round, seed: run.battleSeed)
+        XCTAssertEqual(report.events, plain.events)
+        XCTAssertEqual(report.outcome, plain.outcome)
     }
 }

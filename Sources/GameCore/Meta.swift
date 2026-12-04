@@ -106,6 +106,8 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var skinsOwned: Set<String>?
     /// The Skin each Cultivator wears, by Cultivator id; one missing here wears their own look.
     public var skinsEquipped: [String: String]?
+    /// Rivals beaten at least once, by Cultivator id (GDD 14z, M43). Optional so older saves load.
+    public var beatenRivals: Set<String>?
 
     public init() {}
 
@@ -231,10 +233,26 @@ public struct MetaProgress: Codable, Hashable, Sendable {
                 gains.recipeInsight += recordRecipe(refinement.recipeID, content: content)
             case .revealed(let id):
                 reveal(recipe: id)
+            case .beatRival(let id):
+                gains.rivalInsight += recordRivalWin(id, content: content)
             }
         }
         return gains
     }
+
+    /// Records a Rival beaten. Returns the Insight earned, which is non-zero only the first
+    /// time that Rival is beaten (GDD 14z, M43).
+    @discardableResult
+    public mutating func recordRivalWin(_ cultivatorID: String, content: ContentLibrary) -> Int {
+        var beaten = beatenRivals ?? []
+        guard beaten.insert(cultivatorID).inserted else { return 0 }
+        beatenRivals = beaten
+        let reward = content.balance.rivalInsight ?? 0
+        earn(reward)
+        return reward
+    }
+
+    public func hasBeaten(rival cultivatorID: String) -> Bool { (beatenRivals ?? []).contains(cultivatorID) }
 
     // MARK: Run rewards
 
@@ -463,6 +481,8 @@ public enum RunEvent: Hashable, Sendable {
     case refined(RefinementEvent)
     /// A Recipe learned at a Sect Library without crafting it.
     case revealed(recipeID: String)
+    /// A Rival beaten, by their Cultivator id (GDD 14z, M43).
+    case beatRival(cultivatorID: String)
 }
 
 /// What `MetaProgress.apply` earned.
@@ -471,8 +491,10 @@ public struct MetaGains: Hashable, Sendable {
     public var itemInsight: [String: Int] = [:]
     /// Insight for Recipes crafted for the first time.
     public var recipeInsight = 0
+    /// Insight for beating a Rival for the first time (GDD 14z, M43).
+    public var rivalInsight = 0
 
     public init() {}
 
-    public var insight: Int { itemInsight.values.reduce(0, +) + recipeInsight }
+    public var insight: Int { itemInsight.values.reduce(0, +) + recipeInsight + rivalInsight }
 }

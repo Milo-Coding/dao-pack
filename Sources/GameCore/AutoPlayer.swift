@@ -374,6 +374,7 @@ public enum AutoPlayer {
         var best: (run: Run, gain: Double, cost: Int)?
         var shortlist: [(run: Run, gain: Double, cost: Int)] = []
         var bestFavorite: (run: Run, gain: Double)?
+        var ranked: [(run: Run, gain: Double)] = []
         let fixed = Set(style.favorites)
         for slot in run.offers.indices {
             guard let offer = run.offers[slot], offer.price <= run.state.spiritStones,
@@ -418,6 +419,7 @@ public enum AutoPlayer {
                     continue
                 }
                 guard gain > style.minGainPerStone else { continue }
+                if style.topBuys > 1 { ranked.append((candidate.run, gain)) }
                 if style.cheapestFirst {
                     if best == nil || candidate.cost < best!.cost || (candidate.cost == best!.cost && gain > best!.gain) {
                         best = (candidate.run, gain, candidate.cost)
@@ -430,6 +432,15 @@ public enum AutoPlayer {
         }
         if let bestFavorite { run = bestFavorite.run; return true }
         guard let best else { return false }
+        if style.topBuys > 1 {
+            // Stable: equal gains keep the order they were tried in.
+            let top = ranked.enumerated().sorted { ($0.element.gain, $1.offset) > ($1.element.gain, $0.offset) }
+                .prefix(style.topBuys).map(\.element.run)
+            var hash = SeededGenerator(seed: style.buySeed ^ UInt64(run.state.round) << 32 ^ UInt64(run.state.spiritStones) << 16
+                                       ^ UInt64(run.state.rerollsThisRound) << 8 ^ UInt64(run.state.backpack.items.count))
+            run = top[Int(hash.next() % UInt64(top.count))]
+            return true
+        }
         guard style.testBattles, !style.cheapestFirst, run.hasOpponent, shortlist.count > 1 else {
             run = best.run
             return true

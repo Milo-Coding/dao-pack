@@ -168,6 +168,8 @@ public struct BattleReport: Codable, Hashable, Sendable {
     public var cooldownRates: [Int: Double]?
     /// Passive Items whose aura applies to at least one Item.
     public var activeAuras: [Int]?
+    /// The Rival fought, with their Backpack, for the reveal after the battle (GDD 14z, M43).
+    public var rival: RivalLoadout?
 
     public var seconds: Double { Double(ticks) * BattleSimulator.tickSeconds }
 }
@@ -761,6 +763,7 @@ public enum BattleSimulator {
             cooldownRates: Dictionary(uniqueKeysWithValues: items.compactMap { item in
                 item.cooldownTicks.map { (item.placed.id, (100 + Double(Int(item.speedPercent.rounded()))) / Double($0 * 100)) }
             }),
-            activeAuras: items.filter { $0.trigger == .passive && !(analysis.auraTargets[$0.placed.id] ?? []).isEmpty }.map(\.placed.id))
+            activeAuras: items.filter { $0.trigger == .passive && !(analysis.auraTargets[$0.placed.id] ?? []).isEmpty }.map(\.placed.id),
+            rival: rival)
     }
 }

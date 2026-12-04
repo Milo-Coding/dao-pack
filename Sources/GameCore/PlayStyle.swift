@@ -39,6 +39,12 @@ public struct PlayStyle: Hashable, Sendable, Identifiable {
     public var seals = true
     /// Sealed offers kept at most (tune): 2 Sealed made Expert lose more than 1.
     public var maxSeals = 1
+    /// The Rival generator's strength setting (GDD 14z, M43): each buy is picked among the top
+    /// this many by gain instead of always the best, by a hash of `buySeed` and the shop, so it
+    /// is the same every time. 1 is Expert. Only the Simulator's `--make-rivals` sets it.
+    public var topBuys = 1
+    /// Seeds the `topBuys` pick.
+    public var buySeed: UInt64 = 0
 
     public init(id: String, name: String) {
         self.id = id

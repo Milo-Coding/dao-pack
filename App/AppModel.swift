@@ -35,6 +35,8 @@ final class AppModel: ObservableObject {
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     /// What the last Run action earned in the Collection Log and Insight.
     private var lastGains = MetaGains()
+    /// Insight from the last battle's first win against a Rival, for the debrief (GDD 14z).
+    var rivalInsight: Int { lastGains.rivalInsight }
     private var saveURL: URL { documents.appendingPathComponent("run.json") }
     private var metaURL: URL { documents.appendingPathComponent("meta.json") }
     private var settingsURL: URL { documents.appendingPathComponent("settings.json") }

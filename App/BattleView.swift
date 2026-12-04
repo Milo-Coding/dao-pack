@@ -321,8 +321,9 @@ struct BattleView: View {
             if case .enemyActed(i, let ability, _) = e.kind { return ability == .attack ? .attack : .cast }
             return nil
         }.first
-        // An Ascendant Boss borrows the sprite of the Boss it grew from (GDD 14p).
-        let spriteID = run.content.enemy(info.enemyID)?.spriteID ?? info.enemyID
+        // An Ascendant Boss borrows the sprite of the Boss it grew from (GDD 14p); a Rival is
+        // drawn as their Cultivator, and a Sect Disciple in their Sect's look (GDD 14z).
+        let spriteID = run.content.opponentSprite(info.enemyID)
         let hasPoses = PixelArt.hasCharacter(spriteID)
         let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
         let statuses = StatusKind.allCases.map { ($0, s?.enemyStatus($0, i) ?? 0) }.filter { $0.1 > 0 }
@@ -516,8 +517,18 @@ struct DebriefView: View {
     @EnvironmentObject var model: AppModel
     let run: Run
     let report: BattleReport
+    @State private var revealing = false
 
     var body: some View {
+        if revealing, let rival = report.rival {
+            RivalRevealView(run: run, rival: rival, won: report.outcome == .victory)
+        } else {
+            debrief
+        }
+    }
+
+    @ViewBuilder
+    private var debrief: some View {
         let rows = report.contributions
             .map { (id: $0.key, c: $0.value) }
             .filter { $0.c.total > 0 }
@@ -560,8 +571,19 @@ struct DebriefView: View {
             }
             Text("Health \(report.startHealth) → \(report.endHealth)  ·  took \(report.damageTaken) damage")
                 .font(.caption).foregroundStyle(.secondary)
-            Button("Continue") { model.finishBattle() }
-                .buttonStyle(PrimaryButtonStyle())
+            if let rival = report.rival {
+                // The reveal comes next, win or lose (GDD 14z, M43).
+                if model.rivalInsight > 0 {
+                    Label("+\(model.rivalInsight) Insight: your first win against \(run.content.cultivator(rival.cultivatorID)?.name ?? "this Rival")",
+                          systemImage: "sparkles")
+                        .font(.subheadline.bold()).foregroundStyle(.yellow)
+                }
+                Button("See \(run.content.cultivator(rival.cultivatorID)?.name ?? "your Rival")'s Backpack") { revealing = true }
+                    .buttonStyle(PrimaryButtonStyle())
+            } else {
+                Button("Continue") { model.finishBattle() }
+                    .buttonStyle(PrimaryButtonStyle())
+            }
         }
     }
 }

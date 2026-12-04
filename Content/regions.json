@@ -2,7 +2,7 @@
   {
     "id": "thunder_peak_foothills", "name": "Thunder Peak Foothills", "slot": 1,
     "flavor": "Storm-struck slopes where beasts run fast and the sky keeps watch.",
-    "families": ["Beasts", "Rival Disciples"], "favoredElement": "lightning",
+    "families": ["Beasts", "Sect Disciples"], "favoredElement": "lightning",
     "signatureEnemy": "nian", "boss": "boss_tribulation", "endlessBoss": "boss_endless_tribulation",
     "fights": [
       [["wild_boar"], ["fang_wolf"], ["outer_disciple"]],
@@ -26,7 +26,7 @@
   {
     "id": "mirror_palace", "name": "Mirror Palace", "slot": 3,
     "flavor": "Bronze halls of armored guards, hungry demons and your own reflection.",
-    "families": ["Constructs", "Demons", "Rival Disciples"], "favoredElement": "metal",
+    "families": ["Constructs", "Demons", "Sect Disciples"], "favoredElement": "metal",
     "signatureEnemy": "taotie", "boss": "boss_mirror_sovereign", "endlessBoss": "boss_endless_mirror",
     "fights": [
       [["terracotta_soldier", "blood_demon"], ["jiangshi", "inner_disciple"], ["bronze_sentinel", "core_disciple"]],
@@ -62,7 +62,7 @@
   {
     "id": "frost_peak_monastery", "name": "Frost Peak Monastery", "slot": 3,
     "flavor": "A monastery in the clouds, where the monks are cold and the statues walk.",
-    "families": ["Spirits", "Rival Disciples", "Constructs"], "favoredElement": "water",
+    "families": ["Spirits", "Sect Disciples", "Constructs"], "favoredElement": "water",
     "signatureEnemy": "xue_seng", "boss": "boss_bronze_colossus", "endlessBoss": "boss_bronze_colossus",
     "fights": [
       [["xue_seng", "inner_disciple"], ["jiangshi", "weeping_ghost"], ["bronze_sentinel", "core_disciple"]],

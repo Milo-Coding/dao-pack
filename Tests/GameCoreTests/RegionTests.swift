@@ -40,7 +40,7 @@ final class RegionTests: XCTestCase {
         let signatures = Set(content.regions.map(\.signatureEnemy))
         XCTAssertEqual(signatures.count, 6)
         let byFamily = Dictionary(grouping: ordinary.filter { !signatures.contains($0.id) }, by: \.family).mapValues(\.count)
-        XCTAssertEqual(byFamily, ["Beasts": 4, "Spirits": 4, "Demons": 4, "Constructs": 4, "Rival Disciples": 4])
+        XCTAssertEqual(byFamily, ["Beasts": 4, "Spirits": 4, "Demons": 4, "Constructs": 4, "Sect Disciples": 4])
         XCTAssertEqual(ordinary.count, 26)
     }
 

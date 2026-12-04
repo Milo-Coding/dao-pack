@@ -375,6 +375,9 @@ public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
     public var tip: String?
     /// The character drawn for it, when it borrows another's sprite (an Ascendant Boss).
     public var spriteID: String?
+    /// A Sect Disciple who appears as a disciple of a Sect other than the player's, in that
+    /// Sect's look and name (GDD 14z, M43). Look and name only: the numbers are the same.
+    public var sectLooks: Bool?
 }
 
 /// A themed stretch of Rounds with its own enemies, Boss and shop weighting (GDD section 2
@@ -845,7 +848,24 @@ public struct ContentLibrary: Sendable {
     }
 
     public func item(_ id: String) -> ItemDefinition? { itemsByID[id] }
-    public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] ?? ascendant(id) }
+    public func enemy(_ id: String) -> EnemyDefinition? { enemiesByID[id] ?? ascendant(id) ?? sectDisciple(id) }
+
+    // MARK: Sect Disciples (GDD 14z, M43)
+
+    /// The id of `base` dressed as a disciple of `sect`.
+    public static func sectDiscipleID(_ base: String, sect: String) -> String { "\(base)@\(sect)" }
+
+    /// A Sect Disciple in a Sect's look and name, such as "Inner Disciple of the Mage Sect".
+    /// Built on demand from its id, like an Ascendant Boss, with the base enemy's numbers.
+    func sectDisciple(_ id: String) -> EnemyDefinition? {
+        let parts = id.split(separator: "@").map(String.init)
+        guard parts.count == 2, let base = enemiesByID[parts[0]], base.sectLooks == true, let sect = path(parts[1]) else { return nil }
+        var def = base
+        def.id = id
+        def.name = "\(base.name) of the \(sect.name) Sect"
+        def.spriteID = "\(base.id)_\(sect.id)"
+        return def
+    }
 
     // MARK: Ascendant Bosses
 
@@ -913,6 +933,13 @@ public struct ContentLibrary: Sendable {
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
                               cultivators: cultivators, skins: skins, rivals: rivals, balance: b)
     }
+    /// The same content with other Rival Backpacks (the Simulator's `--make-rivals`).
+    public func withRivals(_ rivals: [RivalDefinition]) -> ContentLibrary {
+        ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
+                       cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
+                       cultivators: cultivators, skins: skins, rivals: rivals, balance: balance)
+    }
+
     public func recipe(_ id: String) -> RecipeDefinition? { recipes.first { $0.id == id } }
     public func pattern(_ kind: PatternKind) -> PatternDefinition? { patterns.first { $0.kind == kind } }
     public func region(_ id: String) -> RegionDefinition? { regions.first { $0.id == id } }
