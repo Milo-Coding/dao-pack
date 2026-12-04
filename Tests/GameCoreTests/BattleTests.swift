@@ -87,6 +87,56 @@ final class BattleTests: XCTestCase {
         XCTAssertEqual(swordFires.map(\.tick), [5], "fired early once at 0.5s, then its cooldown restarted")
     }
 
+    /// `timesPerBattle` caps a trigger: the talisman fires every 0.5s but sets the sword off twice (GDD 14z, M40).
+    func testTimesPerBattleCapsAnEffect() {
+        let talisman = item("talisman", element: .lightning, type: .charm, cooldown: 0.5,
+                            effects: [.init(kind: .triggerAdjacent, tag: .type(.weapon), timesPerBattle: 2)])
+        let sword = item("sword", cooldown: 5.0)
+        let report = battle([talisman, sword], [placed(1, talisman, at: Cell(0, 0)), placed(2, sword, at: Cell(1, 0))],
+                            enemies: [enemy("dummy", health: 1000, attack: 0)])
+        let swordFires = report.events.filter { if case .itemFired(2) = $0.kind { return $0.tick <= 70 } else { return false } }
+        XCTAssertEqual(swordFires.map(\.tick), [5, 10, 59], "set off at 0.5s and 1s, then its own cooldown, restarted in tick 10")
+    }
+
+    /// A battle-start effect on a cooldown Item fires once at the start, and never on the cooldown (GDD 14z, M40).
+    func testABattleStartEffectOnACooldownItem() {
+        let pill = item("pill", type: .pill, cooldown: 1.0,
+                        effects: [.init(kind: .shield, amount: 2.0, trigger: .battleStart), .init(kind: .shield, amount: 0.5)])
+        let report = battle([pill], [placed(1, pill, at: Cell(0, 0))],
+                            enemies: [enemy("dummy", health: 1000, attack: 0)])
+        let shields = report.events.filter { $0.tick <= 30 }
+            .flatMap { e in (e.amounts ?? []).filter { $0.kind == .shield }.map { (e.tick, $0.amount) } }
+        XCTAssertEqual(shields.map(\.0), [0, 10, 20, 30])
+        XCTAssertEqual(shields.map(\.1), [20, 5, 5, 5], "20 at the start (2x Defense), then 5 each second")
+    }
+
+    func testEffectTriggersAndLimitsAreValidated() {
+        let bad = [
+            item("passiveStart", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1, trigger: .passive)]),
+            item("startOnStart", trigger: .battleStart, effects: [.init(kind: .damage, amount: 1, trigger: .battleStart)]),
+            item("zeroTimes", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1, timesPerBattle: 0)]),
+            item("both", cooldown: 1.0, effects: [.init(kind: .damage, amount: 1, oncePerBattle: true, timesPerBattle: 2)]),
+        ]
+        let problems = TestContent.custom(items: bad, enemies: []).validate()
+        XCTAssertTrue(problems.contains("passiveStart: an effect's own trigger can only be battleStart, on a cooldown Item"), "\(problems)")
+        XCTAssertTrue(problems.contains("startOnStart: an effect's own trigger can only be battleStart, on a cooldown Item"), "\(problems)")
+        XCTAssertTrue(problems.contains("zeroTimes: timesPerBattle needs 1 or more"), "\(problems)")
+        XCTAssertTrue(problems.contains("both: use timesPerBattle or oncePerBattle, not both"), "\(problems)")
+    }
+
+    func testLimitsAndBattleStartEffectsAreDescribed() {
+        let saber = item("saber", cooldown: 2.0, effects: [.init(kind: .damage, amount: 1),
+                                                            .init(kind: .triggerAdjacent, tag: .type(.weapon), timesPerBattle: 2)])
+        let pill = item("pill", type: .pill, cooldown: 3.0,
+                        effects: [.init(kind: .shield, amount: 2.0, trigger: .battleStart), .init(kind: .shield, amount: 0.5)])
+        let content = TestContent.custom(items: [saber, pill], enemies: [])
+        XCTAssertTrue(Describe.rules(for: saber, content: content).contains { $0.contains("(twice per battle)") },
+                      "\(Describe.rules(for: saber, content: content))")
+        let lines = Describe.rules(for: pill, content: content)
+        XCTAssertTrue(lines.first?.hasPrefix("Battle start: ") ?? false, "\(lines)")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("Every 3s: ") }, "\(lines)")
+    }
+
     func mirrorBattle(seed: UInt64, percent: Int = 50, shield: Bool = false) -> BattleReport {
         let torch = item("torch", cooldown: 1.0, effects: [.init(kind: .burn, amount: 3)])
         let ward = item("ward", type: .charm, trigger: .battleStart, effects: [.init(kind: .shield, amount: 100)])

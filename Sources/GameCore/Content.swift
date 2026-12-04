@@ -87,20 +87,32 @@ public struct EffectDefinition: Codable, Hashable, Sendable {
     /// Statuses.
     public var amount: Double?
     public var tag: Tag?
+    /// Shorthand for `timesPerBattle: 1`.
     public var oncePerBattle: Bool?
+    /// Fires at most this many times in one battle (GDD 14z, M40).
+    public var timesPerBattle: Int?
     public var condition: EffectCondition?
     /// Applies only on every Nth firing of the Item.
     public var every: Int?
+    /// Overrides the Item's trigger for this effect. Only `battleStart` on a cooldown Item is
+    /// allowed: the effect fires once when the battle starts, and not on the cooldown (GDD 14z, M40).
+    public var trigger: Trigger?
 
     public init(kind: EffectKind, amount: Double? = nil, tag: Tag? = nil, oncePerBattle: Bool? = nil,
-                condition: EffectCondition? = nil, every: Int? = nil) {
+                timesPerBattle: Int? = nil, condition: EffectCondition? = nil, every: Int? = nil,
+                trigger: Trigger? = nil) {
         self.kind = kind
         self.amount = amount
         self.tag = tag
         self.oncePerBattle = oncePerBattle
+        self.timesPerBattle = timesPerBattle
         self.condition = condition
         self.every = every
+        self.trigger = trigger
     }
+
+    /// How many times it may fire in one battle; nil for no limit.
+    public var limit: Int? { timesPerBattle ?? ((oncePerBattle ?? false) ? 1 : nil) }
 }
 
 /// What a bonus changes.
@@ -1104,6 +1116,13 @@ public struct ContentLibrary: Sendable {
                     problems.append("\(item.id): \(effect.kind) is a multiple of a stat, at most \(Self.maxStatMultiple)")
                 }
                 if let every = effect.every, every < 2 { problems.append("\(item.id): every needs 2 or more") }
+                if let times = effect.timesPerBattle, times < 1 { problems.append("\(item.id): timesPerBattle needs 1 or more") }
+                if effect.timesPerBattle != nil && effect.oncePerBattle != nil {
+                    problems.append("\(item.id): use timesPerBattle or oncePerBattle, not both")
+                }
+                if let trigger = effect.trigger, !(trigger == .battleStart && item.trigger == .cooldown) {
+                    problems.append("\(item.id): an effect's own trigger can only be battleStart, on a cooldown Item")
+                }
             }
             let bonuses = (item.bonuses ?? []) + (item.synergies ?? []).map(\.bonus) + (item.auras ?? []).map(\.bonus)
             for bonus in bonuses where bonus.stat.scalingStat != nil && abs(bonus.amount) > Self.maxStatMultiple {

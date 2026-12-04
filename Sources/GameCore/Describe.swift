@@ -75,9 +75,16 @@ public enum Describe {
         let balance = content.balance
         func text(_ e: EffectDefinition) -> String {
             let t = effect(e, balance: balance)
-            return (e.oncePerBattle ?? false) ? "\(t) (once per battle)" : t
+            switch e.limit {
+            case 1?: return "\(t) (once per battle)"
+            case 2?: return "\(t) (twice per battle)"
+            case let n?: return "\(t) (\(n) times per battle)"
+            case nil: return t
+            }
         }
-        let plain = item.effects.filter { $0.condition == nil && $0.every == nil }
+        let atStart = item.trigger == .cooldown ? item.effects.filter { $0.trigger == .battleStart && $0.condition == nil && $0.every == nil } : []
+        if !atStart.isEmpty { lines.append("Battle start: \(atStart.map(text).joined(separator: ", ")).") }
+        let plain = item.effects.filter { $0.condition == nil && $0.every == nil && !atStart.contains($0) }
         let effects = plain.map(text).joined(separator: ", ")
         if !plain.isEmpty {
             switch item.trigger {
