@@ -1,0 +1,66 @@
+Dao Pack Simulator: Rival Backpacks, measured on 100 Runs per Disciple and Play Style from seed 1
+Goal: the Novice Disciple beats a Rival 90%, Expert 97% (5 points of slack)
+
+Round 2
+  Rival                        strength  items  Novice  Expert
+  sword_disciple                       1      4     89%     94%
+  sword_wanderer                       0      3     90%     94%
+  sword_blind_elder                    2      3     88%     93%
+  sword_flying_prodigy                 0      3     86%     93%
+  alchemy_disciple                     1      2     94%     99%
+  alchemy_refiner                      0      2     86%     97%
+  alchemy_herb_gatherer                0      3     93%     99%
+  alchemy_furnace_apprentice           1      2     94%     98%
+  mage_disciple                        0      3     91%     97%
+  mage_scholar                         0      3     91%     97%
+  mage_thunder_sage                    0      3     92%     99%
+  mage_moon_priestess                  0      3     92%     97%
+  mage_satchel_scholar                 0      3     91%     97%
+  formation_disciple                   2      3     93%     97%
+  formation_array_master               0      4     87%     97%
+  formation_talisman_monk              2      3     92%     94%
+  formation_jade_disc_girl             2      3     93%     97%
+
+Round 9
+  Rival                        strength  items  Novice  Expert
+  sword_disciple                       0      7     92%    100%
+  sword_wanderer                       0      6     94%     99%
+  sword_blind_elder                    1      8     86%     99%
+  sword_flying_prodigy                 0      7     86%     99%
+  alchemy_disciple                     2      7     85%     98%
+  alchemy_refiner                      1      6     93%     99%
+  alchemy_herb_gatherer                0      6     93%    100%
+  alchemy_furnace_apprentice           0      7     93%     98%
+  mage_disciple                        0      9     91%     94%
+  mage_scholar                         0      6     93%     94%
+  mage_thunder_sage                    3      9     91%     96%
+  mage_moon_priestess                  1      9     93%     92%
+  mage_satchel_scholar                 0      6     88%     94%
+  formation_disciple                   0      9     92%     95%
+  formation_array_master               0      9     92%     95%
+  formation_talisman_monk              0     11     94%     94%
+  formation_jade_disc_girl             3      7     88%     95%
+
+Round 15
+  Rival                        strength  items  Novice  Expert
+  sword_disciple                       0     10     92%     99%
+  sword_wanderer                       0     12     87%     98%
+  sword_blind_elder                    4     15     87%     96%
+  sword_flying_prodigy                 0      9     90%    100%
+  alchemy_disciple                     0     15     92%     92%
+  alchemy_refiner                      2     12     92%    100%
+  alchemy_herb_gatherer                2     13     88%     92%
+  alchemy_furnace_apprentice           1     17     88%     97%
+  mage_disciple                        1     19     90%     97%
+  mage_scholar                         0     22     90%     97%
+  mage_thunder_sage                    0     13     95%    100%
+  mage_moon_priestess                  1     11     90%     97%
+  mage_satchel_scholar                 5     15     90%     97%
+  formation_disciple                   5     16     92%     99%
+  formation_array_master               0     14     92%    100%
+  formation_talisman_monk              5     16     88%     97%
+  formation_jade_disc_girl             0     12     92%    100%
+
+Wrote 51 Rival Backpacks to Content/rivals.json
+
+Simulated in 170.8s
