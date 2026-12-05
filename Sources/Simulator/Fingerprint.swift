@@ -4,23 +4,38 @@ import GameCore
 /// `--fingerprint` (GDD 14x): one line per Run that changes whenever any battle, shop choice,
 /// Refinement or Encounter in it plays out differently. A refactor that changes nothing about
 /// play must print the same lines before and after. Every Sect and Play Style is played, and
-/// a few Runs carry on into Endless.
-func printFingerprint(pathIDs: [String], styles: (String) -> [PlayStyle], content: ContentLibrary,
+/// a few Runs carry on into Endless. Learned Expert (M46) plays from `learned` and never into Endless.
+func printFingerprint(pathIDs: [String], styles: (String) -> [PlayStyle], learned: LearnedNetwork?, content: ContentLibrary,
                       runs: Int, firstSeed: UInt64, jobs: Int) {
     struct Job { var pathID: String; var style: PlayStyle; var seed: UInt64; var endless: Bool }
     var plan: [Job] = []
     for pathID in pathIDs {
         for style in styles(pathID) {
             for i in 0..<runs {
-                plan.append(Job(pathID: pathID, style: style, seed: firstSeed + UInt64(i), endless: i % 5 == 0))
+                let isLearned = style.id == LearnedPlayer.style.id
+                plan.append(Job(pathID: pathID, style: style, seed: firstSeed + UInt64(i), endless: !isLearned && i % 5 == 0))
             }
         }
     }
     let lines = parallelMap(plan.count, jobs: jobs) { i -> String in
         let job = plan[i]
-        let run = AutoPlayer.play(content: content, seed: job.seed, pathID: job.pathID, endless: job.endless,
+        let run: Run
+        var scores = ""
+        if job.style.id == LearnedPlayer.style.id, let learned {
+            // Every score the network gave, so a last-bit difference shows even if no choice changes.
+            var observer = NoObserver()
+            var digest = ScoreDigest()
+            guard let played = try? LearnedPlayer.play(network: learned, content: content, seed: job.seed, pathID: job.pathID,
+                                                       observer: &observer, digest: &digest) else {
+                return "\(job.pathID) \(job.style.id) \(job.seed): could not play"
+            }
+            run = played
+            scores = " scores " + String(digest.value, radix: 16)
+        } else {
+            run = AutoPlayer.play(content: content, seed: job.seed, pathID: job.pathID, endless: job.endless,
                                   throughRound: job.endless ? 30 : nil, style: job.style)
-        return "\(job.pathID) \(job.style.id) \(job.seed)\(job.endless ? " endless" : ""): " + fingerprint(run)
+        }
+        return "\(job.pathID) \(job.style.id) \(job.seed)\(job.endless ? " endless" : ""): " + fingerprint(run) + scores
     }
     print("\(GameCore.title) Simulator fingerprint: \(runs) Runs per Sect and Play Style from seed \(firstSeed)")
     for line in lines { print(line) }

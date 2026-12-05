@@ -7,7 +7,7 @@ import GameCore
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID|all] [--style ID|all] [--content PATH]
 //                                  [--starting-items] [--endless] [--freeze-after R] [--ablate] [--jobs N]
 //                                  [--compare PATH] [--until-sure] [--favorites] [--snapshot FILE]
-//                                  [--bench FILE] [--calibrate] [--cultivator ID|all]
+//                                  [--bench FILE] [--calibrate] [--cultivator ID|all] [--weights FILE]
 //
 // --starting-items limits the shop to Items available before any unlocks (a new player).
 // --endless carries winning Runs on into Endless until they fall, instead of Cashing Out.
@@ -17,7 +17,10 @@ import GameCore
 //   per cell, passive and Status Items included (GDD 14q).
 // --jobs N plays N Runs at once (default: one per performance core). The report is the same for any N.
 // --style picks a Play Style (GDD 14r): expert (default), tempo, greedy, committed, novice, attuned,
-//   favorites, or all. --path all or --style all prints a table of win rates instead of the report.
+//   favorites, learned-expert, or all. --path all or --style all prints a table of win rates instead
+//   of the report. "all" is the heuristic Play Styles only.
+// --style learned-expert plays the Learned Play Style's network (GDD 14aa, M46) from --weights FILE
+//   (default Sources/Simulator/learned-expert.json, written by ml/export.py). It never plays Endless.
 // --compare PATH plays the same seeds with the content in PATH as well, and reports the change.
 // --until-sure (with --compare) stops once the change is clear, after at least 50 Runs and at
 //   most --runs (default 400).
@@ -64,6 +67,7 @@ var fingerprintMode = false
 var makeRivalsMode = false
 var envMode = false
 var favoritesFile = "Sources/Simulator/favorites.json"
+var weightsFile = "Sources/Simulator/learned-expert.json"
 /// One worker per performance core by default. On Apple silicon the efficiency cores are
 /// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
 /// Other systems, such as Windows (M45), use every core.
@@ -102,6 +106,7 @@ while let arg = args.next() {
     case "--no-seal": noSeal = true
     case "--make-rivals": makeRivalsMode = true
     case "--env": envMode = true
+    case "--weights": weightsFile = args.next() ?? weightsFile
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -124,6 +129,30 @@ if envMode {
 }
 let other = comparePath.map(load)
 
+// Learned Expert plays a trained network (GDD 14aa, M46 step 3).
+if styleArg == LearnedPlayer.style.id {
+    do {
+        let network = try LearnedNetwork(contentsOf: URL(fileURLWithPath: weightsFile))
+        for (path, library) in [(contentPath, content)] + (comparePath.map { [($0, other!)] } ?? []) {
+            _ = try network.reader(for: LearnedSpace(content: library))
+            let hash = contentHash(path)
+            if hash != network.contentHash {
+                print("Warning: \(weightsFile) was trained on content \(network.contentHash), and \(path) is \(hash). "
+                      + "Fine-tune it on this content before trusting its numbers (GDD 14aa).")
+            }
+        }
+        options.learned = network
+    } catch {
+        print("Could not load the Learned Expert weights from \(weightsFile): \(error)")
+        exit(1)
+    }
+    if options.endless || options.freezeAfter != nil || options.startingItemsOnly {
+        print("Learned Expert plays every Item unlocked, to Boss 3, and is never frozen: "
+              + "--endless, --freeze-after and --starting-items do not apply to it.")
+        exit(2)
+    }
+}
+
 // A single Cultivator plays on their own Sect.
 if let id = cultivatorArg, id != "all" {
     guard let c = content.cultivator(id) else { print("Unknown Cultivator \(id)"); exit(2) }
@@ -144,6 +173,7 @@ func styles(for pathID: String) -> [PlayStyle] {
         return s
     }
     if styleArg == "all" { return all }
+    if styleArg == LearnedPlayer.style.id { return [LearnedPlayer.style] }
     guard let style = all.first(where: { $0.id == styleArg }) else { print("Unknown Play Style \(styleArg)"); exit(2) }
     return [style]
 }
@@ -152,7 +182,7 @@ let start = Date()
 if makeRivalsMode {
     makeRivals(content: content, runs: runs ?? 100, firstSeed: firstSeed, jobs: jobs, to: URL(fileURLWithPath: contentPath).appendingPathComponent("rivals.json"))
 } else if fingerprintMode {
-    printFingerprint(pathIDs: pathIDs, styles: styles, content: content, runs: runs ?? 20, firstSeed: firstSeed, jobs: jobs)
+    printFingerprint(pathIDs: pathIDs, styles: styles, learned: options.learned, content: content, runs: runs ?? 20, firstSeed: firstSeed, jobs: jobs)
 } else if let benchFile {
     runBench(benchFile, content: content, other: other, jobs: jobs)
 } else if favoritesMode {

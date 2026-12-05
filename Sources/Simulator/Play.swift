@@ -18,6 +18,8 @@ struct PlayOptions: Sendable {
     var snapshotRounds: Set<Int> = []
     /// Record what `score()` sees in each Item next to its Worth, to fit its weights (M26f).
     var calibrate = false
+    /// The network Learned Expert plays, when `style` is `LearnedPlayer.style` (M46).
+    var learned: LearnedNetwork?
 }
 
 /// What one Run adds to the report. Runs are played in parallel, each filling its own
@@ -125,10 +127,21 @@ func measure(_ run: Run, _ o: PlayOptions, into t: inout Tally) {
 /// Plays the Run for one seed and tallies it. The AutoPlayer plays; this only counts.
 func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
     var counter = Counter(options: o, content: content)
-    let run = AutoPlayer.play(content: content, seed: seed, pathID: o.pathID, cultivatorID: o.cultivatorID,
+    let run: Run
+    if o.style.id == LearnedPlayer.style.id, let network = o.learned {
+        do {
+            run = try LearnedPlayer.play(network: network, content: content, seed: seed, pathID: o.pathID,
+                                         cultivatorID: o.cultivatorID, observer: &counter)
+        } catch {
+            print("Learned Expert could not play seed \(seed): \(error)")
+            exit(1)
+        }
+    } else {
+        run = AutoPlayer.play(content: content, seed: seed, pathID: o.pathID, cultivatorID: o.cultivatorID,
                               endless: o.endless, style: o.style,
                               unlockedItemIDs: o.startingItemsOnly ? content.startingItemIDs : nil,
                               freezeAfter: o.freezeAfter, observer: &counter)
+    }
     var t = counter.tally
     if run.hasWon { t.wins += 1 }
     t.endRound[run.state.round, default: 0] += 1
