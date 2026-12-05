@@ -78,6 +78,8 @@ func runEnv(content: ContentLibrary, contentPath: String) {
                 "vocab": ["item": space.itemIDs, "enemy": space.enemyIDs, "cultivator": space.cultivatorIDs,
                           "path": space.pathIDs, "boon": space.boonIDs, "region": space.regionIDs,
                           "encounter": space.encounterIDs],
+                // Each Cultivator's Sect, so the trainer can start a Run as any of them.
+                "cultivatorPaths": Dictionary(uniqueKeysWithValues: content.cultivators.map { ($0.id, $0.path) }),
                 "shopActionCap": LearnedEnvironment.defaultShopActionCap,
                 "roundReward": LearnedEnvironment.defaultRoundReward,
             ])

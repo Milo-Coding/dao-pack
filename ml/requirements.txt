@@ -1,0 +1,4 @@
+# Training the Learned Play Style (GDD 14aa, M46). PyTorch built for CUDA 12.8, which the
+# RTX 50 series needs. Install into ml/.venv (see ml/README.md).
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.7.1+cu128
