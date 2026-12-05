@@ -2254,7 +2254,7 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
 - **Play Styles:** each draft style (Tempo, Greedy, Committed) within 5 points of another style on every Sect is dropped. Greedy is kept, with no target, as a measure of saving-heavy play; its choices change only to fix a bug. Expert, Novice, Favorites and Attuned stay.
 - **Endless:** an Expert Disciple who wins the Run reaches a median of about **Round 30** (2 passes). Fewer than **5%** pass Round 48. The Simulator caps Endless at Round 60, and no Run reaches the cap.
 - **Cells:** Expert buys **14 to 18 of the 20** buyable cells by Round 18. Price ramps are compared with paired runs.
-- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the three M40 Items.
+- **Items:** every Item's per-cell worth is within **±25% of its Tier's budget**, including the 10 older Evolved Items never re-graded (14m), and the three M40 Items. From M46 (14aa) this band is judged by **Learned Expert's** Worth, not the heuristic Expert's; the win-rate targets above stay on the heuristic Expert.
 - **Rivals:** the Rival Backpacks are regenerated last, against the retuned content.
 - **Rival goal raised (decided with the developer on 2026-12-03):** a lost battle ends the Run, so M43's goal (the Novice beats each Rival 60%, Expert 85%) held the Novice under 0.6³ ≈ 22% and Expert under 0.85³ ≈ 61% however easy the rest was. The goal is now **90% for the Novice and 97% for Expert** per Rival (tune). The Rivals are regenerated **first**, against today's content, then the Disciples are tuned, then the Rivals are regenerated again last. The generator also cuts a Backpack's weakest Items one at a time (down to 2 at Round 2, 6 at Round 9 and 9 at Round 15) when the strength setting alone cannot reach the goal, and keeps the strongest Backpack that meets it.
 - **Steps:** one target per step, in the order listed, each with its Simulator table in this section.
@@ -2299,13 +2299,69 @@ The `Simulator` command-line target, and the `GameCore` tests, build and run on 
 - **Paths:** `--content` and the Favorites file take Windows paths (`C:\...` and `\`), and the defaults work when run from the repository root.
 - **Speed:** a 300-Run all-Sect Novice and Expert sweep is timed on the Windows PC and recorded here, next to the Mac's (about 10 minutes on an M2).
 - **How to run it:** a short guide in `docs/` covers installing Swift on Windows, building with `swift build -c release`, running the `Simulator` and running `swift test`.
-- **Not in M45:** a step-by-step interface for a learned AutoPlayer (state, legal actions, one action at a time). That is its own milestone once the developer has decided its design.
+- **Not in M45:** a step-by-step interface for a learned AutoPlayer (state, legal actions, one action at a time). That is its own milestone once the developer has decided its design. Decided on 2026-12-05: it is **M46** (14aa), after M45 steps 2 and 3 and before M44 resumes.
 - **Steps:** (1) the portable code and paths, built and tested on the Mac (the Linux check was skipped, decided with the developer on 2026-12-04: the Windows build is the real check); (2) the build, tests and fingerprint on the developer's Windows PC; (3) the guide and the timing.
 - **As built, step 1 (2026-12-04):**
   - The default `--jobs` reads the Mac's performance cores only `#if canImport(Darwin)`; elsewhere it is every logical core. `--make-rivals` builds the path of `rivals.json` and writes it through `URL`, not by joining strings with `/`. Nothing else in `GameCore`, the `Simulator` or the tests is Apple-only: they use Foundation, and the tests find `Content/` with `URL(fileURLWithPath: #filePath)`.
   - The 399 tests pass on the Mac.
   - `docs/simulator/fingerprint-mac.txt` holds the Mac's `--fingerprint --path all --style all --runs 20` (560 Runs, 4 Sects by 7 Play Styles, every 5th into Endless to Round 30), without the timing line. `--jobs 1` gives the same lines.
   - `docs/simulator/windows.md` is the guide for step 2: install Swift, build, test, compare the fingerprint, and run a sweep. Step 3 finishes it with the Windows timing.
+
+---
+
+## 14aa. M46 decisions: the Learned Play Style
+
+Decided with the developer on 2026-12-05 in a grilling session. Numbers are **(tune)**. Where this section differs from earlier ones, this section wins.
+
+### Order
+
+M45 steps 2 and 3 are finished on the developer's Windows PC first (build, tests, `--fingerprint` match, timing): a build that does not play the Mac's game is not worth training on. Then **M46**. Then M44 resumes from step 1, measured with Learned Expert as well, so the content is retuned once (14r, decision 3).
+
+### Why
+
+Every Worth and win-rate figure so far comes from the AutoPlayer's hand-set `score()`. The GDD records where that player, not the Item, may be the cause: Sword Intent Scroll LOW because Weapons are seldom placed beside it (14q), Meteor Scroll fielded in 1 battle in 100 Runs (M26c), and the M25 Mage buffs that lowered Mage because `score()` overrated them. A **Learned Play Style** (`CONTEXT.md`) learns its choices by playing many Runs, so it is a better stand-in for a player who plays as well as possible.
+
+### What it measures
+
+- **First, the ceiling:** each Item's Worth (`--ablate`) and win rate, measured from **Learned Expert's** Backpacks. A LOW flag can then no longer be blamed on the player.
+- **Side report:** how often each Item is bought, and the win rate when it is held. It is cheap, but confounded (strong players buy strong Items), so it is never a flag on its own.
+- **Later:** ban tests (win rate with an Item removed from the shop pool, played by a fine-tuned Learned Expert that adapts), only for Items the Worth report flags.
+- **Novice stays the heuristic Novice.** The M44 targets are set against it. A learned Novice (the same network under a Novice's limits: no rerolls, Seals or cells, Recipes hidden until stumbled into) is a later step.
+
+### Learned Expert
+
+- **Decisions:** every decision of a Run: buy, sell, reroll, Seal, buy a cell, move and rotate on the grid, Recipe moves, Encounter options, Boons, the Treasure Pavilion and Fight.
+- **Actions in two steps:** first an owned Item, a shop offer or a non-move action (reroll, Seal, cell, pass, Fight, an Encounter or Boon option); then, for an Item or offer, its cell and rotation on the 6 by 7 grid. A buy drops the offer straight onto the chosen cell and rotation, or into the Storage Ring, as the player does. Illegal choices are masked. **Fight is masked until the arrangement is legal** (ADR 0005).
+- **Move cap:** at most **30** moves per shop (tune), after which only Fight stays open.
+- **What it sees:** only what the player sees: the Backpack, the Storage Ring, the shop and Sealed offers, Spirit Stones, health, the Round and Region, the Next panel (next enemy or Rival), owned Boons, and every Recipe (it is an Expert). Never the seed, upcoming shops or the Encounter plan.
+- **Items** are seen both by id (a learned code per Item) and by their rules from `items.json` (Tier, footprint, Type, Element, effects, cooldown, tags, Recipe partners) with their live numbers, so it carries over to a changed or new Item.
+- **Reward:** **+1** for winning the Run, plus **0.02** per Round survived (tune), small enough never to outweigh a win. Health and Spirit Stones kept are not rewarded. A Run ends at the Round 18 Boss: **no Endless**.
+- **One network** for every Sect and Cultivator, with the Sect, Cultivator and Innate as inputs, trained with **every Item unlocked**. A lagging Sect may be fine-tuned on its own later.
+
+### Training and playback (ADR 0013)
+
+- **Step mode:** `Simulator --env` plays one Run step by step over JSON lines on stdin and stdout: the observation, the masked actions for each step, and the reward. It depends only on `GameCore`, as the Simulator does.
+- **Training:** Python and PyTorch in `ml/` at the repository root, a small masked PPO (CleanRL style; an off-the-shelf library cannot mask the second step against the first), on the developer's RTX 5080, against about **14** step-mode processes. `ml/requirements.txt` pins PyTorch for CUDA. Checkpoints and logs go to `ml/runs/` (gitignored). The Swift package gains no dependency.
+- **Weights:** exported to a versioned file next to the Simulator, like `favorites.json`, never in `Content/`: they describe play, not the game. The file records a hash of `Content/`, and the Simulator warns when they differ.
+- **Playback in Swift:** `--style learned-expert` runs the network in plain Swift and always takes the **highest-scoring legal action** (argmax). The network uses only ReLU and multiply-add in a fixed loop order, with no `exp`, `pow` or softmax, so the same seed gives the same Run on a Mac and on Windows. Today `exp`, `pow` and `sin` are called only by the music code (`Audio.swift`, checked 2026-12-05), and this keeps them out of play. Python still samples while training, as PPO needs.
+- **Budget:** about **24 hours** for the first full training on the developer's PC (tune). After each content change, fine-tune from the last weights for about **1 to 2 hours** (tune) before measuring, so `--compare` sets each content against a player adapted to it. Retrain from scratch at the start of each balance milestone.
+
+### Trust gate
+
+On **held-out seeds** never used in training, at **400 Runs per Sect**, Learned Expert wins **at least as often as the heuristic Expert on every Sect**, within noise. If it does not, its Worth is not a ceiling: the numbers go to the developer before it is used for balance.
+
+### Effect on M44
+
+The **Item Worth band** (±25% of each Tier's budget) is judged by Learned Expert. The win-rate targets (Novice about 25%, Expert 60 to 70%, Sects within 10 points) stay on the heuristic Expert and Novice. Whether to move the Expert targets to Learned Expert is decided once its numbers exist.
+
+### Steps
+
+One PR each, in order:
+
+1. **Step mode** (`--env`): the observation, the masked two-step actions and the reward. A test replays a scripted action sequence and checks it reaches the same Run as the existing play loop.
+2. **The `ml/` trainer** against the parallel step-mode processes. A smoke run learns to get past Round 6.
+3. **Weight export and Swift playback** (`--style learned-expert`): a determinism test with a tiny fixed weights file, and a `--fingerprint` match on the Mac and on Windows.
+4. **The first full training**, the trust gate, `--ablate` and the pick and win-rate report, written into this section.
 
 ---
 

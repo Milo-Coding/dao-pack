@@ -233,3 +233,7 @@ _Avoid_: Value, contribution, power
 **Play Style**:
 One way of playing a Run that the Simulator can copy, such as spending everything every Round or saving for cells. Win rates are judged for each Sect under each Play Style.
 _Avoid_: Strategy, persona, bot, AI
+
+**Learned Play Style**:
+A Play Style whose choices come from a trained network rather than hand-set weights. It learns to win by playing many Runs. The first is **Learned Expert**, a stand-in for a player who plays as well as possible.
+_Avoid_: RL agent, agent, bot, AI, neural AutoPlayer
