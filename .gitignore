@@ -7,3 +7,6 @@ xcuserdata/
 DaoPack.xcodeproj/
 build/
 docs/audio-previews/
+ml/.venv/
+ml/runs/
+__pycache__/

@@ -2389,6 +2389,22 @@ One PR each, in order:
 - **Tests (409 pass):** the AutoPlayer's recorded actions replay to the same Run, both through `Run.apply` and through the environment's picks and targets, every one open in the masks, with the rewards adding up. A random masked player is never refused and always has a pick open. Every open action tried along a whole Expert Run (shops, Encounters, Breakthroughs) is accepted. The cap leaves only Fight, or clearing an illegal arrangement. A masked action is refused and changes nothing. The observation keeps its sizes in every phase, and owned token k is owned pick k. The same seed gives the same rollout.
 - **No change to play:** the `--fingerprint` output still matches `docs/simulator/fingerprint-mac.txt` line by line.
 
+### As built, step 2 (2026-12-05): the trainer
+
+- **`ml/`** holds Python only. `dao/env.py` runs the `Simulator --env` processes with the standard library and auto-resets each Run as a random Cultivator of a random Sect, on seeds from 10,000,000 up. `dao/model.py` is the network. `train.py` is masked two-step PPO with GAE. `ml/README.md` shows how to set up and train. `ml/.venv/` and `ml/runs/` are gitignored. `spec` now also gives each Cultivator's Sect (`cultivatorPaths`).
+- **The network (1.9 million weights)** has no attention, so playback needs no `exp` (ADR 0013). It uses linear layers, ReLU, lookups, max and mean pooling, and two 3x3 convolutions over the Backpack's cells. Each token and cell is width 128. In each of 3 rounds, the Run summary is pooled from the tokens, cells and enemies, the cells read the owned Items that cover them and the Items read their cells back, and every vector reads the Run summary. The pick scores come from the Run summary and each pick's own vector (token, Seal or option). The target scores come from the chosen pick's vector with each cell's vector, for each rotation, plus the Ring and sell.
+- **Speed:** about **1,050 steps a second** with 14 processes, against 5,300 with random play. The trainer is the bottleneck, not the Simulators. At this pace, 8 hours is about 30 million steps. Batching the target step better is the first thing to speed up if step 4 needs more.
+- **Smoke run (20 minutes, 1.1 million steps, 10,958 training Runs):** the mean Round reached rose from 1.3 to about 9.3. On held-out seeds 1 to 25 for each Sect's Disciple, choosing the highest-scoring action:
+
+  | Sect | Won | Mean Round | Past Round 6 |
+  |---|---|---|---|
+  | Sword | 0% | 8.6 | 68% |
+  | Alchemy | 4% | 9.2 | 60% |
+  | Mage | 0% | 11.8 | 96% |
+  | Formation | 0% | 9.4 | 84% |
+
+  It learns to get past Round 6, as step 2 asks, and was still climbing when it stopped. It is far from the trust gate. Only the full training in step 4 decides that.
+
 ---
 
 ## 15. Success criteria
