@@ -2311,6 +2311,7 @@ The `Simulator` command-line target, and the `GameCore` tests, build and run on 
   - **One Windows-only crash, fixed:** the Simulator set line-buffered output with `setvbuf(stdout, nil, _IOLBF, 0)`. The Windows C runtime has no line buffering and ends the process on that call (exit code `0xC0000409`, no message), before anything is printed. On Windows it now writes unbuffered (`_IONBF`); other systems are unchanged. The tests never reach that line, so they passed before the fix.
   - `swift build -c release` takes about 52 s from clean. The **399 tests pass** in about 39 s (65 s with the build).
   - **`--fingerprint --path all --style all --runs 20` matches the Mac's line by line** (561 lines), in 21 s.
+- **As built, step 3 (2026-12-05):** the 300-Run all-Sect sweep on the same PC (16 workers): **Expert 63 s, Novice 10 s, about 73 s in all**, against about 10 minutes on the M2, so about 8x faster. The win rates are the M44 step 0 figures exactly (Expert 67.3, 58.3, 65.0, 60.3; Novice 14.0, 17.7, 11.0, 19.7). `docs/simulator/windows.md` now covers the Windows SDK, the elevated installer and the timing. **M45 is done.**
 
 ---
 

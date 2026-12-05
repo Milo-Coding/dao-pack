@@ -6,12 +6,18 @@ The `Simulator` command-line target and the `GameCore` tests build on Windows. T
 
 1. Install Git for Windows, and clone the repository.
 2. Install Swift **6.2 or newer** by following the Windows steps on swift.org (Install, then Windows). They install the Visual Studio C++ build tools and the Windows SDK that Swift needs, then the Swift toolchain.
-3. Open a new PowerShell window and check that `swift --version` prints 6.2 or newer.
+3. Check the **Windows SDK** is there: the folder `C:\Program Files (x86)\Windows Kits\10\Include` must exist. Visual Studio's C++ tools alone are not enough; without the SDK the build stops at once with `'stdlib.h' file not found`. To add it, run this (it asks for admin rights; the installer quits with code 5007 if it is not elevated):
+
+   ```powershell
+   Start-Process -Verb RunAs -Wait "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe" -ArgumentList 'modify --installPath "C:\Program Files\Microsoft Visual Studio\2022\Community" --add Microsoft.VisualStudio.Component.Windows11SDK.22621 --passive'
+   ```
+
+4. Open a new PowerShell window and check that `swift --version` prints 6.2 or newer.
 
 ## 2. Build and test
 
 ```powershell
-git checkout m45-windows
+git checkout main
 swift build -c release
 swift test
 ```
@@ -44,6 +50,6 @@ It should print `match`. If it does not, stop and send the first difference to t
 .build\release\Simulator.exe --path all --style novice --runs 300
 ```
 
-Each prints a table of win rates and ends with `Simulated in ...`. On Windows `--jobs` defaults to every logical core. On a Mac it defaults to the performance cores. The table is the same for any `--jobs`.
+Each prints a table of win rates and ends with `Simulated in ...`. On the developer's PC (Ryzen 7 9800X3D, 16 logical cores) the Expert sweep takes about **63 s** and the Novice sweep about **10 s**, so both take about 73 s against about 10 minutes on an M2 (2026-12-05). On Windows `--jobs` defaults to every logical core. On a Mac it defaults to the performance cores. The table is the same for any `--jobs`.
 
 Other options are listed at the top of `Sources/Simulator/main.swift`. Paths such as `--content C:\path\to\Content` work.
