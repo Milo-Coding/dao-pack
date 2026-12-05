@@ -32,7 +32,13 @@ import GameCore
 //   balance.json (M26f).
 
 // Line by line even into a file, so a long table shows each Sect as it finishes.
+// The Windows C runtime has no line buffering and stops the process on a buffer size of 0
+// for _IOLBF, so Windows writes unbuffered instead (M45).
+#if os(Windows)
+setvbuf(stdout, nil, _IONBF, 0)
+#else
 setvbuf(stdout, nil, _IOLBF, 0)
+#endif
 
 var runs: Int?
 var firstSeed: UInt64 = 1
