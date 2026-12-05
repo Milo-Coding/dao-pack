@@ -159,12 +159,14 @@ public enum AutoPlayer {
     /// - `unlockedItemIDs`: limits the shop, as for a player who has not unlocked every Item.
     /// - `freezeAfter`: after this Round, stop shopping and arranging: Pass the Treasure
     ///   Pavilion, Walk on from every Encounter, and fight with the Backpack as it stands.
+    /// - `recordActions`: keep every action taken in the returned Run's `actionLog` (M46).
     public static func play<Observer: AutoPlayObserver>(
         content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil, endless: Bool = false,
         throughRound: Int? = nil, style: PlayStyle = .expert, unlockedItemIDs: Set<String>? = nil,
-        freezeAfter: Int? = nil, observer: inout Observer
+        freezeAfter: Int? = nil, recordActions: Bool = false, observer: inout Observer
     ) -> Run {
         var run = Run(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID, unlockedItemIDs: unlockedItemIDs)
+        if recordActions { run.startRecording() }
         var style = style
         while !run.isOver, throughRound.map({ run.state.round <= $0 }) ?? true {
             let frozen = freezeAfter.map { run.state.round > $0 } ?? false

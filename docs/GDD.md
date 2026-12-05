@@ -2369,6 +2369,26 @@ One PR each, in order:
 3. **Weight export and Swift playback** (`--style learned-expert`): a determinism test with a tiny fixed weights file, and a `--fingerprint` match on the Mac and on Windows.
 4. **The first full training**, at a budget the developer confirms first, the trust gate, `--ablate` and the pick and win-rate report, written into this section.
 
+### As built, step 1 (2026-12-05): the step mode
+
+- **`RunAction`** (`Sources/GameCore/RunAction.swift`) names every action a Run takes through its methods. `Run.apply` takes one. A Run records the actions it takes after `startRecording()` in `actionLog`, which is off by default and not saved, so the AutoPlayer's trial copies pay nothing. `AutoPlayer.play(recordActions:)` returns its Run with the log. An Encounter Round opening into its Encounter is not the player's action, so `startRound` now calls an inner `beginEncounter()`, and only `enterEncounter()` is recorded.
+- **`LearnedEnvironment`** (`Sources/GameCore/LearnedEnvironment.swift`) is one Run as the Learned Play Style plays it, in `GameCore` so the Swift playback in step 3 reads the same masks and numbers.
+  - **Picks (72 with today's content):** 5 offers, 46 owned Items (42 cells plus the largest Storage Ring, the Backpack in reading order and then the Ring), 5 Seals, reroll, buy a cell, Fight, Pass the Pavilion, enter the Encounter, 8 Encounter options and 3 Boons. **Targets (170):** each of the 42 cells with each of 4 rotations, the Storage Ring, and sell. An offer may go on any spot on the grid or into the Ring. An owned Item may move anywhere on the grid except where it already sits, go into the Ring, or be sold. A cell to buy uses its cell with rotation 0.
+  - **Shop action cap:** every shop action counts toward the 30 (buys, sells, moves, Seals, rerolls, cells, Pass). After that, only Fight stays open from a Legal Arrangement. From an illegal one, only selling or storing the illegal Items stays open, so a Fight can always be reached. **(provisional)**
+  - **Gambling:** the Gambling Den's stakes are open to it, as to a player. The heuristic AutoPlayer never gambles. **(provisional)**
+  - **Reward:** 0.02 per Round cleared, plus 1 when Boss 3 falls. The Run ends there, or at a defeat.
+- **Observation, version 1** (`Sources/GameCore/LearnedObservation.swift`), all named fields:
+  - **Global (149):** Round, phase, health, Spirit Stones, income, reroll and cell prices, the Ring, the Pavilion, the Encounter and Boss and Rival flags, the cap, the Sect, Cultivator, Region and Encounter, owned Boons, offered Boons, and each Encounter option's kind, health cost and stake.
+  - **Tokens (59 × 61):** each offer, owned Item and Encounter Item, with its rules (Tier, footprint, Type, Element, trigger, cooldown, effect amounts), its place and price, Sealed, illegal, Recipe-ready, and for Items in the Backpack their live numbers (resolved effects, cooldown, power, speed).
+  - **Enemies (4 × 15):** each enemy's numbers and abilities per second, then the Rival, of whom only the Cultivator is shown.
+  - **Grid (42 × 4):** unlocked, buyable, how many Items cover the cell, and which owned token covers it.
+  - Vocabulary fields hold an index into the content's list, plus 1.
+- **`Simulator --env`** (`Sources/Simulator/Env.swift`) serves one Run per process over JSON lines: `spec` (sizes, field names, vocabularies, pick layout, and an FNV-1a hash of `Content/*.json`, line endings ignored), `reset`, `targets`, `step` and `quit`. The answer to `reset` and `step` is written by hand: Foundation's `JSONSerialization` took about 3.5 of the 4 ms a step cost on Windows.
+- **Speed on the developer's PC:** about **2,800 steps a second per process** with random play (0.04 ms a Seal toggle, 0.8 ms a new Run, about 9 KB an answer).
+- **The Expert's shop actions per Round** (4 Sects × 6 seeds, 298 shop Rounds): median 7, 90th percentile 15, at most 25. The cap of 30 never binds an Expert-like player.
+- **Tests (409 pass):** the AutoPlayer's recorded actions replay to the same Run, both through `Run.apply` and through the environment's picks and targets, every one open in the masks, with the rewards adding up. A random masked player is never refused and always has a pick open. Every open action tried along a whole Expert Run (shops, Encounters, Breakthroughs) is accepted. The cap leaves only Fight, or clearing an illegal arrangement. A masked action is refused and changes nothing. The observation keeps its sizes in every phase, and owned token k is owned pick k. The same seed gives the same rollout.
+- **No change to play:** the `--fingerprint` output still matches `docs/simulator/fingerprint-mac.txt` line by line.
+
 ---
 
 ## 15. Success criteria
