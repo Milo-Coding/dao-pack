@@ -15,6 +15,8 @@ let package = Package(
         .executableTarget(name: "Simulator", dependencies: ["GameCore"],
                           // The Favorites Play Style's measured lists, read at run time (GDD 14r).
                           exclude: ["favorites.json"]),
-        .testTarget(name: "GameCoreTests", dependencies: ["GameCore"]),
+        .testTarget(name: "GameCoreTests", dependencies: ["GameCore"],
+                    // Read by path, as Content/ is (TestSupport.swift).
+                    exclude: ["Fixtures"]),
     ]
 )
