@@ -85,6 +85,15 @@ extension Run {
 
     /// Leaves the shop for this Round's Fortuitous Encounter.
     public mutating func enterEncounter() throws {
+        guard state.phase == .shop, upcomingEncounter != nil else { throw RunError.wrongPhase }
+        guard state.backpack.isLegal else { throw RunError.illegalArrangement }
+        record(.enterEncounter)
+        try beginEncounter()
+    }
+
+    /// Enters the Encounter without counting it as the player's action: a new Encounter Round
+    /// opens straight into it (`startRound`).
+    mutating func beginEncounter() throws {
         guard state.phase == .shop, let encounter = upcomingEncounter else { throw RunError.wrongPhase }
         guard state.backpack.isLegal else { throw RunError.illegalArrangement }
         var active = ActiveEncounter(encounterID: encounter.id)
@@ -157,6 +166,7 @@ extension Run {
               let encounter = content.encounter(active.encounterID) else { throw RunError.wrongPhase }
         guard let option = encounterOptions(knownRecipes: knownRecipes).first(where: { $0.choice == choice }),
               option.blocked == nil else { throw RunError.unavailableOption }
+        record(.chooseEncounterOption(choice, knownRecipes: knownRecipes))
         var outcome = EncounterOutcome()
         let amount = Int(encounter.amount ?? 0)
         if option.healthCost > 0 {

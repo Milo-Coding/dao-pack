@@ -208,6 +208,9 @@ public struct Run: Sendable {
     /// What the player's actions did that counts beyond this Run, oldest first, until taken
     /// with `takeEvents()`. Not saved.
     public internal(set) var events: [RunEvent] = []
+    /// Every action taken since `startRecording()`, oldest first, or nil when not recording
+    /// (GDD 14aa, M46). Not saved.
+    public internal(set) var actionLog: [RunAction]?
 
     // MARK: Start and resume
 
@@ -387,6 +390,7 @@ public struct Run: Sendable {
     /// Turns down the Treasure Pavilion and draws the ordinary shop. Free, and not a reroll.
     public mutating func passPavilion() throws {
         guard isPavilionOpen else { throw RunError.wrongPhase }
+        record(.passPavilion)
         closePavilion()
     }
 
@@ -400,6 +404,7 @@ public struct Run: Sendable {
     public mutating func toggleSeal(slot: Int) throws {
         guard state.phase == .shop, !isPavilionOpen else { throw RunError.wrongPhase }
         guard state.shop.indices.contains(slot), let offer = state.shop[slot] else { throw RunError.soldOut }
+        record(.toggleSeal(slot: slot))
         state.shop[slot]?.sealed = !offer.isSealed
     }
 
@@ -408,6 +413,7 @@ public struct Run: Sendable {
         guard canReroll else { throw RunError.allSealed }
         let cost = rerollCost
         guard state.spiritStones >= cost else { throw RunError.notEnoughSpiritStones }
+        record(.reroll)
         state.spiritStones -= cost
         state.rerollsThisRound += 1
         rollShop()
@@ -433,6 +439,7 @@ public struct Run: Sendable {
         let instance = PlacedItem(id: state.nextInstanceID, itemID: def.id, footprint: def.footprint,
                                   origin: origin, rotation: (rotation % 4 + 4) % 4)
         do { try state.backpack.placeFreely(instance) } catch { throw RunError.offGrid }
+        record(.buy(slot: slot, origin: origin, rotation: instance.rotation))
         state.nextInstanceID += 1
         pay(offer, slot: slot)
         return refineAll()
@@ -443,6 +450,7 @@ public struct Run: Sendable {
     public mutating func buyToStorage(slot: Int, rotation: Int = 0) throws -> [RefinementEvent] {
         let (offer, def) = try checkOffer(slot)
         guard storageHasRoom else { throw RunError.storageFull }
+        record(.buyToStorage(slot: slot, rotation: (rotation % 4 + 4) % 4))
         let instance = PlacedItem(id: takeInstanceID(), itemID: def.id, footprint: def.footprint,
                                   origin: Cell(0, 0), rotation: (rotation % 4 + 4) % 4)
         state.storage = storage + [instance]
@@ -454,6 +462,7 @@ public struct Run: Sendable {
     public mutating func sell(_ instanceID: Int) throws {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         guard let item = takeOwned(instanceID) else { throw RunError.unknownItem }
+        record(.sell(instanceID: instanceID))
         state.spiritStones += content.sellValue(of: item.itemID)
         // Selling can free room for a waiting Recipe's result.
         _ = refineAll()
@@ -470,6 +479,7 @@ public struct Run: Sendable {
         guard buyableCells.contains(cell) else { throw RunError.cellNotForSale }
         let price = cellPrice
         guard state.spiritStones >= price else { throw RunError.notEnoughSpiritStones }
+        record(.buyCell(cell))
         state.spiritStones -= price
         state.cellsBought += 1
         state.backpack.unlock([cell])
@@ -489,12 +499,14 @@ public struct Run: Sendable {
             item.origin = origin
             if let rotation { item.rotation = (rotation % 4 + 4) % 4 }
             do { try state.backpack.placeFreely(item) } catch { throw RunError.offGrid }
+            record(.move(instanceID: instanceID, origin: origin, rotation: rotation))
             state.storage = storage.filter { $0.id != instanceID }
             return refineAll()
         }
         do { try state.backpack.move(instanceID, to: origin, rotation: rotation) } catch BackpackError.offGrid {
             throw RunError.offGrid
         } catch { throw RunError.unknownItem }
+        record(.move(instanceID: instanceID, origin: origin, rotation: rotation))
         return refineAll()
     }
 
@@ -503,10 +515,12 @@ public struct Run: Sendable {
     public mutating func rotate(_ instanceID: Int) throws -> [RefinementEvent] {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         if let index = storage.firstIndex(where: { $0.id == instanceID }) {
+            record(.rotate(instanceID: instanceID))
             state.storage[index].rotation = (state.storage[index].rotation + 1) % 4
             return []
         }
         do { try state.backpack.rotate(instanceID) } catch { throw RunError.unknownItem }
+        record(.rotate(instanceID: instanceID))
         return refineAll()
     }
 
@@ -517,6 +531,7 @@ public struct Run: Sendable {
         guard state.phase == .shop else { throw RunError.wrongPhase }
         guard state.backpack.item(instanceID) != nil else { throw RunError.unknownItem }
         guard storageHasRoom else { throw RunError.storageFull }
+        record(.store(instanceID: instanceID))
         let item = try! state.backpack.remove(instanceID)
         state.storage = storage + [item]
         return refineAll()
@@ -529,6 +544,7 @@ public struct Run: Sendable {
     public mutating func fight() throws -> BattleReport {
         guard state.phase == .shop, !isEncounterRound else { throw RunError.wrongPhase }
         guard state.backpack.isLegal else { throw RunError.illegalArrangement }
+        record(.fight)
         let report = battle(state.upcomingEnemies, rival: upcomingRivalLoadout)
 
         guard report.outcome == .victory else {
@@ -720,6 +736,7 @@ public struct Run: Sendable {
     public mutating func chooseBoon(_ boonID: String) throws {
         guard case .breakthrough(let offers) = state.phase else { throw RunError.wrongPhase }
         guard offers.contains(boonID), content.boon(boonID) != nil else { throw RunError.unknownBoon }
+        record(.chooseBoon(boonID))
         state.boonIDs.append(boonID)
         state.health = maxHealth
         nextRound()
@@ -730,12 +747,14 @@ public struct Run: Sendable {
     /// Ends the Run and keeps every reward.
     public mutating func cashOut() throws {
         guard canCashOut else { throw RunError.cannotCashOut }
+        record(.cashOut)
         state.phase = .cashedOut
     }
 
     /// After Boss 3: carries on into Endless at the next Round.
     public mutating func continueEndless() throws {
         guard state.phase == .victory else { throw RunError.wrongPhase }
+        record(.continueEndless)
         state.endless = true
         state.endlessRegionIDs = []
         state.endlessBossIDs = []
@@ -783,7 +802,7 @@ public struct Run: Sendable {
         if isEncounterRound {
             // An Encounter Round has no shop: it opens straight into the Encounter (GDD 14n).
             state.upcomingEnemies = []
-            try? enterEncounter()
+            try? beginEncounter()
             return
         }
         state.upcomingRival = rivalThisRound

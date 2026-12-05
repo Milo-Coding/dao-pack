@@ -30,6 +30,8 @@ import GameCore
 //   Content/rivals.json, measured against the Novice and Expert Disciples (GDD 14z, M43).
 // --calibrate fits the AutoPlayer's effect weights to measured Worth and prints them for
 //   balance.json (M26f).
+// --env serves one Run at a time step by step over JSON lines on stdin and stdout, for training
+//   the Learned Play Style (GDD 14aa, M46). The commands are described in Env.swift.
 
 // Line by line even into a file, so a long table shows each Sect as it finishes.
 // The Windows C runtime has no line buffering and stops the process on a buffer size of 0
@@ -60,6 +62,7 @@ var benchFile: String?
 var calibrateMode = false
 var fingerprintMode = false
 var makeRivalsMode = false
+var envMode = false
 var favoritesFile = "Sources/Simulator/favorites.json"
 /// One worker per performance core by default. On Apple silicon the efficiency cores are
 /// slow enough that adding them makes a sweep take longer (measured on an M2, GDD 14r).
@@ -98,6 +101,7 @@ while let arg = args.next() {
     case "--fingerprint": fingerprintMode = true
     case "--no-seal": noSeal = true
     case "--make-rivals": makeRivalsMode = true
+    case "--env": envMode = true
     default: print("Unknown argument \(arg)"); exit(2)
     }
 }
@@ -114,6 +118,10 @@ func load(_ path: String) -> ContentLibrary {
     }
 }
 let content = load(contentPath)
+if envMode {
+    runEnv(content: content, contentPath: contentPath)
+    exit(0)
+}
 let other = comparePath.map(load)
 
 // A single Cultivator plays on their own Sect.
