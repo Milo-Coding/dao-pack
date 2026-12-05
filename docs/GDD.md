@@ -2344,7 +2344,7 @@ Every Worth and win-rate figure so far comes from the AutoPlayer's hand-set `sco
 - **Training:** Python and PyTorch in `ml/` at the repository root, a small masked PPO (CleanRL style; an off-the-shelf library cannot mask the second step against the first), on the developer's RTX 5080, against about **14** step-mode processes. `ml/requirements.txt` pins PyTorch for CUDA. Checkpoints and logs go to `ml/runs/` (gitignored). The Swift package gains no dependency.
 - **Weights:** exported to a versioned file next to the Simulator, like `favorites.json`, never in `Content/`: they describe play, not the game. The file records a hash of `Content/`, and the Simulator warns when they differ.
 - **Playback in Swift:** `--style learned-expert` runs the network in plain Swift and always takes the **highest-scoring legal action** (argmax). The network uses only ReLU and multiply-add in a fixed loop order, with no `exp`, `pow` or softmax, so the same seed gives the same Run on a Mac and on Windows. Today `exp`, `pow` and `sin` are called only by the music code (`Audio.swift`, checked 2026-12-05), and this keeps them out of play. Python still samples while training, as PPO needs.
-- **Budget:** about **24 hours** for the first full training on the developer's PC (tune). After each content change, fine-tune from the last weights for about **1 to 2 hours** (tune) before measuring, so `--compare` sets each content against a player adapted to it. Retrain from scratch at the start of each balance milestone.
+- **Budget:** the first full training gets **2, 4, 6 or 8 hours** on the developer's PC (tune). The 24 hours first planned assumed a Mac's pace, and the RTX 5080 PC runs a sweep about 8x faster than the M2 (M45 step 3), so 24 hours is likely more than needed. **The developer confirms which budget to use before each training starts**, the first full training and every fine-tune alike. After each content change, fine-tune from the last weights for about **1 to 2 hours** (tune) before measuring, so `--compare` sets each content against a player adapted to it. Retrain from scratch at the start of each balance milestone.
 
 ### Trust gate
 
@@ -2361,7 +2361,7 @@ One PR each, in order:
 1. **Step mode** (`--env`): the observation, the masked two-step actions and the reward. A test replays a scripted action sequence and checks it reaches the same Run as the existing play loop.
 2. **The `ml/` trainer** against the parallel step-mode processes. A smoke run learns to get past Round 6.
 3. **Weight export and Swift playback** (`--style learned-expert`): a determinism test with a tiny fixed weights file, and a `--fingerprint` match on the Mac and on Windows.
-4. **The first full training**, the trust gate, `--ablate` and the pick and win-rate report, written into this section.
+4. **The first full training**, at a budget the developer confirms first, the trust gate, `--ablate` and the pick and win-rate report, written into this section.
 
 ---
 
