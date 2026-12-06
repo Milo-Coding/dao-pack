@@ -5,6 +5,11 @@
 `--minutes` is required and has no default: the developer confirms the budget before every
 training (GDD 14aa). Runs train on seeds from 10,000,000 up, so evaluation seeds (1 up, which
 the Simulator's sweeps also use) are never trained on. Checkpoints and logs go to ml/runs/NAME/.
+
+Every `--select-every` minutes the network plays `--select-runs` Runs per Sect's Disciple on the
+selection seeds (1,000,000 up: neither trained on nor in the trust gate's sweep), and
+`best-sects.pt` keeps the weights whose worst Sect is closest to the heuristic Expert on the
+same seeds, as the trust gate asks.
 """
 from __future__ import annotations
 
@@ -14,6 +19,8 @@ import csv
 import json
 import math
 import random
+import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -23,10 +30,11 @@ import torch.nn.functional as F
 from torch.distributions import Categorical
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dao.env import REPO, SimProcess, Spec, VecEnv, mask  # noqa: E402
+from dao.env import REPO, SimProcess, Spec, VecEnv, default_simulator, mask  # noqa: E402
 from dao.model import Batcher, Policy, masked  # noqa: E402
 
 RUNS = Path(__file__).resolve().parent / "runs"
+SELECTION_SEED = 1_000_000
 
 
 def parse_args():
@@ -46,6 +54,13 @@ def parse_args():
     a.add_argument("--width", type=int, default=128)
     a.add_argument("--rounds", type=int, default=3)
     a.add_argument("--init", type=Path, help="start from this checkpoint (a fine-tune)")
+    a.add_argument("--sects", help="train only on these Sects, comma-separated (fine-tune a lagging Sect); "
+                                   "the evaluation still plays every Sect")
+    a.add_argument("--sect-weights", help="how often each Sect is played, e.g. mage=2 (a Sect not named "
+                                          "weighs 1, 0 leaves it out); without it every Cultivator is equally likely")
+    a.add_argument("--select-every", type=float, default=20,
+                   help="minutes between per-Sect checks on the selection seeds (0 for none)")
+    a.add_argument("--select-runs", type=int, default=40, help="Runs per Sect's Disciple in each check")
     a.add_argument("--eval-runs", type=int, default=25, help="held-out Runs per Sect's Disciple at the end")
     a.add_argument("--seed", type=int, default=0)
     return a.parse_args()
@@ -67,9 +82,10 @@ def sample(policy: Policy, x, pick_mask: torch.Tensor, env: VecEnv, spec: Spec, 
     return picks, targets, needs, tmask, logp, pick_list, target_list
 
 
-def evaluate(policy: Policy, spec: Spec, batcher: Batcher, device, runs_per_path: int, exe=None) -> dict:
-    """Greedy play on held-out seeds 1..runs_per_path, as each Sect's Disciple, in parallel."""
-    jobs = [(path, seed) for path in spec.vocab["path"] for seed in range(1, runs_per_path + 1)]
+def evaluate(policy: Policy, spec: Spec, batcher: Batcher, device, runs_per_path: int, exe=None,
+             first_seed: int = 1) -> dict:
+    """Greedy play on held-out seeds from `first_seed`, as each Sect's Disciple, in parallel."""
+    jobs = [(path, seed) for path in spec.vocab["path"] for seed in range(first_seed, first_seed + runs_per_path)]
     procs = [SimProcess(exe) for _ in range(min(14, len(jobs)))]
     results = collections.defaultdict(list)
     states: dict[int, dict] = {}
@@ -116,11 +132,34 @@ def evaluate(policy: Policy, spec: Spec, batcher: Batcher, device, runs_per_path
         p.close()
     policy.train()
     report = {}
-    for path, rs in results.items():
+    for path, rs in sorted(results.items(), key=lambda kv: spec.vocab["path"].index(kv[0])):
         report[path] = {"runs": len(rs), "win": sum(r["won"] for r in rs) / len(rs),
                         "meanRound": sum(r["round"] for r in rs) / len(rs),
                         "pastRound6": sum(r["round"] > 6 or r["won"] for r in rs) / len(rs)}
     return report
+
+
+def expert_win_rates(first_seed: int, runs: int) -> dict[str, float]:
+    """The heuristic Expert's win rate per Sect's Disciple on the same seeds, from a Simulator
+    sweep (its table: a row per Sect, the win rate in percent)."""
+    out = subprocess.run([str(default_simulator()), "--path", "all", "--style", "expert", "--runs", str(runs),
+                          "--seed", str(first_seed)], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    rates = {}
+    for line in out.splitlines():
+        m = re.fullmatch(r"(\w+)\s+([\d.]+)\s+[\d.]+", line.strip())
+        if m and m.group(1) not in rates:
+            rates[m.group(1)] = float(m.group(2)) / 100
+    return rates
+
+
+def parse_weights(text: str | None) -> dict[str, float] | None:
+    if not text:
+        return None
+    weights = {}
+    for part in text.split(","):
+        name, _, value = part.partition("=")
+        weights[name.strip()] = float(value)
+    return weights
 
 
 def main():
@@ -133,8 +172,26 @@ def main():
     out = RUNS / args.name
     out.mkdir(parents=True, exist_ok=True)
 
-    env = VecEnv(args.envs, rng_seed=args.seed)
+    cultivators = None
+    if args.sects:
+        sects = [s.strip() for s in args.sects.split(",") if s.strip()]
+        probe = VecEnv(1)
+        unknown = [s for s in sects if s not in probe.spec.vocab["path"]]
+        cultivators = sorted(c for c, p in probe.spec.cultivator_paths.items() if p in sects)
+        probe.close()
+        if unknown or not cultivators:
+            raise SystemExit(f"unknown Sect in --sects: {', '.join(unknown) or args.sects}")
+    env = VecEnv(args.envs, cultivators=cultivators, sect_weights=parse_weights(args.sect_weights), rng_seed=args.seed)
+    if env.sect_weights:
+        total = sum(w for _, w in env.sect_weights)
+        print("Sect mix: " + ", ".join(f"{s} {w / total:.0%}" for s, w in env.sect_weights))
     spec = env.spec
+    expert = {}
+    if args.select_every > 0:
+        expert = expert_win_rates(SELECTION_SEED, args.select_runs)
+        if set(expert) != set(spec.vocab["path"]):
+            raise SystemExit(f"could not read the heuristic Expert's sweep (got {sorted(expert)})")
+        print("heuristic Expert on the selection seeds: " + ", ".join(f"{s} {r:.0%}" for s, r in expert.items()))
     batcher = Batcher(spec, device)
     policy = Policy(spec, args.width, args.rounds).to(device)
     optimizer = torch.optim.Adam(policy.parameters(), lr=args.lr, eps=1e-5)
@@ -161,7 +218,28 @@ def main():
     returns = collections.deque(maxlen=500)
     running_return = [0.0] * args.envs
     total_steps, updates, runs = 0, 0, 0
-    start = last_save = time.time()
+    best_win = -1.0
+    best_gap = -math.inf
+    select_log = open(out / "select.csv", "w", newline="")
+    select_writer = csv.writer(select_log)
+    select_writer.writerow(["minutes", "steps"] + [f"{s}Win" for s in spec.vocab["path"]] + ["worstGap"])
+
+    def select(minutes: float):
+        """Plays the selection seeds and keeps the weights whose worst Sect trails the heuristic
+        Expert least, in win-rate points."""
+        nonlocal best_gap
+        report = evaluate(policy, spec, batcher, device, args.select_runs, first_seed=SELECTION_SEED)
+        gap = min(report[s]["win"] - expert[s] for s in spec.vocab["path"])
+        select_writer.writerow([f"{minutes:.2f}", total_steps] + [f"{report[s]['win']:.3f}" for s in spec.vocab["path"]]
+                               + [f"{gap:.3f}"])
+        select_log.flush()
+        kept = gap > best_gap
+        if kept:
+            best_gap = gap
+            save("best-sects")
+        print("  selection: " + "  ".join(f"{s} {report[s]['win']:.0%}" for s in spec.vocab["path"])
+              + f"  worst gap {gap * 100:+.0f} points" + ("  (kept)" if kept else ""), flush=True)
+    start = last_save = last_select = time.time()
     budget = args.minutes * 60
     N, T = args.envs, args.steps
 
@@ -257,10 +335,23 @@ def main():
         writer.writerow(row); log.flush()
         print(f"{minutes:6.1f} min  {total_steps:>9,} steps  {runs:>6} Runs  mean Round {mean_round:5.2f}  "
               f"past 6 {past6:5.1%}  won {win:5.1%}  entropy {row[10]}  {sps:.0f} steps/s", flush=True)
+        # The best rolling win rate over a full window of Runs also goes to best.pt, since the
+        # latest weights can be on a slide (the first full training lost a quarter of its wins
+        # in its last minutes).
+        if len(endings) == endings.maxlen and win > best_win:
+            best_win = win
+            save("best")
         if time.time() - last_save > 600:
             save(); last_save = time.time()
+        # The checks count against the budget: it is wall-clock time.
+        if args.select_every > 0 and time.time() - last_select >= args.select_every * 60:
+            select(minutes)
+            last_select = time.time()
 
     save()
+    if args.select_every > 0:
+        select((time.time() - start) / 60)
+    select_log.close()
     env.close()
     log.close()
     print(f"trained {total_steps:,} steps in {(time.time() - start) / 60:.1f} min; evaluating on held-out seeds...")

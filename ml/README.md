@@ -33,6 +33,11 @@ ml\.venv\Scripts\python ml\train.py --minutes 20 --name smoke
 - `ml/runs/NAME/` holds `log.csv` (one row per update), `checkpoint.pt` (saved every 10 minutes and at the end), `config.json` and `eval.json`.
 - At the end, the trained network plays `--eval-runs` held-out Runs per Sect's Disciple, choosing the highest-scoring action, and prints win rate, mean Round reached and how many got past Round 6.
 - `--init ml/runs/NAME/checkpoint.pt` starts from earlier weights (a fine-tune after a content change).
+- `--sects sword,mage` trains only on those Sects' Cultivators. The evaluation at the end still plays every Sect, so a Sect left out shows what it forgot.
+- `--sect-weights mage=2` plays each Sect by weight (a Sect not named weighs 1, and 0 leaves it out), then one of its Cultivators evenly: here Mage gets 40% of the Runs and each other Sect 20%. Without it every Cultivator is equally likely.
+- Every `--select-every` minutes (default 20, 0 for none) the network plays `--select-runs` Runs (default 40) per Sect's Disciple on seeds from 1,000,000. Those seeds are neither trained on nor in the trust gate's sweep. `best-sects.pt` keeps the weights whose worst Sect trails the heuristic Expert by the fewest points on the same seeds, as the trust gate asks, and `select.csv` logs each check. A check takes about a minute, and it counts against `--minutes`.
+- `best.pt` is saved whenever the win rate over the last 500 training Runs is the best so far. With `--sects` it mostly measures the strongest Sect trained, so check it with a sweep before using it.
+- Weights trained on another observation version are refused: after a version change, train from scratch.
 
 ## Export for the Simulator
 

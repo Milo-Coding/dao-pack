@@ -19,7 +19,10 @@ public struct LearnedObservation: Hashable, Sendable {
 
     /// Bumped whenever a field is added, removed or rescaled, so weights trained on another
     /// encoding are refused.
-    public static let version = 1
+    /// Version 2 (M46 step 4) adds each Item's auras, synergies, own bonuses, effect targets and
+    /// conditions, Recipe partners and what it reaches in the Backpack: version 1 showed Echo
+    /// Scroll as a scroll with no damage, and Arcane Focus as a charm with no effects.
+    public static let version = 2
 
     static let encounterKinds = ["takeItem", "takeCostlyItem", "drink", "absorb", "openTomb", "study",
                                  "studyAllNight", "stake", "walkOn"]
@@ -50,8 +53,34 @@ public struct LearnedObservation: Hashable, Sendable {
         f += EffectKind.allCases.map { "base_\($0.rawValue)" }
         f += EffectKind.allCases.map { "live_\($0.rawValue)" }
         f += ["liveCooldown", "livePower", "liveSpeed"]
+        // Version 2: the rules that work through other Items.
+        f += tagNames.map { "effectTag_\($0)" }
+        f += conditions.map { "cond_\($0.rawValue)" } + ["limitedEffects", "everyN"]
+        f += BonusStat.allCases.map { "bonus_\($0.rawValue)" }
+        f += relations.map { "synergy_\($0.rawValue)" } + BonusStat.allCases.map { "synergyStat_\($0.rawValue)" }
+            + tagNames.map { "synergyTag_\($0)" } + ["synergyPerMatch"]
+        f += relations.map { "aura_\($0.rawValue)" } + BonusStat.allCases.map { "auraStat_\($0.rawValue)" }
+            + tagNames.map { "auraTag_\($0)" }
+        f += ["recipeVessel", "recipeReagent", "recipeResultTier", "partnerOwned", "partnerOffered",
+              "liveReachOut", "liveReachIn"]
         return f
     }()
+
+    /// Every tag a rule can name: the Elements, then the Types.
+    static let tagNames: [String] = Element.allCases.map(\.rawValue) + ItemType.allCases.map(\.rawValue)
+    static let relations: [Relation] = [.adjacent, .sameRow, .sameColumn, .corner]
+    static let conditions: [EffectCondition] = [.onHit, .belowHalf]
+
+    /// A bonus amount on about the same scale as the effect amounts: percents and flat health
+    /// over 100, income over 5, burn stacks over 10, and multiples of a stat as they are.
+    static func scaled(_ bonus: Bonus) -> Double {
+        switch bonus.stat {
+        case .power, .speed, .maxHealth: return bonus.amount / 100
+        case .income: return bonus.amount / 5
+        case .burn: return bonus.amount / 10
+        case .damage, .shield, .heal: return bonus.amount
+        }
+    }
 
     public static let enemyFields: [String] = {
         ["present", "enemy", "rival", "boss", "health", "armor", "reflect", "enrage"]
@@ -125,6 +154,8 @@ extension LearnedEnvironment {
         let resolved = Dictionary(analysis.items.map { ($0.placed.id, $0) }, uniquingKeysWith: { a, _ in a })
         var tokens: [[Double]] = []
         let offers = run.offers
+        let ownedCounts = Dictionary(self.owned.map { ($0.itemID, 1) }, uniquingKeysWith: +)
+        let offerCounts = Dictionary(offers.compactMap { $0.map { ($0.itemID, 1) } }, uniquingKeysWith: +)
         for slot in 0..<space.offerSlots {
             guard slot < offers.count, let offer = offers[slot], let def = content.item(offer.itemID) else {
                 tokens.append(emptyToken()); continue
@@ -134,6 +165,8 @@ extension LearnedEnvironment {
             set(&t, "price", Double(offer.price) / 20); set(&t, "affordable", flag(offer.price <= state.spiritStones))
             set(&t, "sealed", flag(offer.isSealed))
             set(&t, "recipeReady", flag(!run.recipesCompleted(byBuying: offer.itemID).isEmpty))
+            setPartners(&t, itemID: offer.itemID, ownedCounts: ownedCounts, offerCounts: offerCounts,
+                        isOwned: false, isOffer: true)
             tokens.append(t)
         }
         let owned = self.owned
@@ -160,6 +193,16 @@ extension LearnedEnvironment {
                 set(&t, "livePower", r.powerPercent / 100)
                 set(&t, "liveSpeed", r.speedPercent / 100)
             }
+            setPartners(&t, itemID: item.itemID, ownedCounts: ownedCounts, offerCounts: offerCounts,
+                        isOwned: true, isOffer: false)
+            if inBackpack {
+                // The Items its rules boost or fire, and the Items boosting or firing it, as the
+                // selection highlight shows them.
+                let reach = SelectionReach(selected: item.id, backpack: state.backpack, analysis: analysis,
+                                           content: content, pathID: state.pathID)
+                set(&t, "liveReachOut", Double(reach.outgoing.count) / 5)
+                set(&t, "liveReachIn", Double(reach.incoming.count) / 5)
+            }
             tokens.append(t)
         }
         let active = state.activeEncounter
@@ -180,6 +223,8 @@ extension LearnedEnvironment {
             var t = itemToken(def, vocab: vocab)
             set(&t, "inEncounter", 1); set(&t, "costly", flag(costly))
             set(&t, "recipeReady", flag(!run.recipesCompleted(byBuying: itemID).isEmpty))
+            setPartners(&t, itemID: itemID, ownedCounts: ownedCounts, offerCounts: offerCounts,
+                        isOwned: false, isOffer: false)
             tokens.append(t)
         }
 
@@ -249,8 +294,58 @@ extension LearnedEnvironment {
             let amount = def.effects.filter { $0.kind == kind }.reduce(0.0) { $0 + ($1.amount ?? 1) }
             set(&t, "base_\(kind.rawValue)", amount)
         }
+        // Version 2.
+        func add(_ field: String, _ value: Double) { t[Self.tokenIndex[field]!] += value }
+        for effect in def.effects {
+            if let tag = effect.tag { add("effectTag_\(tag.description)", 1) }
+            if let condition = effect.condition { add("cond_\(condition.rawValue)", 1) }
+            if effect.limit != nil { add("limitedEffects", 1) }
+            if let every = effect.every, every > 1 { add("everyN", 1 / Double(every)) }
+        }
+        for bonus in def.bonuses ?? [] { add("bonus_\(bonus.stat.rawValue)", LearnedObservation.scaled(bonus)) }
+        for synergy in def.synergies ?? [] {
+            add("synergy_\(synergy.relation.rawValue)", 1)
+            add("synergyStat_\(synergy.bonus.stat.rawValue)", LearnedObservation.scaled(synergy.bonus))
+            if let tag = synergy.tag { add("synergyTag_\(tag.description)", 1) }
+            if synergy.perMatch ?? false { add("synergyPerMatch", 1) }
+        }
+        for aura in def.auras ?? [] {
+            add("aura_\(aura.relation.rawValue)", 1)
+            add("auraStat_\(aura.bonus.stat.rawValue)", LearnedObservation.scaled(aura.bonus))
+            add("auraTag_\(aura.tag.description)", 1)
+        }
+        let recipes = run.content.recipes
+        set(&t, "recipeVessel", Double(recipes.filter { $0.vessel == def.id }.count) / 3)
+        set(&t, "recipeReagent", Double(recipes.filter { $0.reagent == def.id }.count) / 3)
+        let resultTier = recipes.filter { $0.vessel == def.id || $0.reagent == def.id }
+            .compactMap { run.content.item($0.result)?.tier }.max() ?? 0
+        set(&t, "recipeResultTier", Double(resultTier) / 6)
         return t
     }
+
+    /// The other ingredient of each Recipe the Item is in (itself, for a Recipe of two copies).
+    private func recipePartners(_ itemID: String) -> Set<String> {
+        var partners: Set<String> = []
+        for recipe in run.content.recipes {
+            if recipe.vessel == itemID { partners.insert(recipe.reagent) }
+            if recipe.reagent == itemID { partners.insert(recipe.vessel) }
+        }
+        return partners
+    }
+
+    /// Sets whether a Recipe partner of the token's Item is owned or on offer, not counting the
+    /// token's own copy.
+    private func setPartners(_ t: inout [Double], itemID: String, ownedCounts: [String: Int], offerCounts: [String: Int],
+                             isOwned: Bool, isOffer: Bool) {
+        let partners = recipePartners(itemID)
+        func has(_ counts: [String: Int], _ id: String, minus own: Bool) -> Bool {
+            (counts[id] ?? 0) - (own && id == itemID ? 1 : 0) > 0
+        }
+        set(&t, "partnerOwned", flag(partners.contains { has(ownedCounts, $0, minus: isOwned) }))
+        set(&t, "partnerOffered", flag(partners.contains { has(offerCounts, $0, minus: isOffer) }))
+    }
+
+    private func flag(_ b: Bool) -> Double { b ? 1 : 0 }
 
     /// An Encounter choice's kind name and stake.
     static func describe(_ choice: EncounterChoice) -> (String, Int) {

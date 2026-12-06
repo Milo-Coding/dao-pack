@@ -2414,6 +2414,40 @@ One PR each, in order:
 - **Speed:** about **1.8 ms a step** with a full-size random network (1.9 million weights) on one M2 performance core, release build (100 Runs of about 31 steps in 5.8 s). A trained Run of about 200 steps would be about 0.4 s, so 400 Runs per Sect should take about a minute on the developer's PC. Step 4 measures it with the trained weights.
 - **Tests (415, 1 skipped):** `Tests/GameCoreTests/Fixtures/learned-tiny.json` is a small random network (width 8, 1 round) from `ml/export.py --tiny` with 6 checks. The Swift scores match PyTorch's within 0.1%, and the highest-scoring open pick is the same. Also matched by hand on a full-size random network (`DAO_LEARNED_WEIGHTS=FILE swift test`, skipped without it). The same weights and seed give the same Run, the observer hears every fight, ids are remapped by name, and another observation version is refused.
 - **Fingerprint:** each Learned Expert line ends with a digest of the exact bits of every score the network gave, so a last-bit difference on another computer shows even when no choice changes. `docs/simulator/fingerprint-learned-mac.txt` is the Mac's, played with the tiny fixture, and is the same for any `--jobs`. The tiny network buys nothing and every Run ends at Round 1, but each line still covers about 30 full passes of the network. **To do on Windows:** compare it as in `docs/simulator/windows.md` section 3. The heuristic `fingerprint-mac.txt` is unchanged.
+  - **Done on Windows (2026-12-05):** all 81 lines match, and the 415 tests pass. Observation version 2 (below) replaced this file.
+
+### Step 4, first attempt (2026-12-05): training, the trust gate, and observation version 2
+
+The developer confirmed each budget before it started.
+
+- **First full training: 2 hours** (`ml/runs/full-2h`), 6.7 million steps, 56,601 training Runs. The training win rate peaked at about 28% and slid to about 21% in the last minutes, and the last weights were the ones saved.
+- **Trust gate: failed.** Seeds 1 to 400 per Sect's Disciple, never trained on:
+
+  | Sect | Learned Expert | After the Sword and Mage fine-tune (last / best) | Heuristic Expert |
+  |---|---|---|---|
+  | Sword | 7.8% | 50.2% / 55.0% | 70.8% |
+  | Alchemy | 71.8% | 39.0% / 47.5% | 59.8% |
+  | Mage | 0.2% | 3.5% / 4.5% | 65.0% |
+  | Formation | 48.8% | 52.2% / 36.8% | 60.5% |
+
+  Playback took 37 s for the 1,600 Runs on the developer's PC.
+- **Fine-tune: 2 hours on Sword and Mage only** (`--sects sword,mage --init`, `ml/runs/ft-sword-mage-2h`). Sword gained a lot, Mage barely moved, and Alchemy, left out, lost about 30 points. A Sect fine-tuned alone makes the network forget the others, so later fine-tunes keep every Sect in the mix.
+- **Why Mage lost** (200 Mage Runs each): the heuristic Expert fields Echo Scroll in 1,386 battles and Resonance Focus in 873. Learned Expert fielded them in 9 and 1, bought half as many cells (3.3 against 6.5), and timed out against the Rivals of Rounds 9 and 15. For the heuristic Expert, Echo Scroll is worth 8.0x its Tier's budget per cell, the most of any Mage Item. Observation version 1 did not show what Mage depends on: no auras (Arcane Focus was a charm with no effects), no effect targets (Echo Scroll was a scroll with no damage, not "fires adjacent scrolls"), and no Recipe partners. The section above promised tags and Recipe partners.
+- **Observation version 2** (`LearnedObservation.version = 2`). Every token adds:
+  - the tags its effects name (`effectTag_<tag>`), its conditional, limited and every-Nth effects;
+  - its own bonuses (`bonus_<stat>`), and its synergies and auras by relation, stat and tag (`synergy_*`, `auraStat_*`, `auraTag_*` and so on). Percents and flat health are divided by 100, income by 5, burn by 10;
+  - Recipes: how many it is the Vessel or Reagent of, the highest Tier it refines into, and whether a partner is owned or on offer, not counting its own copy;
+  - for an Item in the Backpack, how many Items its rules boost or fire and how many boost or fire it (`liveReachOut`, `liveReachIn`), as the selection highlight counts them.
+
+  Each token gains 83 fields, to 141. Version 1 weights are refused, so step 4 retrains from scratch. The step mode still runs about 2,800 random steps a second per process.
+- **Determinism fix in `BuildAnalysis`:** which Item owns a cell was taken from a dictionary in its iteration order, which changes from process to process. Where two Items overlap (only in an illegal arrangement, so never in a fight), adjacency and the live numbers could differ between two runs of the same seed. Learned Expert sees those numbers while shopping, so its fingerprint changed with the process. The owner now follows reading order. The heuristic `fingerprint-mac.txt` still matches.
+- **`ml/train.py`** gains `--sects` and `best.pt` (the best win rate over the last 500 training Runs). With `--sects`, `best.pt` mostly measures the strongest Sect trained.
+- **Tests (416, 1 skipped):** Echo Scroll's token names scroll as its effect target and reaches the scroll beside it, Arcane Focus's shows an adjacent +20 power scroll aura that reaches nothing when alone, and both see the other as a Recipe partner. The tiny fixture was rewritten for version 2.
+- **Fingerprint:** observation version 2 changes the Learned Expert lines, so `docs/simulator/fingerprint-learned-windows.txt` replaces the Mac's file. It is the same for any `--jobs` and in every process. **To do on the Mac:** play it as in `docs/simulator/windows.md` section 3 and compare with the Windows file. If it matches, save it as `fingerprint-learned-mac.txt`.
+- **For the next training (decided 2026-12-05):**
+  - **A weighted Sect mix** (`--sect-weights mage=2`: Mage 40%, every other Sect 20%), so the lagging Sect plays more without the others being forgotten. Before this, every Cultivator was equally likely, so Mage, with 5 Cultivators, already got more Runs than a Sect with fewer.
+  - **Choosing the weights per Sect:** every 20 minutes the network plays 40 Runs per Sect's Disciple on selection seeds from 1,000,000, which are never trained on and are not in the trust gate's sweep. `best-sects.pt` keeps the weights whose worst Sect trails the heuristic Expert least on those seeds. The check counts against the budget.
+- **Next:** a from-scratch training on version 2 with both, at a budget the developer confirms, then the trust gate on `best-sects.pt`. If Mage still lags far behind, the next idea is to start the network by copying the heuristic Expert's recorded choices before PPO. That changes how Learned Expert learns, so it needs the developer's decision first.
 
 ---
 

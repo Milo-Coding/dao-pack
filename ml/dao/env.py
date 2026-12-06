@@ -16,7 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 PROTOCOL = 1
-OBSERVATION_VERSION = 1
+OBSERVATION_VERSION = 2
 
 
 def default_simulator() -> Path:
@@ -108,13 +108,29 @@ class VecEnv:
     """
 
     def __init__(self, count: int, first_seed: int = 10_000_000, exe: Path | None = None,
-                 cultivators: list[str] | None = None, rng_seed: int = 0):
+                 cultivators: list[str] | None = None, sect_weights: dict[str, float] | None = None,
+                 rng_seed: int = 0):
+        """`sect_weights` picks each Run's Sect by weight (a Sect not named weighs 1, and 0 leaves
+        it out), then one of its Cultivators evenly. Without it, every Cultivator is equally
+        likely, so a Sect with more Cultivators plays more."""
         self.procs = [SimProcess(exe) for _ in range(count)]
         self.spec = Spec(self.procs[0].ask({"cmd": "spec"}))
         for p in self.procs[1:]:
             if p.ask({"cmd": "spec"})["contentHash"] != self.spec.content_hash:
                 raise EnvError("the Simulators read different content")
         self.cultivators = cultivators or sorted(self.spec.cultivator_paths)
+        self.by_sect: dict[str, list[str]] = {}
+        self.sect_weights: list[tuple[str, float]] = []
+        if sect_weights:
+            unknown = set(sect_weights) - set(self.spec.vocab["path"])
+            if unknown:
+                raise EnvError(f"unknown Sect in the weights: {', '.join(sorted(unknown))}")
+            for c in self.cultivators:
+                self.by_sect.setdefault(self.spec.cultivator_paths[c], []).append(c)
+            self.sect_weights = [(s, sect_weights.get(s, 1.0)) for s in sorted(self.by_sect)
+                                 if sect_weights.get(s, 1.0) > 0]
+            if not self.sect_weights:
+                raise EnvError("every Sect weighs 0")
         self.next_seed = first_seed
         self.rng = random.Random(rng_seed)
         self.states: list[dict] = [None] * count
@@ -125,7 +141,11 @@ class VecEnv:
             self.states[i] = p.receive()
 
     def _reset_command(self, i: int) -> dict:
-        cultivator = self.rng.choice(self.cultivators)
+        if self.sect_weights:
+            sects, weights = zip(*self.sect_weights)
+            cultivator = self.rng.choice(self.by_sect[self.rng.choices(sects, weights=weights)[0]])
+        else:
+            cultivator = self.rng.choice(self.cultivators)
         command = {"cmd": "reset", "seed": self.next_seed, "path": self.spec.cultivator_paths[cultivator],
                    "cultivator": cultivator}
         self.next_seed += 1
