@@ -5,7 +5,7 @@ import GameCore
 // win rate, the Round where Runs end, and per-Item contribution.
 //
 //   swift run -c release Simulator [--runs N] [--seed S] [--path ID|all] [--style ID|all] [--content PATH]
-//                                  [--starting-items] [--endless] [--freeze-after R] [--ablate] [--jobs N]
+//                                  [--starting-items] [--endless] [--freeze-after R] [--ablate] [--picks] [--jobs N]
 //                                  [--compare PATH] [--until-sure] [--favorites] [--snapshot FILE]
 //                                  [--bench FILE] [--calibrate] [--cultivator ID|all] [--weights FILE]
 //
@@ -15,6 +15,8 @@ import GameCore
 //   buys or Encounter options, only fights and Boons (GDD 14n's frozen-build target).
 // --ablate fights each battle again without each Item, and reports what every Item adds
 //   per cell, passive and Status Items included (GDD 14q).
+// --picks reports, per Item, the share of Runs that fielded it and the win rate with and without
+//   it. Strong players field strong Items, so it is confounded: never a flag on its own (GDD 14aa).
 // --jobs N plays N Runs at once (default: one per performance core). The report is the same for any N.
 // --style picks a Play Style (GDD 14r): expert (default), tempo, greedy, committed, novice, attuned,
 //   favorites, learned-expert, or all. --path all or --style all prints a table of win rates instead
@@ -95,6 +97,7 @@ while let arg = args.next() {
     case "--endless": options.endless = true
     case "--freeze-after": options.freezeAfter = Int(args.next() ?? "")
     case "--ablate": options.ablate = true
+    case "--picks": options.picks = true
     case "--jobs": jobs = Int(args.next() ?? "") ?? jobs
     case "--until-sure": untilSure = true
     case "--favorites": favoritesMode = true
@@ -214,6 +217,7 @@ if makeRivalsMode {
         print("")
     }
     printReport(result.total, content: content, pathID: o.pathID, runs: result.n, endless: o.endless)
+    if o.picks { printPicks(result.total, content: content, pathID: o.pathID, runs: result.n) }
     if let snapshotFile {
         SnapshotFile(snapshots: result.total.snapshots).save(snapshotFile)
         print("\nWrote \(result.total.snapshots.count) Backpacks to \(snapshotFile)")

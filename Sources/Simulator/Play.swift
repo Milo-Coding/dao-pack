@@ -20,6 +20,8 @@ struct PlayOptions: Sendable {
     var calibrate = false
     /// The network Learned Expert plays, when `style` is `LearnedPlayer.style` (M46).
     var learned: LearnedNetwork?
+    /// Print how often each Item is fielded and the win rate with and without it (GDD 14aa).
+    var picks = false
 }
 
 /// What one Run adds to the report. Runs are played in parallel, each filling its own
@@ -33,6 +35,9 @@ struct Tally {
     var itemTotal: [String: Int] = [:]
     var itemBattles: [String: Int] = [:]
     var finalOwned: [String: Int] = [:]
+    /// For --picks: Runs that fielded each Item in a battle after shopping, and how many of them won.
+    var runsFielded: [String: Int] = [:]
+    var winsFielded: [String: Int] = [:]
     /// For --ablate: what each battle lost when one Item was taken out, by Item id.
     var marginal: [String: [Double]] = [:]
     /// What taking out two Items together lost beyond taking each out alone, by "a|b".
@@ -63,6 +68,8 @@ struct Tally {
         sum(&itemTotal, o.itemTotal)
         sum(&itemBattles, o.itemBattles)
         sum(&finalOwned, o.finalOwned)
+        sum(&runsFielded, o.runsFielded)
+        sum(&winsFielded, o.winsFielded)
         join(&marginal, o.marginal)
         join(&combos, o.combos)
         snapshots += o.snapshots
@@ -148,6 +155,10 @@ func play(seed: UInt64, content: ContentLibrary, _ o: PlayOptions) -> Tally {
     t.battleSeconds += run.state.battleSeconds
     t.cellsBought += run.state.cellsBought
     for item in run.state.backpack.items { t.finalOwned[item.itemID, default: 0] += 1 }
+    for id in counter.fielded {
+        t.runsFielded[id, default: 0] += 1
+        if run.hasWon { t.winsFielded[id, default: 0] += 1 }
+    }
     return t
 }
 
@@ -156,6 +167,8 @@ struct Counter: AutoPlayObserver {
     let options: PlayOptions
     let content: ContentLibrary
     var tally = Tally()
+    /// Items fielded in this Run's battles after shopping.
+    var fielded: Set<String> = []
 
     mutating func willFight(_ run: Run) {
         tally.fights += 1
@@ -171,6 +184,7 @@ struct Counter: AutoPlayObserver {
                 tally.itemTotal[id, default: 0] += c.total
             }
             for id in Set(report.itemIDs.values) { tally.itemBattles[id, default: 0] += 1 }
+            fielded.formUnion(report.itemIDs.values)
         }
         tally.healthAfterRound[round, default: []].append(report.endHealth)
         guard report.outcome == .defeat else { return }

@@ -2486,7 +2486,28 @@ The developer confirmed each budget before it started.
 
   `best.pt` (the best win rate over 500 training Runs) beats the heuristic Expert on every Sect, Sword within noise. `best-sects.pt` also passes, by less: its 40 Runs per Sect are a noisy choice. **`best.pt` is installed as `Sources/Simulator/learned-expert.json`** (developer's decision, 2026-12-09).
 - **What it suggests:** played well, the Sects are 17 points apart (Alchemy 89% against Sword 72%), where section 15 asks for 10 under the heuristic Play Styles. M44 decides what to do with that once the Worth report exists.
-- **Next:** `--ablate` and the pick and win-rate report from Learned Expert's Backpacks, as step 4 asks, then the Mac's check of the Learned fingerprint.
+
+### Step 4, the Worth and pick report (2026-12-09)
+
+- **`Simulator --picks`** adds, per Item, the share of Runs that fielded it in a battle after shopping, and the win rate of the Runs with it and without it. It prints only with the flag, so both fingerprints still match.
+- **Run:** `--ablate --picks`, 400 Runs per Sect's Disciple (seeds 1 to 400), for Learned Expert (`best.pt`) and the heuristic Expert alike. The full tables are in `docs/m46-learned-expert-report.md`. Worth is per cell, as a multiple of the Tier's budget. Consumables and Income Items are left out of the counts.
+
+  | Sect | HIGH (learned / heuristic) | LOW (learned / heuristic) | In ±25% (learned / heuristic) |
+  |---|---|---|---|
+  | Sword | 3 / 1 | 8 / 15 | 8 / 13 |
+  | Alchemy | 3 / 3 | 14 / 15 | 7 / 8 |
+  | Mage | 5 / 6 | 13 / 12 | 7 / 10 |
+  | Formation | 1 / 1 | 10 / 20 | 13 / 9 |
+
+- **LOW because of the player, not the Item:** 22 Items flagged LOW under the heuristic Expert reach the band or near it under Learned Expert. That is the case M46 was for:
+  - Formation, 10 Items: Mudslide Talisman (x0.28 to x1.32), Mountain Ward Flag (x0.18 to x1.04), Earthshaker Gong (x0.11 to x0.86) and Landslide Talisman (x0.06 to x0.72), among others.
+  - Sword, 6: Thousand Phantom Blade (x0.47 to x1.01) and Honed Jian (x0.46 to x0.95), among others.
+  - Alchemy, 4: Diamond Body Pill (x0.14 to x1.01) and Golden Body Pill (x0.43 to x1.31), among others.
+  - Mage, 2: Mirror Ward Scroll (x0.55 to x1.15) and Sanctum Scroll (x0.50 to x0.87).
+- **HIGH under both players:** Jade Pendant on every Sect (x2.5 to x4.9), and Mage's Ice Lance Scroll (x3.78), Thunder Hawk (x2.25), Fireball Scroll (x1.82) and Wind Slash Talisman (x1.63). Played well, these are still too strong.
+- **Newly LOW under Learned Expert:** 13 Items, mostly Tier 1 Items it seldom fields (Fire Crow 2 to 4% of Runs, against 44 to 52% for the heuristic Expert; Vine Charm, Thunder Saber, Flame Edge). Few battles (n 25 to 120) and the moments it keeps them make that Worth unreliable. The exceptions are well measured: Mage's Thunderclap Bell (fielded in 74% of Runs, x0.38, n 2,539), Alchemy's Nightshade Pill (46%, x0.21, n 973) and Mage's Frost Lotus (40%, x0.24). Learned Expert fields them for something the battle-value Worth may not count, or plays them badly.
+- **Picks:** Learned Expert fields fewer kinds of Item. In Sword, for example, it fields Wind Slash Talisman in 13% of Runs against the heuristic Expert's 61%, and Thunder Hawk in 10% against 64%. It also fields Echo Scroll in 54% of Mage Runs (x1.00, on budget).
+- **Next:** M44 uses these numbers when it resumes (14r, decision 3). Still to do in M46: the Mac's check of the Learned fingerprint. Ban tests stay for later, only for the Items this report flags.
 
 ---
 
