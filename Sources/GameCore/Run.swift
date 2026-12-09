@@ -235,7 +235,19 @@ public struct Run: Sendable {
             slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
         }
         state.rivalIDs = Self.pickRivals(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID)
+        placeIssuedItem()
         startRound()
+    }
+
+    /// Puts the Sect's Issued Item in the Backpack (GDD 14ab). It is an ordinary Item from here
+    /// on, and counts as found for the Collection Log.
+    private mutating func placeIssuedItem() {
+        guard let issued = path?.issuedItem, let def = content.item(issued.itemID) else { return }
+        let instance = PlacedItem(id: state.nextInstanceID, itemID: def.id, footprint: def.footprint,
+                                  origin: issued.origin, rotation: issued.rotation ?? 0)
+        guard (try? state.backpack.place(instance)) != nil else { return }
+        state.nextInstanceID += 1
+        events.append(.found(itemID: def.id))
     }
 
     public init(content: ContentLibrary, state: RunState) {

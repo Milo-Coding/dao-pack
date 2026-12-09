@@ -566,6 +566,9 @@ public struct PathDefinition: Codable, Hashable, Identifiable, Sendable {
     /// Percent power for the Sect's boosted type. Missing means `pathTypePowerPercent` in
     /// `balance.json`, so each Sect can be tuned on its own (GDD 14r).
     public var typePowerPercent: Double?
+    /// The Issued Item: a basic damage Base Item of the boosted Type, already in the Backpack
+    /// on this spot when a Run begins (GDD 14ab). Required for playable Sects.
+    public var issuedItem: ExampleItem?
 }
 
 extension ContentLibrary {
@@ -1317,6 +1320,7 @@ public struct ContentLibrary: Sendable {
                 }
             }
         }
+        problems += validateIssuedItems()
         if !cultivators.isEmpty {
             for p in paths {
                 let disciples = cultivators.filter { $0.path == p.id && $0.isDisciple }
@@ -1363,6 +1367,28 @@ public struct ContentLibrary: Sendable {
             if !Set(gated.flatMap { $0 }).isSubset(of: Set(b.buyableCells ?? [])) {
                 problems.append("balance: a cell gated by a Breakthrough is not buyable")
             }
+        }
+        return problems
+    }
+
+    /// Each playable Sect's Issued Item is a damage-dealing Base Item of its boosted Type that
+    /// sits wholly on the starting cells (GDD 14ab).
+    private func validateIssuedItems() -> [String] {
+        var problems: [String] = []
+        let start = Set(balance.startingCells)
+        for p in paths where p.playable {
+            guard let issued = p.issuedItem else { problems.append("\(p.id): needs an Issued Item"); continue }
+            guard let def = item(issued.itemID) else {
+                problems.append("\(p.id): unknown Issued Item \(issued.itemID)"); continue
+            }
+            if def.isEvolved { problems.append("\(p.id): the Issued Item must be a Base Item") }
+            if def.type != p.boostedType { problems.append("\(p.id): the Issued Item must be a \(p.boostedType.rawValue)") }
+            if !def.effects.contains(where: { $0.kind == .damage || $0.kind == .damageAll }) {
+                problems.append("\(p.id): the Issued Item must deal damage")
+            }
+            let cells = PlacedItem.cells(footprint: Footprint.normalize(def.footprint), origin: issued.origin,
+                                         rotation: issued.rotation ?? 0)
+            if !cells.allSatisfy(start.contains) { problems.append("\(p.id): the Issued Item must sit on starting cells") }
         }
         return problems
     }

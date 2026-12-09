@@ -249,7 +249,7 @@ final class RecipeTests: XCTestCase {
     }
 
     func testRealContentFollowsTheRecipeRules() {
-        let content = TestContent.library
+        let content = TestContent.shipped
         XCTAssertEqual(content.validate(), [])
         for recipe in content.recipes {
             let result = content.item(recipe.result)!
