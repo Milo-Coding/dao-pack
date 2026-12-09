@@ -213,11 +213,18 @@ def thunderclap_saber():
     p = Pen(160, 240)
     grip(p, (40, 72), (40, 40), 13, tones("5d3b7a"))
     hawk_head(p, (40, 22), 18, -1)
-    curved_blade(p, (40, 86), (42, 236), (152, 198), 30, tones("9c7ad0"), edge=YELLOW)
+    base, ctrl, tip, w = (40, 86), (42, 236), (152, 198), 30
+    pts = curve(base, ctrl, tip)
     y = tones("f7d14e")
-    for k in range(5):
-        cy = 108 + k * 16
-        p.poly([(25, cy), (12, cy + 6), (26, cy + 11)], y["base"], y["line"])
+    for i in (3, 6, 9, 12, 15):  # thunder feathers rooted along the blade's back
+        a, b = pts[i - 1], pts[i + 1]
+        ux, uy, _ = unit(a, b)
+        n = (-uy, ux)
+        hw = w / 2 * (1 - (i / (len(pts) - 1)) ** 3)
+        root = off(pts[i], n, hw - 3)
+        p.poly([off(root, (ux, uy), -6), off(off(pts[i], n, hw + 12), (ux, uy), -4), off(root, (ux, uy), 6)],
+               y["base"], y["line"])
+    curved_blade(p, base, ctrl, tip, w, tones("9c7ad0"), edge=YELLOW)
     feather_guard(p, 72, 16, 64)
     bolt(p, [(152, 198), (142, 182), (154, 178), (140, 166)])
     bolt(p, [(126, 210), (118, 228)], 2)
