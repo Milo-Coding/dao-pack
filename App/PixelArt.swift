@@ -58,18 +58,24 @@ enum PixelArt {
     }
 }
 
-/// Plays a character's sheet frames in a loop, about 6 a second, with hard pixel edges. The
-/// frame has a margin around the drawing, so it is drawn larger to keep the drawing the size
-/// the view asked for.
+/// Plays a character's sheet frames, about 6 a second, with hard pixel edges: in a loop, or
+/// once and held on the last frame for a Pose that does not loop (slain, GDD 14ab). The frame
+/// has a margin around the drawing, so it is drawn larger to keep the drawing the size the
+/// view asked for.
 struct SheetAnimation: View {
     let frames: [CGImage]
     /// The drawing's share of the frame.
     let art: CGFloat
     var flipped = false
+    var pose: Pose = .idle
+    /// When this Pose began showing, so a Pose that plays once starts from its first frame.
+    @State private var start = Date()
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1.0 / 6)) { context in
-            let index = Int(context.date.timeIntervalSinceReferenceDate * 6) % max(1, frames.count)
+            let index = pose.loops
+                ? pose.frameIndex(elapsed: context.date.timeIntervalSinceReferenceDate, fps: 6, count: frames.count)
+                : pose.frameIndex(elapsed: context.date.timeIntervalSince(start), fps: 6, count: frames.count)
             GeometryReader { geo in
                 let side = min(geo.size.width, geo.size.height) / art
                 Image(decorative: frames[index], scale: 1, orientation: flipped ? .upMirrored : .up)
@@ -92,6 +98,7 @@ struct PixelSprite: View {
     /// The higher resolution art, when there is a sheet (ADR 0007).
     var image: CGImage?
     var animation: (frames: [CGImage], art: CGFloat)?
+    var pose: Pose = .idle
     /// Mirror left to right, so enemies face the Cultivator.
     var flipped = false
     /// Clockwise quarter turns, matching `Footprint.rotate`.
@@ -109,12 +116,15 @@ struct PixelSprite: View {
     init(character id: String, pose: Pose = .idle, flipped: Bool = false) {
         rows = PixelArt.sheet?.frames(character: id, pose: pose)?.first
         animation = PixelArt.sheetFrames(character: id, pose: pose)
+        self.pose = pose
         self.flipped = flipped
     }
 
     var body: some View {
         if let animation {
-            SheetAnimation(frames: animation.frames, art: animation.art, flipped: flipped)
+            SheetAnimation(frames: animation.frames, art: animation.art, flipped: flipped, pose: pose)
+                // A new identity per Pose restarts a Pose that plays once from its first frame.
+                .id(pose)
         } else if let image {
             let turns = (quarterTurns % 4 + 4) % 4
             let orientation: Image.Orientation = [.up, .right, .down, .left][turns]

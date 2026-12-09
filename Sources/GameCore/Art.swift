@@ -14,6 +14,17 @@ public enum Pose: String, CaseIterable, Codable, Sendable {
         }
     }
 
+    /// Whether the Pose's frames loop. `slain` plays once and holds its last frame, so a
+    /// fallen character does not fall again and again (GDD 14ab).
+    public var loops: Bool { self != .slain }
+
+    /// The frame to show `elapsed` seconds after the Pose began, at `fps` frames a second.
+    public func frameIndex(elapsed: Double, fps: Double, count: Int) -> Int {
+        guard count > 1 else { return 0 }
+        let step = max(0, Int(elapsed * fps))
+        return loops ? step % count : min(step, count - 1)
+    }
+
     /// The Poses a content test requires. A fallback does not count.
     public static func required(cultivator: Bool) -> [Pose] {
         let shared: [Pose] = [.idle, .attack, .hit, .afflicted, .slain, .victory]
