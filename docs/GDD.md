@@ -2288,6 +2288,28 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
     - **Enemy damage growth** `enemyDamagePerRound` 0.29 to 0.24: Novice Sword 24.0, Alchemy 25.0, Mage 12.7, Formation 26.7; Expert 78.0, 73.7, 68.7, 68.3. The best lever so far, but Sword Expert goes over 75 and Mage's Novice barely moves (it dies in Region 1, before the growth matters).
     - **On top of that:** Alchemy's `chainEchoPercent` 35 to 28 brings Alchemy Expert to 65.7 (Novice 21.3). Sword's Sect bonus 32 to 26 does not lower Sword Expert (79.3) and costs its Novice 3.3. Healing Sutra 0.05 heal and Echo Scroll 3.5 s leave Mage's Novice at 12.3.
     - **Refitting `autoPlayerWeights`** (`--calibrate`, all battles: heal 3.85, shield 1.12, poison 4.05, weaken 6.17): Expert plays worse (Sword 54, Alchemy 54, Formation 44, Mage 71), so the M26f weights stay. It lifts Mage's Novice to 21: the Mage Novice loses to Tribulation Pressure, holding cheap heal and shield Scrolls (Healing Sutra, Barrier Scroll) rather than damage.
+- **Early Item changes (2026-12-09), from M46's Worth report (14aa).** Applied by the developer's decision ahead of the step order, since they move no win-rate target the wrong way.
+  - **How they were found:** 11 single-Item changes were tried, one at a time and paired on seeds 1 to 300 against the content before, for every Sect that can get the Item. Each measured Learned Expert's Worth (`--ablate`) and the win rates of Learned Expert, the heuristic Expert and the Novice. Learned Expert played the changed content with weights trained on the content before.
+  - **Applied:**
+    - **Cinnabar Pill** damage 1.0 to **1.5**: Worth x0.56 to x0.86, into the band. Alchemy Novice 17.7 to 20.0, Expert flat.
+    - **Chain Lightning Scroll** damage to all 1.3 to **2.0**: Worth x0.32 to x0.60, still below the band. Every win rate is flat.
+  - **After both** (300 Runs per Sect's Disciple):
+
+    | Sect | Expert | Novice | Learned Expert |
+    |---|---|---|---|
+    | Sword | 67.3 | 14.0 | 70.7 |
+    | Alchemy | 58.0 | 20.0 | 89.3 |
+    | Mage | 65.3 | 11.7 | 79.3 |
+    | Formation | 60.3 | 19.7 | 83.7 |
+
+  - **Tried and not applied:**
+    - **Jade Pendant** health 10 to 5 and corner 5 to 2: Sword x1.13, Alchemy x1.26, Mage x1.41. It stays HIGH on Formation (x7.0 to x3.5), whose corners make the bonus large, and the Formation Expert falls to 54.3. It needs a Formation fix to its corner bonus as well.
+    - **Fireball Scroll** damage 0.9 to 0.7: Worth x1.79 to x1.13, but Mage Expert −5.0 and Novice −2.7. This repeats step 0's finding that lowering Fireball hurts the Mage Novice.
+    - **Thunder Hawk** damage 0.4 to 0.3: Mage x1.59 and Formation x1.28, but those Novices lose 2 to 3 points.
+    - **Worth barely moved:** Ice Lance Scroll damage 0.6 to 0.4 (x4.0 to x4.1), Venom Pill poison 4 to 3 (x2.19 to x2.06), Guardian Lion damage 1.4 to 2.0 (x0.37 to x0.40), Sword Intent Scroll cooldown 2.4 to 1.8 (x0.14 to x0.28), Star Chart aura 40 to 80 (x0.12 to x0.18), and Thousand Herbs Manual aura 35 to 70 (x0.12 to x0.21). Learned Expert wins most battles with damage to spare, so an Item's damage number barely moves its Worth there. These need a ban test (14aa) or a design change rather than a number.
+  - **Still to do after this change:**
+    - `learned-expert.json` now warns that it was trained on other content. Fine-tune it for 1 to 2 hours, at a budget the developer confirms, before measuring with it again.
+    - The fingerprints on file (`fingerprint-mac.txt`, `fingerprint-learned-windows.txt`) were recorded before this change. Compare them only on the commit before it.
 
 ### M45: the Simulator on Windows
 
