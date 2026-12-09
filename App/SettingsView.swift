@@ -23,10 +23,10 @@ struct SettingsView: View {
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
 
             Button {
-                model.updateSettings { $0.tutorialStep = 0 }
-                model.toast = "Tutorial tips will show again"
+                model.updateSettings { $0.replayTutorial() }
+                model.toast = "The tutorial will play again"
             } label: {
-                Label("Replay tutorial tips", systemImage: "lightbulb.fill")
+                Label("Replay the tutorial", systemImage: "lightbulb.fill")
             }
             .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
 
@@ -56,19 +56,32 @@ struct SettingsView: View {
     }
 }
 
-/// A first-Run tip (GDD section 11, Tutorial), shown above the Backpack until the player
-/// does what it says or taps Got it.
+/// The tutorial's banner (GDD 14ab): the guided Run's step, until the player does what it
+/// says, or a first-time tip, until Got it.
 struct TutorialBanner: View {
     @EnvironmentObject var model: AppModel
-    let tip: TutorialTip
 
     var body: some View {
+        if let step = model.guidedStep {
+            banner(text: step.text, icon: Self.icon(step.doneWhen)) {
+                if step.doneWhen == .gotIt {
+                    Button("Got it") { model.tutorialDid([.gotIt]) }.font(.callout.bold())
+                }
+                Button("Skip tutorial") { model.skipTutorial() }.font(.caption).foregroundStyle(.secondary)
+            }
+        } else if let tip = model.firstTimeTip {
+            banner(text: tip.text, icon: Self.icon(tip.topic)) {
+                Button("Got it") { withAnimation { model.dismissTip(tip.topic) } }.font(.callout.bold())
+            }
+        }
+    }
+
+    private func banner(text: String, icon: String, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: icon).font(.title3).foregroundStyle(Theme.accent)
             Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Got it") { model.advanceTutorial(past: tip) }
-                .font(.callout.bold())
+            VStack(alignment: .trailing, spacing: 6) { buttons() }
         }
         .padding(12)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
@@ -77,21 +90,29 @@ struct TutorialBanner: View {
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
-    private var icon: String {
-        switch tip {
-        case .move: return "hand.draw.fill"
+    private static func icon(_ trigger: TutorialTrigger) -> String {
+        switch trigger {
+        case .gotIt: return "lightbulb.fill"
+        case .buy: return "hand.draw.fill"
         case .rotate: return "arrow.clockwise"
         case .fight: return "figure.fencing"
         case .refine: return "sparkles"
+        case .line: return "line.3.horizontal"
+        case .store: return "circle.circle"
+        case .sell: return "dollarsign.circle"
+        case .seal: return "seal"
         }
     }
 
-    private var text: String {
-        switch tip {
-        case .move: return "Drag an Item from the shop onto your Backpack to buy it. Where it sits matters: Items boost their neighbors. Tap an Item to see which."
-        case .rotate: return "Double-tap an Item to rotate it, in the Backpack or in the shop before you buy, so longer Items fit where you want them."
-        case .fight: return "Ready? Press Fight. The battle plays out on its own, so your arrangement is your whole strategy."
-        case .refine: return "Some pairs of Items Refine into a stronger Evolved Item when placed side by side. A \u{201C}?\u{201D} marks a pair you own. Tap any Item for its details."
+    private static func icon(_ topic: TipTopic) -> String {
+        switch topic {
+        case .sect: return "book.fill"
+        case .cells: return "plus.square.dashed"
+        case .breakthrough: return "arrow.up.circle.fill"
+        case .encounter: return "questionmark.diamond.fill"
+        case .boss: return "crown.fill"
+        case .pavilion: return "building.columns.fill"
+        case .statuses: return "flame.fill"
         }
     }
 }
