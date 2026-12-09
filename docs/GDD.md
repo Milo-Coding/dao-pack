@@ -2442,6 +2442,16 @@ Today every Pose's frames loop at 6 per second, so a slain enemy (the Iron-Back 
 - It is not meta-progression power (section 10): every player gets it on every Run, unlocked or not.
 - **Balance:** run the Simulator against the M44 targets with the Issued Item, and retune only if a Sect leaves them. Spirit Stones are not cut in advance.
 - **Learned Expert:** it was trained on Runs that start with an empty Backpack, so it is retrained with the Issued Item. If M46 step 4 (the first full training) has not run yet, that training simply includes it.
+- **As built (M47 step 2):** `issuedItem` in each Sect of `paths.json` (Sword: Rusty Jian at cells 1,2 and 1,3; Mage: Fireball Scroll top left; Alchemy: Fire Pill; Formation: Command Flag). Content validation requires one per Sect: a damage-dealing Base Item of the Sect's boosted Type on starting cells. The Run logs it as found.
+- **Measured (300 Runs per Sect, seed 1, all Items; before → with the Issued Item):**
+
+  | | Sword | Alchemy | Mage | Formation | Spread |
+  |---|---|---|---|---|---|
+  | Expert | 67.3 → **77.0** | 58.3 → **75.7** | 65.0 → **80.3** | 60.3 → **75.3** | 9.0 → 5.0 |
+  | Novice | 14.0 → **21.7** | 17.7 → **25.3** | 11.0 → **28.0** | 19.7 → **22.3** | 8.7 → 6.3 |
+  | New player (Novice Sword, starting Items) | 2.3 → **5.0** | | | | |
+
+  Novice moves into its 20 to 30% target in every Sect and the spreads narrow, but Expert goes past the 75% stretch in every Sect. Under the Novice-first rule this is left for the developer: no content is retuned in this step. The new player stays far under its 15% floor, as before.
 
 ### Step 3: the tutorial
 
