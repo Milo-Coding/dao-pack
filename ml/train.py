@@ -10,6 +10,12 @@ Every `--select-every` minutes the network plays `--select-runs` Runs per Sect's
 selection seeds (1,000,000 up: neither trained on nor in the trust gate's sweep), and
 `best-sects.pt` keeps the weights whose worst Sect is closest to the heuristic Expert on the
 same seeds, as the trust gate asks.
+
+With `--demos N` (the default), the heuristic Expert first plays N Runs on seeds from 20,000,000,
+the network copies its choices for `--pretrain-minutes`, and PPO then keeps a pull toward them
+(`--imitate`) that fades to nothing over `--imitate-fade` of the remaining time. Each Fight earns
+an exploration bonus for build pairs the Sect has seldom fielded (`--pair-bonus`, dao/explore.py).
+The demonstrations, the copying and the checks all count against `--minutes`.
 """
 from __future__ import annotations
 
@@ -30,7 +36,9 @@ import torch.nn.functional as F
 from torch.distributions import Categorical
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dao.demos import collect, count_pairs  # noqa: E402
 from dao.env import REPO, SimProcess, Spec, VecEnv, default_simulator, mask  # noqa: E402
+from dao.explore import PairBonus  # noqa: E402
 from dao.model import Batcher, Policy, masked  # noqa: E402
 
 RUNS = Path(__file__).resolve().parent / "runs"
@@ -63,6 +71,15 @@ def parse_args():
     a.add_argument("--select-runs", type=int, default=40, help="Runs per Sect's Disciple in each check")
     a.add_argument("--eval-runs", type=int, default=25, help="held-out Runs per Sect's Disciple at the end")
     a.add_argument("--seed", type=int, default=0)
+    a.add_argument("--demos", type=int, default=800,
+                   help="heuristic Expert Runs to copy (0 for none); cached in ml/demos/")
+    a.add_argument("--pretrain-minutes", type=float, default=10, help="minutes copying the Expert before PPO")
+    a.add_argument("--imitate", type=float, default=0.2, help="weight of the pull toward the Expert in PPO at the start")
+    a.add_argument("--imitate-fade", type=float, default=1.0,
+                   help="share of the PPO time over which the pull fades to 0")
+    a.add_argument("--demo-batch", type=int, default=256, help="demonstration steps per PPO minibatch")
+    a.add_argument("--pair-bonus", type=float, default=0.01,
+                   help="exploration bonus per build pair at a Fight, divided by the square root of its count (0 for none)")
     return a.parse_args()
 
 
@@ -164,6 +181,7 @@ def parse_weights(text: str | None) -> dict[str, float] | None:
 
 def main():
     args = parse_args()
+    start = time.time()  # the budget is wall-clock time from here
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -213,7 +231,8 @@ def main():
     log = open(out / "log.csv", "w", newline="")
     writer = csv.writer(log)
     writer.writerow(["minutes", "steps", "updates", "runs", "meanRound", "pastRound6", "winRate",
-                     "meanReturn", "policyLoss", "valueLoss", "entropy", "stepsPerSecond"])
+                     "meanReturn", "policyLoss", "valueLoss", "entropy", "stepsPerSecond", "pull", "copyMatch",
+                     "bonusPerRun"])
     endings = collections.deque(maxlen=500)
     returns = collections.deque(maxlen=500)
     running_return = [0.0] * args.envs
@@ -239,8 +258,52 @@ def main():
             save("best-sects")
         print("  selection: " + "  ".join(f"{s} {report[s]['win']:.0%}" for s in spec.vocab["path"])
               + f"  worst gap {gap * 100:+.0f} points" + ("  (kept)" if kept else ""), flush=True)
-    start = last_save = last_select = time.time()
     budget = args.minutes * 60
+
+    # The heuristic Expert's demonstrations: copy them first, then keep a fading pull in PPO.
+    demos = None
+    pair_bonus = PairBonus(spec, args.pair_bonus)
+    if args.demos > 0:
+        demos = collect(spec, args.demos, args.gamma, cultivators=cultivators)
+        count_pairs(demos, pair_bonus)
+        demo_size = len(demos["pick"])
+
+    def imitation(n: int):
+        """Cross-entropy toward the Expert's pick and target on `n` random demonstration steps,
+        the value error against its returns, and how often the top pick is the Expert's."""
+        idx = torch.randint(0, demo_size, (n,))
+        x = policy.encode(batcher.split(demos["global"][idx], demos["tokens"][idx], demos["enemies"][idx],
+                                        demos["grid"][idx]))
+        picks = demos["pick"][idx].to(device)
+        needs = demos["needs"][idx].to(device).float()
+        pl = masked(policy.pick_logits(x), demos["pmask"][idx].to(device))
+        tl = masked(policy.target_logits(x, picks), demos["tmask"][idx].to(device))
+        loss = F.cross_entropy(pl, picks) + (needs * F.cross_entropy(tl, demos["target"][idx].to(device),
+                                                                      reduction="none")).mean()
+        value_loss = F.mse_loss(policy.values(x), demos["ret"][idx].to(device))
+        return loss, value_loss, (pl.argmax(-1) == picks).float().mean().item()
+
+    if demos is not None and args.pretrain_minutes > 0:
+        t = time.time()
+        steps = 0
+        policy.train()
+        while time.time() - t < args.pretrain_minutes * 60 and time.time() - start < budget:
+            loss, value_loss, acc = imitation(args.minibatch)
+            optimizer.zero_grad()
+            (loss + args.value_coef * value_loss).backward()
+            torch.nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
+            optimizer.step()
+            steps += 1
+            if steps % 200 == 0:
+                print(f"  copying the Expert: {steps} batches  loss {loss.item():.3f}  value {value_loss.item():.4f}"
+                      f"  top pick matches {acc:.0%}", flush=True)
+        print(f"copied the Expert for {(time.time() - t) / 60:.1f} min ({steps} batches)", flush=True)
+        if args.select_every > 0:
+            select((time.time() - start) / 60)
+
+    ppo_start = last_save = last_select = time.time()
+    fade = max(1e-9, args.imitate_fade * (start + budget - ppo_start))
+    bonus_total = 0.0
     N, T = args.envs, args.steps
 
     states = env.states
@@ -256,7 +319,11 @@ def main():
                 x = policy.encode(obs)
                 value = policy.values(x)
                 picks, targets, needs, tmask, logp, pick_list, target_list = sample(policy, x, pmask, env, spec, device)
+                bonuses = [pair_bonus.bonus(env.states[i], env.starts[i]["path"]) if p == spec.picks["fight"] else 0.0
+                           for i, p in enumerate(pick_list)]
                 rewards, dones, ends = env.step(pick_list, target_list)
+                bonus_total += sum(bonuses)
+                rewards = [r + b for r, b in zip(rewards, bonuses)]
                 for k, v in obs.items():
                     buf[k].append(v)
                 buf["pmask"].append(pmask); buf["tmask"].append(tmask); buf["picks"].append(picks)
@@ -294,6 +361,7 @@ def main():
         # PPO updates.
         policy.train()
         stats = collections.defaultdict(list)
+        pull = args.imitate * max(0.0, 1 - (time.time() - ppo_start) / fade) if demos is not None else 0.0
         for _ in range(args.epochs):
             order = torch.randperm(size, device=device)
             for s in range(0, size, args.minibatch):
@@ -311,6 +379,10 @@ def main():
                 policy_loss = -torch.min(ratio * a, ratio.clamp(1 - args.clip, 1 + args.clip) * a).mean()
                 value_loss = F.mse_loss(policy.values(x), b["ret"])
                 loss = policy_loss + args.value_coef * value_loss - args.entropy * entropy
+                if pull > 0:
+                    copy_loss, _, acc = imitation(args.demo_batch)
+                    loss = loss + pull * copy_loss
+                    stats["copy"].append(acc)
                 optimizer.zero_grad()
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(policy.parameters(), 0.5)
@@ -331,10 +403,14 @@ def main():
         row = [f"{minutes:.2f}", total_steps, updates, runs, f"{mean_round:.2f}", f"{past6:.3f}", f"{win:.3f}",
                f"{mean_ret:.3f}", f"{sum(stats['policy']) / len(stats['policy']):.4f}",
                f"{sum(stats['value']) / len(stats['value']):.4f}", f"{sum(stats['entropy']) / len(stats['entropy']):.3f}",
-               f"{sps:.0f}"]
+               f"{sps:.0f}", f"{pull:.3f}",
+               f"{sum(stats['copy']) / len(stats['copy']):.3f}" if stats["copy"] else "",
+               f"{bonus_total / max(1, runs):.3f}"]
         writer.writerow(row); log.flush()
         print(f"{minutes:6.1f} min  {total_steps:>9,} steps  {runs:>6} Runs  mean Round {mean_round:5.2f}  "
-              f"past 6 {past6:5.1%}  won {win:5.1%}  entropy {row[10]}  {sps:.0f} steps/s", flush=True)
+              f"past 6 {past6:5.1%}  won {win:5.1%}  entropy {row[10]}  {sps:.0f} steps/s"
+              + (f"  pull {pull:.2f} matches {row[13]}" if pull > 0 else "")
+              + (f"  bonus/Run {row[14]}" if args.pair_bonus > 0 else ""), flush=True)
         # The best rolling win rate over a full window of Runs also goes to best.pt, since the
         # latest weights can be on a slide (the first full training lost a quarter of its wins
         # in its last minutes).

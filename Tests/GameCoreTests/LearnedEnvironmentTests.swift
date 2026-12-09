@@ -80,6 +80,28 @@ final class LearnedEnvironmentTests: XCTestCase {
         }
     }
 
+    /// The heuristic Expert's demonstration fits the learner's cap, each step's pick and target
+    /// are open in the state before it, and it ends where the Expert's own Run ends.
+    func testExpertDemonstrationMatchesTheExpertsRun() throws {
+        for (seed, path) in [(UInt64(4), "mage"), (9, "formation")] {
+            let demo = LearnedDemonstration(content: content, seed: seed, pathID: path)
+            var observer = NoObserver()
+            let played = AutoPlayer.play(content: content, seed: seed, pathID: path, observer: &observer)
+            XCTAssertTrue(demo.complete, path)
+            XCTAssertEqual(demo.won, played.hasWon, path)
+            var env = try XCTUnwrap(demo.steps.first?.before)
+            var total = 0.0
+            for step in demo.steps {
+                XCTAssertTrue(step.before.pickMask()[step.pick])
+                if let target = step.target { XCTAssertTrue(step.before.targetMask(pick: step.pick)[target]) }
+                XCTAssertEqual(step.before.run.state, env.run.state)
+                total += try env.step(pick: step.pick, target: step.target).reward
+            }
+            XCTAssertEqual(total, demo.steps.map(\.reward).reduce(0, +), accuracy: 1e-12)
+            XCTAssertEqual(env.run.state.round, played.state.round, path)
+        }
+    }
+
     // MARK: Masks
 
     /// A player who takes any open action never has it refused, always has one open, and

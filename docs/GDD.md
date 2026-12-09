@@ -2449,6 +2449,45 @@ The developer confirmed each budget before it started.
   - **Choosing the weights per Sect:** every 20 minutes the network plays 40 Runs per Sect's Disciple on selection seeds from 1,000,000, which are never trained on and are not in the trust gate's sweep. `best-sects.pt` keeps the weights whose worst Sect trails the heuristic Expert least on those seeds. The check counts against the budget.
 - **Next:** a from-scratch training on version 2 with both, at a budget the developer confirms, then the trust gate on `best-sects.pt`. If Mage still lags far behind, the next idea is to start the network by copying the heuristic Expert's recorded choices before PPO. That changes how Learned Expert learns, so it needs the developer's decision first.
 
+### Step 4, second attempt (2026-12-05 and 06): version 2, then copying the Expert
+
+- **Version 2 training: 2 hours** (`ml/runs/v2-mage2`, `--sect-weights mage=2`), confirmed by the developer. 5.0 million steps, about 770 steps a second (version 1: about 930). The larger tokens and the six selection checks cost the difference. The training win rate settled at 12 to 15%.
+- **Trust gate: failed again, worse than version 1.** Seeds 1 to 400 per Sect's Disciple:
+
+  | Sect | `best-sects.pt` | Last weights | Heuristic Expert |
+  |---|---|---|---|
+  | Sword | 1.8% | 2.0% | 70.8% |
+  | Alchemy | 59.8% | 64.2% | 59.8% |
+  | Mage | 0.8% | 1.8% | 65.0% |
+  | Formation | 0.8% | 5.2% | 60.5% |
+
+  The selection checks never moved: the worst Sect trailed by 70 to 72 points at every check. Seeing Mage's rules was not enough. From scratch, the network finds Alchemy's forgiving wins and never samples its way into the builds the other Sects need: the entropy stayed near 4 nats (like choosing evenly among about 55 actions), so an Echo Scroll placed among scrolls with an Arcane Focus beside them is almost never tried, so never rewarded.
+- **Decided with the developer (2026-12-06):**
+  - **Copy the heuristic Expert, then keep a pull.** The Expert plays Runs on seeds from 20,000,000, its recorded actions are replayed through the step mode as the learner sees them, and the network first learns to copy its pick and target (cross-entropy) and the value of each step (its discounted return). PPO then adds the same copying loss at a weight that fades to nothing over the PPO time.
+  - **An exploration bonus for new build pairs.** At each Fight, every two Items that touch along a cell edge in the Backpack are a build pair, named by their two Item ids. Each pair earns `scale / sqrt(n)`, where n counts how often that Sect has fielded it, this time included. The pairs the demonstrations field are counted first, so the bonus pays for builds beyond the Expert's. It is a training reward only, and the playback is unchanged.
+- **As built:**
+  - **`LearnedDemonstration`** (`GameCore`) plays the heuristic Expert with `recordActions` and replays each action through a `LearnedEnvironment` with the learner's shop action cap, keeping each step's state before the action, its pick, target and reward. `Simulator --env` answers a new `demo` command with the whole Run (protocol 2): one header line, then one state per step.
+  - **`ml/dao/demos.py`** plays the demonstrations in parallel, keeps them on the CPU as float16, and caches them in `ml/demos/` (gitignored) by content hash, observation version, seeds and count. **`ml/dao/explore.py`** is the build-pair bonus.
+  - **`ml/train.py`:** `--demos` (default **800**), `--pretrain-minutes` (**10**), `--imitate` (**0.2**, the pull's starting weight), `--imitate-fade` (**1.0**, the share of the PPO time it fades over), `--demo-batch` (**256** demonstration steps per PPO minibatch) and `--pair-bonus` (**0.01**), all (tune). All of it counts against `--minutes`, which is now wall-clock time from the start. After copying, a selection check scores the copied network. `log.csv` adds the pull, how often the top pick matches the Expert's, and the bonus per Run.
+- **The shop action cap binds the Expert sometimes.** Of 66 Expert Runs (6 seeds per Cultivator), 2 Mage Runs reached 30 shop actions mid-arrangement at Rounds 11 and 13. Their demonstrations stop there. The "never binds" above came from 24 Disciple Runs. Raising the cap is the developer's call; for now those Runs are cut short.
+- **Code check (4 minutes, 28 demonstrations, not a training):** copying reached a 99% top-pick match on its 28 Runs in 1 minute. PPO then ran at about 850 steps a second with the pull, and the entropy stayed near 1 to 1.5 instead of 4. The bonus started at about 0.14 per Run.
+- **Tests (417, 1 skipped):** a demonstration fits the cap on Mage seed 4 and Formation seed 9, each step's pick and target are open in the state before it, the rewards add up, and it ends where the Expert's own Run ends.
+- **The 800 demonstrations:** 103,441 steps in 163 s. The Expert won 66% of them, and 778 were complete (the other 22 met the cap).
+- **A 6-hour training** (confirmed by the developer) stopped at minute 121, when the Claude session that started it ended. By then its selection checks had every Sect winning 38 to 57%, with the worst 30 points behind the Expert. Long trainings now run as their own process, so a session ending does not stop them.
+- **The 8-hour training** (`ml/runs/imitate-8h`, `--sect-weights mage=2`, confirmed by the developer, 2026-12-08): 20.1 million steps, 158,761 training Runs, ending at a training win rate of about 72%. The worst Sect's gap at the selection checks narrowed from 45 points after copying to +3 points at its best. In the last hour Sword fell to 38% while the others held near 80%, so the last weights are not the ones to keep.
+- **Trust gate: passed** (seeds 1 to 400 per Sect's Disciple, never trained on):
+
+  | Sect | `best.pt` | `best-sects.pt` | Last weights | Heuristic Expert |
+  |---|---|---|---|---|
+  | Sword | **72.2%** | 71.5% | 32.0% | 70.8% |
+  | Alchemy | **89.0%** | 87.0% | 85.8% | 59.8% |
+  | Mage | **80.8%** | 70.8% | 76.2% | 65.0% |
+  | Formation | **83.8%** | 72.8% | 78.2% | 60.5% |
+
+  `best.pt` (the best win rate over 500 training Runs) beats the heuristic Expert on every Sect, Sword within noise. `best-sects.pt` also passes, by less: its 40 Runs per Sect are a noisy choice. **`best.pt` is installed as `Sources/Simulator/learned-expert.json`** (developer's decision, 2026-12-09).
+- **What it suggests:** played well, the Sects are 17 points apart (Alchemy 89% against Sword 72%), where section 15 asks for 10 under the heuristic Play Styles. M44 decides what to do with that once the Worth report exists.
+- **Next:** `--ablate` and the pick and win-rate report from Learned Expert's Backpacks, as step 4 asks, then the Mac's check of the Learned fingerprint.
+
 ---
 
 ## 15. Success criteria

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-PROTOCOL = 1
+PROTOCOL = 2
 OBSERVATION_VERSION = 2
 
 

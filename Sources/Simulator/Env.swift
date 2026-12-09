@@ -8,14 +8,19 @@ import GameCore
 //   {"cmd":"reset","seed":1,"path":"sword"}           a new Run ("cultivator" is optional)
 //   {"cmd":"targets","pick":12}                       the target mask after that pick
 //   {"cmd":"step","pick":12,"target":40}              take an action ("target" only if needed)
+//   {"cmd":"demo","seed":5,"path":"mage"}              the heuristic Expert's Run ("cultivator" optional)
 //   {"cmd":"quit"}
 //
 // "reset" and "step" answer with the Run's state: "obs" (global, tokens, enemies, grid) and
 // "pickMask"; "step" adds "reward", "done" and "won". Masks are strings of 0 and 1. A refused
 // command answers {"error": ...} and changes nothing.
+//
+// "demo" is the one command with more than one line: first {"demo": N, "won", "complete"},
+// then N states, each as "reset" gives it plus the Expert's "pick", "target" (or null),
+// "targetMask" (or null) and "reward". It leaves the current Run as it was.
 
 /// The protocol's version, bumped when a command or answer changes.
-let envProtocolVersion = 1
+let envProtocolVersion = 2
 
 func runEnv(content: ContentLibrary, contentPath: String) {
     // Fully buffered, flushed once per answer: one write per line, on every system.
@@ -35,7 +40,7 @@ func runEnv(content: ContentLibrary, contentPath: String) {
     func bits(_ mask: [Bool]) -> String { mask.map { $0 ? "1" : "0" }.joined() }
     /// The Run's state, written by hand: Foundation's JSONSerialization took most of a step's
     /// time on Windows (M46 step 1).
-    func sendState(_ env: LearnedEnvironment, step: LearnedStep? = nil) {
+    func sendState(_ env: LearnedEnvironment, step: LearnedStep? = nil, demo: LearnedDemonstration.Step? = nil) {
         let o = env.observation()
         var w = JSONLineWriter()
         w.raw("{\"round\":"); w.number(Double(env.run.state.round))
@@ -49,6 +54,14 @@ func runEnv(content: ContentLibrary, contentPath: String) {
             w.raw(",\"reward\":"); w.number(step.reward)
             w.raw(",\"done\":"); w.raw(step.done ? "true" : "false")
             w.raw(",\"won\":"); w.raw(step.won ? "true" : "false")
+        }
+        if let demo {
+            w.raw(",\"pick\":"); w.number(Double(demo.pick))
+            w.raw(",\"target\":")
+            if let target = demo.target { w.number(Double(target)) } else { w.raw("null") }
+            w.raw(",\"targetMask\":")
+            if demo.target != nil { w.string(bits(env.targetMask(pick: demo.pick))) } else { w.raw("null") }
+            w.raw(",\"reward\":"); w.number(demo.reward)
         }
         w.raw("}\n")
         w.write()
@@ -108,6 +121,17 @@ func runEnv(content: ContentLibrary, contentPath: String) {
             } catch {
                 send(["error": "\(error)"])
             }
+        case "demo":
+            let seed = UInt64(max(0, jsonInt(command["seed"]) ?? 1))
+            let path = command["path"] as? String ?? "sword"
+            let cultivator = command["cultivator"] as? String
+            guard content.path(path) != nil else { send(["error": "unknown Sect \(path)"]); continue }
+            if let cultivator, content.cultivator(cultivator)?.path != path {
+                send(["error": "unknown Cultivator \(cultivator) for \(path)"]); continue
+            }
+            let demo = LearnedDemonstration(content: content, seed: seed, pathID: path, cultivatorID: cultivator, space: space)
+            send(["demo": demo.steps.count, "won": demo.won, "complete": demo.complete])
+            for step in demo.steps { sendState(step.before, demo: step) }
         case "quit":
             return
         default:
