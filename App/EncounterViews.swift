@@ -16,6 +16,7 @@ struct EncounterView: View {
                 Text("Fortuitous Encounter").font(.caption.bold()).foregroundStyle(.secondary)
                 Text(encounter.name).font(.largeTitle.bold())
                 Text(encounter.flavor).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                TutorialBanner()
                 if !giftItems.isEmpty {
                     HStack(spacing: 8) {
                         ForEach(giftItems.indices, id: \.self) { i in

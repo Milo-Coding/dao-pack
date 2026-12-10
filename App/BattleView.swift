@@ -601,6 +601,7 @@ struct BreakthroughView: View {
             Text(run.isEndless ? "You are fully healed. Choose one Boon."
                                : "Your Backpack grows and you are fully healed. Choose one Boon.")
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            TutorialBanner()
             ForEach(offers.compactMap(run.content.boon)) { boon in
                 Button {
                     model.chooseBoon(boon.id)

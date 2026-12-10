@@ -63,8 +63,8 @@ final class AppModel: ObservableObject {
         if let data = try? Data(contentsOf: settingsURL), let loaded = try? SettingsSave.decode(data) {
             settings = loaded
         } else if meta.runsFinished > 0 {
-            // A player from before the tutorial existed has no need of it.
-            settings.tutorialStep = TutorialTip.allCases.count
+            // A player from before the tutorial existed has no need of the guided Run.
+            settings.guidedRunDone = true
         }
         if let url = Bundle.main.url(forResource: "Content", withExtension: nil),
            let bank = try? SoundBank.load(from: url) {
@@ -158,6 +158,7 @@ final class AppModel: ObservableObject {
         guard let content, let state = loadSave() else { return }
         askToContinue = false
         run = Run(content: content, state: state)
+        if state.guided { run?.startRecording() }
         lastRewards = nil
         if let playback = pendingPlayback(for: state) {
             lastRewards = playback.rewards
@@ -181,8 +182,13 @@ final class AppModel: ObservableObject {
         clearPlayback()
         askToContinue = false
         try? meta.choose(cultivator: cultivatorID, content: content)
-        run = Run(content: content, seed: seed ?? newRunSeed(), pathID: pathID, cultivatorID: cultivatorID,
-                  unlockedItemIDs: meta.availableItemIDs(content))
+        // The first Run of the tutorial's Sect is the guided Run, on the tutorial's seed (GDD 14ab).
+        let guided = !settings.guidedRunDone && content.tutorial?.path == pathID
+        if guided { updateSettings { $0.tutorialStep = 0 } }
+        run = Run(content: content, seed: guided ? content.tutorial!.seed : seed ?? newRunSeed(), pathID: pathID,
+                  cultivatorID: cultivatorID, unlockedItemIDs: meta.availableItemIDs(content), guided: guided)
+        // The guided steps follow what the player does through the Run's action log.
+        if guided { run?.startRecording() }
         lastRewards = nil
         save()
         saveMeta()
@@ -202,6 +208,7 @@ final class AppModel: ObservableObject {
     private func perform(_ action: (inout Run) throws -> Void) -> Bool {
         guard var current = run, let content else { return false }
         do {
+            let logged = current.actionLog?.count ?? 0
             try action(&current)
             // Every action's discoveries and Recipes reach the Collection Log here (GDD 14x).
             let events = current.takeEvents()
@@ -209,6 +216,13 @@ final class AppModel: ObservableObject {
             run = current
             save()
             if !events.isEmpty { saveMeta() }
+            if let log = current.actionLog {
+                let refined = events.contains { if case .refined = $0 { return true } else { return false } }
+                let fired = log.dropFirst(logged).reduce(into: Set<TutorialTrigger>()) {
+                    $0.formUnion(TutorialTrigger.fired(after: $1, refined: refined, run: current))
+                }
+                tutorialDid(fired)
+            }
             return true
         } catch let error as RunError {
             show(error)
@@ -255,7 +269,6 @@ final class AppModel: ObservableObject {
         guard let content, let offer = run?.offers[safe: slot] ?? nil else { return }
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try action(&$0) }) else { return }
-        advanceTutorial(past: .move)
         let discovered = lastGains.itemInsight[offer.itemID] ?? 0
         if announce(refinements) { return }
         Sound.shared.play(.buy)
@@ -288,14 +301,13 @@ final class AppModel: ObservableObject {
     func rotate(_ id: Int) {
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try $0.rotate(id) }) else { return }
-        advanceTutorial(past: .rotate)
         if !announce(refinements) { Haptics.light(); Sound.shared.play(.rotate) }
     }
 
     /// The player turned a shop Item before buying it. The rotation itself lives in the view
     /// until the Item is bought.
     func rotatedOffer() {
-        advanceTutorial(past: .rotate)
+        tutorialDid([.rotate])
         Haptics.light()
         Sound.shared.play(.rotate)
     }
@@ -310,7 +322,6 @@ final class AppModel: ObservableObject {
     func move(_ id: Int, to origin: Cell, rotation: Int? = nil) {
         var refinements: [RefinementEvent] = []
         guard perform({ refinements = try $0.move(id, to: origin, rotation: rotation) }) else { return }
-        advanceTutorial(past: .move)
         if !announce(refinements) { Haptics.light(); Sound.shared.play(.place) }
     }
     func chooseBoon(_ id: String) {
@@ -322,7 +333,6 @@ final class AppModel: ObservableObject {
         var report: BattleReport?
         guard perform({ report = try $0.fight() }), let report, let run else { return }
         Sound.shared.play(.fight)
-        advanceTutorial(past: .fight)
         battle = (report, before, 0)
         recordIfOver()
     }
@@ -411,17 +421,43 @@ final class AppModel: ObservableObject {
         Sound.shared.musicOn = settings.music
     }
 
-    /// The first-Run tip to show now, if any. Refinement waits for Round 2.
-    var tutorialTip: TutorialTip? {
-        guard let tip = TutorialTip.current(step: settings.tutorialStep) else { return nil }
-        if tip == .refine, (run?.state.round ?? 0) < 2 { return nil }
-        return tip
+    /// The guided Run's step showing now, if this is the guided Run (GDD 14ab).
+    var guidedStep: TutorialStep? {
+        guard let run, run.state.guided, !settings.guidedRunDone, let script = content?.tutorial else { return nil }
+        return script.currentStep(done: settings.tutorialStep, round: run.state.round)?.step
     }
 
-    /// Moves past `tip` if it is the one showing.
-    func advanceTutorial(past tip: TutorialTip) {
-        guard TutorialTip.current(step: settings.tutorialStep) == tip else { return }
-        updateSettings { $0.tutorialStep += 1 }
+    /// The first-time tip showing now, with its text, when no guided step is (GDD 14ab).
+    var firstTimeTip: (topic: TipTopic, text: String)? {
+        guard guidedStep == nil, let run, let script = content?.tutorial,
+              let topic = TipTopic.next(for: run, seen: settings.seenTips) else { return nil }
+        if topic == .sect, let path = run.path { return (topic, "The \(path.name) Sect. \(path.rule)") }
+        return script.tips[topic].map { (topic, $0) }
+    }
+
+    /// Moves the guided Run on past the steps `fired` finished. The guided Run is done once
+    /// its last step is behind the player.
+    func tutorialDid(_ fired: Set<TutorialTrigger>) {
+        guard let run, run.state.guided, !settings.guidedRunDone, let script = content?.tutorial else { return }
+        let done = script.advance(done: settings.tutorialStep, fired: fired, run: run)
+        let finished = script.isFinished(done: done, round: run.state.round)
+        guard done != settings.tutorialStep || finished else { return }
+        updateSettings {
+            $0.tutorialStep = done
+            if finished { $0.guidedRunDone = true }
+        }
+    }
+
+    /// Ends the guided Run's scripting; the Run plays on on its seed.
+    func skipTutorial() {
+        _ = perform { $0.endGuidance() }
+        updateSettings { $0.guidedRunDone = true }
+    }
+
+    /// Remembers that the first-time tip on `topic` was seen.
+    func dismissTip(_ topic: TipTopic) {
+        guard let run else { return }
+        updateSettings { $0.seenTips.insert(topic.key(pathID: run.state.pathID)) }
     }
 
     /// Erases every saved Run and all meta progress, and replays the tutorial. Settings stay.
@@ -433,7 +469,7 @@ final class AppModel: ObservableObject {
         run = nil
         battle = nil
         lastRewards = nil
-        updateSettings { $0.tutorialStep = 0 }
+        updateSettings { $0.replayTutorial() }
         applyTheme()
         screen = .home
     }
@@ -443,6 +479,7 @@ final class AppModel: ObservableObject {
         guard let content, let run, let ending = run.ending, lastRewards == nil else { return }
         lastRewards = meta.recordRun(run.state, ending: ending, content: content)
         saveMeta()
+        if run.state.guided { updateSettings { $0.guidedRunDone = true } }
     }
 
     func finishBattle() {

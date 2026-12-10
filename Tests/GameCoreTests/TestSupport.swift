@@ -17,7 +17,7 @@ enum TestContent {
                               paths: c.paths.map { var p = $0; p.issuedItem = nil; return p },
                               cosmetics: c.cosmetics, recipes: c.recipes, patterns: c.patterns,
                               encounters: c.encounters, cultivators: c.cultivators, skins: c.skins,
-                              rivals: c.rivals, balance: c.balance)
+                              rivals: c.rivals, tutorial: c.tutorial, balance: c.balance)
     }()
 
     /// A library with the real balance and the given Items and enemies, for focused rule tests.

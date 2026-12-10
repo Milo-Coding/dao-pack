@@ -121,6 +121,9 @@ public struct RunState: Codable, Hashable, Sendable {
     public internal(set) var rivalIDs: [String] = []
     /// The Rival fought this Round, if it is a Rival Round.
     public internal(set) var upcomingRival: String?
+    /// The guided first Run (GDD 14ab): its first Rounds' shops and enemies come from
+    /// `tutorial.json` instead of the seed, until the player skips.
+    public internal(set) var guided: Bool = false
 }
 
 extension RunState {
@@ -168,6 +171,7 @@ extension RunState {
         // Saves from before M43 have no Rivals: their Rival Rounds are ordinary fights.
         rivalIDs = try c.decodeIfPresent([String].self, forKey: .rivalIDs) ?? []
         upcomingRival = try c.decodeIfPresent(String.self, forKey: .upcomingRival)
+        guided = try c.decodeIfPresent(Bool.self, forKey: .guided) ?? false
     }
 }
 
@@ -215,9 +219,10 @@ public struct Run: Sendable {
     // MARK: Start and resume
 
     /// `unlockedItemIDs` limits the shop to unlocked Items; nil offers every Item. A nil
-    /// `cultivatorID` plays the Sect's Disciple.
+    /// `cultivatorID` plays the Sect's Disciple. `guided` plays the tutorial's scripted Rounds
+    /// (GDD 14ab), when the content has a tutorial for this Sect.
     public init(content: ContentLibrary, seed: UInt64, pathID: String = "sword", cultivatorID: String? = nil,
-                unlockedItemIDs: Set<String>? = nil) {
+                unlockedItemIDs: Set<String>? = nil, guided: Bool = false) {
         let cultivatorID = cultivatorID ?? CultivatorDefinition.discipleID(path: pathID)
         let content = content.forCultivator(content.cultivator(cultivatorID))
         self.content = content
@@ -236,6 +241,7 @@ public struct Run: Sendable {
         }
         state.rivalIDs = Self.pickRivals(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID)
         placeIssuedItem()
+        state.guided = guided && content.tutorial?.path == pathID
         startRound()
     }
 
@@ -817,6 +823,13 @@ public struct Run: Sendable {
             try? beginEncounter()
             return
         }
+        if let scripted = scriptedRound {
+            // A scripted Round of the guided Run: its own shop and enemies, no Rival, and
+            // nothing drawn from the seed (GDD 14ab).
+            state.upcomingEnemies = scripted.enemies.enumerated().map { dressed($1, index: $0) }
+            state.shop = scripted.shop.map { ShopOffer(itemID: $0, price: content.price(of: $0)) }
+            return
+        }
         state.upcomingRival = rivalThisRound
         let groups = state.upcomingRival != nil ? [[]]
             : content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
@@ -833,6 +846,18 @@ public struct Run: Sendable {
         } else {
             rollShop()
         }
+    }
+
+    /// This Round's script, while the guided Run is on and the Round is one of its scripted Rounds.
+    public var scriptedRound: TutorialRound? {
+        guard state.guided, !isEncounterRound else { return nil }
+        return content.tutorial?.round(state.round)
+    }
+
+    /// Ends the guided Run's scripting: later Rounds play on the seed as usual (GDD 14ab). The
+    /// Round in hand keeps its shop and enemies.
+    public mutating func endGuidance() {
+        state.guided = false
     }
 
     /// Which Endless pass the Round is in: 0 for the first, nil before Endless.

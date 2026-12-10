@@ -2460,6 +2460,7 @@ Replaces the four-tip banner of section 11 and 14h.
 - **Rounds 1 to 3 are scripted** in `tutorial.json` (content, checked for determinism in `GameCore`): R1 buy and drag, rotate and fight with the Issued Rusty Jian, against an easy scripted enemy; R2 a Whetstone in the shop to teach Refinement into Honed Jian, then a second Weapon to teach a Line; R3 the Storage Ring, selling and Seal. After R3 the seed plays on as usual.
 - **First-time tips:** a tip the first time each later topic comes up: buying cells, Breakthroughs, the Fortuitous Encounter, Bosses, the Treasure Pavilion and Statuses.
 - **Other Sects:** one tip on the first Round of each Sect's first Run, explaining its grid rule and linking to the Sect details Info tab.
+- **As built (M47 step 3):** `Content/tutorial.json` holds the Sword script: seed 1, the shop offers and enemies of Rounds 1 to 3 (Wild Boar, Fang Wolf, an Outer Disciple), ten steps, and the first-time tip texts. A step ends on a Run action (buy, rotate, fight, Refine, store, sell, Seal), on a held state (a Line in the Backpack) or on **Got it**; steps already true advance at once. A scripted Round has no Rival (Round 2 is the first Rival Round), so the guided Run meets its Rival first at the next Rival Round. Content validation checks the script (Sword Items only, Base Items, no Boss Round, every tip written). Settings keeps `guidedRunDone` and the tips already seen; saves from before M47 that had finished the old four tips count the guided Run as done.
 
 ### Step 4: the Evolved Item redesign
 

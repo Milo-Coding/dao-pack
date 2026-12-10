@@ -218,6 +218,7 @@ final class SettingsTests: XCTestCase {
         var settings = Settings()
         settings.music = false
         settings.tutorialStep = 2
+        settings.seenTips = ["boss", "sect.mage"]
         XCTAssertEqual(try SettingsSave.decode(SettingsSave.encode(settings)), settings)
     }
 
@@ -228,6 +229,8 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(settings.haptics)
         XCTAssertTrue(settings.soundEffects)
         XCTAssertEqual(settings.tutorialStep, 0)
+        XCTAssertFalse(settings.guidedRunDone)
+        XCTAssertEqual(settings.seenTips, [])
     }
 
     func testWrongSchemaVersionIsRefused() {
@@ -235,9 +238,23 @@ final class SettingsTests: XCTestCase {
         XCTAssertThrowsError(try SettingsSave.decode(data))
     }
 
-    func testTutorialTipsInOrderThenDone() {
-        XCTAssertEqual(TutorialTip.current(step: 0), .move)
-        XCTAssertEqual(TutorialTip.current(step: 3), .refine)
-        XCTAssertNil(TutorialTip.current(step: 4))
+    /// GDD 14ab: a player who saw all four pre-M47 tips is not given the guided Run.
+    func testOldTutorialProgressCarriesOver() throws {
+        func load(_ step: Int) throws -> Settings {
+            try SettingsSave.decode(Data(#"{"schemaVersion": \#(GameCore.saveSchemaVersion), "settings": {"tutorialStep": \#(step)}}"#.utf8))
+        }
+        XCTAssertTrue(try load(4).guidedRunDone)
+        XCTAssertFalse(try load(2).guidedRunDone)
+    }
+
+    func testReplayTutorial() {
+        var settings = Settings()
+        settings.tutorialStep = 5
+        settings.guidedRunDone = true
+        settings.seenTips = ["cells"]
+        settings.replayTutorial()
+        XCTAssertEqual(settings.tutorialStep, 0)
+        XCTAssertFalse(settings.guidedRunDone)
+        XCTAssertTrue(settings.seenTips.isEmpty)
     }
 }

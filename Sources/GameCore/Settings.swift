@@ -6,10 +6,22 @@ public struct Settings: Codable, Hashable, Sendable {
     public var haptics = true
     public var soundEffects = true
     public var music = true
-    /// How many of the first-Run tips have been seen (GDD section 11, Tutorial).
+    /// How many of the guided first Run's steps are done (GDD 14ab).
     public var tutorialStep = 0
+    /// True once the guided first Run is finished, skipped or over.
+    public var guidedRunDone = false
+    /// The first-time tips already seen, by `TipTopic.key(pathID:)`.
+    public var seenTips: Set<String> = []
 
     public init() {}
+
+    /// Plays the tutorial again from the start: the next Run of its Sect is guided, and every
+    /// first-time tip shows again.
+    public mutating func replayTutorial() {
+        tutorialStep = 0
+        guidedRunDone = false
+        seenTips = []
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -17,15 +29,10 @@ public struct Settings: Codable, Hashable, Sendable {
         soundEffects = try c.decodeIfPresent(Bool.self, forKey: .soundEffects) ?? true
         music = try c.decodeIfPresent(Bool.self, forKey: .music) ?? true
         tutorialStep = try c.decodeIfPresent(Int.self, forKey: .tutorialStep) ?? 0
+        // Before M47 the tutorial was four tips; a player who had seen all four needs no guided Run.
+        guidedRunDone = try c.decodeIfPresent(Bool.self, forKey: .guidedRunDone) ?? (tutorialStep >= 4)
+        seenTips = try c.decodeIfPresent(Set<String>.self, forKey: .seenTips) ?? []
     }
-}
-
-/// The first-Run tips, in order: drag, rotate, fight, Refinement (GDD section 11).
-public enum TutorialTip: Int, CaseIterable, Sendable {
-    case move, rotate, fight, refine
-
-    /// The tip to show for the given progress, or nil once all have been seen.
-    public static func current(step: Int) -> TutorialTip? { TutorialTip(rawValue: step) }
 }
 
 /// `settings.json`: versioned like the other saves (CLAUDE.md).

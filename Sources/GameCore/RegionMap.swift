@@ -43,6 +43,8 @@ extension Run {
         }
         let nodes = rounds.enumerated().map { index, round -> RegionMap.Node in
             let rivalHere = !state.rivalIDs.isEmpty && !content.isEndless(round: round) && content.isRivalRound(round)
+                // A scripted Round of the guided Run has no Rival (GDD 14ab).
+                && !(state.guided && content.tutorial?.round(round) != nil)
             let kind: RegionMap.NodeKind = content.isBossRound(round) ? .boss
                 : rivalHere ? .rival
                 : (content.roundInRegion(round) == spot ? .encounter : .fight)

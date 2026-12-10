@@ -821,6 +821,8 @@ public struct ContentLibrary: Sendable {
     public let rivals: [RivalDefinition]
     public let patterns: [PatternDefinition]
     public let encounters: [EncounterDefinition]
+    /// The guided first Run and the first-time tips (GDD 14ab). Nil in content without one.
+    public let tutorial: TutorialScript?
     public let balance: BalanceConfig
 
     private let itemsByID: [String: ItemDefinition]
@@ -830,8 +832,10 @@ public struct ContentLibrary: Sendable {
                 boons: [BoonDefinition], paths: [PathDefinition], cosmetics: [CosmeticDefinition] = [],
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
                 encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [],
-                skins: [SkinDefinition] = [], rivals: [RivalDefinition] = [], balance: BalanceConfig) {
+                skins: [SkinDefinition] = [], rivals: [RivalDefinition] = [], tutorial: TutorialScript? = nil,
+                balance: BalanceConfig) {
         self.items = items
+        self.tutorial = tutorial
         self.rivals = rivals
         self.cultivators = cultivators
         self.skins = skins
@@ -934,7 +938,7 @@ public struct ContentLibrary: Sendable {
         b.startingCells += startCells.filter { !b.startingCells.contains($0) }
         return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
-                              cultivators: cultivators, skins: skins, rivals: rivals, balance: b)
+                              cultivators: cultivators, skins: skins, rivals: rivals, tutorial: tutorial, balance: b)
     }
     /// The same content with other Rival Backpacks (the Simulator's `--make-rivals`).
     public func withRivals(_ rivals: [RivalDefinition]) -> ContentLibrary {
@@ -1147,6 +1151,7 @@ public struct ContentLibrary: Sendable {
             cultivators: try decode("cultivators.json", as: [CultivatorDefinition].self),
             skins: try decode("skins.json", as: [SkinDefinition].self),
             rivals: try decode("rivals.json", as: [RivalDefinition].self),
+            tutorial: try decode("tutorial.json", as: TutorialScript.self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -1321,6 +1326,7 @@ public struct ContentLibrary: Sendable {
             }
         }
         problems += validateIssuedItems()
+        problems += validateTutorial()
         if !cultivators.isEmpty {
             for p in paths {
                 let disciples = cultivators.filter { $0.path == p.id && $0.isDisciple }

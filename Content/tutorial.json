@@ -1,0 +1,29 @@
+{
+  "path": "sword",
+  "seed": 1,
+  "rounds": [
+    {"round": 1, "shop": ["iron_spear", "flying_dagger", "bamboo_staff", "minor_healing_pill", "fire_crow"], "enemies": ["wild_boar"]},
+    {"round": 2, "shop": ["whetstone", "flying_dagger", "flame_edge", "qi_gourd", "jade_pendant"], "enemies": ["fang_wolf"]},
+    {"round": 3, "shop": ["iron_spear", "flame_edge", "wind_slash_talisman", "jade_pendant", "minor_healing_pill"], "enemies": ["outer_disciple"]}
+  ],
+  "steps": [
+    {"id": "issued", "round": 1, "doneWhen": "gotIt", "text": "Your Sect gave you a Rusty Jian. It is already in your Backpack, and it fights for you in every battle."},
+    {"id": "buy", "round": 1, "doneWhen": "buy", "text": "Drag an Item from the shop into the Backpack to buy it with Spirit Stones."},
+    {"id": "rotate", "round": 1, "doneWhen": "rotate", "text": "Double-tap an Item to turn it. The Iron Spear lies flat until you do."},
+    {"id": "fight", "round": 1, "doneWhen": "fight", "text": "Tap Fight when you are ready. Your Cultivator battles alone, using every Item in the Backpack."},
+    {"id": "refine", "round": 2, "doneWhen": "refine", "text": "Buy the Whetstone and put it right beside the Rusty Jian. They follow a Recipe and Refine into a stronger blade."},
+    {"id": "line", "round": 2, "doneWhen": "line", "text": "On the Sword Sect, Items side by side in a row or column that share a tag form a Line, and every Item in it grows stronger. Lay two Weapons end to end."},
+    {"id": "store", "round": 3, "doneWhen": "store", "text": "The Storage Ring keeps Items you own but are not using. Drag an Item from the Backpack into one of its slots."},
+    {"id": "sell", "round": 3, "doneWhen": "sell", "text": "Drag an Item onto the shop to sell it for half its price."},
+    {"id": "seal", "round": 3, "doneWhen": "seal", "text": "Tap a shop offer, then Seal it on its card. A Sealed offer stays through rerolls and new Rounds."},
+    {"id": "done", "round": 3, "doneWhen": "gotIt", "text": "That is the basics. Hold any Item for its details, and tap ? for the rules. New things get a tip the first time they come up."}
+  ],
+  "tips": {
+    "cells": "The cells marked + are for sale. Tap one to buy it; each costs more than the last.",
+    "breakthrough": "A Breakthrough: pick one of three Boons to keep for the rest of the Run. After the first two Bosses, a new column of Backpack cells opens too.",
+    "encounter": "A Fortuitous Encounter: no shop and no battle this Round. Choose how to respond. Some choices cost health for a bigger reward.",
+    "boss": "A Boss is next. It ends this Region and has a mechanic of its own, so read what it does before you fight.",
+    "pavilion": "The Treasure Pavilion is open: Evolved Items for sale, this Round only. Buy one, or Pass to bring in the ordinary shop.",
+    "statuses": "Some Items put a Status on enemies, such as burn or poison. In battle, its badge shows the stacks under the enemy's health bar."
+  }
+}

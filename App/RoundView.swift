@@ -68,7 +68,7 @@ struct RoundView: View {
     var body: some View {
         VStack(spacing: 8) {
             header
-            if let tip = model.tutorialTip { TutorialBanner(tip: tip) }
+            TutorialBanner()
             backpack
             storageRing
             infoCard
