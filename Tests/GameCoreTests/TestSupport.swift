@@ -7,7 +7,18 @@ enum TestContent {
         .appendingPathComponent("Content")
 
     /// The real content in `Content/`, loaded once.
-    static let library: ContentLibrary = try! ContentLibrary.load(from: directory)
+    static let shipped: ContentLibrary = try! ContentLibrary.load(from: directory)
+
+    /// The real content without the Sects' Issued Items, so a rule test's Run starts with an
+    /// empty Backpack (GDD 14ab). `IssuedItemTests` and content validation use `shipped`.
+    static let library: ContentLibrary = {
+        let c = shipped
+        return ContentLibrary(items: c.items, enemies: c.enemies, regions: c.regions, boons: c.boons,
+                              paths: c.paths.map { var p = $0; p.issuedItem = nil; return p },
+                              cosmetics: c.cosmetics, recipes: c.recipes, patterns: c.patterns,
+                              encounters: c.encounters, cultivators: c.cultivators, skins: c.skins,
+                              rivals: c.rivals, balance: c.balance)
+    }()
 
     /// A library with the real balance and the given Items and enemies, for focused rule tests.
     static func custom(items: [ItemDefinition], enemies: [EnemyDefinition] = [], recipes: [RecipeDefinition] = [],
