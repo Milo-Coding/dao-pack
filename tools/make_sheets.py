@@ -15,7 +15,7 @@ Upscaling uses Scale2x/Scale3x on the palette symbols, so edges come out smooth 
 blocky, then a shading pass lights the top edges and darkens the bottom ones. Each Pose's four
 frames move the drawing a little (a breath, a lunge, a flinch, a hop), so a Pose loops.
 Characters in tools/native_art.py are drawn there at full size instead (the Sword Cultivator from
-M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_evolved_sword.py (M47, the Sword Evolved Items) and tools/lantern_alchemy.py (M38c) and tools/lantern_mage.py (M38d) and tools/lantern_formation.py (M38e, GDD 14y "M37 sign-off"), and the Skins in tools/lantern_skins.py (M38j), and the Satchel Scholar in tools/lantern_satchel_scholar.py, and the Sect Disciples in tools/lantern_sect_disciples.py (M43), are the
+M27b). Characters and Items in tools/lantern_poses.py (M38a) and tools/lantern_sword.py (M38b) and tools/lantern_evolved_sword.py and tools/lantern_evolved_alchemy.py (M47, the Evolved Items) and tools/lantern_alchemy.py (M38c) and tools/lantern_mage.py (M38d) and tools/lantern_formation.py (M38e, GDD 14y "M37 sign-off"), and the Skins in tools/lantern_skins.py (M38j), and the Satchel Scholar in tools/lantern_satchel_scholar.py, and the Sect Disciples in tools/lantern_sect_disciples.py (M43), are the
 Lantern pixel art: characters on a 160-pixel frame (Bosses 240) with the drawing 4/5 of it, as
 before, so they show at the same size with twice the detail. Run tools/make_sprites.py first after changing any drawing, then this. Make lasting
 changes in the drawings, not in the PNGs.
@@ -39,6 +39,7 @@ import lantern_satchel_scholar
 import lantern_sect_disciples
 import lantern_sword
 import lantern_evolved_sword
+import lantern_evolved_alchemy
 import native_art
 import skin_art
 
@@ -205,6 +206,8 @@ def main(repo):
             img = lantern_poses.item_art(sid)
         elif sid in lantern_evolved_sword.ITEMS:
             img = lantern_evolved_sword.item_art(sid)
+        elif sid in lantern_evolved_alchemy.ITEMS:
+            img = lantern_evolved_alchemy.item_art(sid)
         elif sid in lantern_sword.ITEMS:
             img = lantern_sword.item_art(sid)
         elif sid in lantern_alchemy.ITEMS:
