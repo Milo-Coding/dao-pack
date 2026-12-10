@@ -2,6 +2,18 @@ import XCTest
 @testable import GameCore
 
 final class ArtTests: XCTestCase {
+    /// GDD 14ab: slain plays once and holds its last frame; every other Pose loops.
+    func testSlainPlaysOnceAndOtherPosesLoop() {
+        XCTAssertFalse(Pose.slain.loops)
+        XCTAssertEqual(Pose.allCases.filter { !$0.loops }, [.slain])
+        XCTAssertEqual((0..<8).map { Pose.slain.frameIndex(elapsed: Double($0) / 6, fps: 6, count: 4) },
+                       [0, 1, 2, 3, 3, 3, 3, 3])
+        XCTAssertEqual((0..<8).map { Pose.idle.frameIndex(elapsed: Double($0) / 6, fps: 6, count: 4) },
+                       [0, 1, 2, 3, 0, 1, 2, 3])
+        XCTAssertEqual(Pose.slain.frameIndex(elapsed: 100, fps: 6, count: 1), 0)
+        XCTAssertEqual(Pose.slain.frameIndex(elapsed: -1, fps: 6, count: 4), 0)
+    }
+
     func testShippedSpritesCoverEveryItemEnemyAndPath() throws {
         let sheet = try SpriteSheet.load(from: TestContent.directory)
         XCTAssertEqual(sheet.validate(against: TestContent.library), [])

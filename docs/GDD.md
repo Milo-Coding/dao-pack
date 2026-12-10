@@ -313,7 +313,7 @@ Shows the result, rewards, the Backpack at the end of the Run, and the **Run see
 
 ### Tutorial
 
-A minimal guided first Run with 3 to 4 tooltips (drag an Item from the shop, double-tap to rotate, start battle, Refinement). Everything else is reachable through in-game info screens.
+A guided first Run with its first three Rounds scripted, then a tip the first time each later topic comes up, and one grid-rule tip on each Sect's first Run (see 14ab, which replaces the earlier 3 to 4 tooltips). Everything else is reachable through in-game info screens.
 
 ### Settings
 
@@ -2414,6 +2414,49 @@ One PR each, in order:
 - **Speed:** about **1.8 ms a step** with a full-size random network (1.9 million weights) on one M2 performance core, release build (100 Runs of about 31 steps in 5.8 s). A trained Run of about 200 steps would be about 0.4 s, so 400 Runs per Sect should take about a minute on the developer's PC. Step 4 measures it with the trained weights.
 - **Tests (415, 1 skipped):** `Tests/GameCoreTests/Fixtures/learned-tiny.json` is a small random network (width 8, 1 round) from `ml/export.py --tiny` with 6 checks. The Swift scores match PyTorch's within 0.1%, and the highest-scoring open pick is the same. Also matched by hand on a full-size random network (`DAO_LEARNED_WEIGHTS=FILE swift test`, skipped without it). The same weights and seed give the same Run, the observer hears every fight, ids are remapped by name, and another observation version is refused.
 - **Fingerprint:** each Learned Expert line ends with a digest of the exact bits of every score the network gave, so a last-bit difference on another computer shows even when no choice changes. `docs/simulator/fingerprint-learned-mac.txt` is the Mac's, played with the tiny fixture, and is the same for any `--jobs`. The tiny network buys nothing and every Run ends at Round 1, but each line still covers about 30 full passes of the network. **To do on Windows:** compare it as in `docs/simulator/windows.md` section 3. The heuristic `fingerprint-mac.txt` is unchanged.
+
+## 14ab. M47 decisions: slain Pose, Issued Item, tutorial and Evolved Item redesign
+
+Decided with the developer on 2026-12-09.
+
+### Order
+
+One PR each, in order: (1) the slain Pose plays once, (2) the Issued Item, (3) the tutorial, (4) the Evolved Item redesign, one Sect per sub-step.
+
+### Step 1: the slain Pose plays once
+
+Today every Pose's frames loop at 6 per second, so a slain enemy (the Iron-Back Ape most visibly) falls over again and again. From M47 **slain plays once and holds its last frame**, dimmed as now, for the rest of the fight. This applies to enemies, the Cultivator and the Rival screen. Idle, victory, afflicted and the other Poses keep looping.
+
+### Step 2: the Issued Item
+
+- Every Run starts with the Sect's **Issued Item** already in the Backpack: a basic damage Item of the Sect's boosted Type, on a fixed cell. Both are content, per Sect in `paths.json`, the same for every Cultivator of the Sect.
+
+  | Sect | Issued Item | Cell |
+  |---|---|---|
+  | Sword | Rusty Jian | upright in the left column of the start area |
+  | Alchemy | Fire Pill | (picked when built) |
+  | Mage | Fireball Scroll | the top-left start cell, to show Head Start |
+  | Formation | Command Flag | (picked when built) |
+
+- After the Run starts it is an ordinary Item: it can be moved, sold and Refined, and it counts as discovered in the Collection Log. Rivals keep their own scripted Backpacks.
+- It is not meta-progression power (section 10): every player gets it on every Run, unlocked or not.
+- **Balance:** run the Simulator against the M44 targets with the Issued Item, and retune only if a Sect leaves them. Spirit Stones are not cut in advance.
+- **Learned Expert:** it was trained on Runs that start with an empty Backpack, so it is retrained with the Issued Item. If M46 step 4 (the first full training) has not run yet, that training simply includes it.
+
+### Step 3: the tutorial
+
+Replaces the four-tip banner of section 11 and 14h.
+- **Guided first Run:** starts on the first Begin Run (the Sword Disciple), and again from Settings' replay. A **Skip tutorial** button ends the scripting and the Run goes on on its normal seed. Rewards, Insight and the Collection Log are normal.
+- **Rounds 1 to 3 are scripted** in `tutorial.json` (content, checked for determinism in `GameCore`): R1 buy and drag, rotate and fight with the Issued Rusty Jian, against an easy scripted enemy; R2 a Whetstone in the shop to teach Refinement into Honed Jian, then a second Weapon to teach a Line; R3 the Storage Ring, selling and Seal. After R3 the seed plays on as usual.
+- **First-time tips:** a tip the first time each later topic comes up: buying cells, Breakthroughs, the Fortuitous Encounter, Bosses, the Treasure Pavilion and Statuses.
+- **Other Sects:** one tip on the first Round of each Sect's first Run, explaining its grid rule and linking to the Sect details Info tab.
+
+### Step 4: the Evolved Item redesign
+
+Today most Evolved Items are drawn as their ingredients side by side, one per cell (M32), and many L, T and P shapes have no reason in the object.
+- **The object first:** each Evolved Item is **one new object** in which a trait of each ingredient shows as a feature (for example, Phoenix Edge as a blade whose guard is a pair of flame wings), with both Elements' colors where they differ. A player should be able to guess the Recipe from it.
+- **The shape follows the object.** Footprints may change, within these rules: the **cell count stays the same** (so the M32 power raise holds), it covers more cells than its Vessel and no fewer than its Reagent, it fits the start area once rotated, and **no line is longer than 4** (5-cell Items stay P-shaped or 2 by 3 minus a corner). Most blades are expected to become lines.
+- **All 60 Evolved Items**, one Sect per sub-step, **Sword first**. Each sub-step starts with a draft table (concept, how each ingredient shows, shape) for the developer's sign-off, like `docs/m32-item-sizes-draft.md`, then the art at Lantern resolution (ADR 0011).
 
 ---
 

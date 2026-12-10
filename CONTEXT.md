@@ -88,6 +88,10 @@ _Avoid_: Rarity, rank, level, grade, star level
 An Item that is not made by a Recipe. Only Base Items are sold in the ordinary shop.
 _Avoid_: Basic item, common item, raw item
 
+**Issued Item**:
+The one Base Item a Sect gives its Cultivator at the start of every Run, already in the Backpack: a basic damage Item of the Sect's boosted Type. It is an ordinary Item from then on.
+_Avoid_: Starter item, starting Item (that means the Items unlocked in the shop from the start), free item
+
 **Element**:
 A tag on an Item: Fire, Water, Wood, Metal, Earth or Lightning. Synergies and countering reference it.
 _Avoid_: Affinity, school
