@@ -786,6 +786,12 @@ class ScaledDraw:
     def chord(self, box, a, b, **kw):
         self.d.chord(self._pts(box), a, b, **self._w(kw))
 
+    def pieslice(self, box, a, b, **kw):
+        self.d.pieslice(self._pts(box), a, b, **self._w(kw))
+
+    def rectangle(self, box, **kw):
+        self.d.rectangle(self._pts(box), **self._w(kw))
+
 
 ITEM_SCALE = 0.8  # lantern_art draws Items on 80 pixels to a cell; the game's cell is 64
 ITEMS = ["rusty_jian", "fire_pill", "fireball_scroll", "command_flag"]
