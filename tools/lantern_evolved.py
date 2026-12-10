@@ -48,7 +48,7 @@ def item_art(module, item_id):
     return img
 
 
-def contact_sheet(module, title, out):
+def contact_sheet(module, title, out, right="M47"):
     """Each Item today (left) and in Lantern (right), at 64 pixels to a cell, drawn at 2x."""
     sheets = json.loads((ROOT / "Content" / "sheets.json").read_text())
     ids = list(module.ITEMS)
@@ -59,7 +59,7 @@ def contact_sheet(module, title, out):
     h = 24 + rows * (tile + 22) + gap
     img = Image.new("RGBA", (w, h), lp.BG + (255,))
     d = ImageDraw.Draw(img)
-    d.text((6, 6), f"{title} at 64 px to a cell: today (left), M47 (right)", fill=lp.TEXT)
+    d.text((6, 6), f"{title} at 64 px to a cell: today (left), {right} (right)", fill=lp.TEXT)
     for k, iid in enumerate(ids):
         r, c = divmod(k, cols)
         x0, y0 = gap + c * (2 * tile + gap), 24 + r * (tile + 22)
