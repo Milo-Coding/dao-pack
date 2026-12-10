@@ -368,7 +368,7 @@
   {"id": "falling_star_scroll", "evolved": true, "name": "Falling Star Scroll", "flavor": "Make a wish. Then take cover.", "element": "fire", "type": "scroll", "tier": 5,
    "footprint": [[0,0],[1,0],[0,1],[1,1],[0,2]], "trigger": "cooldown", "cooldown": 6.5, "effects": [{"kind": "damage", "amount": 5.9}, {"kind": "burn", "amount": 4}, {"kind": "burn", "amount": 6, "every": 2}, {"kind": "damageAll", "amount": 2.7, "condition": "belowHalf"}]},
   {"id": "storm_banner", "evolved": true, "name": "Storm Banner", "flavor": "Wherever it flies, it rains sideways.", "element": "lightning", "type": "flag", "tier": 3,
-   "footprint": [[0,0],[0,1],[1,1]], "trigger": "cooldown", "cooldown": 2.4, "effects": [{"kind": "damageAll", "amount": 1.45}, {"kind": "stun", "amount": 4, "every": 3}]},
+   "footprint": [[0,0],[1,0],[0,1]], "trigger": "cooldown", "cooldown": 2.4, "effects": [{"kind": "damageAll", "amount": 1.45}, {"kind": "stun", "amount": 4, "every": 3}]},
   {"id": "guardian_qilin", "evolved": true, "name": "Guardian Qilin", "flavor": "It walks on grass without bending a blade.", "element": "earth", "type": "beast", "tier": 5,
    "footprint": [[0,0],[0,1],[0,2],[1,2]], "trigger": "cooldown", "cooldown": 2.4, "effects": [{"kind": "damage", "amount": 2.1}, {"kind": "shield", "amount": 0.65, "condition": "onHit"}, {"kind": "damageAll", "amount": 0.8, "condition": "belowHalf"}], "synergies": [{"relation": "adjacent", "tag": "flag", "bonus": {"stat": "speed", "amount": 15}, "perMatch": true}]},
   {"id": "mountain_ward_flag", "evolved": true, "name": "Mountain Ward Flag", "flavor": "Plant it, and the mountain stands behind you.", "element": "earth", "type": "flag", "tier": 3,
