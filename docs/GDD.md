@@ -151,7 +151,7 @@ Refinement is **by Recipe only** (from M13, ADR 0006). Three identical Items no 
 - **Chains:** an Evolved Item can be an ingredient of a further Recipe, up to **3 steps** from Base Items. A chain crafts in one go when its pieces already sit together. The same pair of Items never makes two different results.
 - **Where the result goes:** on the Vessel's cells, growing into free cells (the Reagent's among them) if it is bigger, else any free legal spot, else the **Storage Ring**; with no room anywhere the Recipe **waits**, and both ingredients show a "no room" mark until something is moved, stored or sold.
 - Recipes are **hidden** until first crafted, then recorded in the Collection Log. When the player owns both ingredients of a Recipe, both glow, with a "?" while it is undiscovered; a shop offer that would complete a pair is marked too.
-- Target: about **40 Recipes**, 8 to 10 per Sect (M16).
+- Target: about **40 Recipes**, 8 to 10 per Sect (M16). From M48 every shared Item also has a Recipe on every Sect, which brings the target to about **97** (14ac).
 
 ---
 
@@ -868,7 +868,7 @@ Decided with the developer on 2026-11-23. M12 is built; M13 to M16 are planned. 
 - **Result size:** a result covers at least as many cells as its larger ingredient (content validation).
 - **Where the result goes:** the larger ingredient's cells if it fits there, else any legal spot, else the Storage Ring, else the Recipe waits and both ingredients show a "no room" hint.
 - **Shared Items:** neutral Items reach every Sect, but each Sect has its own Recipes for them (for example, Whetstone + a Sword Weapon and Whetstone + an Alchemy Pill make different results).
-- **Count:** about 8 to 10 Recipes per Sect, about 40 in all (M16).
+- **Count:** about 8 to 10 Recipes per Sect, about 40 in all (M16). *(Raised to about 97 by M48, see 14ac.)*
 - **Saves:** `run.json` gets a new schema version. An in-progress old Run is abandoned on load and pays partial rewards. Insight, unlocks, discoveries and cosmetics carry over. The Collection Log's "best Tier" becomes "times crafted" for Evolved Items.
 
 ### M13 as built
@@ -2478,6 +2478,28 @@ Today most Evolved Items are drawn as their ingredients side by side, one per ce
 - **As built, Alchemy and the shared Items (2026-12-09):** `tools/lantern_evolved_alchemy.py` draws the 14 Alchemy Evolved Items and the 3 no Sect owns in Lantern pixel, from the signed-off concepts; `tools/lantern_evolved.py` holds the parts the three remaining Sects share (the redraw at 64 with clearing outside the footprint, the contact sheet, pills, bolts, flames, scrolls, flags, clouds). `tools/make_sheets.py` takes it, and only those 17 sheets changed. Every footprint stayed, so no numbers changed.
 - **As built, Mage (2026-12-09):** `tools/lantern_evolved_mage.py` draws the 14 Mage Evolved Items in Lantern pixel from the signed-off concepts. `tools/make_sheets.py` takes it, and only those 14 sheets changed. Every footprint stayed, so no numbers changed.
 - **As built, Formation (2026-12-09):** `tools/lantern_evolved_formation.py` draws the 14 Formation Evolved Items in Lantern pixel from the signed-off concepts, and only those 14 sheets changed. Storm Banner's footprint turned from L to r in `Content/items.json`, with its fallback sprite in `Content/sprites.json` and its one Rival placement in `Content/rivals.json` (now rotation 3, so it holds the same cells). The Simulator on the same seeds, 300 Formation Runs each: Expert 75.3% and Novice 22.3%, with 0 Runs changed. The trained Learned Expert weights now warn that the content hash changed.
+
+## 14ac. M48 decisions: per-Sect Recipes for the shared Items
+
+Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared-recipes-draft.md`.
+
+### Rules
+
+- **Every shared Item has its own Recipe on every Sect** (14k). Before M48 only the Whetstone did. The 37 missing pairs each get a Recipe: Sword 5, Alchemy 11, Mage 10, Formation 11.
+- **New Evolved Items:** every Recipe makes a new Evolved Item; no result is shared between Sects (sharing would need more than one Recipe per result in `GameCore`).
+- **Vessel and Reagent:** the Sect's own Item is the Vessel and the shared Item the Reagent. Most results take the Sect's boosted Type, so the shared Item feeds the Sect's grid rule.
+- **No new mechanics:** only effects, conditions and relations that already exist.
+- **Count:** 97 Recipes and 97 Evolved Items when all four Sects are done.
+- **Art:** each Sect ships with **temporary sprites** in `tools/make_sprites.py` (`M48_ITEMS`), pasted from the Vessel's and Reagent's drawings in the new footprint as M32 did. The Lantern drawings follow, from concept sheets the developer approves, after all four Sects are in.
+- **Order:** one PR per Sect: Sword, Alchemy, Mage, Formation. Each has the JSON, the content test and a Simulator pass. `testEachSectHasItsOwnRecipeForEverySharedItem` lists the Sects done so far.
+
+### As built, Sword (2026-12-11)
+
+- **Content:** 5 Recipes and 5 Evolved Items as in the table: Mending Needle, Ironhide Pike, Tidal Glaive, Shellback Greatsword, Coin Sword. The two spears lie flat (3 cells in a row), like the Iron and Glacier Spears.
+- **Tuning (Simulator, paired with `main` on the same seeds):** the table's numbers raised Sword Expert by **10.5 points** (200 Runs), nearly all from the Ironhide Pike's opening shield, which turned a 2-Stone consumable into a shield every battle. Changed **(tune)**:
+  - **Ironhide Pike:** the opening shield 1.5x is now **Below half: shield 1.0x**, and damage is **1.3x** (was 1.2x).
+  - **Mending Needle**, **Tidal Glaive**, **Shellback Greatsword** and **Coin Sword** keep the table's numbers.
+- **Result (400 Runs each):** Expert **81.5%** against `main`'s 78.0% (+3.5, interval -0.3 to +7.3) and Novice **19.8%** against 22.2% (-2.5, interval -5.2 to +0.2). Neither change is clear. Novice now sits just under its 20 to 30% target: it stumbles into the Pike and Needle Recipes, giving up a Ghost Needle (HIGH) or an Iron Skin Pill (HIGH) for them. Raising the Needle's heal to 0.015x brought Novice to 21.2% but Expert to +7.0, so it was left at 0.01x.
 
 ---
 

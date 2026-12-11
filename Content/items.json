@@ -376,5 +376,15 @@
   {"id": "landslide_talisman", "evolved": true, "name": "Landslide Talisman", "flavor": "Small talisman. Large consequences.", "element": "earth", "type": "charm", "tier": 3,
    "footprint": [[0,0],[0,1]], "trigger": "cooldown", "cooldown": 3.3, "effects": [{"kind": "damageAll", "amount": 0.8}, {"kind": "weaken", "amount": 4}, {"kind": "weaken", "amount": 2, "every": 2}]},
   {"id": "wildfire_beacon", "evolved": true, "name": "Wildfire Beacon", "flavor": "Lit to call allies. It also calls the forest down.", "element": "fire", "type": "flag", "tier": 4,
-   "footprint": [[0,0],[1,0],[2,0],[1,1]], "trigger": "cooldown", "cooldown": 2.2, "effects": [{"kind": "burn", "amount": 10}, {"kind": "burn", "amount": 11, "every": 3}], "auras": [{"relation": "adjacent", "tag": "beast", "bonus": {"stat": "power", "amount": 15}}]}
+   "footprint": [[0,0],[1,0],[2,0],[1,1]], "trigger": "cooldown", "cooldown": 2.2, "effects": [{"kind": "burn", "amount": 10}, {"kind": "burn", "amount": 11, "every": 3}], "auras": [{"relation": "adjacent", "tag": "beast", "bonus": {"stat": "power", "amount": 15}}]},
+  {"id": "mending_needle", "evolved": true, "name": "Mending Needle", "flavor": "Hurts a little. Helps a lot.", "element": "water", "type": "weapon", "motion": "throw", "tier": 2,
+   "footprint": [[0,0],[0,1]], "trigger": "cooldown", "cooldown": 1.2, "effects": [{"kind": "damage", "amount": 0.4}, {"kind": "heal", "amount": 0.01, "condition": "onHit"}]},
+  {"id": "ironhide_pike", "evolved": true, "name": "Ironhide Pike", "flavor": "The pike took the pill. Now neither of them flinches.", "element": "metal", "type": "weapon", "motion": "thrust", "tier": 3,
+   "footprint": [[0,0],[1,0],[2,0]], "trigger": "cooldown", "cooldown": 2.4, "effects": [{"kind": "damage", "amount": 1.3}, {"kind": "shield", "amount": 1.0, "condition": "belowHalf"}], "synergies": [{"relation": "sameColumn", "tag": "weapon", "perMatch": true, "bonus": {"stat": "power", "amount": 15}}]},
+  {"id": "tidal_glaive", "evolved": true, "name": "Tidal Glaive", "flavor": "Comes in like the tide. Goes out with the enemy.", "element": "water", "type": "weapon", "motion": "thrust", "tier": 3,
+   "footprint": [[0,0],[1,0],[2,0]], "trigger": "cooldown", "cooldown": 2.6, "effects": [{"kind": "damage", "amount": 1.2}, {"kind": "chill", "amount": 3}, {"kind": "shield", "amount": 0.5}], "synergies": [{"relation": "adjacent", "tag": "water", "perMatch": true, "bonus": {"stat": "shield", "amount": 0.2}}]},
+  {"id": "shellback_greatsword", "evolved": true, "name": "Shellback Greatsword", "flavor": "Slow to swing. Slower to break.", "element": "water", "type": "weapon", "tier": 4,
+   "footprint": [[0,0],[1,0],[0,1],[1,1],[0,2]], "trigger": "cooldown", "cooldown": 4.4, "effects": [{"kind": "shield", "amount": 3.0, "trigger": "battleStart"}, {"kind": "damage", "amount": 3.0}, {"kind": "shield", "amount": 1.5, "condition": "belowHalf"}]},
+  {"id": "coin_sword", "evolved": true, "name": "Coin Sword", "flavor": "A hundred lucky coins on a string. Spend it wisely.", "element": "metal", "type": "weapon", "tier": 3,
+   "footprint": [[0,0],[0,1],[0,2]], "trigger": "cooldown", "cooldown": 2.0, "effects": [{"kind": "damage", "amount": 1.0}], "synergies": [{"relation": "corner", "bonus": {"stat": "income", "amount": 1}}]}
 ]

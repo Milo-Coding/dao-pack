@@ -26,7 +26,7 @@ final class ContentTests: XCTestCase {
 
     func testRecipesMakeEveryEvolvedItem() {
         let content = TestContent.library
-        XCTAssertEqual(content.recipes.count, 60, "GDD 14v: Sword 15, Alchemy 14, Mage 14, Formation 14, Neutral 3")
+        XCTAssertEqual(content.recipes.count, 65, "GDD 14v: Sword 15, Alchemy 14, Mage 14, Formation 14, Neutral 3; GDD 14ac: Sword 5")
         // Every chain reaches its last step within 3 Recipes, and some go all 3 (GDD 14k).
         XCTAssertEqual(content.items.filter(\.isEvolved).compactMap { content.recipeDepth(of: $0.id) }.max(), 3)
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
@@ -35,6 +35,30 @@ final class ContentTests: XCTestCase {
             // Merging makes an Item bigger: more cells than its Vessel, no fewer than its Reagent (GDD 14w).
             XCTAssertGreaterThan(result.footprint.count, content.item(recipe.vessel)!.footprint.count, recipe.id)
             XCTAssertGreaterThanOrEqual(result.footprint.count, content.item(recipe.reagent)!.footprint.count, recipe.id)
+        }
+    }
+
+    /// The Sects that have their own Recipe for every shared Item so far (GDD 14ac, one PR per Sect).
+    static let sectsWithSharedRecipes = ["sword"]
+
+    func testEachSectHasItsOwnRecipeForEverySharedItem() {
+        // GDD 14k: shared Items reach every Sect, but each Sect has its own Recipes for them.
+        let content = TestContent.library
+        func sects(of id: String) -> Set<String> {
+            guard let item = content.item(id) else { return [] }
+            if let paths = item.paths { return Set(paths) }
+            guard let recipe = content.recipe(making: id) else { return [] }
+            return recipe.ingredients.reduce(into: Set<String>()) { $0.formUnion(sects(of: $1)) }
+        }
+        let shared = content.items.filter { !$0.isEvolved && $0.paths == nil }.map(\.id)
+        XCTAssertEqual(shared.count, 12)
+        for sect in Self.sectsWithSharedRecipes {
+            for id in shared {
+                let own = content.recipes(using: id).filter { recipe in
+                    recipe.ingredients.contains { $0 != id && sects(of: $0).contains(sect) }
+                }
+                XCTAssertFalse(own.isEmpty, "\(sect) has no Recipe for \(id)")
+            }
         }
     }
 

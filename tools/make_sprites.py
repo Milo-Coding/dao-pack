@@ -1043,6 +1043,20 @@ M32_ITEMS = {
 }
 ITEMS.update(M32_ITEMS)
 
+# ---------- M48: per-Sect Recipes for the shared Items (GDD 14ac) ----------
+# Temporary drawings until the Lantern art is signed off: each pastes the Vessel's drawing
+# beside the shared Item's in the new footprint, as M32 did.
+
+M48_ITEMS = {
+    # Sword
+    "mending_needle": lambda: shape(S12, (needle("water"), 0, 0), (pill("wood"), 0, 1)),
+    "ironhide_pike": lambda: shape(S31, (pill("earth", main="u", light="t"), 0, 0), (spear_h("metal"), 1, 0)),
+    "tidal_glaive": lambda: shape(S31, (gourd("water"), 0, 0), (spear_h("water", head="c"), 1, 0)),
+    "shellback_greatsword": lambda: shape(P5, (broadsword_sq("water"), 0, 0), (shell("water"), 0, 2)),
+    "coin_sword": lambda: shape(S13, (jian_v("metal", blade="y", edge="w", tassel="R"), 0, 0), (coin("metal"), 0, 2)),
+}
+ITEMS.update(M48_ITEMS)
+
 # ---------- Enemies and Cultivators ----------
 
 def quad(body, dark, eye="r", tusk=None, ears=False, back=None):
