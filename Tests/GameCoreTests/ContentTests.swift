@@ -26,7 +26,7 @@ final class ContentTests: XCTestCase {
 
     func testRecipesMakeEveryEvolvedItem() {
         let content = TestContent.library
-        XCTAssertEqual(content.recipes.count, 65, "GDD 14v: Sword 15, Alchemy 14, Mage 14, Formation 14, Neutral 3; GDD 14ac: Sword 5")
+        XCTAssertEqual(content.recipes.count, 76, "GDD 14v: Sword 15, Alchemy 14, Mage 14, Formation 14, Neutral 3; GDD 14ac: Sword 5, Alchemy 11")
         // Every chain reaches its last step within 3 Recipes, and some go all 3 (GDD 14k).
         XCTAssertEqual(content.items.filter(\.isEvolved).compactMap { content.recipeDepth(of: $0.id) }.max(), 3)
         XCTAssertEqual(Set(content.recipes.map(\.result)), Set(content.items.filter(\.isEvolved).map(\.id)))
@@ -39,7 +39,7 @@ final class ContentTests: XCTestCase {
     }
 
     /// The Sects that have their own Recipe for every shared Item so far (GDD 14ac, one PR per Sect).
-    static let sectsWithSharedRecipes = ["sword"]
+    static let sectsWithSharedRecipes = ["sword", "alchemy"]
 
     func testEachSectHasItsOwnRecipeForEverySharedItem() {
         // GDD 14k: shared Items reach every Sect, but each Sect has its own Recipes for them.

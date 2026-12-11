@@ -2501,6 +2501,15 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
   - **Mending Needle**, **Tidal Glaive**, **Shellback Greatsword** and **Coin Sword** keep the table's numbers.
 - **Result (400 Runs each):** Expert **81.5%** against `main`'s 78.0% (+3.5, interval -0.3 to +7.3) and Novice **19.8%** against 22.2% (-2.5, interval -5.2 to +0.2). Neither change is clear. Novice now sits just under its 20 to 30% target: it stumbles into the Pike and Needle Recipes, giving up a Ghost Needle (HIGH) or an Iron Skin Pill (HIGH) for them. Raising the Needle's heal to 0.015x brought Novice to 21.2% but Expert to +7.0, so it was left at 0.01x.
 
+### As built, Alchemy (2026-12-11)
+
+- **Content:** 11 Recipes and 11 Evolved Items as in the table, 9 of them Pills, so they join Clusters and echo.
+- **Tuning (Simulator, paired with `main`):** the table's numbers raised Alchemy Novice by **11.5 points** to 34.5% (200 Runs), above its target. Removing one Recipe at a time showed most of it came from three Pills whose poison and burn every echo copies (poison never fades). Changed **(tune)**:
+  - **Spirit Dew Pill:** shield **0.5x** (was 0.7x), poison **1** (was 3).
+  - **Withering Vine Pill:** poison **4** (was 8).
+  - **Golden Crow Pill:** burn **2** (was 3).
+- **Result (400 Runs each):** Novice **28.0%** against `main`'s 25.5% (+2.5, interval -1.5 to +6.5), inside its target. Expert **77.2%** against 76.2% (+1.0, interval -3.9 to +5.9). Neither change is clear.
+
 ---
 
 ## 15. Success criteria

@@ -50,11 +50,11 @@ This takes the game from 60 to 97 Recipes and from 60 to 97 Evolved Items.
 | A2 | Golden Core Pill T1 | Jade Pendant T1 | **Jade Marrow Pill** | T2, 1x2 | Pill, Earth | 3.2s | shield 0.9x; **in a corner**: +8 max health | the Pendant's corner health on a Pill |
 | A3 | Qi Condensing Pill T1 | Minor Healing Pill T1 | **Blood Qi Pill** | T2, 1x2 | Pill, Wood | 2.6s | heal 0.025x; **Below half**: heal 0.025x more | turns a one-off heal into a repeating, echoing one |
 | A4 | Iron Bone Pill T1 | Iron Skin Pill T1 | **Copper Skin Pill** | T2, 1x2 | Pill, Metal | 3.4s | shield 0.6x; aura: adjacent Pills +0.15x shield | "copper skin, iron bones": shields the whole Cluster |
-| A5 | Venom Pill T1 | Qi Gourd T1 | **Spirit Dew Pill** | T2, 1x2 | Pill, Water | 2.6s | shield 0.7x, poison 3; +0.2x shield per adjacent Water Item | a defensive Water Pill for the Venom line |
+| A5 | Venom Pill T1 | Qi Gourd T1 | **Spirit Dew Pill** | T2, 1x2 | Pill, Water | 2.6s | **(changed)** shield 0.5x, poison 1; +0.2x shield per adjacent Water Item | a defensive Water Pill for the Venom line |
 | A6 | Nine Turn Elixir T3 | Turtle Shell T2 | **Tortoise Longevity Elixir** | T4, 2x2 | Pill, Water | 5.0s | heal 0.06x, shield 2.0x; **at battle start**: shield 2.0x; **Below half**: heal 0.04x | the tortoise as a symbol of long life |
 | A7 | Herb Basket T1 *(LOW)* | Lucky Coin T2 | **Spirit Herb Chest** | T3 (+2), 1x3 | Charm, Wood | passive | aura: adjacent Pills +20% power; **in a corner**: +1 Spirit Stone income | an economy Item for Alchemy |
-| A8 | Nightshade Pill T2 *(LOW)* | Vine Charm T1 | **Withering Vine Pill** | T3, L3 | Pill, Wood | 3.2s | poison 8, heal 0.02x; +0.016x heal per adjacent Wood Item | poison and sustain, echoed by the Cluster |
-| A9 | Fire Pill T1 | Fire Crow T1 | **Golden Crow Pill** | T2, 1x2 | Pill, Fire | 2.4s | 0.6x Qi, burn 3; +1 burn per adjacent Fire Item | the sun crow: the Crow's burn synergy on an echoing Pill |
+| A8 | Nightshade Pill T2 *(LOW)* | Vine Charm T1 | **Withering Vine Pill** | T3, L3 | Pill, Wood | 3.2s | **(changed)** poison 4, heal 0.02x; +0.016x heal per adjacent Wood Item | poison and sustain, echoed by the Cluster |
+| A9 | Fire Pill T1 | Fire Crow T1 | **Golden Crow Pill** | T2, 1x2 | Pill, Fire | 2.4s | **(changed)** 0.6x Qi, burn 2; +1 burn per adjacent Fire Item | the sun crow: the Crow's burn synergy on an echoing Pill |
 | A10 | Cinnabar Pill T2 | Spirit Fox T2 *(LOW)* | **Fox Pearl Pill** | T3, 1x2 | Pill, Fire | 2.2s | 1.2x Qi, burn 3; +12% speed per adjacent Pill | the fox spirit's inner pearl |
 | A11 | Thunder Pellet T1 | Thunder Hawk T1 *(LOW)* | **Thunderbird Pellet** | T2, 1x2 | Pill, Lightning | 1.7s | 0.35x Qi to all; +25% speed next to a Lightning Item | a fast Pill for a Lightning Cluster |
 
