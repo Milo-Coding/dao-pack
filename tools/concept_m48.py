@@ -233,18 +233,23 @@ def golden_crow_pill():
 
 def fox_pearl_pill():
     a = Art(WIDE2)
-    a.poly([(4, 12), (6, 1), (14, 9)], "o"); a.poly([(6, 10), (7, 4), (11, 9)], "R")
-    a.poly([(16, 9), (24, 1), (25, 13)], "o"); a.poly([(18, 9), (23, 4), (23, 11)], "R")
-    a.ell(15, 18, 12, 10, "o")
-    a.poly([(20, 13), (36, 19), (20, 25)], "o")
-    a.ell(20, 24, 9, 4, "w"); a.ell(8, 22, 4, 4, "w")
-    a.rect(15, 14, 17, 15, "k")
-    a.rect(34, 18, 36, 20, "k")
-    a.circ(49, 17, 13, "c", 90)
-    pill(a, 49, 17, 10, "c", dark="b")
-    a.circ(46, 14, 3, "w")
-    for x, y in ((60, 4), (40, 4), (61, 28)):
-        flame(a, x, y + 3, 2); a.px(x, y + 1, "c")
+    a.poly([(14, 18), (2, 4), (8, 2), (18, 14)], "o"); a.circ(4, 4, 3, "w")
+    a.ell(24, 19, 13, 7, "o"); a.ell(26, 23, 9, 3, "w")
+    for x in (15, 20, 30, 35):
+        a.rect(x, 24, x + 2, 30, "o"); a.rect(x, 29, x + 2, 30, "U")
+    a.circ(40, 14, 7, "o")
+    a.poly([(34, 10), (35, 1), (40, 8)], "o"); a.poly([(36, 8), (36, 4), (38, 8)], "R")
+    a.poly([(40, 8), (45, 1), (46, 10)], "o"); a.poly([(42, 8), (44, 4), (44, 9)], "R")
+    a.poly([(44, 11), (51, 13), (51, 15), (44, 18)], "o")
+    a.poly([(44, 18), (51, 20), (46, 22)], "w")
+    a.ell(41, 18, 4, 3, "w")
+    a.rect(40, 11, 41, 12, "k")
+    a.circ(55, 17, 8, "c", 90)
+    pill(a, 55, 17, 6, "c", dark="b")
+    a.px(53, 15, "w")
+    a.poly([(48, 12), (55, 12), (51, 15)], "o"); a.rect(54, 11, 55, 12, "k")
+    for x, y in ((60, 4), (61, 29)):
+        flame(a, x, y + 2, 2); a.px(x, y, "c")
     return a
 
 
@@ -544,7 +549,7 @@ ALCHEMY = [
     ("spirit_herb_chest", spirit_herb_chest, "line: a cabinet", "A tall apothecary cabinet of little drawers with herbs growing out of the top and the Lucky Coin as its lock."),
     ("withering_vine_pill", withering_vine_pill, "L: the vines spread", "A purple pill at the bend of two dead vines; they drip green poison as they wither."),
     ("golden_crow_pill", golden_crow_pill, "line: bird and sun", "The three-legged golden crow beside the sun; the sun is the pill."),
-    ("fox_pearl_pill", fox_pearl_pill, "line: fox and pearl", "A fox spirit's head, muzzle out, breathing out its pearl: a glowing blue pill ringed with little fox fires."),
+    ("fox_pearl_pill", fox_pearl_pill, "line: a fox and its pearl", "A whole orange fox spirit, tail up, carrying its pearl in its mouth: a glowing blue pill with little fox fires around it."),
     ("thunderbird_pellet", thunderbird_pellet, "line: a winged pellet", "A purple pellet with the Thunder Hawk's yellow wings and beak, a bolt trailing behind it."),
 ]
 
