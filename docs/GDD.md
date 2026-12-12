@@ -2486,7 +2486,7 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
 ### Rules
 
 - **Every shared Item has its own Recipe on every Sect** (14k). Before M48 only the Whetstone did. The 37 missing pairs each get a Recipe: Sword 5, Alchemy 11, Mage 10, Formation 11.
-- **New Evolved Items:** every Recipe makes a new Evolved Item; no result is shared between Sects (sharing would need more than one Recipe per result in `GameCore`).
+- **New Evolved Items:** every Recipe makes a new Evolved Item; no result is shared between Sects, since each has a Sect ingredient (see "Decisions after review" below for when a result may be shared).
 - **Vessel and Reagent:** the Sect's own Item is the Vessel and the shared Item the Reagent. Most results take the Sect's boosted Type, so the shared Item feeds the Sect's grid rule.
 - **No new mechanics:** only effects, conditions and relations that already exist.
 - **Count:** 97 Recipes and 97 Evolved Items when all four Sects are done.
@@ -2534,6 +2534,11 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
 - **Concepts:** `tools/concept_m48.py` drew each of the 37 Items as one new object (`docs/concept-art/m48/m48-<sect>.png`). The developer asked for two redraws, the Coin Sword (its hilt was hidden) and the Fox Pearl Pill (now a whole fox with its pearl in its mouth), then approved all 37.
 - **Drawings:** `tools/lantern_m48.py` draws them in Lantern, at 80 pixels to a cell and redrawn at 64, cleared outside the footprint, like the M47 Evolved Items. `tools/make_sheets.py` takes the game's sheets from it. The 16-pixel `M48_ITEMS` drawings stay as the fallback. Contact sheet: `docs/concept-art/m48/m48-lantern-items.png`.
 - Two drawings changed from their concept while being drawn: the Iron Mane Lion's face and seated body were redrawn so it reads as a guardian lion, and the Shellback Greatsword's shell was moved aside so its wrapped grip and gold guard show.
+
+### Decisions after review (2026-12-12)
+
+- **Sword Novice at 19.8% is accepted for now.** A full balance pass across all four Sects is needed later to account for the 37 new Items; that pass also takes up the Expert rates already above the 75% ceiling on `main`.
+- **Shared results:** an Evolved Item may be shared between Sects only if both of its ingredients are shared Items. Any Recipe with a Sect ingredient makes an Item unique to that Sect. This matches today's content: the shared-plus-shared results (Greater Healing Pill, Black Tortoise Shell, Jade Fortune Charm) are already open to every Sect, and none of the 37 M48 Recipes uses two shared Items, so all 37 stay unique and nothing changes in `GameCore`.
 
 ---
 
