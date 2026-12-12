@@ -1078,6 +1078,18 @@ M48_ITEMS = {
     "evergreen_sutra": lambda: shape(S13, (scroll("wood", em_cross), 0, 0), (vine("wood"), 0, 1), (flip(vine("wood")), 0, 2)),
     "firebird_scroll": lambda: shape(S21, (scroll("fire", em_flame), 0, 0), (flip(bird("fire", "R", "r", beak="o", crest="o")), 1, 0)),
     "paper_fox": lambda: shape(S21, (repaint(fox_h("fire"), {"o": "w", "R": "g"}), 0, 0)),
+    # Formation
+    "cutting_wind_pennant": lambda: shape(S12, (flag("lightning", shape="tri", cloth="c"), 0, 0), (talisman("lightning"), 0, 1)),
+    "jade_array_disc": lambda: shape(S21, (array_disc("earth"), 0, 0), (pendant("earth", gem="n"), 1, 0)),
+    "physicians_flag": lambda: shape(S12, (flag("earth", cloth="t", emblem=em_cross), 0, 0), (pill("wood"), 0, 1)),
+    "iron_mane_lion": lambda: shape(L3, (lion_v("metal"), 0, 0), (pill("earth", main="u", light="t"), 1, 1)),
+    "flood_banner": lambda: shape(S12, (flag("water", shape="banner", cloth="b", emblem=em_snow), 0, 0), (gourd("water"), 0, 1)),
+    "bixi_stone_tortoise": lambda: shape(S22, (repaint(scaled(lambda: shell("earth")), {"n": "u", "l": "t", "N": "U"}), 0, 0)),
+    "treasury_flag": lambda: shape(S12, (flag("metal", cloth="y", emblem=lambda c, m, d, l: c.rect(6, 4, 9, 6, "Y")), 0, 0), (coin("metal"), 0, 1)),
+    "creeping_vine_banner": lambda: shape(L3, (flag("wood", cloth="l", emblem=em_leaf), 0, 0), (pole(True), 0, 1), (vine("wood"), 1, 1)),
+    "ember_crow_banner": lambda: shape(S12, (flag("fire", cloth="o", emblem=em_flame), 0, 0), (bird("fire", "R", "r", beak="o", crest="o"), 0, 1)),
+    "fox_fire_banner": lambda: shape(S12, (flag("fire", shape="banner", cloth="r", emblem=em_flame), 0, 0), (fox("fire"), 0, 1)),
+    "storm_hawk_banner": lambda: shape(S12, (flag("metal", shape="banner", cloth="y", emblem=em_tiger), 0, 0), (bird("lightning", "P", "p", beak="y", crest="y"), 0, 1)),
 }
 ITEMS.update(M48_ITEMS)
 

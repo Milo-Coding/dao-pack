@@ -2519,6 +2519,16 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
   - A first cut (0.6x and 0.3x, 0.8x and burn 1) went too far: Novice -4.2, Expert -2.5.
 - **Result (400 Runs each):** Novice **24.8%** against `main`'s 27.0% (-2.2, interval -6.6 to +2.1), inside its target. Expert **82.8%** against 81.0% (+1.8, interval -2.8 to +6.3). Neither change is clear.
 
+### As built, Formation (2026-12-11)
+
+- **Content:** 11 Recipes and 11 Evolved Items as in the table, 8 of them Flags. With this PR every shared Item has a Recipe on every Sect: **97** Recipes in all.
+- **Tuning (Simulator, paired with `main`):** the table's numbers raised Formation Novice by a clear **5.5 points** to 29.8% (400 Runs), at the top of its target. Removing one Recipe at a time showed it spread over three Flags. Changed **(tune)**:
+  - **Cutting Wind Pennant:** damage to all **0.5x** (was 0.6x).
+  - **Ember Crow Banner:** burn **3** (was 4).
+  - **Creeping Vine Banner:** heal **0.03x** (was 0.04x).
+- **Result (400 Runs each):** Novice **26.5%** against `main`'s 24.2% (+2.2, interval -1.8 to +6.3), inside its target. Expert **75.8%** against 76.5% (-0.8, interval -5.7 to +4.2). Neither change is clear.
+- **Checked in the app** (iPhone 15 Pro Max): the Collection Log lists all 37 new Recipes, and their overlays show the temporary sprites and effect text.
+
 ---
 
 ## 15. Success criteria
