@@ -63,5 +63,16 @@
   {"id": "ironhide_pike", "vessel": "iron_spear", "reagent": "iron_skin_pill", "result": "ironhide_pike"},
   {"id": "tidal_glaive", "vessel": "glacier_spear", "reagent": "qi_gourd", "result": "tidal_glaive"},
   {"id": "shellback_greatsword", "vessel": "heavy_broadsword", "reagent": "turtle_shell", "result": "shellback_greatsword"},
-  {"id": "coin_sword", "vessel": "flying_dagger", "reagent": "lucky_coin", "result": "coin_sword"}
+  {"id": "coin_sword", "vessel": "flying_dagger", "reagent": "lucky_coin", "result": "coin_sword"},
+  {"id": "bellows_furnace", "vessel": "alchemy_furnace", "reagent": "wind_slash_talisman", "result": "bellows_furnace"},
+  {"id": "jade_marrow_pill", "vessel": "golden_core_pill", "reagent": "jade_pendant", "result": "jade_marrow_pill"},
+  {"id": "blood_qi_pill", "vessel": "qi_condensing_pill", "reagent": "minor_healing_pill", "result": "blood_qi_pill"},
+  {"id": "copper_skin_pill", "vessel": "iron_bone_pill", "reagent": "iron_skin_pill", "result": "copper_skin_pill"},
+  {"id": "spirit_dew_pill", "vessel": "venom_pill", "reagent": "qi_gourd", "result": "spirit_dew_pill"},
+  {"id": "tortoise_longevity_elixir", "vessel": "nine_turn_elixir", "reagent": "turtle_shell", "result": "tortoise_longevity_elixir"},
+  {"id": "spirit_herb_chest", "vessel": "herb_basket", "reagent": "lucky_coin", "result": "spirit_herb_chest"},
+  {"id": "withering_vine_pill", "vessel": "nightshade_pill", "reagent": "vine_charm", "result": "withering_vine_pill"},
+  {"id": "golden_crow_pill", "vessel": "fire_pill", "reagent": "fire_crow", "result": "golden_crow_pill"},
+  {"id": "fox_pearl_pill", "vessel": "cinnabar_pill", "reagent": "spirit_fox", "result": "fox_pearl_pill"},
+  {"id": "thunderbird_pellet", "vessel": "thunder_pellet", "reagent": "thunder_hawk", "result": "thunderbird_pellet"}
 ]

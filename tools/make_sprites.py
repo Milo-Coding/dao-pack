@@ -1054,6 +1054,19 @@ M48_ITEMS = {
     "tidal_glaive": lambda: shape(S31, (gourd("water"), 0, 0), (spear_h("water", head="c"), 1, 0)),
     "shellback_greatsword": lambda: shape(P5, (broadsword_sq("water"), 0, 0), (shell("water"), 0, 2)),
     "coin_sword": lambda: shape(S13, (jian_v("metal", blade="y", edge="w", tassel="R"), 0, 0), (coin("metal"), 0, 2)),
+    # Alchemy
+    "bellows_furnace": lambda: shape(P5, (scaled(lambda: furnace("fire")), 0, 0), (talisman("lightning"), 0, 2)),
+    "jade_marrow_pill": lambda: shape(S12, (pill("earth", main="y", light="w", glow=True), 0, 0), (pendant("earth", gem="n"), 0, 1)),
+    "blood_qi_pill": lambda: shape(S12, (pill("wood", main="c", light="w"), 0, 0), (pill("fire", main="R", light="r", glow=True), 0, 1)),
+    "copper_skin_pill": lambda: shape(S21, (capsule("metal", "g", "G"), 0, 0), (pill("earth", main="o", light="y"), 1, 0)),
+    "spirit_dew_pill": lambda: shape(S12, (pill("water", main="n", light="l", glow=True), 0, 0), (gourd("water"), 0, 1)),
+    "tortoise_longevity_elixir": lambda: shape(S22, (elixir_v("earth"), 0, 0), (shell("water"), 1, 0),
+                                               (pill("water", main="b", light="c", glow=True), 1, 1)),
+    "spirit_herb_chest": lambda: shape(S13, (basket_v("wood"), 0, 0), (coin("metal"), 0, 2)),
+    "withering_vine_pill": lambda: shape(L3, (vine_l("wood"), 0, 0), (pill("wood", main="P", light="p", glow=True), 1, 1)),
+    "golden_crow_pill": lambda: shape(S21, (pill("fire", main="o", light="y", glow=True), 0, 0), (flip(bird("fire", "R", "r", beak="o", crest="o")), 1, 0)),
+    "fox_pearl_pill": lambda: shape(S21, (fox_h("fire"), 0, 0), (pill("fire", main="R", light="w", glow=True, size=3.4), 1, 0)),
+    "thunderbird_pellet": lambda: shape(S21, (pill("lightning", size=3.4), 0, 0), (flip(bird("lightning", "P", "p", beak="y", crest="y")), 1, 0)),
 }
 ITEMS.update(M48_ITEMS)
 
