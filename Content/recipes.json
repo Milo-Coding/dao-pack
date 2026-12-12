@@ -58,5 +58,10 @@
   {"id": "guardian_qilin", "vessel": "bronze_lion", "reagent": "war_banner", "result": "guardian_qilin"},
   {"id": "mountain_ward_flag", "vessel": "sanctuary_flag", "reagent": "earthshaker_gong", "result": "mountain_ward_flag"},
   {"id": "landslide_talisman", "vessel": "mudslide_talisman", "reagent": "earthshaker_gong", "result": "landslide_talisman"},
-  {"id": "wildfire_beacon", "vessel": "beacon_banner", "reagent": "signal_fire_flag", "result": "wildfire_beacon"}
+  {"id": "wildfire_beacon", "vessel": "beacon_banner", "reagent": "signal_fire_flag", "result": "wildfire_beacon"},
+  {"id": "mending_needle", "vessel": "ghost_needle", "reagent": "minor_healing_pill", "result": "mending_needle"},
+  {"id": "ironhide_pike", "vessel": "iron_spear", "reagent": "iron_skin_pill", "result": "ironhide_pike"},
+  {"id": "tidal_glaive", "vessel": "glacier_spear", "reagent": "qi_gourd", "result": "tidal_glaive"},
+  {"id": "shellback_greatsword", "vessel": "heavy_broadsword", "reagent": "turtle_shell", "result": "shellback_greatsword"},
+  {"id": "coin_sword", "vessel": "flying_dagger", "reagent": "lucky_coin", "result": "coin_sword"}
 ]
