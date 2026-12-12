@@ -1067,6 +1067,17 @@ M48_ITEMS = {
     "golden_crow_pill": lambda: shape(S21, (pill("fire", main="o", light="y", glow=True), 0, 0), (flip(bird("fire", "R", "r", beak="o", crest="o")), 1, 0)),
     "fox_pearl_pill": lambda: shape(S21, (fox_h("fire"), 0, 0), (pill("fire", main="R", light="w", glow=True, size=3.4), 1, 0)),
     "thunderbird_pellet": lambda: shape(S21, (pill("lightning", size=3.4), 0, 0), (flip(bird("lightning", "P", "p", beak="y", crest="y")), 1, 0)),
+    # Mage
+    "wind_and_thunder_scroll": lambda: shape(S13, (scroll_v("lightning", em_bolt), 0, 0), (talisman("lightning"), 0, 2)),
+    "jade_slip": lambda: shape(S12, (scroll("earth", em_shield, "n"), 0, 0), (pendant("earth", gem="n"), 0, 1)),
+    "snow_lotus": lambda: shape(S12, (lotus("water"), 0, 0), (pill("wood"), 0, 1)),
+    "iron_skin_sutra": lambda: shape(S12, (scroll("metal", em_shield, "u"), 0, 0), (pill("earth", main="u", light="t"), 0, 1)),
+    "frozen_dew_scroll": lambda: shape(S12, (scroll("water", em_snow), 0, 0), (gourd("water"), 0, 1)),
+    "luo_shu_shell": lambda: shape(S22, (scroll_v("metal", em_star, "B"), 0, 0), (shell("water"), 1, 0), (orb("metal", glow="y"), 1, 1)),
+    "divination_scroll": lambda: shape(S13, (scroll_v("wood", em_leaf), 0, 0), (coin("metal"), 0, 2)),
+    "evergreen_sutra": lambda: shape(S13, (scroll("wood", em_cross), 0, 0), (vine("wood"), 0, 1), (flip(vine("wood")), 0, 2)),
+    "firebird_scroll": lambda: shape(S21, (scroll("fire", em_flame), 0, 0), (flip(bird("fire", "R", "r", beak="o", crest="o")), 1, 0)),
+    "paper_fox": lambda: shape(S21, (repaint(fox_h("fire"), {"o": "w", "R": "g"}), 0, 0)),
 }
 ITEMS.update(M48_ITEMS)
 

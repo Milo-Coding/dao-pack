@@ -74,5 +74,15 @@
   {"id": "withering_vine_pill", "vessel": "nightshade_pill", "reagent": "vine_charm", "result": "withering_vine_pill"},
   {"id": "golden_crow_pill", "vessel": "fire_pill", "reagent": "fire_crow", "result": "golden_crow_pill"},
   {"id": "fox_pearl_pill", "vessel": "cinnabar_pill", "reagent": "spirit_fox", "result": "fox_pearl_pill"},
-  {"id": "thunderbird_pellet", "vessel": "thunder_pellet", "reagent": "thunder_hawk", "result": "thunderbird_pellet"}
+  {"id": "thunderbird_pellet", "vessel": "thunder_pellet", "reagent": "thunder_hawk", "result": "thunderbird_pellet"},
+  {"id": "wind_and_thunder_scroll", "vessel": "chain_lightning_scroll", "reagent": "wind_slash_talisman", "result": "wind_and_thunder_scroll"},
+  {"id": "jade_slip", "vessel": "barrier_scroll", "reagent": "jade_pendant", "result": "jade_slip"},
+  {"id": "snow_lotus", "vessel": "frost_lotus", "reagent": "minor_healing_pill", "result": "snow_lotus"},
+  {"id": "iron_skin_sutra", "vessel": "arcane_focus", "reagent": "iron_skin_pill", "result": "iron_skin_sutra"},
+  {"id": "frozen_dew_scroll", "vessel": "ice_lance_scroll", "reagent": "qi_gourd", "result": "frozen_dew_scroll"},
+  {"id": "luo_shu_shell", "vessel": "star_chart", "reagent": "turtle_shell", "result": "luo_shu_shell"},
+  {"id": "divination_scroll", "vessel": "spirit_ink_scroll", "reagent": "lucky_coin", "result": "divination_scroll"},
+  {"id": "evergreen_sutra", "vessel": "healing_sutra", "reagent": "vine_charm", "result": "evergreen_sutra"},
+  {"id": "firebird_scroll", "vessel": "fireball_scroll", "reagent": "fire_crow", "result": "firebird_scroll"},
+  {"id": "paper_fox", "vessel": "paper_crane", "reagent": "spirit_fox", "result": "paper_fox"}
 ]
