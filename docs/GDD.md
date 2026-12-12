@@ -2529,6 +2529,12 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
 - **Result (400 Runs each):** Novice **26.5%** against `main`'s 24.2% (+2.2, interval -1.8 to +6.3), inside its target. Expert **75.8%** against 76.5% (-0.8, interval -5.7 to +4.2). Neither change is clear.
 - **Checked in the app** (iPhone 15 Pro Max): the Collection Log lists all 37 new Recipes, and their overlays show the temporary sprites and effect text.
 
+### Lantern art (2026-12-11)
+
+- **Concepts:** `tools/concept_m48.py` drew each of the 37 Items as one new object (`docs/concept-art/m48/m48-<sect>.png`). The developer asked for two redraws, the Coin Sword (its hilt was hidden) and the Fox Pearl Pill (now a whole fox with its pearl in its mouth), then approved all 37.
+- **Drawings:** `tools/lantern_m48.py` draws them in Lantern, at 80 pixels to a cell and redrawn at 64, cleared outside the footprint, like the M47 Evolved Items. `tools/make_sheets.py` takes the game's sheets from it. The 16-pixel `M48_ITEMS` drawings stay as the fallback. Contact sheet: `docs/concept-art/m48/m48-lantern-items.png`.
+- Two drawings changed from their concept while being drawn: the Iron Mane Lion's face and seated body were redrawn so it reads as a guardian lion, and the Shellback Greatsword's shell was moved aside so its wrapped grip and gold guard show.
+
 ---
 
 ## 15. Success criteria
