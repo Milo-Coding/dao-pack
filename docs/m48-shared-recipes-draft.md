@@ -66,11 +66,11 @@ This takes the game from 60 to 97 Recipes and from 60 to 97 Evolved Items.
 | M2 | Barrier Scroll T1 | Jade Pendant T1 | **Jade Slip** | T2, 1x2 | Scroll, Earth | 3.8s | shield 1.0x; **in a corner**: +8 max health | the cultivator's jade record slip |
 | M3 | Frost Lotus T1 | Minor Healing Pill T1 | **Snow Lotus** | T2, 1x2 | Charm, Water | 3.2s | heal 0.025x, chill 2 | the famous healing snow lotus |
 | M4 | Arcane Focus T1 | Iron Skin Pill T1 | **Iron Skin Sutra** | T2, 1x2 | Scroll, Metal | 3.6s | **at battle start**: shield 1.8x; aura: adjacent Scrolls +0.15x shield | its aura reaches 3 cells on Mage, so it shields the whole Backpack |
-| M5 | Ice Lance Scroll T1 | Qi Gourd T1 | **Frozen Dew Scroll** | T2, 1x2 | Scroll, Water | 2.6s | 0.8x Qi, chill 2, shield 0.5x | a Scroll that attacks and defends |
+| M5 | Ice Lance Scroll T1 | Qi Gourd T1 | **Frozen Dew Scroll** | T2, 1x2 | Scroll, Water | 2.6s | **(changed)** 0.7x Qi, chill 2, shield 0.4x | a Scroll that attacks and defends |
 | M6 | Star Chart T2 | Turtle Shell T2 | **Luo Shu Shell** | T4 (+2), 2x2 | Scroll, Water | 4.5s | shield 1.0x; **at battle start**: shield 3.0x; aura: adjacent Scrolls +20% power | the magic square on the tortoise's back |
 | M7 | Spirit Ink Scroll T1 | Lucky Coin T2 | **Divination Scroll** | T3 (+2), 1x3 | Scroll, Metal | passive | aura: adjacent Scrolls +20% speed; **in a corner**: +1 Spirit Stone income | three coins thrown for the I Ching |
 | M8 | Healing Sutra T1 | Vine Charm T1 | **Evergreen Sutra** | T3 (+2), 1x3 | Scroll, Wood | 3.4s | heal 0.03x; +0.016x heal per adjacent Wood Item | the Vine's Wood synergy with Mage's Range |
-| M9 | Fireball Scroll T1 | Fire Crow T1 | **Firebird Scroll** | T2, 1x2 | Scroll, Fire | 2.6s | 1.0x Qi, burn 2; +1 burn per adjacent Fire Item | the Crow's burn synergy, reaching 3 cells on Mage |
+| M9 | Fireball Scroll T1 | Fire Crow T1 | **Firebird Scroll** | T2, 1x2 | Scroll, Fire | 2.6s | **(changed)** 0.9x Qi, burn 1; +1 burn per adjacent Fire Item | the Crow's burn synergy, reaching 3 cells on Mage |
 | M10 | Paper Crane T2 *(LOW)* | Spirit Fox T2 *(LOW)* | **Paper Fox** | T3, 1x2 | Beast, Fire | 1.8s | 0.9x Qi, burn 2; +12% speed per adjacent Scroll | an origami fox, a second way out of the Paper Crane |
 
 ## Formation (11 new)

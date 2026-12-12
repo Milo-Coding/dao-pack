@@ -2510,6 +2510,15 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
   - **Golden Crow Pill:** burn **2** (was 3).
 - **Result (400 Runs each):** Novice **28.0%** against `main`'s 25.5% (+2.5, interval -1.5 to +6.5), inside its target. Expert **77.2%** against 76.2% (+1.0, interval -3.9 to +5.9). Neither change is clear.
 
+### As built, Mage (2026-12-11)
+
+- **Content:** 10 Recipes and 10 Evolved Items as in the table, 8 of them Scrolls, so their adjacent rules reach 3 cells.
+- **Tuning (Simulator, paired with `main`):** the table's numbers raised Mage Expert by a clear **5.2 points** (400 Runs). Removing one Recipe at a time traced it to two cheap Scrolls. Changed **(tune)**:
+  - **Frozen Dew Scroll:** damage **0.7x** (was 0.8x), shield **0.4x** (was 0.5x).
+  - **Firebird Scroll:** damage **0.9x** (was 1.0x), burn **1** (was 2). Its Fire synergy reaches 3 cells on Mage.
+  - A first cut (0.6x and 0.3x, 0.8x and burn 1) went too far: Novice -4.2, Expert -2.5.
+- **Result (400 Runs each):** Novice **24.8%** against `main`'s 27.0% (-2.2, interval -6.6 to +2.1), inside its target. Expert **82.8%** against 81.0% (+1.8, interval -2.8 to +6.3). Neither change is clear.
+
 ---
 
 ## 15. Success criteria
