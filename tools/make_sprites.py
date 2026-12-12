@@ -1044,8 +1044,8 @@ M32_ITEMS = {
 ITEMS.update(M32_ITEMS)
 
 # ---------- M48: per-Sect Recipes for the shared Items (GDD 14ac) ----------
-# Temporary drawings until the Lantern art is signed off: each pastes the Vessel's drawing
-# beside the shared Item's in the new footprint, as M32 did.
+# The 16-pixel fallbacks: each pastes the Vessel's drawing beside the shared Item's in the new
+# footprint, as M32 did. The game's sheets come from the Lantern drawings in tools/lantern_m48.py.
 
 M48_ITEMS = {
     # Sword
