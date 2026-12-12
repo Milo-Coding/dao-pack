@@ -84,5 +84,16 @@
   {"id": "divination_scroll", "vessel": "spirit_ink_scroll", "reagent": "lucky_coin", "result": "divination_scroll"},
   {"id": "evergreen_sutra", "vessel": "healing_sutra", "reagent": "vine_charm", "result": "evergreen_sutra"},
   {"id": "firebird_scroll", "vessel": "fireball_scroll", "reagent": "fire_crow", "result": "firebird_scroll"},
-  {"id": "paper_fox", "vessel": "paper_crane", "reagent": "spirit_fox", "result": "paper_fox"}
+  {"id": "paper_fox", "vessel": "paper_crane", "reagent": "spirit_fox", "result": "paper_fox"},
+  {"id": "cutting_wind_pennant", "vessel": "wind_pennant", "reagent": "wind_slash_talisman", "result": "cutting_wind_pennant"},
+  {"id": "jade_array_disc", "vessel": "array_core", "reagent": "jade_pendant", "result": "jade_array_disc"},
+  {"id": "physicians_flag", "vessel": "ward_flag", "reagent": "minor_healing_pill", "result": "physicians_flag"},
+  {"id": "iron_mane_lion", "vessel": "guardian_lion", "reagent": "iron_skin_pill", "result": "iron_mane_lion"},
+  {"id": "flood_banner", "vessel": "mudslide_talisman", "reagent": "qi_gourd", "result": "flood_banner"},
+  {"id": "bixi_stone_tortoise", "vessel": "earthshaker_gong", "reagent": "turtle_shell", "result": "bixi_stone_tortoise"},
+  {"id": "treasury_flag", "vessel": "command_flag", "reagent": "lucky_coin", "result": "treasury_flag"},
+  {"id": "creeping_vine_banner", "vessel": "healing_flag", "reagent": "vine_charm", "result": "creeping_vine_banner"},
+  {"id": "ember_crow_banner", "vessel": "signal_fire_flag", "reagent": "fire_crow", "result": "ember_crow_banner"},
+  {"id": "fox_fire_banner", "vessel": "war_banner", "reagent": "spirit_fox", "result": "fox_fire_banner"},
+  {"id": "storm_hawk_banner", "vessel": "tiger_banner", "reagent": "thunder_hawk", "result": "storm_hawk_banner"}
 ]

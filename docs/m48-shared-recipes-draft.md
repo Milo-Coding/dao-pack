@@ -77,15 +77,15 @@ This takes the game from 60 to 97 Recipes and from 60 to 97 Evolved Items.
 
 | # | Vessel | Reagent | Result | Tier, shape | Type, Element | Cooldown | Effects | Idea |
 |---|---|---|---|---|---|---|---|---|
-| F1 | Wind Pennant T1 | Wind Slash Talisman T1 *(LOW)* | **Cutting Wind Pennant** | T2, 1x2 | Flag, Lightning | 2.6s | 0.6x Qi to all; **once per battle**: fires adjacent Flags | the Talisman's fire-adjacent turns into Flags |
+| F1 | Wind Pennant T1 | Wind Slash Talisman T1 *(LOW)* | **Cutting Wind Pennant** | T2, 1x2 | Flag, Lightning | 2.6s | **(changed)** 0.5x Qi to all; **once per battle**: fires adjacent Flags | the Talisman's fire-adjacent turns into Flags |
 | F2 | Array Core T1 | Jade Pendant T1 | **Jade Array Disc** | T2, 1x2 | Charm, Earth | 3.0s | 1.0x Qi; aura: adjacent Flags +15% power; **in a corner**: +8 max health | a formation plate |
 | F3 | Ward Flag T1 | Minor Healing Pill T1 | **Physician's Flag** | T2, 1x2 | Flag, Wood | 3.5s | heal 0.04x, shield 0.4x | a field-hospital Flag for Patterns |
 | F4 | Guardian Lion T2 | Iron Skin Pill T1 | **Iron Mane Lion** | T3, L3 | Beast, Metal | 2.7s | 1.5x Qi; **at battle start**: shield 1.5x; +15% speed per adjacent Flag | a guardian lion with an iron hide |
 | F5 | Mudslide Talisman T1 | Qi Gourd T1 | **Flood Banner** | T2, 1x2 | Flag, Water | 3.2s | weaken 3, chill 2, shield 0.4x | water and earth make mud: a debuff Flag |
 | F6 | Earthshaker Gong T2 | Turtle Shell T2 | **Bixi Stone Tortoise** | T4 (+2), 2x2 | Beast, Earth | 3.0s | 1.4x Qi, weaken 2; **at battle start**: shield 2.0x; +15% speed per adjacent Flag | the stone tortoise that carries steles |
 | F7 | Command Flag T1 | Lucky Coin T2 | **Treasury Flag** | T3 (+2), 1x2 | Flag, Metal | 2.4s | 0.9x Qi; **in a corner**: +1 Spirit Stone income | an economy Flag |
-| F8 | Healing Flag T1 | Vine Charm T1 | **Creeping Vine Banner** | T3 (+2), L3 | Flag, Wood | 3.4s | heal 0.04x; +0.016x heal per adjacent Wood Item | an L-shaped Flag for closing Rings |
-| F9 | Signal Fire Flag T1 | Fire Crow T1 | **Ember Crow Banner** | T2, 1x2 | Flag, Fire | 2.5s | 0.5x Qi, burn 4; +1 burn per adjacent Fire Item | |
+| F8 | Healing Flag T1 | Vine Charm T1 | **Creeping Vine Banner** | T3 (+2), L3 | Flag, Wood | 3.4s | **(changed)** heal 0.03x; +0.016x heal per adjacent Wood Item | an L-shaped Flag for closing Rings |
+| F9 | Signal Fire Flag T1 | Fire Crow T1 | **Ember Crow Banner** | T2, 1x2 | Flag, Fire | 2.5s | **(changed)** 0.5x Qi, burn 3; +1 burn per adjacent Fire Item | |
 | F10 | War Banner T1 | Spirit Fox T2 *(LOW)* | **Fox Fire Banner** | T3 (+2), 1x2 | Flag, Fire | 2.2s | 0.8x Qi, burn 3; aura: adjacent Beasts +15% power | |
 | F11 | Tiger Banner T2 | Thunder Hawk T1 *(LOW)* | **Storm Hawk Banner** | T3, 1x2 | Flag, Lightning | 1.8s | 0.9x Qi; aura: adjacent Beasts +25% speed; +25% speed next to a Lightning Item | |
 
