@@ -68,16 +68,19 @@ extension MetaProgress {
         return !fateLotCultivators(path: id, content: content).isEmpty
     }
 
-    /// Draws one Fate Lot on a Sect, paying its Insight price unless `free`. Draws come from the
+    /// Draws one Fate Lot on a Sect. It uses a free Fate Lot from the Daily Check-In if one is
+    /// waiting, else pays the Insight price. Draws come from the
     /// seeded generator kept in `fateLotState`, never the system one, so the same state always
     /// gives the same prize; the app seeds it once.
     @discardableResult
-    public mutating func drawFateLot(path id: String, free: Bool = false, content: ContentLibrary) throws -> FateLotResult {
+    public mutating func drawFateLot(path id: String, content: ContentLibrary) throws -> FateLotResult {
         guard let config = content.balance.fateLot else { throw MetaError.pathLocked }
         guard let path = content.path(id), isUnlocked(path) else { throw MetaError.pathLocked }
         let cultivators = fateLotCultivators(path: id, content: content)
         guard !cultivators.isEmpty else { throw MetaError.pathLocked }
-        if !free {
+        if let free = freeFateLots, free > 0 {
+            freeFateLots = free > 1 ? free - 1 : nil
+        } else {
             guard insight >= config.price else { throw MetaError.notEnoughInsight }
             insight -= config.price
         }

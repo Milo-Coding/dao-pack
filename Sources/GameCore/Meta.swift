@@ -48,9 +48,36 @@ public struct RunRewards: Codable, Hashable, Sendable {
     public var total: Int { fromRounds + fromBosses + fromVictory + fromEndless }
 }
 
-public enum CheckInReward: Hashable, Sendable {
+/// One day's Daily Check-In reward (GDD 14ad, M49d). In `balance.json` it is an object with one
+/// key: `{"insight": 5}`, `{"jade": 10}` or `{"fateLot": 1}`.
+public enum CheckInReward: Hashable, Sendable, Codable {
     case insight(Int)
-    case cosmetic(String)
+    case jade(Int)
+    /// Free Fate Lots, drawn on any unlocked Sect the player picks.
+    case fateLot(Int)
+
+    enum CodingKeys: String, CodingKey { case insight, jade, fateLot }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let n = try c.decodeIfPresent(Int.self, forKey: .insight) { self = .insight(n) }
+        else if let n = try c.decodeIfPresent(Int.self, forKey: .jade) { self = .jade(n) }
+        else if let n = try c.decodeIfPresent(Int.self, forKey: .fateLot) { self = .fateLot(n) }
+        else { throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "A check-in reward needs insight, jade or fateLot")) }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .insight(let n): try c.encode(n, forKey: .insight)
+        case .jade(let n): try c.encode(n, forKey: .jade)
+        case .fateLot(let n): try c.encode(n, forKey: .fateLot)
+        }
+    }
+
+    public var amount: Int {
+        switch self { case .insight(let n), .jade(let n), .fateLot(let n): return n }
+    }
 }
 
 /// The result of a Daily Check-In.
@@ -117,6 +144,8 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var fateLotState: UInt64?
     /// Fate Lots drawn on each Sect id since it last gave a Cultivator, for the pity rule.
     public var fateLotPity: [String: Int]?
+    /// Free Fate Lots waiting to be drawn, from the Daily Check-In (GDD 14ad, M49d).
+    public var freeFateLots: Int?
 
     public init() {}
 
@@ -311,27 +340,22 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     /// The day (1 to 7) the next Check-In will claim.
     public var nextCheckInDay: Int { checkInStreakDay % 7 + 1 }
 
-    /// Claims today's reward. Days 1 to 6 give Insight, day 7 gives the next cosmetic not
-    /// yet owned (or Insight once all are owned), then the cycle restarts. Returns nil if
-    /// already claimed today. A different day number counts as a new day even if the device
-    /// clock went backwards (GDD accepts clock cheating).
+    /// Claims today's reward from the 7-day cycle in `balance.json` (GDD 14ad, M49d): Insight,
+    /// Immortal Jade or a free Fate Lot, then the cycle restarts. Returns nil if already claimed
+    /// today. A different day number counts as a new day even if the device clock went backwards
+    /// (GDD accepts clock cheating).
     public mutating func checkIn(today: Int, content: ContentLibrary) -> CheckInResult? {
         guard canCheckIn(today: today) else { return nil }
         let day = nextCheckInDay
         lastCheckInDay = today
         checkInStreakDay = day % 7
-        let b = content.balance
-        if day < 7 {
-            let amount = b.checkInInsight[day - 1]
-            earn(amount)
-            return CheckInResult(day: day, reward: .insight(amount))
+        let reward = content.balance.checkInRewards[day - 1]
+        switch reward {
+        case .insight(let n): earn(n)
+        case .jade(let n): earnJade(n)
+        case .fateLot(let n): freeFateLots = (freeFateLots ?? 0) + n
         }
-        if let cosmetic = content.cosmetics.first(where: { !$0.starting && !ownedCosmetics.contains($0.id) }) {
-            ownedCosmetics.insert(cosmetic.id)
-            return CheckInResult(day: day, reward: .cosmetic(cosmetic.id))
-        }
-        earn(b.checkInFallbackInsight)
-        return CheckInResult(day: day, reward: .insight(b.checkInFallbackInsight))
+        return CheckInResult(day: day, reward: reward)
     }
 
     // MARK: Cosmetics

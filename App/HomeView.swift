@@ -105,9 +105,10 @@ struct CheckInSheet: View {
         VStack(spacing: 16) {
             Text("Daily Check-In").font(.title2.bold())
             HStack(spacing: 6) {
-                ForEach(1...7, id: \.self) { day in
+                ForEach(Array((model.content?.balance.checkInRewards ?? []).enumerated()), id: \.offset) { index, reward in
+                    let day = index + 1
                     VStack(spacing: 4) {
-                        Image(systemName: day == 7 ? "paintpalette.fill" : "sparkles")
+                        Image(systemName: Self.symbol(reward)).foregroundStyle(Self.color(reward))
                         Text("\(day)").font(.caption2)
                     }
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -118,9 +119,11 @@ struct CheckInSheet: View {
             switch result.reward {
             case .insight(let amount):
                 Text("Day \(result.day): +\(amount) Insight").font(.headline)
-            case .cosmetic(let id):
-                Text("Day \(result.day): new theme, \(model.content?.cosmetic(id)?.name ?? id)!").font(.headline)
-                Button("Use it now") { model.selectTheme(id); dismiss() }
+            case .jade(let amount):
+                Text("Day \(result.day): +\(amount) Immortal Jade").font(.headline)
+            case .fateLot(let count):
+                Text("Day \(result.day): \(count == 1 ? "a free Fate Lot" : "\(count) free Fate Lots")!").font(.headline)
+                Button("Draw it now") { dismiss(); model.screen = .fateLots }
                     .buttonStyle(PrimaryButtonStyle())
             }
             Text("Missing a day never resets your progress.").font(.caption).foregroundStyle(.secondary)
@@ -128,6 +131,22 @@ struct CheckInSheet: View {
         }
         .padding(24)
         .presentationBackground(Theme.panel)
+    }
+
+    static func symbol(_ reward: CheckInReward) -> String {
+        switch reward {
+        case .insight: return "sparkles"
+        case .jade: return Theme.jadeSymbol
+        case .fateLot: return "seal"
+        }
+    }
+
+    static func color(_ reward: CheckInReward) -> Color {
+        switch reward {
+        case .insight: return Theme.insight
+        case .jade: return Theme.jade
+        case .fateLot: return Theme.accent
+        }
     }
 }
 

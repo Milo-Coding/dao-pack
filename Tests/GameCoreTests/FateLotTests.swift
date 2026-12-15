@@ -43,8 +43,12 @@ final class FateLotTests: XCTestCase {
         XCTAssertThrowsError(try meta.drawFateLot(path: "sword", content: content)) {
             XCTAssertEqual($0 as? MetaError, .notEnoughInsight)
         }
-        try meta.drawFateLot(path: "sword", free: true, content: content)
-        XCTAssertEqual(meta.insight, 5)
+        meta.freeFateLots = 2
+        try meta.drawFateLot(path: "sword", content: content)
+        XCTAssertEqual(meta.insight, 5, "a free Fate Lot is used first")
+        XCTAssertEqual(meta.freeFateLots, 1)
+        try meta.drawFateLot(path: "sword", content: content)
+        XCTAssertNil(meta.freeFateLots)
     }
 
     func testALockedSectCannotBeDrawn() {
@@ -150,8 +154,9 @@ final class FateLotTests: XCTestCase {
         var meta = player(state: 2026)
         var cultivators = 0, skins = 0, jade = 0
         let draws = 4_000
+        meta.freeFateLots = draws
         for _ in 0..<draws {
-            switch try meta.drawFateLot(path: "sword", free: true, content: content).prize {
+            switch try meta.drawFateLot(path: "sword", content: content).prize {
             case .cultivator: cultivators += 1
             case .skin: skins += 1
             case .jade: jade += 1

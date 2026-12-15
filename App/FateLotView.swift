@@ -20,6 +20,11 @@ struct FateLotView: View {
                     .accessibilityLabel("\(model.meta.jade) Immortal Jade")
             }
             Text(model.fateLotRules).font(.caption).foregroundStyle(.secondary)
+            if let free = model.meta.freeFateLots, free > 0 {
+                Label(free == 1 ? "You have a free Fate Lot: draw on any Sect." : "You have \(free) free Fate Lots: draw on any Sect.",
+                      systemImage: "gift.fill")
+                    .font(.subheadline.bold()).foregroundStyle(Theme.accent)
+            }
             ScrollView {
                 VStack(spacing: 12) {
                     ForEach((model.content?.paths ?? []).filter { !(model.content?.cultivators(path: $0.id).isEmpty ?? true) }) {
@@ -58,12 +63,19 @@ private struct FateLotCard: View {
                 }
                 Spacer(minLength: 4)
                 if model.meta.canDrawFateLot(path: path.id, content: content) {
-                    Button { model.drawFateLot(path: path.id) } label: {
-                        Label("\(price)", systemImage: "sparkles").font(.subheadline.bold())
+                    if (model.meta.freeFateLots ?? 0) > 0 {
+                        Button("Free") { model.drawFateLot(path: path.id) }
+                            .font(.subheadline.bold())
+                            .buttonStyle(.borderedProminent).tint(Theme.accent)
+                            .accessibilityLabel("Draw a free \(path.name) Fate Lot")
+                    } else {
+                        Button { model.drawFateLot(path: path.id) } label: {
+                            Label("\(price)", systemImage: "sparkles").font(.subheadline.bold())
+                        }
+                        .buttonStyle(.borderedProminent).tint(Theme.insight)
+                        .disabled(model.meta.insight < price)
+                        .accessibilityLabel("Draw a \(path.name) Fate Lot for \(price) Insight")
                     }
-                    .buttonStyle(.borderedProminent).tint(Theme.insight)
-                    .disabled(model.meta.insight < price)
-                    .accessibilityLabel("Draw a \(path.name) Fate Lot for \(price) Insight")
                 } else {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary).accessibilityLabel("Sect locked")
                 }
