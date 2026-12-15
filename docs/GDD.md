@@ -270,7 +270,7 @@ The Simulator checks both: `--starting-items` for the first, a normal run for th
 ### Daily Check-In
 
 - **7-day cycle** that resets after day 7. Missing a day does **not** break progress or reset the cycle.
-- Days 1 to 6 give Insight. Day 7 gives a **cosmetic** (a Backpack theme). Skins are bought with Insight in the Wardrobe (14t).
+- Days 1, 2, 4 and 5 give Insight, days 3 and 6 give Immortal Jade, and day 7 gives a free Fate Lot (from M49, 14ad). Skins and Backpack themes are bought with Immortal Jade in the Wardrobe.
 - Uses the device clock. Cheating it is accepted, since this is a single-player personal game.
 
 ---
@@ -2539,6 +2539,45 @@ Decided with the developer on 2026-12-11. The reviewed table is `docs/m48-shared
 
 - **Sword Novice at 19.8% is accepted for now.** A full balance pass across all four Sects is needed later to account for the 37 new Items; that pass also takes up the Expert rates already above the 75% ceiling on `main`.
 - **Shared results:** an Evolved Item may be shared between Sects only if both of its ingredients are shared Items. Any Recipe with a Sect ingredient makes an Item unique to that Sect. This matches today's content: the shared-plus-shared results (Greater Healing Pill, Black Tortoise Shell, Jade Fortune Charm) are already open to every Sect, and none of the 37 M48 Recipes uses two shared Items, so all 37 stay unique and nothing changes in `GameCore`.
+
+---
+
+## 14ad. M49 decisions: the Celestial Orrery, Immortal Jade, Fate Lots and the Daily Check-In
+
+Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per step, in this order.
+
+### M49a: the Celestial Orrery
+
+- **The problem:** the Orrery is made from a Star Chart (Vessel) and a Resonance Focus (Reagent), but only keeps auras. The Reagent's "fire adjacent Scrolls" is lost, so making it can feel like a step down.
+- **Change:** the Orrery fires adjacent **Scrolls** on a cooldown of about **3.9s** (the Resonance Focus's), so its trigger becomes cooldown, not passive. Its two auras (adjacent Scrolls, adjacent Lightning Items) drop from +25 to about **+15** power, so it is a combined upgrade rather than the sum of both ingredients.
+- **Scope:** this Item only. There is no general rule that an Evolved Item keeps its Reagent's effect.
+- **Balance:** a Simulator pass, paired with `main`. Mage Expert is already above its ceiling (14ac), so the auras or cooldown give way first if it rises.
+
+### M49b: Immortal Jade
+
+- **Immortal Jade** is a second meta currency, kept between Runs like Insight and never earned or spent inside a Run. Spirit Stones stay the in-Run currency only.
+- **It buys cosmetics:** Skins cost **60 Jade** (were 60 Insight). Backpack themes are sold in the **Wardrobe** for **30 Jade** each, since the Daily Check-In no longer gives them.
+- **It comes from** the Daily Check-In (M49d) and Fate Lots (M49c).
+- **Insight** still buys Items, Cultivators (80) and Fate Lots.
+- **Saves:** Skins and themes already owned stay owned. Jade is a new field in `meta.json`.
+
+### M49c: Fate Lots
+
+- **A Fate Lot** is one random draw from one Sect's own pool. A pool holds that Sect's 3 non-Disciple Cultivators, its 4 Skins and Jade.
+- **Price:** **10 Insight** a draw. Only unlocked Sects can be drawn from, as with buying a Cultivator.
+- **Odds:** Cultivator **10%**, Skin **30%**, Jade **60%** (a random **5 to 15**). Owned Cultivators and Skins stay in the pool, so the odds never shift unseen.
+- **Pity:** the **10th** draw in a row on a Sect without a Cultivator gives one. The count is kept per Sect.
+- **Duplicates:** a Skin already owned becomes **20 Jade**; a Cultivator already owned becomes **40 Jade**.
+- **Alongside, not instead:** Cultivators can still be bought directly for 80 Insight. Drawing pays more on average (at worst 100 Insight for a random Cultivator plus Skins and Jade); buying directly pays for choosing.
+- **Determinism:** draws use a seeded generator whose state is stored in `meta.json`, never the system generator, so `GameCore` stays deterministic and testable.
+
+### M49d: the Daily Check-In
+
+- The **7-day cycle** stays, and missing a day still does not reset it.
+- Days **1, 2, 4 and 5** give **5, 5, 8 and 10 Insight**.
+- Days **3 and 6** give **10 Immortal Jade** each.
+- Day **7** gives **one free Fate Lot** from an unlocked Sect the player picks. It replaces the Backpack theme and the 20-Insight fallback.
+- **Effect:** check-in Insight falls from 48 to 28 a week; the 20 Jade a week now pays for cosmetics.
 
 ---
 
