@@ -2552,6 +2552,7 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - **Change:** the Orrery fires adjacent **Scrolls** on a cooldown of about **3.9s** (the Resonance Focus's), so its trigger becomes cooldown, not passive. Its two auras (adjacent Scrolls, adjacent Lightning Items) drop from +25 to about **+15** power, so it is a combined upgrade rather than the sum of both ingredients.
 - **Scope:** this Item only. There is no general rule that an Evolved Item keeps its Reagent's effect.
 - **Balance:** a Simulator pass, paired with `main`. Mage Expert is already above its ceiling (14ac), so the auras or cooldown give way first if it rises.
+- **As built (2026-12-15):** cooldown **3.9s**, fire adjacent Scrolls, auras **+15** and **+15**, as decided. Simulator, Mage, 400 Runs each, paired with `main`: Expert **82.5%** against 82.8% (-0.2, interval -1.1 to +0.6, 3 Runs changed) and Novice **24.8%** against 24.8% (no Run changed). The Orrery is rare (held in 46 Expert battles), so nothing else was tuned. Its Worth is now x1.12 of its Tier budget.
 
 ### M49b: Immortal Jade
 
