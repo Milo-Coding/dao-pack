@@ -2561,6 +2561,7 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - **It comes from** the Daily Check-In (M49d) and Fate Lots (M49c).
 - **Insight** still buys Items, Cultivators (80) and Fate Lots.
 - **Saves:** Skins and themes already owned stay owned. Jade is a new field in `meta.json`.
+- **As built (2026-12-15):** `immortalJade` in `meta.json` (optional, no schema bump), `price` on each theme in `cosmetics.json`. The Themes screen is gone: the **Wardrobe** lists the Backpack themes above the Skins, with Use or Buy, and shows Jade in place of Insight. The main menu shows Insight and Jade side by side. Checked in the app (iPhone 15 Pro Max): bought Jade Dawn for 30 Jade and it was put on at once.
 
 ### M49c: Fate Lots
 
