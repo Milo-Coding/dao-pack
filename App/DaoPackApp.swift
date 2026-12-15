@@ -24,7 +24,6 @@ struct RootView: View {
             case .pathSelect: PathSelectView()
             case .run: RunView()
             case .collection: CollectionLogView()
-            case .themes: ThemesView()
             case .settings: SettingsView()
             case .wardrobe: WardrobeView()
             }

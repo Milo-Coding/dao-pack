@@ -586,6 +586,8 @@ public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
     public var accent: String
     /// Owned from the start.
     public var starting: Bool
+    /// Immortal Jade to buy it in the Wardrobe (GDD 14ad). Nil for a starting theme.
+    public var price: Int?
 }
 
 /// How one Cultivator's starting numbers differ from `balance.json` (GDD 14y). Every field is
@@ -671,7 +673,7 @@ public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
     public var flavor: String
     /// The character sheet it is drawn with, in `sheets.json`.
     public var sprite: String
-    /// Insight to buy it in the Wardrobe.
+    /// Immortal Jade to buy it in the Wardrobe (GDD 14ad, M49b).
     public var price: Int
 
     public init(id: String, cultivator: String, name: String, flavor: String, sprite: String, price: Int) {
@@ -1352,6 +1354,10 @@ public struct ContentLibrary: Sendable {
         if Set(skins.map(\.sprite)).count != skins.count { problems.append("Two Skins share a sheet") }
         let hex = Set("0123456789abcdefABCDEF")
         for c in cosmetics {
+            // A theme not owned from the start is bought with Immortal Jade (GDD 14ad).
+            if c.starting ? c.price != nil : (c.price ?? 0) <= 0 {
+                problems.append("\(c.id): a starting theme has no price, any other a positive one")
+            }
             for value in [c.background, c.panel, c.cell, c.accent] where value.count != 6 || !value.allSatisfy(hex.contains) {
                 problems.append("\(c.id): bad color \(value)")
             }

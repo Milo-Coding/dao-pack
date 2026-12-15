@@ -62,12 +62,14 @@ public struct CheckInResult: Hashable, Sendable {
 
 public enum MetaError: Error, Equatable {
     case notEnoughInsight
+    case notEnoughJade
     case unknownItem
     case alreadyUnlocked
     case notOwned
     case pathLocked
     case unknownCultivator
     case unknownSkin
+    case unknownCosmetic
 }
 
 /// Everything that persists across Runs (GDD section 10): Insight, unlocks, the Collection
@@ -108,8 +110,20 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public var skinsEquipped: [String: String]?
     /// Rivals beaten at least once, by Cultivator id (GDD 14z, M43). Optional so older saves load.
     public var beatenRivals: Set<String>?
+    /// Immortal Jade, the meta currency that buys Skins and Backpack themes (GDD 14ad, M49b).
+    /// Optional so older saves load; read it through `jade`.
+    public var immortalJade: Int?
 
     public init() {}
+
+    /// Immortal Jade held.
+    public var jade: Int {
+        get { immortalJade ?? 0 }
+        set { immortalJade = newValue }
+    }
+
+    /// Adds Immortal Jade.
+    public mutating func earnJade(_ amount: Int) { jade += amount }
 
     // MARK: Unlocks
 
@@ -322,6 +336,15 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         cosmetic.starting || ownedCosmetics.contains(cosmetic.id)
     }
 
+    /// Buys a Backpack theme with Immortal Jade in the Wardrobe (GDD 14ad, M49b).
+    public mutating func buy(cosmetic id: String, content: ContentLibrary) throws {
+        guard let cosmetic = content.cosmetic(id) else { throw MetaError.unknownCosmetic }
+        guard !owns(cosmetic), let price = cosmetic.price else { throw MetaError.alreadyUnlocked }
+        guard jade >= price else { throw MetaError.notEnoughJade }
+        jade -= price
+        ownedCosmetics.insert(id)
+    }
+
     public mutating func select(cosmetic id: String, content: ContentLibrary) throws {
         guard let cosmetic = content.cosmetic(id), owns(cosmetic) else { throw MetaError.notOwned }
         selectedCosmetic = id
@@ -383,13 +406,13 @@ public struct MetaProgress: Codable, Hashable, Sendable {
 
     public func owns(_ skin: SkinDefinition) -> Bool { (skinsOwned ?? []).contains(skin.id) }
 
-    /// Buys a Skin with Insight in the Wardrobe. Any Skin can be bought, even for a Cultivator not
+    /// Buys a Skin with Immortal Jade in the Wardrobe (GDD 14ad, M49b). Any Skin can be bought, even for a Cultivator not
     /// owned yet; it is equipped at once, or when that Cultivator is bought.
     public mutating func buy(skin id: String, content: ContentLibrary) throws {
         guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
         guard !owns(skin) else { throw MetaError.alreadyUnlocked }
-        guard insight >= skin.price else { throw MetaError.notEnoughInsight }
-        insight -= skin.price
+        guard jade >= skin.price else { throw MetaError.notEnoughJade }
+        jade -= skin.price
         skinsOwned = (skinsOwned ?? []).union([id])
         try? equip(skin: id, content: content)
     }

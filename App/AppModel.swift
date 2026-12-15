@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, themes, settings, wardrobe }
+    enum Screen { case home, pathSelect, run, collection, settings, wardrobe }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -566,7 +566,21 @@ final class AppModel: ObservableObject {
             toast = wearing ? "\(skin.name) equipped" : "\(skin.name) is yours. It equips once \(wearer?.name ?? "they") joins you"
         } catch {
             Haptics.warning()
-            toast = "Not enough Insight"
+            toast = "Not enough Immortal Jade"
+        }
+    }
+
+    /// Buys a Backpack theme with Immortal Jade and puts it on (GDD 14ad, M49b).
+    func buyTheme(_ id: String) {
+        guard let content else { return }
+        do {
+            try meta.buy(cosmetic: id, content: content)
+            saveMeta()
+            Haptics.success()
+            selectTheme(id)
+        } catch {
+            Haptics.warning()
+            toast = "Not enough Immortal Jade"
         }
     }
 
