@@ -45,7 +45,7 @@ _Avoid_: Quit, retire
 ### Building
 
 **Cultivator**:
-One of the named heroes the player can play, who fights automatically using the Items in the Backpack. Each Cultivator belongs to one Sect and has their own stats and Innate. Every Sect starts with its Disciple; the other Cultivators are bought with Insight.
+One of the named heroes the player can play, who fights automatically using the Items in the Backpack. Each Cultivator belongs to one Sect and has their own stats and Innate. Every Sect starts with its Disciple; the other Cultivators are bought with Insight or won from Fate Lots.
 _Avoid_: Hero, avatar, character
 
 **Innate**:
@@ -124,6 +124,14 @@ _Avoid_: Gold, coins
 The meta currency earned across Runs and spent on unlocks.
 _Avoid_: XP, gems
 
+**Immortal Jade**:
+The meta currency that buys Skins and Backpack themes in the Wardrobe. It comes from the Daily Check-In and from Fate Lots, including as the replacement for a Skin or Cultivator the player already owns. Never earned or spent inside a Run.
+_Avoid_: High-grade Spirit Stones, gems, premium currency
+
+**Fate Lot**:
+One random draw from a Sect's own pool of its Cultivators, its Skins and small amounts of Immortal Jade. Each Sect has its own pool.
+_Avoid_: Gacha, pull, roll, loot box, summon
+
 **Refinement**:
 Combining two Items into a stronger or changed Item by following a Recipe.
 _Avoid_: Merge, upgrade, fuse, fusion
@@ -195,11 +203,11 @@ The persistent record of every Item and Recipe the player has discovered. A disc
 _Avoid_: Codex, bestiary
 
 **Daily Check-In**:
-A reward granted once per calendar day for opening the game, giving currency and cosmetics only, never power.
+A reward granted once per calendar day for opening the game, giving currency and Fate Lots only, never power.
 _Avoid_: Login bonus, streak reward
 
 **Skin**:
-A look for one Cultivator, covering every Pose. Each Cultivator starts with their own look; Skins are bought with Insight in the Wardrobe and equipped one per Cultivator. Cosmetic only.
+A look for one Cultivator, covering every Pose. Each Cultivator starts with their own look; Skins are bought with Immortal Jade in the Wardrobe or won from Fate Lots, and equipped one per Cultivator. Cosmetic only.
 _Avoid_: Outfit, costume
 
 **Cultivator Select**:
@@ -207,7 +215,7 @@ The screen a Sect opens on, where the player picks which of that Sect's Cultivat
 _Avoid_: Character select, hero select, roster
 
 **Wardrobe**:
-The main-menu screen where the player buys Skins with Insight and equips them.
+The main-menu screen where the player buys Skins and Backpack themes with Immortal Jade and equips them.
 _Avoid_: Skin shop, store, closet
 
 ### Presentation
