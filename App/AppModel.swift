@@ -6,7 +6,7 @@ import SwiftUI
 /// No game rules here.
 @MainActor
 final class AppModel: ObservableObject {
-    enum Screen { case home, pathSelect, run, collection, settings, wardrobe }
+    enum Screen { case home, pathSelect, run, collection, settings, wardrobe, fateLots }
 
     let content: ContentLibrary?
     let loadError: String?
@@ -30,6 +30,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var lastRewards: RunRewards?
     @Published private(set) var settings = Settings()
     @Published var checkInResult: CheckInResult?
+    /// The last Fate Lot drawn, shown in a sheet (GDD 14ad, M49c).
+    @Published var fateLotResult: FateLotResult?
     @Published var toast: String?
 
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -567,6 +569,32 @@ final class AppModel: ObservableObject {
         } catch {
             Haptics.warning()
             toast = "Not enough Immortal Jade"
+        }
+    }
+
+    // MARK: Fate Lots (GDD 14ad, M49c)
+
+    /// The Fate Lot rules in one line, from the content's numbers.
+    var fateLotRules: String {
+        guard let f = content?.balance.fateLot else { return "" }
+        return "Each draw costs \(f.price) Insight: a Cultivator (\(f.cultivatorPercent)%), a Skin (\(f.skinPercent)%) or \(f.jadeMin) to \(f.jadeMax) Immortal Jade. "
+            + "Every \(f.pity)th draw on a Sect without a Cultivator gives one. Anything you already own becomes Jade."
+    }
+
+    func drawFateLot(path: String, free: Bool = false) {
+        guard let content else { return }
+        // GameCore draws from its own seeded generator; the app only seeds it once (CLAUDE.md).
+        if meta.fateLotState == nil { meta.fateLotState = UInt64.random(in: .min ... .max) }
+        do {
+            fateLotResult = try meta.drawFateLot(path: path, free: free, content: content)
+            saveMeta()
+            Haptics.success()
+        } catch MetaError.pathLocked {
+            Haptics.warning()
+            toast = "Unlock the Sect first"
+        } catch {
+            Haptics.warning()
+            toast = "Not enough Insight"
         }
     }
 
