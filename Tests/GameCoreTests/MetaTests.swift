@@ -155,18 +155,20 @@ final class MetaTests: XCTestCase {
         XCTAssertTrue(meta.canCheckIn(today: 101))
     }
 
-    func testSevenDayCycleGivesInsightThenACosmetic() {
+    func testSevenDayCycleGivesInsightJadeAndAFreeFateLot() {
+        // GDD 14ad, M49d (tune).
+        XCTAssertEqual(content.balance.checkInRewards,
+                       [.insight(5), .insight(5), .jade(10), .insight(8), .insight(10), .jade(10), .fateLot(1)])
         var meta = MetaProgress()
-        let insight = content.balance.checkInInsight
-        for day in 1...6 {
-            let result = meta.checkIn(today: day, content: content)!
-            XCTAssertEqual(result.day, day)
-            XCTAssertEqual(result.reward, .insight(insight[day - 1]))
+        for (index, reward) in content.balance.checkInRewards.enumerated() {
+            let result = meta.checkIn(today: index + 1, content: content)!
+            XCTAssertEqual(result.day, index + 1)
+            XCTAssertEqual(result.reward, reward)
         }
-        let seventh = meta.checkIn(today: 7, content: content)!
-        XCTAssertEqual(seventh.day, 7)
-        guard case .cosmetic(let id) = seventh.reward else { return XCTFail("day 7 gives a cosmetic") }
-        XCTAssertTrue(meta.ownedCosmetics.contains(id))
+        XCTAssertEqual(meta.insight, 28)
+        XCTAssertEqual(meta.jade, 20)
+        XCTAssertEqual(meta.freeFateLots, 1)
+        XCTAssertTrue(meta.ownedCosmetics.isEmpty, "day 7 no longer gives a theme")
         XCTAssertEqual(meta.checkIn(today: 8, content: content)?.day, 1, "cycle restarts")
     }
 
@@ -177,11 +179,11 @@ final class MetaTests: XCTestCase {
         XCTAssertEqual(meta.checkIn(today: 30, content: content)?.day, 3)
     }
 
-    func testDaySevenFallsBackToInsightWhenAllCosmeticsOwned() {
+    func testFreeFateLotsAddUpAndSurviveASave() throws {
         var meta = MetaProgress()
-        meta.ownedCosmetics = Set(content.cosmetics.map(\.id))
-        meta.checkInStreakDay = 6
-        XCTAssertEqual(meta.checkIn(today: 1, content: content)?.reward, .insight(content.balance.checkInFallbackInsight))
+        for week in 0..<2 { for day in 1...7 { _ = meta.checkIn(today: week * 7 + day, content: content) } }
+        XCTAssertEqual(meta.freeFateLots, 2)
+        XCTAssertEqual(try MetaSave.decode(MetaSave.encode(meta)).freeFateLots, 2)
     }
 
     // MARK: Cosmetics

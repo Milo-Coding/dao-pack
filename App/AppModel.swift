@@ -581,12 +581,13 @@ final class AppModel: ObservableObject {
             + "Every \(f.pity)th draw on a Sect without a Cultivator gives one. Anything you already own becomes Jade."
     }
 
-    func drawFateLot(path: String, free: Bool = false) {
+    /// Draws a Fate Lot, using a free one from the Daily Check-In first.
+    func drawFateLot(path: String) {
         guard let content else { return }
         // GameCore draws from its own seeded generator; the app only seeds it once (CLAUDE.md).
         if meta.fateLotState == nil { meta.fateLotState = UInt64.random(in: .min ... .max) }
         do {
-            fateLotResult = try meta.drawFateLot(path: path, free: free, content: content)
+            fateLotResult = try meta.drawFateLot(path: path, content: content)
             saveMeta()
             Haptics.success()
         } catch MetaError.pathLocked {

@@ -746,10 +746,8 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var insightPerDiscovery: Int
     /// Insight for the first time a Recipe is crafted.
     public var insightPerRecipe: Int
-    /// Daily Check-In Insight for days 1 to 6. Day 7 gives a cosmetic.
-    public var checkInInsight: [Int]
-    /// Day 7 Insight once every cosmetic is owned.
-    public var checkInFallbackInsight: Int
+    /// The Daily Check-In's reward for each of its 7 days (GDD 14ad, M49d).
+    public var checkInRewards: [CheckInReward]
     /// Shop weight of the current Region's favored Element; other Elements weigh 1.
     /// Optional so older content still loads.
     public var regionFavoredWeight: Double?
@@ -1299,7 +1297,8 @@ public struct ContentLibrary: Sendable {
         if b.tierOdds.isEmpty || b.tierOdds.contains(where: { $0.weights.reduce(0, +) <= 0 || $0.weights.count > Self.maxBaseTier }) {
             problems.append("balance: tier odds need positive weights for at most \(Self.maxBaseTier) Tiers")
         }
-        if b.checkInInsight.count != 6 { problems.append("balance: checkInInsight needs 6 days") }
+        if b.checkInRewards.count != 7 { problems.append("balance: checkInRewards needs 7 days") }
+        if b.checkInRewards.contains(where: { $0.amount <= 0 }) { problems.append("balance: every check-in reward must be positive") }
         if items.contains(where: { ($0.unlockCost ?? 1) <= 0 }) { problems.append("unlockCost must be positive") }
         if startingItemIDs.count < b.shopSize { problems.append("Fewer starting Items than shop slots") }
         if !cosmetics.isEmpty && !cosmetics.contains(where: \.starting) { problems.append("No starting cosmetic") }

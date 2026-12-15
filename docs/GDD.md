@@ -2581,6 +2581,7 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - Days **3 and 6** give **10 Immortal Jade** each.
 - Day **7** gives **one free Fate Lot** from an unlocked Sect the player picks. It replaces the Backpack theme and the 20-Insight fallback.
 - **Effect:** check-in Insight falls from 48 to 28 a week; the 20 Jade a week now pays for cosmetics.
+- **As built (2026-12-15):** `checkInRewards` in `balance.json` lists all 7 days (it replaces `checkInInsight` and `checkInFallbackInsight`). A free Fate Lot waits in `meta.json` and is used before Insight on whichever Sect the player draws next; the Fate Lots screen then shows **Free** on every card. The check-in sheet shows each day's reward, and day 7 offers to open the Fate Lots. Checked in the app: day 3 gave 10 Jade. Day 7 is covered by unit tests only.
 
 ---
 
