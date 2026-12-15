@@ -56,6 +56,14 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                if model.content?.balance.fateLot != nil {
+                    Button {
+                        model.screen = .fateLots
+                    } label: {
+                        Label("Fate Lots", systemImage: "seal")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                }
                 if !(model.content?.skins.isEmpty ?? true) || !(model.content?.cosmetics.isEmpty ?? true) {
                     Button {
                         model.screen = .wardrobe

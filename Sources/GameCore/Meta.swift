@@ -113,6 +113,10 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     /// Immortal Jade, the meta currency that buys Skins and Backpack themes (GDD 14ad, M49b).
     /// Optional so older saves load; read it through `jade`.
     public var immortalJade: Int?
+    /// The Fate Lot generator's state (GDD 14ad, M49c). Nil until the app seeds it or the first draw.
+    public var fateLotState: UInt64?
+    /// Fate Lots drawn on each Sect id since it last gave a Cultivator, for the pity rule.
+    public var fateLotPity: [String: Int]?
 
     public init() {}
 
