@@ -152,56 +152,11 @@ struct CollectionDetail: View {
     }
 }
 
-/// Backpack themes: the first-build cosmetics (Daily Check-In day 7).
-struct ThemesView: View {
-    @EnvironmentObject var model: AppModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Button { model.screen = .home } label: { Image(systemName: "chevron.left") }
-                Text("Themes").font(.title2.bold())
-            }
-            Text("Earn new themes on day 7 of the Daily Check-In. Themes change looks only.")
-                .font(.caption).foregroundStyle(.secondary)
-            ForEach(model.content?.cosmetics ?? []) { cosmetic in
-                let owned = model.meta.owns(cosmetic)
-                let active = model.meta.activeCosmetic(model.content!)?.id == cosmetic.id
-                Button {
-                    model.selectTheme(cosmetic.id)
-                } label: {
-                    HStack(spacing: 12) {
-                        HStack(spacing: 0) {
-                            ForEach([cosmetic.background, cosmetic.panel, cosmetic.cell, cosmetic.accent], id: \.self) {
-                                Color(hex: $0).frame(width: 18, height: 36)
-                            }
-                        }
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        Text(cosmetic.name).font(.headline)
-                        Spacer()
-                        if active {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
-                        } else if !owned {
-                            Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding()
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-                    .opacity(owned ? 1 : 0.45)
-                }
-                .buttonStyle(.plain)
-                .disabled(!owned)
-            }
-            Spacer()
-        }
-        .padding()
-    }
-}
-
 // MARK: Wardrobe (GDD 14y)
 
-/// The Wardrobe: every Cultivator's Skins, by Sect, bought with Insight and equipped here. Skins
-/// change looks only. A Skin for a Cultivator not owned yet can be bought, and equips once they are.
+/// The Wardrobe: every Cultivator's Skins, by Sect, and the Backpack themes, bought with Immortal
+/// Jade (GDD 14ad) and equipped here. Both change looks only. A Skin for a Cultivator not owned yet
+/// can be bought, and equips once they are.
 struct WardrobeView: View {
     @EnvironmentObject var model: AppModel
 
@@ -212,13 +167,20 @@ struct WardrobeView: View {
                     .accessibilityLabel("Back")
                 Text("Wardrobe").font(.title2.bold())
                 Spacer()
-                Label("\(model.meta.insight)", systemImage: "sparkles")
-                    .font(.headline).foregroundStyle(Theme.insight)
+                Label("\(model.meta.jade)", systemImage: Theme.jadeSymbol)
+                    .font(.headline).foregroundStyle(Theme.jade)
+                    .accessibilityLabel("\(model.meta.jade) Immortal Jade")
             }
-            Text("Skins change how a Cultivator looks, never how they fight.")
+            Text("Skins and themes change looks, never how anyone fights.")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if let cosmetics = model.content?.cosmetics, !cosmetics.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Backpack themes").font(.headline)
+                            ForEach(cosmetics) { ThemeCard(cosmetic: $0) }
+                        }
+                    }
                     ForEach(model.content?.paths ?? []) { path in
                         let skins = (model.content?.cultivators(path: path.id) ?? [])
                             .flatMap { model.content?.skins(cultivator: $0.id) ?? [] }
@@ -233,6 +195,44 @@ struct WardrobeView: View {
             }
         }
         .padding()
+    }
+}
+
+/// One Backpack theme: its colors and name, and In use, Use or Buy.
+struct ThemeCard: View {
+    @EnvironmentObject var model: AppModel
+    let cosmetic: CosmeticDefinition
+
+    var body: some View {
+        let owned = model.meta.owns(cosmetic)
+        let active = model.meta.activeCosmetic(model.content!)?.id == cosmetic.id
+        HStack(spacing: 12) {
+            HStack(spacing: 0) {
+                ForEach([cosmetic.background, cosmetic.panel, cosmetic.cell, cosmetic.accent], id: \.self) {
+                    Color(hex: $0).frame(width: 18, height: 36)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            Text(cosmetic.name).font(.subheadline.bold())
+            Spacer(minLength: 4)
+            if active {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent)
+                    .accessibilityLabel("In use")
+            } else if owned {
+                Button("Use") { model.selectTheme(cosmetic.id) }
+                    .font(.subheadline.bold()).buttonStyle(.bordered)
+            } else if let price = cosmetic.price {
+                Button { model.buyTheme(cosmetic.id) } label: {
+                    Label("\(price)", systemImage: Theme.jadeSymbol).font(.subheadline.bold())
+                }
+                .buttonStyle(.borderedProminent).tint(Theme.jade)
+                .disabled(model.meta.jade < price)
+                .accessibilityLabel("Buy \(cosmetic.name) for \(price) Immortal Jade")
+            }
+        }
+        .padding(10)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? Theme.accent : .clear, lineWidth: 2))
     }
 }
 
@@ -270,11 +270,11 @@ struct SkinCard: View {
                 }
             } else {
                 Button { model.buySkin(skin.id) } label: {
-                    Label("\(skin.price)", systemImage: "sparkles").font(.subheadline.bold())
+                    Label("\(skin.price)", systemImage: Theme.jadeSymbol).font(.subheadline.bold())
                 }
-                .buttonStyle(.borderedProminent).tint(Theme.insight)
-                .disabled(model.meta.insight < skin.price)
-                .accessibilityLabel("Buy \(skin.name) for \(skin.price) Insight")
+                .buttonStyle(.borderedProminent).tint(Theme.jade)
+                .disabled(model.meta.jade < skin.price)
+                .accessibilityLabel("Buy \(skin.name) for \(skin.price) Immortal Jade")
             }
         }
         .padding(10)

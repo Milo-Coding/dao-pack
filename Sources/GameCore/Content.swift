@@ -586,6 +586,8 @@ public struct CosmeticDefinition: Codable, Hashable, Identifiable, Sendable {
     public var accent: String
     /// Owned from the start.
     public var starting: Bool
+    /// Immortal Jade to buy it in the Wardrobe (GDD 14ad). Nil for a starting theme.
+    public var price: Int?
 }
 
 /// How one Cultivator's starting numbers differ from `balance.json` (GDD 14y). Every field is
@@ -671,7 +673,7 @@ public struct SkinDefinition: Codable, Hashable, Identifiable, Sendable {
     public var flavor: String
     /// The character sheet it is drawn with, in `sheets.json`.
     public var sprite: String
-    /// Insight to buy it in the Wardrobe.
+    /// Immortal Jade to buy it in the Wardrobe (GDD 14ad, M49b).
     public var price: Int
 
     public init(id: String, cultivator: String, name: String, flavor: String, sprite: String, price: Int) {
@@ -771,6 +773,8 @@ public struct BalanceConfig: Codable, Hashable, Sendable {
     public var rivalRounds: [Int]?
     /// Insight for beating each Rival the first time (GDD 14z, M43, tune).
     public var rivalInsight: Int?
+    /// Fate Lots (GDD 14ad, M49c). Optional so older content loads; without it there are none.
+    public var fateLot: FateLotConfig?
     /// Expected contribution per cell at Tier 1, 2, ... 6, relative to Tier 1 (GDD 14k). Used
     /// only by the Simulator's report, never by the rules.
     public var tierPowerBudget: [Double]?
@@ -1350,8 +1354,19 @@ public struct ContentLibrary: Sendable {
             if s.sprite == c.sprite { problems.append("\(s.id): a Skin needs its own sheet, not \(c.name)'s") }
         }
         if Set(skins.map(\.sprite)).count != skins.count { problems.append("Two Skins share a sheet") }
+        if let f = balance.fateLot {
+            if f.price <= 0 || f.pity < 1 { problems.append("Fate Lot: price and pity must be positive") }
+            if f.cultivatorPercent < 0 || f.skinPercent < 0 || f.cultivatorPercent + f.skinPercent > 100 {
+                problems.append("Fate Lot: Cultivator and Skin percents must be 0 to 100 together")
+            }
+            if f.jadeMin < 1 || f.jadeMax < f.jadeMin { problems.append("Fate Lot: Jade from 1 up, min at most max") }
+        }
         let hex = Set("0123456789abcdefABCDEF")
         for c in cosmetics {
+            // A theme not owned from the start is bought with Immortal Jade (GDD 14ad).
+            if c.starting ? c.price != nil : (c.price ?? 0) <= 0 {
+                problems.append("\(c.id): a starting theme has no price, any other a positive one")
+            }
             for value in [c.background, c.panel, c.cell, c.accent] where value.count != 6 || !value.allSatisfy(hex.contains) {
                 problems.append("\(c.id): bad color \(value)")
             }

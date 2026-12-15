@@ -15,7 +15,8 @@
     "panel": "1D3A30",
     "cell": "244A3D",
     "accent": "5FE3A1",
-    "starting": false
+    "starting": false,
+    "price": 30
   },
   {
     "id": "crimson_peak",
@@ -24,7 +25,8 @@
     "panel": "3A1A22",
     "cell": "4A222C",
     "accent": "FF5C6C",
-    "starting": false
+    "starting": false,
+    "price": 30
   },
   {
     "id": "azure_cloud",
@@ -33,7 +35,8 @@
     "panel": "1B2A45",
     "cell": "233756",
     "accent": "5CB8FF",
-    "starting": false
+    "starting": false,
+    "price": 30
   },
   {
     "id": "golden_pavilion",
@@ -42,6 +45,7 @@
     "panel": "3A3012",
     "cell": "4A3D18",
     "accent": "FFD34D",
-    "starting": false
+    "starting": false,
+    "price": 30
   }
 ]

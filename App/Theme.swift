@@ -65,6 +65,9 @@ enum Theme {
     static let outgoing = Color(red: 1.0, green: 0.4, blue: 0.85)
     static let incoming = Color(red: 0.45, green: 0.95, blue: 0.45)
     static let insight = Color(red: 0.75, green: 0.6, blue: 1.0)
+    /// Immortal Jade (GDD 14ad), with `jadeSymbol`.
+    static let jade = Color(red: 0.45, green: 0.85, blue: 0.5)
+    static let jadeSymbol = "seal.fill"
 }
 
 enum Haptics {

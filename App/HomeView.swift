@@ -9,9 +9,10 @@ struct HomeView: View {
             HStack {
                 Label("\(model.meta.insight) Insight", systemImage: "sparkles")
                     .font(.headline).foregroundStyle(Theme.insight)
+                Label("\(model.meta.jade) Jade", systemImage: Theme.jadeSymbol)
+                    .font(.headline).foregroundStyle(Theme.jade)
+                    .accessibilityLabel("\(model.meta.jade) Immortal Jade")
                 Spacer()
-                Button { model.screen = .themes } label: { Image(systemName: "paintpalette.fill") }
-                    .accessibilityLabel("Themes")
                 Button { model.screen = .settings } label: { Image(systemName: "gearshape.fill") }
                     .accessibilityLabel("Settings")
             }
@@ -55,7 +56,15 @@ struct HomeView: View {
                     Label("Collection Log", systemImage: "books.vertical.fill")
                 }
                 .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
-                if !(model.content?.skins.isEmpty ?? true) {
+                if model.content?.balance.fateLot != nil {
+                    Button {
+                        model.screen = .fateLots
+                    } label: {
+                        Label("Fate Lots", systemImage: "seal")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
+                }
+                if !(model.content?.skins.isEmpty ?? true) || !(model.content?.cosmetics.isEmpty ?? true) {
                     Button {
                         model.screen = .wardrobe
                     } label: {

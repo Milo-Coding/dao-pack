@@ -1,14 +1,16 @@
 import XCTest
 @testable import GameCore
 
-/// Skins (GDD 14y): a new outfit for one Cultivator, bought with Insight in the Wardrobe and
+/// Skins (GDD 14y): a new outfit for one Cultivator, bought with Immortal Jade (GDD 14ad) in the Wardrobe and
 /// equipped one per Cultivator. Cosmetic only.
 final class SkinTests: XCTestCase {
     let content = TestContent.library
 
-    func rich(_ insight: Int = 500) -> MetaProgress {
+    /// Holds `amount` of both Insight (for Cultivators) and Immortal Jade (for Skins).
+    func rich(_ amount: Int = 500) -> MetaProgress {
         var meta = MetaProgress()
-        meta.insight = insight
+        meta.insight = amount
+        meta.jade = amount
         return meta
     }
 
@@ -70,22 +72,24 @@ final class SkinTests: XCTestCase {
         }
     }
 
-    func testBuyingCostsInsightAndEquipsAnOwnedCultivatorsSkinAtOnce() throws {
+    func testBuyingCostsJadeAndEquipsAnOwnedCultivatorsSkinAtOnce() throws {
         var meta = rich(100)
         try meta.buy(skin: "sword_disciple_maple", content: content)
-        XCTAssertEqual(meta.insight, 40)
+        XCTAssertEqual(meta.jade, 40)
+        XCTAssertEqual(meta.insight, 100, "Skins no longer cost Insight")
         let disciple = content.cultivator("sword_disciple")!
         XCTAssertEqual(meta.activeSkin(cultivator: disciple, content: content)?.id, "sword_disciple_maple")
         XCTAssertEqual(meta.sprite(disciple, content: content), "skin_sword_disciple_maple")
         XCTAssertEqual(meta.cultivatorSprite(path: "sword", content: content), "skin_sword_disciple_maple")
     }
 
-    func testBuyingNeedsEnoughInsightAndOnlyOnce() throws {
+    func testBuyingNeedsEnoughJadeAndOnlyOnce() throws {
         var meta = rich(59)
+        meta.insight = 1000
         XCTAssertThrowsError(try meta.buy(skin: "sword_disciple_maple", content: content)) {
-            XCTAssertEqual($0 as? MetaError, .notEnoughInsight)
+            XCTAssertEqual($0 as? MetaError, .notEnoughJade)
         }
-        meta.insight = 200
+        meta.jade = 200
         try meta.buy(skin: "sword_disciple_maple", content: content)
         XCTAssertThrowsError(try meta.buy(skin: "sword_disciple_maple", content: content)) {
             XCTAssertEqual($0 as? MetaError, .alreadyUnlocked)
@@ -93,7 +97,7 @@ final class SkinTests: XCTestCase {
         XCTAssertThrowsError(try meta.buy(skin: "no_such_skin", content: content)) {
             XCTAssertEqual($0 as? MetaError, .unknownSkin)
         }
-        XCTAssertEqual(meta.insight, 140)
+        XCTAssertEqual(meta.jade, 140)
     }
 
     func testAnUnownedCultivatorsSkinIsWornOnceTheyAreBought() throws {
@@ -130,6 +134,39 @@ final class SkinTests: XCTestCase {
         meta.skinsEquipped = ["mage_disciple": "sword_disciple_maple"]
         XCTAssertNil(meta.activeSkin(cultivator: content.cultivator("mage_disciple")!, content: content))
         XCTAssertEqual(meta.cultivatorSprite(path: "mage", content: content), "cultivator_mage")
+    }
+
+    // MARK: Backpack themes (GDD 14ad, M49b)
+
+    func testAThemeIsBoughtWithJadeOnce() throws {
+        let theme = content.cosmetics.first { !$0.starting }!
+        var meta = MetaProgress()
+        meta.jade = 29
+        XCTAssertThrowsError(try meta.buy(cosmetic: theme.id, content: content)) {
+            XCTAssertEqual($0 as? MetaError, .notEnoughJade)
+        }
+        meta.jade = 40
+        try meta.buy(cosmetic: theme.id, content: content)
+        XCTAssertEqual(meta.jade, 10)
+        XCTAssertTrue(meta.owns(theme))
+        try meta.select(cosmetic: theme.id, content: content)
+        XCTAssertThrowsError(try meta.buy(cosmetic: theme.id, content: content)) {
+            XCTAssertEqual($0 as? MetaError, .alreadyUnlocked)
+        }
+        let starting = content.cosmetics.first(where: \.starting)!
+        XCTAssertThrowsError(try meta.buy(cosmetic: starting.id, content: content)) {
+            XCTAssertEqual($0 as? MetaError, .alreadyUnlocked)
+        }
+        XCTAssertThrowsError(try meta.buy(cosmetic: "no_such_theme", content: content)) {
+            XCTAssertEqual($0 as? MetaError, .unknownCosmetic)
+        }
+    }
+
+    func testJadeSurvivesASaveAndAnOldSaveHasNone() throws {
+        XCTAssertEqual(MetaProgress().jade, 0)
+        var meta = MetaProgress()
+        meta.earnJade(25)
+        XCTAssertEqual(try MetaSave.decode(MetaSave.encode(meta)).jade, 25)
     }
 
     // MARK: Saves

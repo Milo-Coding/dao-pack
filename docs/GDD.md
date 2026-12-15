@@ -2561,6 +2561,7 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - **It comes from** the Daily Check-In (M49d) and Fate Lots (M49c).
 - **Insight** still buys Items, Cultivators (80) and Fate Lots.
 - **Saves:** Skins and themes already owned stay owned. Jade is a new field in `meta.json`.
+- **As built (2026-12-15):** `immortalJade` in `meta.json` (optional, no schema bump), `price` on each theme in `cosmetics.json`. The Themes screen is gone: the **Wardrobe** lists the Backpack themes above the Skins, with Use or Buy, and shows Jade in place of Insight. The main menu shows Insight and Jade side by side. Checked in the app (iPhone 15 Pro Max): bought Jade Dawn for 30 Jade and it was put on at once.
 
 ### M49c: Fate Lots
 
@@ -2571,6 +2572,7 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - **Duplicates:** a Skin already owned becomes **20 Jade**; a Cultivator already owned becomes **40 Jade**.
 - **Alongside, not instead:** Cultivators can still be bought directly for 80 Insight. Drawing pays more on average (at worst 100 Insight for a random Cultivator plus Skins and Jade); buying directly pays for choosing.
 - **Determinism:** draws use a seeded generator whose state is stored in `meta.json`, never the system generator, so `GameCore` stays deterministic and testable.
+- **As built (2026-12-15):** `fateLot` in `balance.json`; the generator state and the pity counts live in `meta.json` (optional fields). The app seeds the generator once with the system generator; every draw after that comes from `GameCore`. The pool is read from the content, so it is every non-Disciple Cultivator of the Sect (the **Mage Sect has 4**, not 3) and every Skin of its Cultivators. A **Fate Lots** button on the main menu opens one card per Sect, with its Cultivators (dimmed until owned), the draws left until a Cultivator is sure, and Draw; a sheet shows the prize. Checked in the app: a Sword draw gave a Skin already owned, which became 20 Jade.
 
 ### M49d: the Daily Check-In
 
