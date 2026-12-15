@@ -10,3 +10,4 @@ docs/audio-previews/
 ml/.venv/
 ml/runs/
 __pycache__/
+.build-wasm/

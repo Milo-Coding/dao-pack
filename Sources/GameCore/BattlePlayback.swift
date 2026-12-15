@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// `battle.json`: where the playback of a fight stood when the app left the foreground, so a
 /// fight in progress can resume paused after the app is closed (GDD 14o). The battle itself is

@@ -8,7 +8,7 @@ Numbers marked **(tune)** are starting values chosen to get a first playable run
 
 ## 1. Overview
 
-**Dao Pack** is a solo, offline, iOS-only roguelike auto-battler. Between fights the player shops for Items and arranges them in a Backpack grid. Then the Cultivator fights automatically, and the quality of the arrangement decides the result.
+**Dao Pack** is a solo, offline roguelike auto-battler for iOS, also playable in a web browser (14ae). Between fights the player shops for Items and arranges them in a Backpack grid. Then the Cultivator fights automatically, and the quality of the arrangement decides the result.
 
 - **Platform:** iPhone, portrait, one-handed play. Native Swift.
 - **Audience:** the developer, for personal enjoyment. No store release, no monetization, no accounts.
@@ -2582,6 +2582,16 @@ Decided with the developer on 2026-12-15. All numbers are **(tune)**. One PR per
 - Day **7** gives **one free Fate Lot** from an unlocked Sect the player picks. It replaces the Backpack theme and the 20-Insight fallback.
 - **Effect:** check-in Insight falls from 48 to 28 a week; the 20 Jade a week now pays for cosmetics.
 - **As built (2026-12-15):** `checkInRewards` in `balance.json` lists all 7 days (it replaces `checkInInsight` and `checkInFallbackInsight`). A free Fate Lot waits in `meta.json` and is used before Insight on whichever Sect the player draws next; the Fate Lots screen then shows **Free** on every card. The check-in sheet shows each day's reward, and day 7 offers to open the Fate Lots. Checked in the app: day 3 gave 10 Jade. Day 7 is covered by unit tests only.
+
+## 14ae. M50 decisions: the web app
+
+Decided with the developer on 2026-12-15.
+
+- **Dao Pack also plays in a web browser**, with every screen the iPhone app has: the main menu, Sect select and Cultivator sheets, the Round with drag, hold and double-tap, battles with the debrief and Rival reveal, Encounters, Breakthroughs, the Region Map, the Collection Log, the Wardrobe, Fate Lots, the Daily Check-In and Settings.
+- **One copy of the rules:** `GameCore` runs in the page as WebAssembly (ADR 0014). The page only draws what the bridge sends and forwards the player's actions, as the SwiftUI app does.
+- **Saves** live in the browser's local storage, in the same versioned JSON as the app. They are separate from the iPhone's saves; there is no sync.
+- **Web-only controls:** on a computer the mouse drags, and **R** rotates the Item being dragged. A fight pauses when the tab is hidden and resumes after a reload.
+- **Hosting:** built locally with `tools/build_web.sh` and served as static files; GitHub Pages later.
 
 ---
 

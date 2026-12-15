@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// What one Item looks like in the Collection Log.
 public struct CollectionEntry: Codable, Hashable, Sendable {

@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// The text of Fortuitous Encounter choices (GDD 14k, 14n): what each one costs and its odds
 /// in plain words, written from the Run's real numbers.
@@ -11,7 +16,7 @@ extension Describe {
         let encounter = run.activeEncounter
         let amount = Int(encounter?.amount ?? 0)
         func kind(_ def: ItemDefinition) -> String {
-            "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalized) \(def.type.rawValue.capitalized)"
+            "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalizedWords) \(def.type.rawValue.capitalizedWords)"
         }
         switch option.choice {
         case .takeItem(let index):

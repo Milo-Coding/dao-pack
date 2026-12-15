@@ -1,6 +1,6 @@
 # Dao Pack
 
-A solo, offline, iOS-only roguelike auto-battler (working title). Shop for Items, arrange them in a Backpack grid, then watch the Cultivator fight automatically. A Run takes about 10 minutes.
+A solo, offline roguelike auto-battler for iOS, also playable in a web browser (working title). Shop for Items, arrange them in a Backpack grid, then watch the Cultivator fight automatically. A Run takes about 10 minutes.
 
 Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
@@ -16,6 +16,7 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 - Rules and tests (no Xcode needed): `swift test`
 - Balance: `swift run -c release Simulator --runs 200` (about 2s per Run); add `--starting-items` to simulate a new player, `--endless` to carry winning Runs into Endless
+- Web app: install [swiftly](https://www.swift.org/install/), then `swiftly install 6.4.3` and the matching Swift SDK for WebAssembly (`swift sdk install <URL from swift.org> --checksum <checksum>`). `tools/build_web.sh` builds `build/web`; serve it with `node tools/serve_web.mjs` and open http://localhost:8080. See ADR 0014.
 - iPhone app: `brew install xcodegen && xcodegen generate`, open `DaoPack.xcodeproj` in Xcode, pick your iPhone, and run. With a free Apple ID the install expires after 7 days.
 
 ## Layout
@@ -24,6 +25,8 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 - `Sources/Simulator`: headless balance tool, depends only on `GameCore`
 - `Tests/GameCoreTests`: unit tests
 - `App/`: thin SwiftUI layer; `project.yml` generates the Xcode project
+- `Sources/WebBridge`, `Sources/DaoPackWeb`: the JSON bridge and WebAssembly entry point for the web app
+- `web/`: the web app's page (HTML, CSS, JavaScript)
 - `Content/`: game content as JSON
 
 ## Status

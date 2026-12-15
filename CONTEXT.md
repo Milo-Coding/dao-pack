@@ -1,6 +1,6 @@
 # Cultivator Backpack Auto-Battler (working title)
 
-A solo, offline, iOS-only roguelike auto-battler for personal enjoyment. The player arranges Items in a Backpack grid between fights, and the Cultivator fights automatically based on that arrangement.
+A solo, offline roguelike auto-battler for iOS and the web, made for personal enjoyment. The player arranges Items in a Backpack grid between fights, and the Cultivator fights automatically based on that arrangement.
 
 ## Language
 

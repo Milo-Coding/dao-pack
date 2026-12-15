@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// A choice the player can make in a Fortuitous Encounter (GDD 14k, 14n).
 public enum EncounterChoice: Hashable, Sendable {

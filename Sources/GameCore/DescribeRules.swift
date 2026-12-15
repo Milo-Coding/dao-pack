@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// Rule explanations the app shows, written from the real numbers so they cannot go stale
 /// when balance changes (ADR 0009).

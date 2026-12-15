@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// One of the looks every Cultivator and enemy sprite must have (docs/SPRITES.md section 1).
 public enum Pose: String, CaseIterable, Codable, Sendable {

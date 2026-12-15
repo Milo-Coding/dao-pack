@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// Player preferences (GDD section 11), saved as `settings.json`. Missing keys take their
 /// defaults, so later additions still load older files.
