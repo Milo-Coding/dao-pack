@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 // All content is JSON in `Content/` (CLAUDE.md). These types mirror those files.
 
@@ -910,7 +915,7 @@ public struct ContentLibrary: Sendable {
         def.mechanic = [base.mechanic, other.mechanic].compactMap { $0 }.joined(separator: " ")
         let name = { (e: EnemyDefinition) in e.mechanic?.split(separator: ":").first.map(String.init) }
         def.tip = [name(base), name(other)].compactMap { $0 }.joined(separator: " and ") + ": both Bosses' tricks at once. "
-            + (base.tip?.split(separator: ".").dropFirst().first.map { $0.trimmingCharacters(in: .whitespaces) + "." } ?? "")
+            + (base.tip?.split(separator: ".").dropFirst().first.map { $0.trimmingWhitespace + "." } ?? "")
         def.spriteID = base.spriteID ?? base.id
         def.flavor = base.flavor
         return def
@@ -1135,9 +1140,14 @@ public struct ContentLibrary: Sendable {
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
     /// `paths.json`, `cosmetics.json`, `cultivators.json`, `skins.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
+        try load { try? Data(contentsOf: directory.appendingPathComponent($0)) }
+    }
+
+    /// Loads the same files through `read`, which returns a file's bytes by name or nil if it
+    /// is missing. The web app passes files fetched by the browser, which has no folder to read.
+    public static func load(reading read: (String) -> Data?) throws -> ContentLibrary {
         func decode<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
-            let url = directory.appendingPathComponent(name)
-            guard let data = try? Data(contentsOf: url) else { throw ContentError.missingFile(name) }
+            guard let data = read(name) else { throw ContentError.missingFile(name) }
             return try JSONDecoder().decode(T.self, from: data)
         }
         let library = ContentLibrary(

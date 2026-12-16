@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// The Learned Play Style's network, played in plain Swift (GDD 14aa, M46 step 3, ADR 0013).
 /// It is the network of `ml/dao/model.py`, read from the weights file `ml/export.py` writes.

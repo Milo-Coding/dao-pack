@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// Sound effects and the music tracks (GDD sections 12 and 14j), loaded from
 /// `Content/sounds.json`. Plain data: GameCore loads and validates it, the app synthesizes it.

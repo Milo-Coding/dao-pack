@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// One Item offered in the shop.
 public struct ShopOffer: Codable, Hashable, Sendable {

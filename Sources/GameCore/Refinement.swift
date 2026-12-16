@@ -1,4 +1,9 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// A Recipe crafted as the result of an action (GDD section 5).
 public struct RefinementEvent: Hashable, Sendable {

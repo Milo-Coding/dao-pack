@@ -49,5 +49,5 @@ public enum Tag: Hashable, Codable, Sendable, CustomStringConvertible {
         }
     }
 
-    public var displayName: String { description.capitalized }
+    public var displayName: String { description.capitalizedWords }
 }

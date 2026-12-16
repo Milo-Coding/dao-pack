@@ -11,3 +11,4 @@ ml/.venv/
 ml/runs/
 ml/demos/
 __pycache__/
+.build-wasm/

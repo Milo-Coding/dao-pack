@@ -1,9 +1,14 @@
+#if os(WASI)
+import FoundationEssentials
+import WASILibc
+#else
 import Foundation
+#endif
 
 /// Player-facing text generated from content, shared by the app and the Simulator.
 public enum Describe {
     static func number(_ value: Double) -> String {
-        value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
+        value == value.rounded() ? String(Int(value)) : Format.fixed(value, digits: 1)
     }
 
     public static func effect(_ kind: EffectKind, amount: Int, tag: Tag?) -> String {
@@ -29,7 +34,7 @@ public enum Describe {
         case .defense: base = balance.defense
         case .maxHealth: base = Double(balance.baseMaxHealth)
         }
-        return (Int((multiple * base).rounded()), "(\(String(format: "%g", multiple))x \(stat.displayName))")
+        return (Int((multiple * base).rounded()), "(\(Format.general(multiple))x \(stat.displayName))")
     }
 
     /// An effect from content, its stat multiple worked out at the starting stats.
@@ -156,7 +161,7 @@ public enum Describe {
         var parts: [String] = []
         switch item.trigger {
         case .cooldown:
-            parts.append("Now: \(effects) every \(String(format: "%.2f", item.effectiveCooldownSeconds ?? 0))s")
+            parts.append("Now: \(effects) every \(Format.fixed(item.effectiveCooldownSeconds ?? 0, digits: 2))s")
         case .battleStart:
             parts.append("Now: \(effects) at battle start")
         case .passive:

@@ -736,7 +736,7 @@ public enum BattleSimulator {
         let outcome: BattleOutcome = allDead() ? .victory : .defeat
         if outcome == .victory && hp <= 0 { hp = 1 }
 
-        let seconds = String(format: "%.1f", Double(tick) * tickSeconds)
+        let seconds = Format.fixed(Double(tick) * tickSeconds, digits: 1)
         if outcome == .victory {
             // Ties go to the lower instance id: Dictionary order is not stable between runs.
             let best = contributions.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
