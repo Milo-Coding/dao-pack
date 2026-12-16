@@ -172,7 +172,8 @@ public struct LearnedEnvironment: Sendable {
     public static let defaultRoundReward = 0.02
 
     public let space: LearnedSpace
-    public private(set) var run: Run
+    /// Settable inside `GameCore` only so tests can lay out an exact Backpack.
+    public internal(set) var run: Run
     /// Nil for no cap, as when replaying another player's actions.
     public let shopActionCap: Int?
     public let roundReward: Double

@@ -2293,6 +2293,28 @@ Content-only changes: Items, enemies, prices, scaling, Sect bonuses and Cultivat
     - **Enemy damage growth** `enemyDamagePerRound` 0.29 to 0.24: Novice Sword 24.0, Alchemy 25.0, Mage 12.7, Formation 26.7; Expert 78.0, 73.7, 68.7, 68.3. The best lever so far, but Sword Expert goes over 75 and Mage's Novice barely moves (it dies in Region 1, before the growth matters).
     - **On top of that:** Alchemy's `chainEchoPercent` 35 to 28 brings Alchemy Expert to 65.7 (Novice 21.3). Sword's Sect bonus 32 to 26 does not lower Sword Expert (79.3) and costs its Novice 3.3. Healing Sutra 0.05 heal and Echo Scroll 3.5 s leave Mage's Novice at 12.3.
     - **Refitting `autoPlayerWeights`** (`--calibrate`, all battles: heal 3.85, shield 1.12, poison 4.05, weaken 6.17): Expert plays worse (Sword 54, Alchemy 54, Formation 44, Mage 71), so the M26f weights stay. It lifts Mage's Novice to 21: the Mage Novice loses to Tribulation Pressure, holding cheap heal and shield Scrolls (Healing Sutra, Barrier Scroll) rather than damage.
+- **Early Item changes (2026-12-09), from M46's Worth report (14aa).** Applied by the developer's decision ahead of the step order, since they move no win-rate target the wrong way.
+  - **How they were found:** 11 single-Item changes were tried, one at a time and paired on seeds 1 to 300 against the content before, for every Sect that can get the Item. Each measured Learned Expert's Worth (`--ablate`) and the win rates of Learned Expert, the heuristic Expert and the Novice. Learned Expert played the changed content with weights trained on the content before.
+  - **Applied:**
+    - **Cinnabar Pill** damage 1.0 to **1.5**: Worth x0.56 to x0.86, into the band. Alchemy Novice 17.7 to 20.0, Expert flat.
+    - **Chain Lightning Scroll** damage to all 1.3 to **2.0**: Worth x0.32 to x0.60, still below the band. Every win rate is flat.
+  - **After both** (300 Runs per Sect's Disciple):
+
+    | Sect | Expert | Novice | Learned Expert |
+    |---|---|---|---|
+    | Sword | 67.3 | 14.0 | 70.7 |
+    | Alchemy | 58.0 | 20.0 | 89.3 |
+    | Mage | 65.3 | 11.7 | 79.3 |
+    | Formation | 60.3 | 19.7 | 83.7 |
+
+  - **Tried and not applied:**
+    - **Jade Pendant** health 10 to 5 and corner 5 to 2: Sword x1.13, Alchemy x1.26, Mage x1.41. It stays HIGH on Formation (x7.0 to x3.5), whose corners make the bonus large, and the Formation Expert falls to 54.3. It needs a Formation fix to its corner bonus as well.
+    - **Fireball Scroll** damage 0.9 to 0.7: Worth x1.79 to x1.13, but Mage Expert −5.0 and Novice −2.7. This repeats step 0's finding that lowering Fireball hurts the Mage Novice.
+    - **Thunder Hawk** damage 0.4 to 0.3: Mage x1.59 and Formation x1.28, but those Novices lose 2 to 3 points.
+    - **Worth barely moved:** Ice Lance Scroll damage 0.6 to 0.4 (x4.0 to x4.1), Venom Pill poison 4 to 3 (x2.19 to x2.06), Guardian Lion damage 1.4 to 2.0 (x0.37 to x0.40), Sword Intent Scroll cooldown 2.4 to 1.8 (x0.14 to x0.28), Star Chart aura 40 to 80 (x0.12 to x0.18), and Thousand Herbs Manual aura 35 to 70 (x0.12 to x0.21). Learned Expert wins most battles with damage to spare, so an Item's damage number barely moves its Worth there. These need a ban test (14aa) or a design change rather than a number.
+  - **Still to do after this change:**
+    - `learned-expert.json` now warns that it was trained on other content. Fine-tune it for 1 to 2 hours, at a budget the developer confirms, before measuring with it again.
+    - The fingerprints on file (`fingerprint-mac.txt`, `fingerprint-learned-windows.txt`) were recorded before this change. Compare them only on the commit before it.
 
 ### M45: the Simulator on Windows
 
@@ -2419,6 +2441,100 @@ One PR each, in order:
 - **Speed:** about **1.8 ms a step** with a full-size random network (1.9 million weights) on one M2 performance core, release build (100 Runs of about 31 steps in 5.8 s). A trained Run of about 200 steps would be about 0.4 s, so 400 Runs per Sect should take about a minute on the developer's PC. Step 4 measures it with the trained weights.
 - **Tests (415, 1 skipped):** `Tests/GameCoreTests/Fixtures/learned-tiny.json` is a small random network (width 8, 1 round) from `ml/export.py --tiny` with 6 checks. The Swift scores match PyTorch's within 0.1%, and the highest-scoring open pick is the same. Also matched by hand on a full-size random network (`DAO_LEARNED_WEIGHTS=FILE swift test`, skipped without it). The same weights and seed give the same Run, the observer hears every fight, ids are remapped by name, and another observation version is refused.
 - **Fingerprint:** each Learned Expert line ends with a digest of the exact bits of every score the network gave, so a last-bit difference on another computer shows even when no choice changes. `docs/simulator/fingerprint-learned-mac.txt` is the Mac's, played with the tiny fixture, and is the same for any `--jobs`. The tiny network buys nothing and every Run ends at Round 1, but each line still covers about 30 full passes of the network. **To do on Windows:** compare it as in `docs/simulator/windows.md` section 3. The heuristic `fingerprint-mac.txt` is unchanged.
+  - **Done on Windows (2026-12-05):** all 81 lines match, and the 415 tests pass. Observation version 2 (below) replaced this file.
+
+### Step 4, first attempt (2026-12-05): training, the trust gate, and observation version 2
+
+The developer confirmed each budget before it started.
+
+- **First full training: 2 hours** (`ml/runs/full-2h`), 6.7 million steps, 56,601 training Runs. The training win rate peaked at about 28% and slid to about 21% in the last minutes, and the last weights were the ones saved.
+- **Trust gate: failed.** Seeds 1 to 400 per Sect's Disciple, never trained on:
+
+  | Sect | Learned Expert | After the Sword and Mage fine-tune (last / best) | Heuristic Expert |
+  |---|---|---|---|
+  | Sword | 7.8% | 50.2% / 55.0% | 70.8% |
+  | Alchemy | 71.8% | 39.0% / 47.5% | 59.8% |
+  | Mage | 0.2% | 3.5% / 4.5% | 65.0% |
+  | Formation | 48.8% | 52.2% / 36.8% | 60.5% |
+
+  Playback took 37 s for the 1,600 Runs on the developer's PC.
+- **Fine-tune: 2 hours on Sword and Mage only** (`--sects sword,mage --init`, `ml/runs/ft-sword-mage-2h`). Sword gained a lot, Mage barely moved, and Alchemy, left out, lost about 30 points. A Sect fine-tuned alone makes the network forget the others, so later fine-tunes keep every Sect in the mix.
+- **Why Mage lost** (200 Mage Runs each): the heuristic Expert fields Echo Scroll in 1,386 battles and Resonance Focus in 873. Learned Expert fielded them in 9 and 1, bought half as many cells (3.3 against 6.5), and timed out against the Rivals of Rounds 9 and 15. For the heuristic Expert, Echo Scroll is worth 8.0x its Tier's budget per cell, the most of any Mage Item. Observation version 1 did not show what Mage depends on: no auras (Arcane Focus was a charm with no effects), no effect targets (Echo Scroll was a scroll with no damage, not "fires adjacent scrolls"), and no Recipe partners. The section above promised tags and Recipe partners.
+- **Observation version 2** (`LearnedObservation.version = 2`). Every token adds:
+  - the tags its effects name (`effectTag_<tag>`), its conditional, limited and every-Nth effects;
+  - its own bonuses (`bonus_<stat>`), and its synergies and auras by relation, stat and tag (`synergy_*`, `auraStat_*`, `auraTag_*` and so on). Percents and flat health are divided by 100, income by 5, burn by 10;
+  - Recipes: how many it is the Vessel or Reagent of, the highest Tier it refines into, and whether a partner is owned or on offer, not counting its own copy;
+  - for an Item in the Backpack, how many Items its rules boost or fire and how many boost or fire it (`liveReachOut`, `liveReachIn`), as the selection highlight counts them.
+
+  Each token gains 83 fields, to 141. Version 1 weights are refused, so step 4 retrains from scratch. The step mode still runs about 2,800 random steps a second per process.
+- **Determinism fix in `BuildAnalysis`:** which Item owns a cell was taken from a dictionary in its iteration order, which changes from process to process. Where two Items overlap (only in an illegal arrangement, so never in a fight), adjacency and the live numbers could differ between two runs of the same seed. Learned Expert sees those numbers while shopping, so its fingerprint changed with the process. The owner now follows reading order. The heuristic `fingerprint-mac.txt` still matches.
+- **`ml/train.py`** gains `--sects` and `best.pt` (the best win rate over the last 500 training Runs). With `--sects`, `best.pt` mostly measures the strongest Sect trained.
+- **Tests (416, 1 skipped):** Echo Scroll's token names scroll as its effect target and reaches the scroll beside it, Arcane Focus's shows an adjacent +20 power scroll aura that reaches nothing when alone, and both see the other as a Recipe partner. The tiny fixture was rewritten for version 2.
+- **Fingerprint:** observation version 2 changes the Learned Expert lines, so `docs/simulator/fingerprint-learned-windows.txt` replaces the Mac's file. It is the same for any `--jobs` and in every process. **To do on the Mac:** play it as in `docs/simulator/windows.md` section 3 and compare with the Windows file. If it matches, save it as `fingerprint-learned-mac.txt`.
+- **For the next training (decided 2026-12-05):**
+  - **A weighted Sect mix** (`--sect-weights mage=2`: Mage 40%, every other Sect 20%), so the lagging Sect plays more without the others being forgotten. Before this, every Cultivator was equally likely, so Mage, with 5 Cultivators, already got more Runs than a Sect with fewer.
+  - **Choosing the weights per Sect:** every 20 minutes the network plays 40 Runs per Sect's Disciple on selection seeds from 1,000,000, which are never trained on and are not in the trust gate's sweep. `best-sects.pt` keeps the weights whose worst Sect trails the heuristic Expert least on those seeds. The check counts against the budget.
+- **Next:** a from-scratch training on version 2 with both, at a budget the developer confirms, then the trust gate on `best-sects.pt`. If Mage still lags far behind, the next idea is to start the network by copying the heuristic Expert's recorded choices before PPO. That changes how Learned Expert learns, so it needs the developer's decision first.
+
+### Step 4, second attempt (2026-12-05 and 06): version 2, then copying the Expert
+
+- **Version 2 training: 2 hours** (`ml/runs/v2-mage2`, `--sect-weights mage=2`), confirmed by the developer. 5.0 million steps, about 770 steps a second (version 1: about 930). The larger tokens and the six selection checks cost the difference. The training win rate settled at 12 to 15%.
+- **Trust gate: failed again, worse than version 1.** Seeds 1 to 400 per Sect's Disciple:
+
+  | Sect | `best-sects.pt` | Last weights | Heuristic Expert |
+  |---|---|---|---|
+  | Sword | 1.8% | 2.0% | 70.8% |
+  | Alchemy | 59.8% | 64.2% | 59.8% |
+  | Mage | 0.8% | 1.8% | 65.0% |
+  | Formation | 0.8% | 5.2% | 60.5% |
+
+  The selection checks never moved: the worst Sect trailed by 70 to 72 points at every check. Seeing Mage's rules was not enough. From scratch, the network finds Alchemy's forgiving wins and never samples its way into the builds the other Sects need: the entropy stayed near 4 nats (like choosing evenly among about 55 actions), so an Echo Scroll placed among scrolls with an Arcane Focus beside them is almost never tried, so never rewarded.
+- **Decided with the developer (2026-12-06):**
+  - **Copy the heuristic Expert, then keep a pull.** The Expert plays Runs on seeds from 20,000,000, its recorded actions are replayed through the step mode as the learner sees them, and the network first learns to copy its pick and target (cross-entropy) and the value of each step (its discounted return). PPO then adds the same copying loss at a weight that fades to nothing over the PPO time.
+  - **An exploration bonus for new build pairs.** At each Fight, every two Items that touch along a cell edge in the Backpack are a build pair, named by their two Item ids. Each pair earns `scale / sqrt(n)`, where n counts how often that Sect has fielded it, this time included. The pairs the demonstrations field are counted first, so the bonus pays for builds beyond the Expert's. It is a training reward only, and the playback is unchanged.
+- **As built:**
+  - **`LearnedDemonstration`** (`GameCore`) plays the heuristic Expert with `recordActions` and replays each action through a `LearnedEnvironment` with the learner's shop action cap, keeping each step's state before the action, its pick, target and reward. `Simulator --env` answers a new `demo` command with the whole Run (protocol 2): one header line, then one state per step.
+  - **`ml/dao/demos.py`** plays the demonstrations in parallel, keeps them on the CPU as float16, and caches them in `ml/demos/` (gitignored) by content hash, observation version, seeds and count. **`ml/dao/explore.py`** is the build-pair bonus.
+  - **`ml/train.py`:** `--demos` (default **800**), `--pretrain-minutes` (**10**), `--imitate` (**0.2**, the pull's starting weight), `--imitate-fade` (**1.0**, the share of the PPO time it fades over), `--demo-batch` (**256** demonstration steps per PPO minibatch) and `--pair-bonus` (**0.01**), all (tune). All of it counts against `--minutes`, which is now wall-clock time from the start. After copying, a selection check scores the copied network. `log.csv` adds the pull, how often the top pick matches the Expert's, and the bonus per Run.
+- **The shop action cap binds the Expert sometimes.** Of 66 Expert Runs (6 seeds per Cultivator), 2 Mage Runs reached 30 shop actions mid-arrangement at Rounds 11 and 13. Their demonstrations stop there. The "never binds" above came from 24 Disciple Runs. Raising the cap is the developer's call; for now those Runs are cut short.
+- **Code check (4 minutes, 28 demonstrations, not a training):** copying reached a 99% top-pick match on its 28 Runs in 1 minute. PPO then ran at about 850 steps a second with the pull, and the entropy stayed near 1 to 1.5 instead of 4. The bonus started at about 0.14 per Run.
+- **Tests (417, 1 skipped):** a demonstration fits the cap on Mage seed 4 and Formation seed 9, each step's pick and target are open in the state before it, the rewards add up, and it ends where the Expert's own Run ends.
+- **The 800 demonstrations:** 103,441 steps in 163 s. The Expert won 66% of them, and 778 were complete (the other 22 met the cap).
+- **A 6-hour training** (confirmed by the developer) stopped at minute 121, when the Claude session that started it ended. By then its selection checks had every Sect winning 38 to 57%, with the worst 30 points behind the Expert. Long trainings now run as their own process, so a session ending does not stop them.
+- **The 8-hour training** (`ml/runs/imitate-8h`, `--sect-weights mage=2`, confirmed by the developer, 2026-12-08): 20.1 million steps, 158,761 training Runs, ending at a training win rate of about 72%. The worst Sect's gap at the selection checks narrowed from 45 points after copying to +3 points at its best. In the last hour Sword fell to 38% while the others held near 80%, so the last weights are not the ones to keep.
+- **Trust gate: passed** (seeds 1 to 400 per Sect's Disciple, never trained on):
+
+  | Sect | `best.pt` | `best-sects.pt` | Last weights | Heuristic Expert |
+  |---|---|---|---|---|
+  | Sword | **72.2%** | 71.5% | 32.0% | 70.8% |
+  | Alchemy | **89.0%** | 87.0% | 85.8% | 59.8% |
+  | Mage | **80.8%** | 70.8% | 76.2% | 65.0% |
+  | Formation | **83.8%** | 72.8% | 78.2% | 60.5% |
+
+  `best.pt` (the best win rate over 500 training Runs) beats the heuristic Expert on every Sect, Sword within noise. `best-sects.pt` also passes, by less: its 40 Runs per Sect are a noisy choice. **`best.pt` is installed as `Sources/Simulator/learned-expert.json`** (developer's decision, 2026-12-09).
+- **What it suggests:** played well, the Sects are 17 points apart (Alchemy 89% against Sword 72%), where section 15 asks for 10 under the heuristic Play Styles. M44 decides what to do with that once the Worth report exists.
+
+### Step 4, the Worth and pick report (2026-12-09)
+
+- **`Simulator --picks`** adds, per Item, the share of Runs that fielded it in a battle after shopping, and the win rate of the Runs with it and without it. It prints only with the flag, so both fingerprints still match.
+- **Run:** `--ablate --picks`, 400 Runs per Sect's Disciple (seeds 1 to 400), for Learned Expert (`best.pt`) and the heuristic Expert alike. The full tables are in `docs/m46-learned-expert-report.md`. Worth is per cell, as a multiple of the Tier's budget. Consumables and Income Items are left out of the counts.
+
+  | Sect | HIGH (learned / heuristic) | LOW (learned / heuristic) | In ±25% (learned / heuristic) |
+  |---|---|---|---|
+  | Sword | 3 / 1 | 8 / 15 | 8 / 13 |
+  | Alchemy | 3 / 3 | 14 / 15 | 7 / 8 |
+  | Mage | 5 / 6 | 13 / 12 | 7 / 10 |
+  | Formation | 1 / 1 | 10 / 20 | 13 / 9 |
+
+- **LOW because of the player, not the Item:** 22 Items flagged LOW under the heuristic Expert reach the band or near it under Learned Expert. That is the case M46 was for:
+  - Formation, 10 Items: Mudslide Talisman (x0.28 to x1.32), Mountain Ward Flag (x0.18 to x1.04), Earthshaker Gong (x0.11 to x0.86) and Landslide Talisman (x0.06 to x0.72), among others.
+  - Sword, 6: Thousand Phantom Blade (x0.47 to x1.01) and Honed Jian (x0.46 to x0.95), among others.
+  - Alchemy, 4: Diamond Body Pill (x0.14 to x1.01) and Golden Body Pill (x0.43 to x1.31), among others.
+  - Mage, 2: Mirror Ward Scroll (x0.55 to x1.15) and Sanctum Scroll (x0.50 to x0.87).
+- **HIGH under both players:** Jade Pendant on every Sect (x2.5 to x4.9), and Mage's Ice Lance Scroll (x3.78), Thunder Hawk (x2.25), Fireball Scroll (x1.82) and Wind Slash Talisman (x1.63). Played well, these are still too strong.
+- **Newly LOW under Learned Expert:** 13 Items, mostly Tier 1 Items it seldom fields (Fire Crow 2 to 4% of Runs, against 44 to 52% for the heuristic Expert; Vine Charm, Thunder Saber, Flame Edge). Few battles (n 25 to 120) and the moments it keeps them make that Worth unreliable. The exceptions are well measured: Mage's Thunderclap Bell (fielded in 74% of Runs, x0.38, n 2,539), Alchemy's Nightshade Pill (46%, x0.21, n 973) and Mage's Frost Lotus (40%, x0.24). Learned Expert fields them for something the battle-value Worth may not count, or plays them badly.
+- **Picks:** Learned Expert fields fewer kinds of Item. In Sword, for example, it fields Wind Slash Talisman in 13% of Runs against the heuristic Expert's 61%, and Thunder Hawk in 10% against 64%. It also fields Echo Scroll in 54% of Mage Runs (x1.00, on budget).
+- **Next:** M44 uses these numbers when it resumes (14r, decision 3). Still to do in M46: the Mac's check of the Learned fingerprint. Ban tests stay for later, only for the Items this report flags.
 
 ## 14ab. M47 decisions: slain Pose, Issued Item, tutorial and Evolved Item redesign
 

@@ -31,6 +31,12 @@ GLOBAL_CATEGORICAL = ["region", "path", "cultivator", "encounter", "boonOffer0",
 OPTION_FIELDS = 12  # per Encounter option in the global part: 9 kinds, health cost, lethal, stake
 
 
+def raw_observations(states: list[dict]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """The global, token, enemy and grid parts of `reset` and `step` answers, as float32."""
+    return tuple(torch.tensor([s["obs"][part] for s in states], dtype=torch.float32)
+                 for part in ("global", "tokens", "enemies", "grid"))
+
+
 class Batcher:
     """Turns `reset` and `step` answers into tensors, splitting categorical fields out."""
 
@@ -55,11 +61,13 @@ class Batcher:
         self.grid_width = len(gr)
 
     def __call__(self, states: list[dict]) -> dict[str, torch.Tensor]:
-        d, n = self.device, len(states)
-        g = torch.tensor([s["obs"]["global"] for s in states], dtype=torch.float32)
-        tok = torch.tensor([s["obs"]["tokens"] for s in states], dtype=torch.float32)
-        en = torch.tensor([s["obs"]["enemies"] for s in states], dtype=torch.float32)
-        grid = torch.tensor([s["obs"]["grid"] for s in states], dtype=torch.float32).view(n, -1, self.grid_width)
+        return self.split(*raw_observations(states))
+
+    def split(self, g: torch.Tensor, tok: torch.Tensor, en: torch.Tensor, grid: torch.Tensor) -> dict[str, torch.Tensor]:
+        """The network's inputs from the four raw parts, in any float type, on any device."""
+        d, n = self.device, g.shape[0]
+        g, tok, en = g.to(d, torch.float32), tok.to(d, torch.float32), en.to(d, torch.float32)
+        grid = grid.to(d, torch.float32).view(n, -1, self.grid_width)
         return {
             "g_num": g[:, self.g_num].to(d),
             "g_cat": g[:, self.g_cat].long().to(d),

@@ -87,6 +87,21 @@ func printReport(_ total: Tally, content: ContentLibrary, pathID: String, runs: 
     }
 }
 
+/// --picks (GDD 14aa): per Item, the share of Runs that fielded it in a battle after shopping, the
+/// win rate of those Runs, and of the Runs without it. Confounded, so never a flag on its own.
+func printPicks(_ total: Tally, content: ContentLibrary, pathID: String, runs: Int) {
+    print("\nPicks (Runs that fielded each Item; win rate with it and without it).")
+    let rows = content.items.filter { isOffered($0, content: content, pathID: pathID) }
+        .map { item -> (String, Int, Int) in (item.name, total.runsFielded[item.id] ?? 0, total.winsFielded[item.id] ?? 0) }
+        .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0 < $1.0 }
+    func rate(_ wins: Int, _ n: Int) -> String { n == 0 ? "    -" : String(format: "%5.1f%%", 100 * Double(wins) / Double(n)) }
+    for (name, n, w) in rows {
+        print("  " + name.padding(toLength: 26, withPad: " ", startingAt: 0)
+              + String(format: "fielded %5.1f%%  ", 100 * Double(n) / Double(max(1, runs)))
+              + "won with \(rate(w, n))  without \(rate(total.wins - w, runs - n))")
+    }
+}
+
 /// Items this Sect can get: from its shop, or crafted from Items its shop offers.
 func isOffered(_ item: ItemDefinition, content: ContentLibrary, pathID: String) -> Bool {
     guard item.isEvolved else { return item.paths?.contains(pathID) ?? true }

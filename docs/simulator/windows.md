@@ -43,17 +43,17 @@ if (($a -join "`n") -ceq ($b -join "`n")) { "match" } else {
 
 It should print `match`. If it does not, stop and send the first difference to the developer before changing anything (GDD 14z, M45).
 
-Learned Expert (GDD 14aa, M46 step 3) plays a network in floating point, so check it too. It uses the small test network, and each line ends with a digest of every score the network gave:
+Learned Expert (GDD 14aa, M46 step 3) plays a network in floating point, so check it too. It uses the small test network, and each line ends with a digest of every score the network gave. Observation version 2 (M46 step 4) was recorded on Windows first, so `docs/simulator/fingerprint-learned-windows.txt` is the reference until a Mac has matched it and saved its own as `fingerprint-learned-mac.txt` (on a Mac, run the same command with `.build/release/Simulator` and compare against the Windows file):
 
 ```powershell
 .build\release\Simulator.exe --fingerprint --path all --style learned-expert --runs 20 --weights Tests\GameCoreTests\Fixtures\learned-tiny.json |
     Where-Object { $_ -ne '' -and $_ -notmatch '^Simulated in' } |
-    Set-Content fingerprint-learned-windows.txt
-$a = Get-Content docs\simulator\fingerprint-learned-mac.txt
-$b = Get-Content fingerprint-learned-windows.txt
+    Set-Content fingerprint-learned-here.txt
+$a = Get-Content docs\simulator\fingerprint-learned-windows.txt
+$b = Get-Content fingerprint-learned-here.txt
 if (($a -join "`n") -ceq ($b -join "`n")) { "match" } else {
     for ($i = 0; $i -lt [Math]::Max($a.Count, $b.Count); $i++) {
-        if ($a[$i] -cne $b[$i]) { "first difference, line $($i + 1):"; "mac:     $($a[$i])"; "windows: $($b[$i])"; break }
+        if ($a[$i] -cne $b[$i]) { "first difference, line $($i + 1):"; "recorded: $($a[$i])"; "here:     $($b[$i])"; break }
     }
 }
 ```

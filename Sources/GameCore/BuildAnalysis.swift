@@ -180,7 +180,9 @@ public struct BuildAnalysis: Sendable {
         let rows = cells.mapValues { Set($0.map(\.row)) }
         let columns = cells.mapValues { Set($0.map(\.column)) }
         var owner: [Cell: Int] = [:]
-        for (id, list) in cells { for c in list { owner[c] = id } }
+        // In reading order, not the dictionary's: in an illegal arrangement two Items share a
+        // cell, and the dictionary's order changes from process to process (M46 step 4).
+        for item in placed { for c in cells[item.id]! { owner[c] = item.id } }
         var adjacent: [Int: Set<Int>] = [:]
         for (id, list) in cells {
             for c in list {

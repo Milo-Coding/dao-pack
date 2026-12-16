@@ -9,4 +9,5 @@ build/
 docs/audio-previews/
 ml/.venv/
 ml/runs/
+ml/demos/
 __pycache__/

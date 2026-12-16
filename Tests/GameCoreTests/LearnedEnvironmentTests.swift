@@ -80,6 +80,28 @@ final class LearnedEnvironmentTests: XCTestCase {
         }
     }
 
+    /// The heuristic Expert's demonstration fits the learner's cap, each step's pick and target
+    /// are open in the state before it, and it ends where the Expert's own Run ends.
+    func testExpertDemonstrationMatchesTheExpertsRun() throws {
+        for (seed, path) in [(UInt64(4), "mage"), (9, "formation")] {
+            let demo = LearnedDemonstration(content: content, seed: seed, pathID: path)
+            var observer = NoObserver()
+            let played = AutoPlayer.play(content: content, seed: seed, pathID: path, observer: &observer)
+            XCTAssertTrue(demo.complete, path)
+            XCTAssertEqual(demo.won, played.hasWon, path)
+            var env = try XCTUnwrap(demo.steps.first?.before)
+            var total = 0.0
+            for step in demo.steps {
+                XCTAssertTrue(step.before.pickMask()[step.pick])
+                if let target = step.target { XCTAssertTrue(step.before.targetMask(pick: step.pick)[target]) }
+                XCTAssertEqual(step.before.run.state, env.run.state)
+                total += try env.step(pick: step.pick, target: step.target).reward
+            }
+            XCTAssertEqual(total, demo.steps.map(\.reward).reduce(0, +), accuracy: 1e-12)
+            XCTAssertEqual(env.run.state.round, played.state.round, path)
+        }
+    }
+
     // MARK: Masks
 
     /// A player who takes any open action never has it refused, always has one open, and
@@ -192,6 +214,45 @@ final class LearnedEnvironmentTests: XCTestCase {
             phases.insert("\(env.run.state.phase)".components(separatedBy: "(").first!)
         }
         XCTAssertTrue(phases.contains("shop"))
+    }
+
+    /// Observation version 2 shows the rules that work through other Items (M46 step 4): Echo
+    /// Scroll fires adjacent scrolls, Arcane Focus boosts adjacent scrolls, and together they
+    /// are a Recipe. Version 1 showed Echo Scroll as a scroll with no damage.
+    func testObservationShowsRulesThatWorkThroughOtherItems() throws {
+        var env = LearnedEnvironment(content: content, seed: 1, pathID: "mage")
+        let all = (0..<7).flatMap { row in (0..<6).map { Cell($0, row) } }
+        var backpack = Backpack(columns: 6, rows: 7, unlocked: Set(all))
+        func put(_ id: Int, _ itemID: String, _ cell: Cell) throws {
+            let def = try XCTUnwrap(content.item(itemID))
+            try backpack.place(PlacedItem(id: id, itemID: itemID, footprint: def.footprint, origin: cell))
+        }
+        try put(9001, "echo_scroll", Cell(1, 1))
+        try put(9002, "fireball_scroll", Cell(1, 2))  // below Echo Scroll
+        try put(9003, "arcane_focus", Cell(4, 5))     // far from both
+        env.run.state.backpack = backpack
+        let o = env.observation()
+        let fields = LearnedObservation.tokenFields
+        func token(_ id: Int) throws -> [String: Double] {
+            let k = try XCTUnwrap(env.owned.firstIndex { $0.id == id })
+            return Dictionary(uniqueKeysWithValues: zip(fields, o.tokens[env.space.offerSlots + k]))
+        }
+        let echo = try token(9001), fireball = try token(9002), focus = try token(9003)
+
+        XCTAssertEqual(echo["effectTag_scroll"], 1)
+        XCTAssertEqual(fireball["effectTag_scroll"], 0)
+        XCTAssertEqual(echo["liveReachOut"], 0.2, "Echo Scroll fires the one scroll beside it")
+        XCTAssertEqual(fireball["liveReachIn"], 0.2)
+        XCTAssertEqual(focus["aura_adjacent"], 1)
+        XCTAssertEqual(focus["auraTag_scroll"], 1)
+        XCTAssertEqual(try XCTUnwrap(focus["auraStat_power"]), 0.2, accuracy: 1e-9)
+        XCTAssertEqual(focus["liveReachOut"], 0, "nothing sits beside Arcane Focus")
+        XCTAssertEqual(echo["partnerOwned"], 1, "Arcane Focus is owned")
+        XCTAssertEqual(focus["partnerOwned"], 1, "Echo Scroll is owned")
+        XCTAssertEqual(fireball["partnerOwned"], 0)
+        XCTAssertGreaterThan(try XCTUnwrap(echo["recipeVessel"]), 0)
+        XCTAssertGreaterThan(try XCTUnwrap(focus["recipeReagent"]), 0)
+        XCTAssertEqual(try XCTUnwrap(echo["recipeResultTier"]), 2.0 / 6, accuracy: 1e-9, "Resonance Focus is Tier 2")
     }
 
     /// Owned token k is owned pick k, so the network can point at the Item it means.
