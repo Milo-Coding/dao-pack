@@ -1,0 +1,56 @@
+# Builds the web app (ADR 0014) and publishes it to GitHub Pages on every push to main.
+# Needs Settings → Pages → Source set to "GitHub Actions".
+name: Web app on GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a newer push replaces a queued one but never cancels one mid-deploy.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  WASM_SDK_URL: https://download.swift.org/swift-6.4.3-release/wasm-sdk/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE_wasm.artifactbundle.tar.gz
+  WASM_SDK_CHECKSUM: 5f24408dc9737ce4cb23b7e3ed4306cabfa02cc02f22ab260b14579b955d4b12
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The Wasm Swift SDK must match the toolchain exactly: both are 6.4.3.
+    container: swift:6.4.3-noble
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the WebAssembly Swift SDK
+        run: swift sdk install "$WASM_SDK_URL" --checksum "$WASM_SDK_CHECKSUM"
+
+      - uses: actions/cache@v4
+        with:
+          path: .build-wasm
+          key: wasm-${{ hashFiles('Package.swift', 'Sources/**') }}
+          restore-keys: wasm-
+
+      - name: Build the site
+        run: SWIFT=swift tools/build_web.sh
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

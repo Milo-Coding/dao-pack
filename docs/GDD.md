@@ -2591,7 +2591,7 @@ Decided with the developer on 2026-12-15.
 - **One copy of the rules:** `GameCore` runs in the page as WebAssembly (ADR 0014). The page only draws what the bridge sends and forwards the player's actions, as the SwiftUI app does.
 - **Saves** live in the browser's local storage, in the same versioned JSON as the app. They are separate from the iPhone's saves; there is no sync.
 - **Web-only controls:** on a computer the mouse drags, and **R** rotates the Item being dragged. A fight pauses when the tab is hidden and resumes after a reload.
-- **Hosting:** built locally with `tools/build_web.sh` and served as static files; GitHub Pages later.
+- **Hosting:** built locally with `tools/build_web.sh` and served as static files. A GitHub Actions workflow builds it in the `swift:6.4.3` image and publishes it to GitHub Pages on every push to `main`. Every file URL carries a build-hash `?v=` query, so after a deploy the page, engine and content are fetched fresh together rather than mixed with files from the 10-minute Pages cache.
 
 ---
 

@@ -19,6 +19,14 @@ cp "$WASM" "$OUT/DaoPackWeb.wasm"
 cp Content/*.json "$OUT/content/"
 cp -R Content/sheets "$OUT/content/sheets"
 # The page asks for this list to load every content file.
-(cd Content && ls *.json) | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))' > "$OUT/content/files.json"
+(cd Content && ls *.json) | awk 'BEGIN { printf "[" } { printf "%s\"%s\"", (NR > 1 ? "," : ""), $0 } END { print "]" }' > "$OUT/content/files.json"
 touch "$OUT/.nojekyll"
-echo "Built $OUT ($(du -sh "$OUT" | cut -f1)). Serve it with: node tools/serve_web.mjs"
+
+# Cache-busting: GitHub Pages lets browsers keep files for 10 minutes, so after a deploy a
+# player could mix new scripts with an old engine. Every URL gets "?v=<hash of the build>":
+# index.html names the stylesheet and main.js with it, each module imports the others with
+# it, and js/version.js reads it back for the engine, content and art.
+VERSION=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1)
+perl -pi -e "s{href=\"style\.css\"}{href=\"style.css?v=$VERSION\"}; s{src=\"js/main\.js\"}{src=\"js/main.js?v=$VERSION\"}" "$OUT/index.html"
+perl -pi -e "s{(from \"\./[\w-]+\.js)\"}{\$1?v=$VERSION\"}g" "$OUT"/js/*.js
+echo "Built $OUT, version $VERSION ($(du -sh "$OUT" | cut -f1)). Serve it with: node tools/serve_web.mjs"

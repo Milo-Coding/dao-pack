@@ -16,7 +16,7 @@ Native Swift. Built for personal enjoyment, with no monetization and no backend.
 
 - Rules and tests (no Xcode needed): `swift test`
 - Balance: `swift run -c release Simulator --runs 200` (about 2s per Run); add `--starting-items` to simulate a new player, `--endless` to carry winning Runs into Endless
-- Web app: install [swiftly](https://www.swift.org/install/), then `swiftly install 6.4.3` and the matching Swift SDK for WebAssembly (`swift sdk install <URL from swift.org> --checksum <checksum>`). `tools/build_web.sh` builds `build/web`; serve it with `node tools/serve_web.mjs` and open http://localhost:8080. See ADR 0014.
+- Web app: install [swiftly](https://www.swift.org/install/), then `swiftly install 6.4.3` and the matching Swift SDK for WebAssembly (`swift sdk install <URL from swift.org> --checksum <checksum>`). `tools/build_web.sh` builds `build/web`; serve it with `node tools/serve_web.mjs` and open http://localhost:8080. Pushes to `main` build and publish it to GitHub Pages through `.github/workflows/pages.yml` (the SDK URL and checksum are there too). See ADR 0014.
 - iPhone app: `brew install xcodegen && xcodegen generate`, open `DaoPack.xcodeproj` in Xcode, pick your iPhone, and run. With a free Apple ID the install expires after 7 days.
 
 ## Layout

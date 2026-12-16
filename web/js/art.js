@@ -1,6 +1,7 @@
 // Draws the higher resolution art (ADR 0007): Item and effect PNGs, and character sheets
 // with one row per Pose, animated at about 6 frames a second.
 import { h } from "./dom.js";
+import { versioned } from "./version.js";
 
 let index = null;
 let poses = {};
@@ -11,7 +12,7 @@ export function configureArt(sheetIndex, poseTable) {
   poses = poseTable;
 }
 
-export function contentURL(file) { return `content/${file}`; }
+export function contentURL(file) { return versioned(`content/${file}`); }
 
 /// A loaded image, for the battle canvas. Starts loading on first ask.
 export function image(file) {

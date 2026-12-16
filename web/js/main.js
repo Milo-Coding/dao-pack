@@ -5,6 +5,7 @@ import { configureArt } from "./art.js";
 import { Audio } from "./audio.js";
 import { h } from "./dom.js";
 import { render, renderToast } from "./screens.js";
+import { versioned } from "./version.js";
 
 const SAVE_PREFIX = "daopack/";
 const SAVE_FILES = ["run.json", "meta.json", "settings.json", "battle.json"];
@@ -91,9 +92,9 @@ async function boot() {
   const status = document.getElementById("boot-status");
   try {
     status.textContent = "Loading the game engine…";
-    const wasm = fetch("DaoPackWeb.wasm");
-    const list = await (await fetch("content/files.json")).json();
-    const texts = await Promise.all(list.map((name) => fetch(`content/${name}`).then((r) => r.text())));
+    const wasm = fetch(versioned("DaoPackWeb.wasm"));
+    const list = await (await fetch(versioned("content/files.json"))).json();
+    const texts = await Promise.all(list.map((name) => fetch(versioned(`content/${name}`)).then((r) => r.text())));
     const files = Object.fromEntries(list.map((name, i) => [name, texts[i]]));
     app.bridge = await Bridge.load(wasm);
     const saves = {};
