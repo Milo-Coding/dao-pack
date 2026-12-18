@@ -78,7 +78,7 @@ struct TutorialBanner: View {
 
     private func banner(text: String, icon: String, @ViewBuilder buttons: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icon).font(.title3).foregroundStyle(Theme.accent)
+            Image(systemName: icon).font(.title3).foregroundStyle(Theme.accent).accessibilityHidden(true)
             Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 6) { buttons() }

@@ -4,14 +4,15 @@ import { h, icon, elementColor, elementIcon, encounterIcon, tierColor, stars, ca
 import { app, send, query, setUI, randomSeed } from "./main.js";
 import { character, sprite } from "./art.js";
 import { backpackView } from "./backpack.js";
-import { roundScreen } from "./round.js";
+import { roundScreen, fitRound, resetRoundFit } from "./round.js";
 import { battleScreen, stopBattle } from "./battle.js";
 
 const root = () => document.getElementById("app");
 
 // MARK: Root
 
-export function render() {
+export function render({ resized = false } = {}) {
+  if (resized) resetRoundFit();
   const el = root();
   const scrolls = {};
   for (const s of el.querySelectorAll("[data-scroll]")) scrolls[s.dataset.scroll] = s.scrollTop;
@@ -38,6 +39,7 @@ export function render() {
   }
   if (steady.overlay) el.querySelector(".overlay-dim")?.classList.add("steady");
   for (const s of el.querySelectorAll("[data-scroll]")) if (scrolls[s.dataset.scroll]) s.scrollTop = scrolls[s.dataset.scroll];
+  if (state.screen === "run" && state.run?.shop && !state.run.battle) fitRound();
 }
 
 let toastTimer = null;
@@ -64,7 +66,7 @@ export function topBar(title, { back = () => send("screen", { screen: "home" }),
 }
 
 const insightLabel = (n) => h("span.insight", `${icon.insight} ${n}`);
-const jadeLabel = (n) => h("span.jade", { title: `${n} Immortal Jade` }, `${icon.jade} ${n}`);
+const jadeLabel = (n, suffix = "") => h("span.jade", { title: `${n} Immortal Jade` }, `${icon.jade} ${n}${suffix}`);
 
 function healthBar(value, max, { shield = 0, color = "#e33", height = 14 } = {}) {
   const fraction = Math.max(0, Math.min(1, value / Math.max(1, max)));
@@ -102,7 +104,7 @@ function homeScreen(state) {
   const saved = state.savedRunRound;
   const view = h("div.screen.home",
     h("div.row",
-      insightLabel(`${meta.insight} Insight`), jadeLabel(`${meta.jade} Jade`), h("div.spacer"),
+      insightLabel(`${meta.insight} Insight`), jadeLabel(meta.jade, " Jade"), h("div.spacer"),
       h("button.icon-button", { onclick: () => send("screen", { screen: "settings" }), "aria-label": "Settings" }, icon.gear)),
     h("div.spacer"),
     h("div.logo", "🎒"),

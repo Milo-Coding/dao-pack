@@ -33,7 +33,7 @@ extension Describe {
         case .openTomb:
             guard let def = active?.itemIDs.first.flatMap(run.content.item), let guardian = run.tombGuardian else { return ("", "") }
             return ("Open the tomb",
-                    "Fight a \(guardian.name) at \(amount)% strength to win \(def.name) (\(ContentLibrary.tierName(def.tier))). "
+                    "Fight \(guardian.name) at \(amount)% strength to win \(def.name) (\(ContentLibrary.tierName(def.tier))). "
                         + "Losing ends the Run, like any lost battle.")
         case .study:
             let left = run.recipesToLearn(knownRecipes: knownRecipes).count

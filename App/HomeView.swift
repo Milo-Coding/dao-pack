@@ -20,6 +20,7 @@ struct HomeView: View {
             Image(systemName: "backpack.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
+                .accessibilityHidden(true)
             Text(GameCore.title)
                 .font(.largeTitle.bold())
             Text("Arrange junk. Become legend.")
@@ -166,41 +167,45 @@ struct PathSelectView: View {
                 Button { model.screen = .home } label: { Image(systemName: "chevron.left") }
                 Text("Choose a Sect").font(.title2.bold())
             }
-            randomCard
-            ForEach(model.content?.paths ?? []) { path in
-                let unlocked = model.meta.isUnlocked(path)
-                let selectable = unlocked && path.playable
-                Button {
-                    randomSeed = nil
-                    detailsPath = path
-                } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop).frame(width: 36, height: 36)
-                            Text(path.name).font(.headline)
-                            Spacer()
-                            if !unlocked {
-                                Label("\(model.meta.bossesDefeated)/\(path.unlockAfterBosses) Bosses", systemImage: "lock.fill")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            } else if !path.playable {
-                                Label("Unlocked · coming in a later update", systemImage: "hourglass")
-                                    .font(.caption).foregroundStyle(Theme.insight)
+            // Scrolls, so each Sect's whole grid rule shows on any screen size.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    randomCard
+                    ForEach(model.content?.paths ?? []) { path in
+                        let unlocked = model.meta.isUnlocked(path)
+                        let selectable = unlocked && path.playable
+                        Button {
+                            randomSeed = nil
+                            detailsPath = path
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    PixelSprite(character: model.cultivatorSprite(path: path.id), pose: .idleShop).frame(width: 36, height: 36)
+                                    Text(path.name).font(.headline)
+                                    Spacer()
+                                    if !unlocked {
+                                        Label("\(model.meta.bossesDefeated)/\(path.unlockAfterBosses) Bosses", systemImage: "lock.fill")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    } else if !path.playable {
+                                        Label("Unlocked · coming in a later update", systemImage: "hourglass")
+                                            .font(.caption).foregroundStyle(Theme.insight)
+                                    }
+                                }
+                                Text("Boosts \(path.boostedType.rawValue.capitalized) Items").font(.caption).foregroundStyle(Theme.accent)
+                                Text(path.rule).font(.subheadline).foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.leading)
                             }
+                            .padding()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                            .opacity(selectable ? 1 : 0.45)
                         }
-                        Text("Boosts \(path.boostedType.rawValue.capitalized) Items").font(.caption).foregroundStyle(Theme.accent)
-                        Text(path.rule).font(.subheadline).foregroundStyle(.secondary)
-                            .multilineTextAlignment(.leading)
+                        .buttonStyle(.plain)
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-                    .opacity(selectable ? 1 : 0.45)
+                    Text("Sects unlock as you defeat Bosses, across all your Runs.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .buttonStyle(.plain)
             }
-            Text("Sects unlock as you defeat Bosses, across all your Runs.")
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer()
         }
         .padding()
         .sheet(item: $detailsPath) { path in PathDetailsView(path: path, randomSeed: randomSeed) }

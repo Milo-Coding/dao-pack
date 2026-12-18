@@ -307,7 +307,7 @@ public enum BattleSimulator {
         /// A burn from the Cultivator's Item. Against Mirror Skin it may bounce onto the
         /// Cultivator instead (GDD 14n).
         func burnEnemy(_ index: Int, _ stacks: Int, source: Int) {
-            if let mirror = enemies[index].def.reflect, Int.random(in: 0..<100, using: &rng) < mirror.burnPercent {
+            if let mirror = enemies[index].def.reflect, rng.int(below: 100) < mirror.burnPercent {
                 cultivator.burns.append((source, stacks))
                 // The bounce is its own event; the Item's firing stays separate.
                 let held = pending
@@ -346,7 +346,7 @@ public enum BattleSimulator {
         func rollHitStatuses(_ index: Int, _ item: ResolvedItem, source: Int) {
             for h in modifiers.hitStatuses where h.applies(to: item.definition) {
                 guard enemies[index].alive else { return }
-                if Int.random(in: 0..<100, using: &rng) < h.chance { applyStatus(index, h.status, h.stacks, source: source) }
+                if rng.int(below: 100) < h.chance { applyStatus(index, h.status, h.stacks, source: source) }
             }
         }
 
@@ -365,7 +365,7 @@ public enum BattleSimulator {
                     items[$0].cooldownTicks != nil && itemStun[$0].stunTicks == 0 && itemStun[$0].stunImmuneTicks == 0
                 }
                 guard !open.isEmpty else { return }
-                let pick = open[Int.random(in: 0..<open.count, using: &rng)]
+                let pick = open[rng.int(below: open.count)]
                 _ = itemStun[pick].stun(amount)
             default: break
             }
@@ -514,7 +514,7 @@ public enum BattleSimulator {
                     note(nil, .damage, dmg)
                     if dmg > biggestEnemyHit.amount { biggestEnemyHit = (enemies[e].def.name, dmg) }
                     for h in side.modifiers.hitStatuses where h.applies(to: item.definition) {
-                        if Int.random(in: 0..<100, using: &rng) < h.chance { rivalAfflict(h.status, h.stacks) }
+                        if rng.int(below: 100) < h.chance { rivalAfflict(h.status, h.stacks) }
                     }
                     hit = true
                     if shown == nil { shown = (.attack, dmg) }

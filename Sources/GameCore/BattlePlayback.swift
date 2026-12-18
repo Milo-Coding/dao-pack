@@ -36,6 +36,12 @@ public struct BattlePlayback: Codable, Hashable, Sendable {
         seed == state.seed && round == state.round && tick < Double(report.ticks)
     }
 
+    /// The Round this fight was fought in. `state` is saved after the fight, so a win has
+    /// already moved it on to the next Round; a loss leaves it where it was.
+    public func foughtRound(in state: RunState) -> Int {
+        state.phase == .defeat ? state.round : max(1, state.roundsCleared)
+    }
+
     public func encode() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

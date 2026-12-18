@@ -17,4 +17,13 @@ public struct SeededGenerator: RandomNumberGenerator, Hashable, Codable, Sendabl
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
     }
+
+    /// A number in `0..<upperBound`, the same on every platform. Draw every random pick with
+    /// this, never `Int.random(in:using:)`: that maps a draw onto the range by the platform's
+    /// word size, so 32-bit WebAssembly picked differently from 64-bit iOS for the same seed.
+    /// This always works in 64 bits, as `Int.random` does on iOS, so iOS Runs are unchanged.
+    public mutating func int(below upperBound: Int) -> Int {
+        precondition(upperBound > 0, "upperBound must be positive")
+        return Int(next(upperBound: UInt64(upperBound)))
+    }
 }

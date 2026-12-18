@@ -104,7 +104,7 @@ final class AppModel: ObservableObject {
     /// The saved Run's Round, if it can carry on or has a fight still to watch.
     var savedRunRound: Int? {
         guard let content, let state = loadSave() else { return nil }
-        if pendingPlayback(for: state) != nil { return state.round }
+        if let playback = pendingPlayback(for: state) { return playback.foughtRound(in: state) }
         return Run(content: content, state: state).isOver ? nil : state.round
     }
 
@@ -331,9 +331,9 @@ final class AppModel: ObservableObject {
     }
 
     func fight() {
-        guard let content, let before = run?.state.backpack else { return }
+        guard content != nil, let before = run?.state.backpack else { return }
         var report: BattleReport?
-        guard perform({ report = try $0.fight() }), let report, let run else { return }
+        guard perform({ report = try $0.fight() }), let report, run != nil else { return }
         Sound.shared.play(.fight)
         battle = (report, before, 0)
         recordIfOver()
