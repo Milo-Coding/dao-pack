@@ -24,9 +24,10 @@ export function roundScreen(run) {
   const selected = resolveSelection(run);
   if (!selected) { r.selection = null; r.trail = []; }
 
-  const width = Math.min(innerWidth, 480);
   const pack = shop.backpack;
-  const size = Math.floor(Math.min((width - 16) / pack.columns, Math.max(190, innerHeight * 0.36) / pack.rows));
+  // The grid takes the height the rest of the screen leaves (fitRound), so the Fight button
+  // stays on screen; the first draw at a window size guesses.
+  const size = r.gridSize ?? gridSize(pack, innerHeight * 0.36);
   const placedInfo = Object.fromEntries(shop.placed.map((p) => [p.id, p]));
   const selectedPlaced = r.selection?.kind === "placed" ? r.selection.id : null;
   const grid = backpackView(pack, size, {
@@ -55,6 +56,37 @@ export function roundScreen(run) {
     actionButtons(run));
   if (r.trail.length && selected) screen.append(overlay(run, selected, grid));
   return screen;
+}
+
+function gridSize(pack, height) {
+  return Math.floor(Math.min((Math.min(innerWidth, 480) - 16) / pack.columns, Math.max(190, height) / pack.rows));
+}
+
+/// Forgets the grid's size, for a window of another size.
+export function resetRoundFit() {
+  if (app.ui.round) app.ui.round.gridSize = null;
+}
+
+/// After a Round screen is drawn: measures everything but the grid, and draws again once if
+/// the grid should be another size to fill the screen without pushing the buttons off it.
+export function fitRound() {
+  const screen = document.querySelector(".screen.round");
+  const grid = document.getElementById("round-grid");
+  if (!screen || !grid || drag) return;
+  const style = getComputedStyle(screen);
+  const parts = [...screen.children].filter((c) => getComputedStyle(c).position === "static");
+  const other = Math.ceil(parts.reduce((sum, c) => sum + (c.contains(grid) ? 0 : c.offsetHeight), 0)
+    + (parts.length - 1) * parseFloat(style.rowGap || 0) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom));
+  const r = ui();
+  const before = grid._size;
+  const after = gridSize(app.state.run.shop.backpack, innerHeight - other);
+  // Small changes (a selection's taller info card) leave the grid alone, so Items do not
+  // shift under the finger; it shrinks only when the buttons would leave the screen.
+  const overflows = other + grid.offsetHeight > innerHeight + 1;
+  if ((after < before && overflows) || after >= before + 3) {
+    r.gridSize = after;
+    render();
+  } else r.gridSize = before;
 }
 
 // MARK: Header
@@ -475,7 +507,7 @@ function overlay(run, selected, grid) {
   } else {
     let rootDetails = null;
     if (isRoot) {
-      const sellButton = (id, value) => h("button.link.red.bold.small", { onclick: () => { r.trail = []; send("sell", { id }); } }, `Sell for ${value} Spirit Stones`);
+      const sellButton = (id, value) => h("button.link.red.bold.small", { onclick: () => { r.trail = []; send("sell", { id }); } }, `Sell for ${value} Spirit Stone${value === 1 ? "" : "s"}`);
       if (selected.kind === "placed") rootDetails = [selected.info?.current ? h("p.bold.orange", selected.info.current) : null, sellButton(selected.id, selected.info.sellValue)];
       else if (selected.kind === "stored") rootDetails = [h("p.secondary", "In the Storage Ring: no effect in battle."), sellButton(selected.id, selected.info.sellValue)];
       else if (!run.shop.isPavilionOpen) rootDetails = h("button.link.bold.small", { onclick: () => send("toggleSeal", { slot: selected.id }) }, selected.info.sealed ? "Unseal" : "Seal: keep it through rerolls and new Rounds");

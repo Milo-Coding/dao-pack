@@ -129,6 +129,9 @@ public struct RunState: Codable, Hashable, Sendable {
     /// The guided first Run (GDD 14ab): its first Rounds' shops and enemies come from
     /// `tutorial.json` instead of the seed, until the player skips.
     public internal(set) var guided: Bool = false
+    /// The Round in hand when the guided Run's scripting ended, so the Region Map still knows
+    /// which earlier Rounds were scripted (and had no Rival). Nil if it never ended.
+    public internal(set) var guidanceEndedRound: Int?
 }
 
 extension RunState {
@@ -177,6 +180,7 @@ extension RunState {
         rivalIDs = try c.decodeIfPresent([String].self, forKey: .rivalIDs) ?? []
         upcomingRival = try c.decodeIfPresent(String.self, forKey: .upcomingRival)
         guided = try c.decodeIfPresent(Bool.self, forKey: .guided) ?? false
+        guidanceEndedRound = try c.decodeIfPresent(Int.self, forKey: .guidanceEndedRound)
     }
 }
 
@@ -242,7 +246,7 @@ public struct Run: Sendable {
             bossesDefeated: 0, cultivatorID: cultivatorID)
         // One Region per slot. The generator is only used when a slot has a choice.
         state.regionIDs = content.regionSlots.map { slot in
-            slot.count == 1 ? slot[0].id : slot[Int.random(in: 0..<slot.count, using: &state.rng)].id
+            slot.count == 1 ? slot[0].id : slot[state.rng.int(below: slot.count)].id
         }
         state.rivalIDs = Self.pickRivals(content: content, seed: seed, pathID: pathID, cultivatorID: cultivatorID)
         placeIssuedItem()
@@ -661,7 +665,7 @@ public struct Run: Sendable {
         var pool: [String] = []
         return content.rivalRounds.map { _ in
             if pool.isEmpty { pool = others }
-            return pool.remove(at: Int.random(in: 0..<pool.count, using: &rng))
+            return pool.remove(at: rng.int(below: pool.count))
         }
     }
 
@@ -716,7 +720,7 @@ public struct Run: Sendable {
         var pool = evolvedForSale
         var offers: [ShopOffer?] = []
         while offers.count < (content.balance.pavilionSize ?? 3), !pool.isEmpty {
-            let item = pool.remove(at: Int.random(in: 0..<pool.count, using: &state.rng))
+            let item = pool.remove(at: state.rng.int(below: pool.count))
             offers.append(ShopOffer(itemID: item.id, price: content.price(of: item.id)))
         }
         state.pavilion = offers.isEmpty ? nil : offers
@@ -839,7 +843,7 @@ public struct Run: Sendable {
         let groups = state.upcomingRival != nil ? [[]]
             : content.enemyGroups(round: state.round, regionIDs: regionIDs, encounterSpot: encounterSpot(state.round))
         state.upcomingEnemies = state.upcomingRival != nil || groups.isEmpty
-            ? [] : groups[Int.random(in: 0..<groups.count, using: &state.rng)]
+            ? [] : groups[state.rng.int(below: groups.count)]
         if content.isEndless(round: state.round), content.isBossRound(state.round), let boss = endlessPassBoss {
             state.upcomingEnemies = [boss]
         }
@@ -862,6 +866,7 @@ public struct Run: Sendable {
     /// Ends the guided Run's scripting: later Rounds play on the seed as usual (GDD 14ab). The
     /// Round in hand keeps its shop and enemies.
     public mutating func endGuidance() {
+        if state.guided { state.guidanceEndedRound = state.round }
         state.guided = false
     }
 
@@ -886,11 +891,11 @@ public struct Run: Sendable {
         let previous = regionIDs.last
         let choices = content.regions.filter { $0.id != previous }
         guard !choices.isEmpty else { return }
-        let region = choices[Int.random(in: 0..<choices.count, using: &state.rng)]
+        let region = choices[state.rng.int(below: choices.count)]
         ids.append(region.id)
         state.endlessRegionIDs = ids
         let others = Array(Set(content.regions.map(\.boss)).subtracting([region.boss])).sorted()
-        let other = others.isEmpty ? region.boss : others[Int.random(in: 0..<others.count, using: &state.rng)]
+        let other = others.isEmpty ? region.boss : others[state.rng.int(below: others.count)]
         state.endlessBossIDs += [ContentLibrary.ascendantID(region.boss, with: other)]
     }
 
@@ -914,11 +919,11 @@ public struct Run: Sendable {
         }
         if seen.count >= usable.count { seen = [] }
         let candidates = usable.filter { !seen.contains($0.id) }
-        let kind = candidates[Int.random(in: 0..<candidates.count, using: &state.rng)]
+        let kind = candidates[state.rng.int(below: candidates.count)]
         // Never on the Rival's place (GDD 14z, M43). Saves from before M43 have no Rivals.
         let rival = state.rivalIDs.isEmpty ? nil : content.rivalSpot(round: state.round)
         let spots = content.encounterSpots.filter { $0 != rival }
-        let place = spots[Int.random(in: 0..<spots.count, using: &state.rng)]
+        let place = spots[state.rng.int(below: spots.count)]
         state.encounterPlans = state.encounterPlans + [EncounterPlan(round: state.round + place - 1, encounterID: kind.id)]
     }
 
@@ -967,7 +972,7 @@ public struct Run: Sendable {
             pool = keep.map { pool[$0] }
             weights = pool.map { $0.element == region?.favoredElement ? favored : 10 }
         }
-        var pick = Int.random(in: 0..<weights.reduce(0, +), using: &state.rng)
+        var pick = state.rng.int(below: weights.reduce(0, +))
         var index = 0
         while pick >= weights[index] { pick -= weights[index]; index += 1 }
         return pool[index].id
@@ -987,7 +992,7 @@ public struct Run: Sendable {
         var pool = content.boons.filter { ($0.path == nil || $0.path == state.pathID) && !state.boonIDs.contains($0.id) }
         var offers: [String] = []
         while offers.count < 3, !pool.isEmpty {
-            offers.append(pool.remove(at: Int.random(in: 0..<pool.count, using: &state.rng)).id)
+            offers.append(pool.remove(at: state.rng.int(below: pool.count)).id)
         }
         return offers
     }

@@ -114,7 +114,7 @@ extension Run {
             }
         case .tomb:
             let pool = evolvedForSale
-            if !pool.isEmpty { active.itemIDs = [pool[Int.random(in: 0..<pool.count, using: &state.rng)].id] }
+            if !pool.isEmpty { active.itemIDs = [pool[state.rng.int(below: pool.count)].id] }
         case .spring, .library, .gamble:
             break
         }
@@ -217,13 +217,13 @@ extension Run {
                 outcome.spiritStones = amount
             } else {
                 for _ in 0..<(choice == .studyAllNight ? 2 : 1) where !left.isEmpty {
-                    let recipe = left.remove(at: Int.random(in: 0..<left.count, using: &state.rng))
+                    let recipe = left.remove(at: state.rng.int(below: left.count))
                     outcome.revealedRecipeIDs.append(recipe.id)
                     events.append(.revealed(recipeID: recipe.id))
                 }
             }
         case .stake(let stake):
-            let won = Int.random(in: 0..<100, using: &state.rng) < (encounter.winPercent ?? 50)
+            let won = state.rng.int(below: 100) < (encounter.winPercent ?? 50)
             state.spiritStones += won ? stake : -stake
             outcome.spiritStones = won ? stake : -stake
             outcome.won = won

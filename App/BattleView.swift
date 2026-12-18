@@ -596,7 +596,7 @@ struct BreakthroughView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "sparkles").font(.system(size: 50)).foregroundStyle(.yellow)
+            Image(systemName: "sparkles").font(.system(size: 50)).foregroundStyle(.yellow).accessibilityHidden(true)
             Text(run.isEndless ? "Boss Defeated!" : "Breakthrough!").font(.largeTitle.bold())
             Text(run.isEndless ? "You are fully healed. Choose one Boon."
                                : "Your Backpack grows and you are fully healed. Choose one Boon.")
@@ -637,7 +637,7 @@ struct VictoryView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: "crown.fill").font(.system(size: 50)).foregroundStyle(.yellow)
+            Image(systemName: "crown.fill").font(.system(size: 50)).foregroundStyle(.yellow).accessibilityHidden(true)
             Text("Ascended!").font(.largeTitle.bold()).foregroundStyle(.yellow)
             Text("You beat all \(run.content.balance.rounds) Rounds.").foregroundStyle(.secondary)
             BackpackView(backpack: run.state.backpack, content: run.content).padding(.horizontal, 30)

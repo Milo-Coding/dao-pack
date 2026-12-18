@@ -46,6 +46,20 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(plain.regionMap.nodes.first { $0.round == rivalRound }?.kind, .rival)
     }
 
+    func testASkippedTutorialKeepsItsScriptedRoundsOffTheRivalOnTheMap() throws {
+        let rivalRound = try XCTUnwrap(content.rivalRounds.first)
+        var run = guidedRun()
+        while run.state.round <= rivalRound {
+            run.state.upcomingEnemies = []
+            _ = try run.fight()
+        }
+        run.endGuidance()
+        XCTAssertEqual(run.regionMap.nodes.first { $0.round == rivalRound }?.kind, .fight,
+                       "the scripted Round fought no Rival, so the map must not show one after a skip")
+        let loaded = try JSONDecoder().decode(RunState.self, from: JSONEncoder().encode(run.state))
+        XCTAssertEqual(loaded.guidanceEndedRound, run.state.round)
+    }
+
     func testTheIssuedJianAloneBeatsTheFirstScriptedEnemy() throws {
         var run = guidedRun()
         _ = try run.fight()

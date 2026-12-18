@@ -107,7 +107,7 @@ public final class WebApp {
 
     var savedRunRound: Int? {
         guard let state = loadSave() else { return nil }
-        if pendingPlayback(for: state) != nil { return state.round }
+        if let playback = pendingPlayback(for: state) { return playback.foughtRound(in: state) }
         return Run(content: content, state: state).isOver ? nil : state.round
     }
 

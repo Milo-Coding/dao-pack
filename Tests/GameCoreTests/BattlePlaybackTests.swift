@@ -37,6 +37,20 @@ final class BattlePlaybackTests: XCTestCase {
         _ = run
     }
 
+    func testFoughtRoundIsTheRoundOfTheFightNotTheNextOne() throws {
+        let (run, playback) = try fought()
+        var won = run.state
+        won.phase = .shop
+        won.roundsCleared = 4
+        won.round = 5
+        XCTAssertEqual(playback.foughtRound(in: won), 4, "a win has already moved the saved Run on to Round 5")
+        var lost = run.state
+        lost.phase = .defeat
+        lost.roundsCleared = 2
+        lost.round = 3
+        XCTAssertEqual(playback.foughtRound(in: lost), 3, "a loss leaves the Round where it was")
+    }
+
     func testOtherSchemaVersionsAreRefused() throws {
         var (_, playback) = try fought()
         playback.schemaVersion = GameCore.saveSchemaVersion + 1

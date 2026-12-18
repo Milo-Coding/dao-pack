@@ -116,4 +116,11 @@ async function boot() {
   }
 }
 
+// A resized window or a turned phone is drawn again at its new size. A battle sizes itself.
+let resizeTimer = null;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (app.state && !app.state.run?.battle) render({ resized: true }); }, 150);
+});
+
 boot();

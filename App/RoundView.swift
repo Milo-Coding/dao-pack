@@ -208,7 +208,7 @@ struct RoundView: View {
 
     private var storageRing: some View {
         HStack(spacing: 6) {
-            Image(systemName: "circle.circle").foregroundStyle(.secondary)
+            Image(systemName: "circle.circle").foregroundStyle(.secondary).accessibilityHidden(true)
             Text("Storage Ring").font(.caption.bold()).foregroundStyle(.secondary)
             ForEach(0..<run.storageSlots, id: \.self) { index in
                 let stored = run.storage.indices.contains(index) ? run.storage[index] : nil
@@ -438,6 +438,7 @@ struct RoundView: View {
                 Button { model.showRegionMap() } label: { Image(systemName: "map") }
                     .accessibilityLabel("Region Map")
                 Button { showHelp = true } label: { Image(systemName: "questionmark.circle") }
+                    .accessibilityLabel("How to play")
             }
             if let region = run.region {
                 HStack(spacing: 4) {
@@ -450,7 +451,7 @@ struct RoundView: View {
                 }
             }
             HStack {
-                Image(systemName: "heart.fill").foregroundStyle(.red)
+                Image(systemName: "heart.fill").foregroundStyle(.red).accessibilityHidden(true)
                 HealthBar(value: run.state.health, max: run.maxHealth, color: .red)
                 Text("\(run.state.health)/\(run.maxHealth)").font(.caption.monospacedDigit())
             }
@@ -730,7 +731,7 @@ struct FootprintPreview: View {
         }
         .frame(width: CGFloat(columns) * cell, height: CGFloat(rows) * cell, alignment: .topLeading)
         .frame(height: 2 * cell)
-        .accessibilityLabel("\(cells.count) cells")
+        .accessibilityLabel(cells.count == 1 ? "1 cell" : "\(cells.count) cells")
     }
 }
 

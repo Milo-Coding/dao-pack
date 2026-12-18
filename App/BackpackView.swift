@@ -134,6 +134,7 @@ struct BackpackView: View {
                             .font(.system(size: size * 0.2, weight: .bold))
                             .foregroundStyle(.yellow)
                             .padding(3)
+                            .accessibilityLabel(known ? "Recipe partner owned" : "Undiscovered Recipe partner owned")
                     }
                 }
                 .shadow(color: hinted[item.id] != nil ? .yellow.opacity(0.6) : .clear, radius: 5)

@@ -131,7 +131,7 @@ struct ItemOverlay: View {
     }
 
     private func sellButton(_ instance: Int) -> some View {
-        Button("Sell for \(run.sellValue(of: instance)) Spirit Stones") {
+        Button("Sell for \(run.sellValue(of: instance)) Spirit Stone\(run.sellValue(of: instance) == 1 ? "" : "s")") {
             model.sell(instance)
             trail = []
         }
