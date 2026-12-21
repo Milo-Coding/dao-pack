@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the web app (ADR 0014) into build/web: GameCore compiled to WebAssembly through
-# WebBridge, the page in web/, and the content JSON and sprite sheets from Content/.
+# WebBridge, the page in web/, and the content JSON, sprite sheets and Scenes from Content/.
 # Needs swiftly's toolchain and the matching Wasm Swift SDK (see README).
 set -eu
 cd "$(dirname "$0")/.."
@@ -18,6 +18,7 @@ cp -R web/. "$OUT/"
 cp "$WASM" "$OUT/DaoPackWeb.wasm"
 cp Content/*.json "$OUT/content/"
 cp -R Content/sheets "$OUT/content/sheets"
+cp -R Content/scenes "$OUT/content/scenes"
 # The page asks for this list to load every content file.
 (cd Content && ls *.json) | awk 'BEGIN { printf "[" } { printf "%s\"%s\"", (NR > 1 ? "," : ""), $0 } END { print "]" }' > "$OUT/content/files.json"
 touch "$OUT/.nojekyll"

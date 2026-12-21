@@ -2736,6 +2736,11 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **Backpack themes** keep their panel, cell and accent colors, and lightly tint the Scene.
 - **Motion:** still images with a short fade at first. One light effect per Scene comes last, and respects reduced motion.
 - **Concept art first:** the Bamboo Sea and its Boss version, for the developer's approval before the rest are drawn. `tools/lantern_scenes.py` draws each Scene at 640 x 400; output and in-game previews in `docs/concept-art/m51/`.
+- **Listed in content:** `Content/scenes.json` names every Scene and the menus' one, and each Region names its `scene` and `bossScene`. `tools/make_scenes.py` writes all the images to `Content/scenes/`. `Run.sceneID` picks the one to show, so both apps agree.
+- **The storm clears:** the Boss version ends when the Boss is beaten, so the Breakthrough shows the ordinary Region. A Run lost to the Boss keeps the Boss version. A battle being watched stays in the place it was fought.
+- **In a battle** the Scene is at full strength inside the arena, and dimmed around it. Names and numbers get a dark edge, to read on snow as well as at night.
+- **The title screen's** focus is the sect gate, in place of the 🎒.
+- **Order:** the Regions, their Boss versions and the gate on the web first. Until their own Scenes are drawn, Encounters and the Pavilion show the Region's.
 
 ---
 

@@ -43,6 +43,7 @@ final class BridgeTests: XCTestCase {
         let state = try XCTUnwrap(reply["state"] as? [String: Any])
         XCTAssertEqual(state["screen"] as? String, "home")
         XCTAssertEqual(state["music"] as? String, "menu")
+        XCTAssertEqual(state["scene"] as? String, "scenes/sect_gate.png")
     }
 
     func testRunSavesAndResumes() throws {
@@ -52,6 +53,8 @@ final class BridgeTests: XCTestCase {
         let save = try XCTUnwrap(writes["run.json"] as? String)
         XCTAssertNotNil(writes["meta.json"] as? String)
         XCTAssertNotNil(run(started)?["shop"])
+        let scene = (started["state"] as? [String: Any])?["scene"] as? String
+        XCTAssertTrue(["thunder_peak_foothills", "bamboo_sea"].contains { scene == "scenes/\($0).png" }, scene ?? "no Scene")
 
         // A new page with the same saves asks to carry on, then resumes on the same Round.
         let (again, reply) = try start(saves: ["run.json": save, "meta.json": writes["meta.json"] as! String])

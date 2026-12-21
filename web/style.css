@@ -20,8 +20,7 @@ body {
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 #app {
-  position: relative; max-width: var(--column); height: 100dvh; margin: 0 auto; overflow: hidden;
-  background: var(--bg); transition: background 0.3s;
+  position: relative; z-index: 1; max-width: var(--column); height: 100dvh; margin: 0 auto; overflow: hidden;
 }
 h1 { font-size: 30px; margin: 4px 0; text-align: center; }
 h2 { font-size: 20px; margin: 0; }
@@ -31,6 +30,17 @@ hr { border: none; border-top: 1px solid var(--panel); margin: 8px 0; width: 100
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { opacity: 0.4; cursor: default; }
 img.pixel, .pixel { image-rendering: pixelated; }
+
+/* The Scene behind the screen (js/scene.js), tinted by the theme's background color. It is cropped
+   to keep the middle of the picture, where the path leads. */
+:root { --scene-place: 53% 50%; --scene-tint: color-mix(in srgb, var(--bg) 8%, transparent); }
+#scene, #scene-dim, .scene-image { position: fixed; inset: 0; pointer-events: none; }
+.scene-image { background: var(--scene-place) / cover no-repeat; image-rendering: pixelated; animation: fade 0.6s; }
+#scene-dim { background: var(--bg); opacity: 0.74; transition: opacity 0.4s, background 0.3s; }
+.scene-full #scene-dim { opacity: 0.08; }
+
+/* A dark glass panel under text that sits straight on a full-strength Scene. */
+.scene-panel { background: color-mix(in srgb, var(--bg) 78%, transparent); border-radius: var(--radius); padding: 8px 14px; }
 
 /* Text styles */
 .caption { font-size: 12px; }
@@ -71,6 +81,10 @@ img.pixel, .pixel { image-rendering: pixelated; }
 .scroll { overflow-y: auto; flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; }
 .center-box { display: flex; justify-content: center; }
 .narrow { max-width: 220px; }
+.title { font-size: 40px; margin-top: 6px; }
+.scene-full .screen > h1, .scene-full .screen > h2, .scene-full .screen > p { text-shadow: 0 0 3px #0c0a18, 0 1px 8px #0c0a18; }
+.scene-full .screen.home .caption { text-shadow: 0 0 3px #0c0a18, 0 1px 6px #0c0a18; }
+.scene-full .screen > p, .scene-full .screen.home .caption { color: rgba(244, 241, 234, 0.9); }
 .logo { font-size: 72px; text-align: center; }
 
 /* Controls */
@@ -140,7 +154,7 @@ button.card:active { filter: brightness(1.2); }
 #toast.shown { transform: translate(-50%, 0); }
 .banner {
   display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius);
-  background: rgba(255, 201, 77, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 201, 77, 0.4); font-size: 14px; flex: none;
+  background: color-mix(in srgb, rgb(255, 201, 77) 18%, var(--panel)); box-shadow: inset 0 0 0 1px rgba(255, 201, 77, 0.4); font-size: 14px; flex: none;
 }
 .banner-icon { font-size: 20px; }
 .banner-text { flex: 1; }
@@ -148,8 +162,8 @@ button.card:active { filter: brightness(1.2); }
 
 /* Backpack */
 .backpack { position: relative; flex: none; touch-action: none; }
-.cell { position: absolute; border-radius: 6px; background: var(--open-cell); }
-.cell.locked { background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; }
+.cell { position: absolute; border-radius: 6px; background: var(--open-cell); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09); }
+.cell.locked { background: rgba(0,0,0,0.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; }
 .cell.buyable { cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(127, 212, 255, 0.6); }
 .cell.selected { box-shadow: inset 0 0 0 3px white; }
 .cell-lock { font-size: 11px; opacity: 0.35; }
@@ -200,7 +214,7 @@ img.pixel { position: absolute; }
 .storage-slot {
   position: relative; width: 42px; height: 42px; border-radius: 8px; flex: none; touch-action: none; cursor: grab;
 }
-.storage-slot.empty { background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); cursor: default; }
+.storage-slot.empty { background: var(--panel); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); cursor: default; }
 .storage-slot > div, .storage-slot > img { position: absolute !important; left: 4px; top: 4px; }
 .slot-stars { position: absolute; right: 2px; top: 0; font-size: 8px; }
 .info-card { background: var(--panel); border-radius: var(--radius); padding: 8px 10px; flex: none; min-height: 68px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
@@ -215,7 +229,7 @@ img.pixel { position: absolute; }
 }
 .shop-card.selected { box-shadow: inset 0 0 0 2px white; }
 .shop-card.sealed { box-shadow: inset 0 0 0 2px rgba(255, 80, 60, 0.8); }
-.shop-card.pavilion { background: rgba(255, 214, 10, 0.12); }
+.shop-card.pavilion { background: color-mix(in srgb, rgb(255, 214, 10) 14%, var(--panel)); }
 .shop-card.sold { justify-content: center; cursor: default; opacity: 0.6; }
 .shop-icon { position: relative; width: 34px; height: 34px; }
 .shop-name { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.1; height: 2.2em; overflow: hidden; }
@@ -245,7 +259,7 @@ img.pixel { position: absolute; }
 /* Battle */
 .screen.battle { gap: 8px; }
 .arena-box { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-canvas.arena { flex: 1; width: 100%; min-height: 0; background: rgba(255,255,255,0.04); border-radius: 14px; }
+canvas.arena { flex: 1; width: 100%; min-height: 0; background: var(--panel) var(--scene-place) / cover; image-rendering: pixelated; border-radius: 14px; }
 .log-line { height: 1.4em; text-align: center; }
 .battle-pack { flex: none; }
 .pause-dim { position: absolute; inset: 0; background: rgba(0,0,0,0.6); z-index: 30; display: flex; align-items: center; justify-content: center; }
@@ -275,14 +289,14 @@ canvas.arena { flex: 1; width: 100%; min-height: 0; background: rgba(255,255,255
 
 /* Region map */
 .map-screen { position: relative; }
-.map-field { position: relative; flex: none; align-self: center; border-radius: 14px; background: rgba(255,255,255,0.04); overflow: hidden; }
+.map-field { position: relative; flex: none; align-self: center; border-radius: 14px; background: color-mix(in srgb, var(--bg) 62%, transparent); overflow: hidden; }
 .map-node {
   position: absolute; border-radius: 50%;
   background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 14px;
 }
-.map-node.cleared { background: rgba(255,214,10,0.35); }
+.map-node.cleared { background: rgba(255,214,10,0.35); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.3); }
 .map-node.current { box-shadow: 0 0 0 3px var(--accent); }
-.map-label { position: absolute; font-size: 10px; white-space: nowrap; color: var(--secondary); }
+.map-label { position: absolute; font-size: 10px; white-space: nowrap; color: rgba(244, 241, 234, 0.85); }
 .map-check { position: absolute; right: -4px; bottom: -4px; font-size: 10px; }
 .map-walker { position: absolute; z-index: 3; }
 .lethal { color: #ff453a; }
@@ -305,7 +319,7 @@ canvas.arena { flex: 1; width: 100%; min-height: 0; background: rgba(255,255,255
 .storage-ring > span { flex: none; }
 
 /* The Round's buttons never leave the screen, even if the rest has to scroll. */
-.round .action-row { position: sticky; bottom: 0; z-index: 5; background: var(--bg); box-shadow: 0 0 0 4px var(--bg); }
+.round .action-row { position: sticky; bottom: 0; z-index: 5; }
 
 /* A short phone's Round screen (fitRound): first less spacing, then one-line tips. */
 .round.compact { gap: 5px; padding-top: 5px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }

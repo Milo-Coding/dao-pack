@@ -1,5 +1,6 @@
 [
   {
+    "scene": "thunder_peak_foothills", "bossScene": "thunder_peak_foothills_boss",
     "id": "thunder_peak_foothills", "name": "Thunder Peak Foothills", "slot": 1,
     "flavor": "Storm-struck slopes where beasts run fast and the sky keeps watch.",
     "families": ["Beasts", "Sect Disciples"], "favoredElement": "lightning",
@@ -12,6 +13,7 @@
     "endlessGroups": [["kui", "nian"], ["iron_back_ape", "outer_disciple", "fang_wolf"], ["nian", "wild_boar", "wild_boar"]]
   },
   {
+    "scene": "jade_serpent_marsh", "bossScene": "jade_serpent_marsh_boss",
     "id": "jade_serpent_marsh", "name": "Jade Serpent Marsh", "slot": 2,
     "flavor": "Green water, white lilies and things beneath that heal faster than you cut.",
     "families": ["Spirits", "Demons"], "favoredElement": "water",
@@ -24,6 +26,7 @@
     "endlessGroups": [["shui_gui", "yaksha"], ["fox_spirit", "hungry_ghost", "weeping_ghost"], ["yaksha", "yaksha", "spirit_wisp"]]
   },
   {
+    "scene": "mirror_palace", "bossScene": "mirror_palace_boss",
     "id": "mirror_palace", "name": "Mirror Palace", "slot": 3,
     "flavor": "Bronze halls of armored guards, hungry demons and your own reflection.",
     "families": ["Constructs", "Demons", "Sect Disciples"], "favoredElement": "metal",
@@ -36,6 +39,7 @@
     "endlessGroups": [["taotie", "rakshasa"], ["jiangshi", "core_disciple", "demonic_cultivator"], ["terracotta_soldier", "terracotta_soldier", "blood_demon"]]
   },
   {
+    "scene": "bamboo_sea", "bossScene": "bamboo_sea_boss",
     "id": "bamboo_sea", "name": "Bamboo Sea", "slot": 1,
     "flavor": "Green stalks to the horizon, and something hissing between them.",
     "families": ["Beasts", "Spirits"], "favoredElement": "wood",
@@ -48,6 +52,7 @@
     "endlessGroups": [["qing_she", "kui"], ["iron_back_ape", "fox_spirit", "fang_wolf"], ["qing_she", "spirit_wisp", "wild_boar"]]
   },
   {
+    "scene": "ember_wastes", "bossScene": "ember_wastes_boss",
     "id": "ember_wastes", "name": "Ember Wastes", "slot": 2,
     "flavor": "Ash plains where the ground still glows and the golems never cool.",
     "families": ["Demons", "Constructs"], "favoredElement": "fire",
@@ -60,6 +65,7 @@
     "endlessGroups": [["bi_fang", "yaksha"], ["stone_golem", "blood_demon"], ["terracotta_soldier", "lesser_imp", "bi_fang"]]
   },
   {
+    "scene": "frost_peak_monastery", "bossScene": "frost_peak_monastery_boss",
     "id": "frost_peak_monastery", "name": "Frost Peak Monastery", "slot": 3,
     "flavor": "A monastery in the clouds, where the monks are cold and the statues walk.",
     "families": ["Spirits", "Sect Disciples", "Constructs"], "favoredElement": "water",

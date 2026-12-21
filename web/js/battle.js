@@ -42,6 +42,8 @@ function makePlayback(run, b, id) {
 
   p.root = h("div.screen.battle");
   p.canvas = h("canvas.arena");
+  // The place this battle was fought: kept from its start, since a win moves the Run on.
+  if (app.state.scene) p.canvas.style.backgroundImage = `linear-gradient(var(--scene-tint), var(--scene-tint)), url(${contentURL(app.state.scene)})`;
   p.timeLabel = h("span.caption.mono");
   p.pressureLabel = h("span.caption.bold", { style: { color: "violet" } });
   p.logLine = h("div.caption.secondary.log-line");
@@ -354,6 +356,15 @@ function tinted(file, color) {
   return c;
 }
 
+/// Text over the Scene, with a dark edge so it reads on snow as well as at night.
+function edgedText(ctx, text, x, y) {
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(12,10,24,0.8)";
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 function drawInfo(ctx, center, spriteSize, width, name, hp, max, shield, color, badges, struck, barHeight) {
   const top = center[1] - 46 / 2 + spriteSize / 2 + 4;
   const left = center[0] - width / 2;
@@ -364,7 +375,7 @@ function drawInfo(ctx, center, spriteSize, width, name, hp, max, shield, color, 
   let label = name;
   while (ctx.measureText(label).width > width - 4 - badges.length * 30 && label.length > 3) label = label.slice(0, -2);
   if (label !== name) label += "…";
-  ctx.fillText(label, left, top);
+  edgedText(ctx, label, left, top);
   if (struck) ctx.fillRect(left, top + 7, ctx.measureText(label).width, 1.5);
   let bx = left + width;
   ctx.font = "bold 11px system-ui, sans-serif";
@@ -372,19 +383,19 @@ function drawInfo(ctx, center, spriteSize, width, name, hp, max, shield, color, 
     const text = String(count);
     const tw = ctx.measureText(text).width;
     bx -= tw;
-    ctx.fillText(text, bx, top + 1);
+    edgedText(ctx, text, bx, top + 1);
     bx -= 15;
     drawSprite(ctx, `badge_${kind}`, [bx + 6.5, top + 7], 13);
     bx -= 4;
   }
   const by = top + 17;
-  roundRect(ctx, left, by, width, barHeight, barHeight / 2, "rgba(255,255,255,0.1)");
+  roundRect(ctx, left, by, width, barHeight, barHeight / 2, "rgba(12,10,24,0.6)");
   const f = Math.max(0, Math.min(1, hp / Math.max(1, max)));
   if (f > 0) roundRect(ctx, left, by, width * f, barHeight, barHeight / 2, color);
   if (shield > 0) roundRect(ctx, left, by, width * Math.min(1, shield / Math.max(1, max)), barHeight, barHeight / 2, "rgba(0,255,255,0.55)");
   ctx.font = "11px ui-monospace, monospace";
   ctx.fillStyle = "white";
-  ctx.fillText(barHeight > 12 ? `${hp}/${max}` : String(hp), left + (barHeight > 12 ? width / 2 - 20 : 0), by + barHeight + 2);
+  edgedText(ctx, barHeight > 12 ? `${hp}/${max}` : String(hp), left + (barHeight > 12 ? width / 2 - 20 : 0), by + barHeight + 2);
 }
 
 function roundRect(ctx, x, y, w, hgt, r, fill) {
