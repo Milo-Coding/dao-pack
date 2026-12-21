@@ -454,9 +454,13 @@ public struct EncounterDefinition: Codable, Hashable, Identifiable, Sendable {
     public var healthCostPercent: Int?
     /// Sect Library: health lost to learn two Recipes instead of one (GDD 14n).
     public var healthCost: Int?
+    /// Its Scene, in `scenes.json` (GDD 14af).
+    public var scene: String?
 
     public init(id: String, name: String, flavor: String, kind: EncounterKind, amount: Double? = nil,
-                stakes: [Int]? = nil, winPercent: Int? = nil, healthCostPercent: Int? = nil, healthCost: Int? = nil) {
+                stakes: [Int]? = nil, winPercent: Int? = nil, healthCostPercent: Int? = nil, healthCost: Int? = nil,
+                scene: String? = nil) {
+        self.scene = scene
         self.id = id; self.name = name; self.flavor = flavor; self.kind = kind; self.amount = amount
         self.stakes = stakes; self.winPercent = winPercent
         self.healthCostPercent = healthCostPercent; self.healthCost = healthCost

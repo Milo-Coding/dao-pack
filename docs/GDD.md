@@ -2740,7 +2740,7 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **The storm clears:** the Boss version ends when the Boss is beaten, so the Breakthrough shows the ordinary Region. A Run lost to the Boss keeps the Boss version. A battle being watched stays in the place it was fought.
 - **In a battle** the Scene is at full strength inside the arena, and dimmed around it. Names and numbers get a dark edge, to read on snow as well as at night.
 - **The title screen's** focus is the sect gate, in place of the 🎒.
-- **Order:** the Regions, their Boss versions and the gate on the web first. Until their own Scenes are drawn, Encounters and the Pavilion show the Region's.
+- **Encounters:** the Scene changes when the Encounter is entered; the Round before it still shows the Region. The Region Map always shows the Region, even while the Pavilion is open.
 
 ---
 

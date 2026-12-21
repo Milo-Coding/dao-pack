@@ -14,24 +14,37 @@ public struct SceneDefinition: Codable, Hashable, Identifiable, Sendable {
     public static let width = 640, height = 400
 }
 
-/// `scenes.json`: every Scene, and the one shown behind the menus.
+/// `scenes.json`: every Scene, and the ones that belong to no Region or Encounter.
 public struct SceneList: Codable, Hashable, Sendable {
+    /// Behind the menus.
     public var menu: String
+    /// While the Treasure Pavilion is open.
+    public var pavilion: String
     public var scenes: [SceneDefinition]
 
-    public init(menu: String, scenes: [SceneDefinition]) {
+    public init(menu: String, pavilion: String, scenes: [SceneDefinition]) {
         self.menu = menu
+        self.pavilion = pavilion
         self.scenes = scenes
     }
+}
+
+/// What of a Run is on screen, which decides whose Scene shows behind it.
+public enum RunMoment: Sendable {
+    /// The Round itself, or whatever else the Run's phase shows.
+    case round
+    /// A battle already fought, being watched.
+    case battle
+    case regionMap
 }
 
 extension ContentLibrary {
     public func scene(_ id: String) -> SceneDefinition? { scenes?.scenes.first { $0.id == id } }
 
     /// The Scene behind the screen: the Run's, or the menus' when there is no Run on screen.
-    public func scene(for run: Run?, watchingBattle: Bool = false) -> SceneDefinition? {
+    public func scene(for run: Run?, at moment: RunMoment = .round) -> SceneDefinition? {
         guard let run else { return scenes.flatMap { scene($0.menu) } }
-        return run.sceneID(watchingBattle: watchingBattle).flatMap(scene)
+        return run.sceneID(at: moment).flatMap(scene)
     }
 
     func validateScenes() -> [String] {
@@ -44,6 +57,8 @@ extension ContentLibrary {
             if !ids.contains(id) { problems.append("\(user): unknown Scene \(id)") }
         }
         check(scenes.menu, "menus")
+        check(scenes.pavilion, "Treasure Pavilion")
+        for encounter in encounters { check(encounter.scene, encounter.id) }
         for region in regions {
             check(region.scene, region.id)
             check(region.bossScene, "\(region.id) Boss")
@@ -59,15 +74,20 @@ extension RunState {
 }
 
 extension Run {
-    /// Where the Cultivator is (GDD 14af): the Region of this Round, in its Boss version from the
-    /// start of the Boss Round until the Boss is beaten. While a battle is being watched, it is
-    /// the place that battle was fought, which a win has already left behind.
-    public func sceneID(watchingBattle: Bool = false) -> String? {
-        let round = watchingBattle ? state.lastFoughtRound : state.round
+    /// Where the Cultivator is (GDD 14af). That is the Region of this Round, in its Boss version
+    /// from the start of the Boss Round until the Boss is beaten, unless they have stepped into a
+    /// Fortuitous Encounter or the Treasure Pavilion. A battle being watched is shown in the
+    /// place it was fought, which a win has already left behind.
+    public func sceneID(at moment: RunMoment = .round) -> String? {
+        let watching = moment == .battle
+        let round = watching ? state.lastFoughtRound : state.round
+        // The only battle in an Encounter's Round is the one inside it: the Ancient Tomb's.
+        if watching || (moment == .round && state.phase == .encounter), let scene = encounter(round: round)?.scene { return scene }
+        if moment == .round, isPavilionOpen, let scenes = content.scenes { return scenes.pavilion }
         guard let region = content.region(round: round, regionIDs: regionIDs) else { return nil }
         let bossBeaten: Bool
         switch state.phase {
-        case .breakthrough, .victory, .cashedOut: bossBeaten = !watchingBattle
+        case .breakthrough, .victory, .cashedOut: bossBeaten = !watching
         default: bossBeaten = false
         }
         return content.isBossRound(round) && !bossBeaten ? region.bossScene : region.scene

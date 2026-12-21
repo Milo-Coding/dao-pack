@@ -11,11 +11,12 @@ from pathlib import Path
 
 from PIL import Image
 
+import lantern_encounters
 import lantern_places
 import lantern_scenes
 
 OUT = Path(__file__).resolve().parent.parent / "Content" / "scenes"
-SCENES = {**lantern_scenes.SCENES, **lantern_places.PLACES}
+SCENES = {**lantern_scenes.SCENES, **lantern_places.PLACES, **lantern_encounters.ENCOUNTERS}
 
 
 def write(name):
