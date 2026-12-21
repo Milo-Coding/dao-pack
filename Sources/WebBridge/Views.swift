@@ -203,7 +203,7 @@ extension WebApp {
         return [
             "id": .string(skin.id), "name": .string(skin.name), "flavor": .string(skin.flavor), "sprite": .string(skin.sprite),
             "price": .int(skin.price), "cultivator": .string(skin.cultivator), "forName": .string(wearer?.name ?? skin.cultivator),
-            "owned": .bool(meta.owns(skin)), "equipped": .bool(wearer.map { sprite($0) == skin.sprite } ?? false),
+            "owned": .bool(meta.owns(skin)), "locked": .bool(meta.isLocked(skin, content: content)), "equipped": .bool(wearer.map { sprite($0) == skin.sprite } ?? false),
             "wearerOwned": .bool(wearer.map(meta.owns) ?? false),
         ]
     }

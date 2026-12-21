@@ -373,11 +373,13 @@ function skinCard(s, after = () => {}, cls = "") {
     action = s.wearerOwned
       ? h("button.pill", { onclick: () => { send("equipSkin", { skin: s.id, cultivator: s.cultivator }); after(); } }, "Equip")
       : h("span.caption.secondary.narrow", `Equips once ${s.forName} joins you`);
+  } else if (s.locked) {
+    action = h("span.skin-lock.caption.secondary", `${icon.lock} Requires ${s.forName}`);
   } else {
     action = h("button.pill.jade-fill", { disabled: app.state.meta.jade < s.price, onclick: () => { send("buySkin", { skin: s.id }); after(); },
       "aria-label": `Buy ${s.name} for ${s.price} Immortal Jade` }, `${icon.jade} ${s.price}`);
   }
-  return h("div.card.skin-card", { class: (s.equipped ? "picked " : "") + cls },
+  return h("div.card.skin-card", { class: (s.equipped ? "picked " : "") + (s.locked ? "locked " : "") + cls },
     h("div.sprite-well", character(s.sprite, { pose: "idle_shop", size: 64 })),
     h("div.grow", h("div.bold.small", s.name), h("div.caption.bold.accent", `For ${s.forName}`), h("div.caption.secondary", s.flavor)),
     action);

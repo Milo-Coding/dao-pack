@@ -403,7 +403,7 @@ public struct MetaProgress: Codable, Hashable, Sendable {
         guard insight >= cost else { throw MetaError.notEnoughInsight }
         insight -= cost
         ownedCultivators = (ownedCultivators ?? []).union([id])
-        // A Skin bought for them while they were not owned is worn at once (GDD 14y).
+        // A Skin already owned, won from a Fate Lot before they joined, is worn at once (GDD 14af).
         if let waiting = content.skins(cultivator: id).first(where: owns) { try? equip(skin: waiting.id, content: content) }
     }
 
@@ -444,10 +444,18 @@ public struct MetaProgress: Codable, Hashable, Sendable {
     public mutating func buy(skin id: String, content: ContentLibrary) throws {
         guard let skin = content.skin(id) else { throw MetaError.unknownSkin }
         guard !owns(skin) else { throw MetaError.alreadyUnlocked }
+        guard !isLocked(skin, content: content) else { throw MetaError.notOwned }
         guard jade >= skin.price else { throw MetaError.notEnoughJade }
         jade -= skin.price
         skinsOwned = (skinsOwned ?? []).union([id])
         try? equip(skin: id, content: content)
+    }
+
+    /// Whether a Skin cannot be bought yet because its Cultivator is not owned (GDD 14af). A Skin
+    /// already owned, such as one won from a Fate Lot, is never locked.
+    public func isLocked(_ skin: SkinDefinition, content: ContentLibrary) -> Bool {
+        guard !owns(skin) else { return false }
+        return !(content.cultivator(skin.cultivator).map(owns) ?? false)
     }
 
     /// Equips an owned Skin on its Cultivator, who must be owned.

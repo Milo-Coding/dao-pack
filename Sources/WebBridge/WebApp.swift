@@ -500,9 +500,10 @@ public final class WebApp {
             try meta.buy(skin: id, content: content)
             saveMeta()
             haptic = "success"
-            let wearer = content.cultivator(skin.cultivator)
-            let wearing = wearer.map { meta.activeSkin(cultivator: $0, content: content)?.id == id } ?? false
-            toast = wearing ? "\(skin.name) equipped" : "\(skin.name) is yours. It equips once \(wearer?.name ?? "they") joins you"
+            toast = "\(skin.name) equipped"
+        } catch MetaError.notOwned {
+            haptic = "warning"
+            toast = "Requires \(content.cultivator(skin.cultivator)?.name ?? skin.cultivator)"
         } catch {
             haptic = "warning"
             toast = "Not enough Immortal Jade"
