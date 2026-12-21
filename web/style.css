@@ -1,4 +1,5 @@
-/* Dao Pack on the web: a phone-shaped column, dark like the iOS app. Theme colors come
+/* Dao Pack on the web: a phone-shaped column, or two columns in a wide window (js/viewport.js
+   sets "wide" and --column), dark like the iOS app. Theme colors come
    from the bridge as CSS variables (--bg, --panel, --open-cell, --accent). */
 :root {
   --bg: #14121c;
@@ -8,17 +9,18 @@
   --text: #f4f1ea;
   --secondary: rgba(244, 241, 234, 0.6);
   --radius: 12px;
+  --column: 480px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: #000; color: var(--text); }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
 body {
   font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased; overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 #app {
-  position: relative; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden;
+  position: relative; max-width: var(--column); height: 100dvh; margin: 0 auto; overflow: hidden;
   background: var(--bg); transition: background 0.3s;
 }
 h1 { font-size: 30px; margin: 4px 0; text-align: center; }
@@ -301,3 +303,52 @@ canvas.arena { flex: 1; width: 100%; min-height: 0; background: rgba(255,255,255
 .random-card .question { position: absolute; }
 .screen.round { overflow-y: auto; }
 .storage-ring > span { flex: none; }
+
+/* The Round's buttons never leave the screen, even if the rest has to scroll. */
+.round .action-row { position: sticky; bottom: 0; z-index: 5; background: var(--bg); box-shadow: 0 0 0 4px var(--bg); }
+
+/* A short phone's Round screen (fitRound): first less spacing, then one-line tips. */
+.round.compact { gap: 5px; padding-top: 5px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+.compact .round-header { gap: 2px; }
+.compact .icon-button { width: 30px; height: 30px; }
+.compact .banner { padding: 5px 10px; font-size: 12.5px; line-height: 1.25; }
+.compact .banner-buttons button.link { padding: 1px 0; }
+.compact .storage-ring { min-height: 38px; }
+.compact .storage-slot { width: 38px; height: 38px; }
+.compact .storage-slot > div, .compact .storage-slot > img { left: 2px !important; top: 2px !important; }
+.compact .info-card { min-height: 50px; padding: 5px 9px; }
+.compact .shop-card { height: 114px; padding: 3px 2px; min-width: 62px; }
+.compact .shop-strip { gap: 5px; }
+.compact .shop-name { flex: none; font-size: 10.5px; }
+.compact .footprint-box { height: 16px; }
+.compact .action-row button.primary { padding: 9px 6px; }
+.tight .round-header .caption { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tight .info-card .clamp3 { -webkit-line-clamp: 2; }
+.tight .info-card { min-height: 46px; padding: 3px 8px; gap: 2px; }
+.tight .info-card .caption, .tight .banner { line-height: 1.2; }
+.tight .storage-ring { min-height: 34px; }
+.tight .storage-slot { height: 34px; }
+
+/* Wide windows: menus are a centered panel, the Round and battle use the width. */
+.wide #app { max-width: none; }
+.wide .screen { max-width: var(--column); margin: 0 auto; padding-top: 24px; padding-bottom: 24px; }
+.wide .screen.home { max-width: 420px; }
+.wide .screen.round { max-width: 1240px; flex-direction: row; align-items: center; justify-content: center; gap: 32px; padding: 20px; overflow: hidden; }
+.wide .round-side { flex: 0 1 500px; min-width: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.wide .round-side .action-row { margin-top: 0; }
+.wide .compact .round-side { gap: 7px; }
+.wide .screen.battle { max-width: 1500px; flex-direction: row; gap: 24px; padding: 20px; }
+.battle-side { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.wide .battle-side { justify-content: center; gap: 20px; }
+.wide .debrief { width: 100%; max-width: var(--column); margin: 0 auto; }
+.wide .modal-backdrop, .wide .overlay-dim { align-items: center; justify-content: center; }
+.wide .modal { max-width: 560px; border-radius: 18px; }
+.wide .modal:has(> .alert) { max-width: 400px; }
+.wide .item-overlay { max-width: 560px; border-radius: 18px; }
+
+/* A phone on its side is too short for a Backpack you can drag onto. */
+#turn-phone { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  #app { visibility: hidden; }
+  #turn-phone { position: fixed; inset: 0; z-index: 300; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+}

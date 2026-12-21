@@ -5,6 +5,8 @@ import { configureArt } from "./art.js";
 import { Audio } from "./audio.js";
 import { h } from "./dom.js";
 import { render, renderToast } from "./screens.js";
+import { resizeBattle } from "./battle.js";
+import { applyViewport } from "./viewport.js";
 import { versioned } from "./version.js";
 
 const SAVE_PREFIX = "daopack/";
@@ -116,11 +118,18 @@ async function boot() {
   }
 }
 
-// A resized window or a turned phone is drawn again at its new size. A battle sizes itself.
+// A resized window or a turned phone is drawn again at its new size. A battle keeps playing
+// and only sizes its Backpack again.
 let resizeTimer = null;
 addEventListener("resize", () => {
+  applyViewport();
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (app.state && !app.state.run?.battle) render({ resized: true }); }, 150);
+  resizeTimer = setTimeout(() => {
+    if (!app.state) return;
+    if (app.state.run?.battle) resizeBattle();
+    else render({ resized: true });
+  }, 150);
 });
 
+applyViewport();
 boot();
