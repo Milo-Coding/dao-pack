@@ -2741,6 +2741,7 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **In a battle** the Scene is at full strength inside the arena, and dimmed around it. Names and numbers get a dark edge, to read on snow as well as at night.
 - **The title screen's** focus is the sect gate, in place of the 🎒.
 - **Encounters:** the Scene changes when the Encounter is entered; the Round before it still shows the Region. The Region Map always shows the Region, even while the Pavilion is open.
+- **On the iPhone** the Scenes, their strengths and their tints are the same as on the web, from the same images.
 
 ---
 

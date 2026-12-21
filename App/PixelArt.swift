@@ -36,6 +36,8 @@ enum PixelArt {
         return image
     }
 
+    static func sceneImage(_ file: String) -> CGImage? { image(file) }
+
     /// An Item's or effect's sheet, if it has one.
     static func sheetImage(_ id: String) -> CGImage? {
         guard let file = sheets?.items[id] ?? sheets?.effects[id] else { return nil }

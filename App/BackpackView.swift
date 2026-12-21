@@ -86,6 +86,8 @@ struct BackpackView: View {
         let inReach = reach?.emptyCells.contains(cell) ?? false
         return RoundedRectangle(cornerRadius: 6)
             .fill(unlocked ? Theme.openCell : Theme.lockedCell)
+            // Keeps open cells apart where the Scene behind is as light as they are.
+            .overlay { if unlocked { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(0.09)) } }
             .overlay {
                 if inReach { RoundedRectangle(cornerRadius: 6).fill(Theme.outgoing.opacity(0.25)) }
                 if previewed {
@@ -94,7 +96,7 @@ struct BackpackView: View {
                 if buyable.contains(cell) {
                     Image(systemName: "plus").font(.caption.bold()).foregroundStyle(Theme.stone.opacity(0.7))
                 } else if !unlocked {
-                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.white.opacity(0.12))
+                    Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.white.opacity(0.22))
                 }
                 if selectedCell == cell { RoundedRectangle(cornerRadius: 6).stroke(.white, lineWidth: 2) }
             }

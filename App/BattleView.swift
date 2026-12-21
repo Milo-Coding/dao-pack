@@ -192,7 +192,13 @@ struct BattleView: View {
             GeometryReader { geo in
                 let layout = ArenaLayout(size: geo.size, enemies: report.enemies.count)
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14).fill(Theme.panel.opacity(0.5))
+                    if let scene = model.scene {
+                        SceneImage(scene: scene)
+                            .overlay(Theme.background.opacity(SceneBackdrop.tint))
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                    } else {
+                        RoundedRectangle(cornerRadius: 14).fill(Theme.panel.opacity(0.5))
+                    }
                     cultivator(s, size: layout.cultivatorSize).position(layout.cultivator)
                     ForEach(report.enemies.indices, id: \.self) { i in
                         enemy(i, s, size: layout.enemySize).position(layout.enemy(i))
@@ -305,8 +311,9 @@ struct BattleView: View {
                     StatusBadge(status: "shield", count: shield)
                 }
             }
+            .sceneEdge()
             HealthBar(value: hp, max: report.maxHealth, shield: s?.cultivatorShield ?? 0, color: .red)
-            Text("\(hp)/\(report.maxHealth)").font(.caption2.monospacedDigit())
+            Text("\(hp)/\(report.maxHealth)").font(.caption2.bold().monospacedDigit()).sceneEdge()
         }
         .frame(width: max(120, size * 1.25))
     }
@@ -350,10 +357,10 @@ struct BattleView: View {
             .overlay { if let fx = actionEffect(onEnemy: i) { PixelSprite(id: fx).frame(width: size * 0.6, height: size * 0.6).opacity(0.9) } }
             .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: i)) }
             VStack(alignment: .leading, spacing: 3) {
-                Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive)
+                Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive).sceneEdge()
                 HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
                 HStack(spacing: 6) {
-                    Text("\(hp)").font(.caption2.monospacedDigit())
+                    Text("\(hp)").font(.caption2.bold().monospacedDigit())
                     if alive {
                         ForEach(statuses, id: \.0) { status, count in
                             // Stun counts tenths of a second; the badge shows seconds rounded up.
@@ -362,6 +369,7 @@ struct BattleView: View {
                     }
                     if alive && armor > 0 { StatusBadge(status: "armor", count: armor) }
                 }
+                .sceneEdge()
             }
         }
         .frame(width: max(110, size * 1.3))

@@ -22,8 +22,9 @@ struct RegionMapView: View {
             VStack(spacing: 4) {
                 Text(map.regionName).font(.title2.bold())
                 Text(run.isEndless ? "Endless · Round \(run.state.round)" : "Round \(run.state.round) / \(run.content.balance.rounds)")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.9))
             }
+            .sceneEdge()
             GeometryReader { geo in
                 let points = nodePoints(in: geo.size)
                 ZStack {
@@ -46,11 +47,12 @@ struct RegionMapView: View {
                 }
             }
             .frame(height: 260)
+            .background(Theme.background.opacity(0.62), in: RoundedRectangle(cornerRadius: 14))
             if let next = map.nodes[safe: current] {
-                Text(caption(next)).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(caption(next)).font(.callout).foregroundStyle(.white.opacity(0.9)).multilineTextAlignment(.center).sceneEdge()
             }
             if walking {
-                Text("Tap anywhere to continue").font(.footnote).foregroundStyle(.secondary)
+                Text("Tap anywhere to continue").font(.footnote).foregroundStyle(.white.opacity(0.9)).sceneEdge()
             } else {
                 Button("Close") { finish() }
                     .buttonStyle(PrimaryButtonStyle(color: Theme.panel))
@@ -59,7 +61,6 @@ struct RegionMapView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background.ignoresSafeArea())
         .contentShape(Rectangle())
         .onTapGesture { finish() }
         .task {

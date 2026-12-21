@@ -59,7 +59,7 @@ enum Theme {
     static var panel: Color { palette.map { Color(hex: $0.panel) } ?? Color(red: 0.16, green: 0.14, blue: 0.22) }
     static var openCell: Color { palette.map { Color(hex: $0.cell) } ?? Color.white.opacity(0.12) }
     static var accent: Color { palette.map { Color(hex: $0.accent) } ?? .orange }
-    static let lockedCell = Color.white.opacity(0.04)
+    static let lockedCell = Color.black.opacity(0.45)
     static let stone = Color(red: 0.4, green: 0.9, blue: 0.75)
     /// Selection highlight: what the selected Item boosts, and what boosts it (GDD section 11).
     static let outgoing = Color(red: 1.0, green: 0.4, blue: 0.85)
@@ -92,7 +92,7 @@ struct HealthBar: View {
             let fraction = Swift.max(0, Swift.min(1, Double(value) / Double(Swift.max(1, max))))
             let shieldFraction = Swift.min(1, Double(shield) / Double(Swift.max(1, max)))
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.1))
+                Capsule().fill(Color.black.opacity(0.45))
                 Capsule().fill(color).frame(width: geo.size.width * fraction)
                 if shield > 0 {
                     Capsule().fill(Color.cyan.opacity(0.55)).frame(width: geo.size.width * shieldFraction)
