@@ -156,7 +156,7 @@ struct CollectionDetail: View {
 
 /// The Wardrobe: every Cultivator's Skins, by Sect, and the Backpack themes, bought with Immortal
 /// Jade (GDD 14ad) and equipped here. Both change looks only. A Skin for a Cultivator not owned yet
-/// can be bought, and equips once they are.
+/// is locked until they are (GDD 14af).
 struct WardrobeView: View {
     @EnvironmentObject var model: AppModel
 
@@ -236,7 +236,7 @@ struct ThemeCard: View {
     }
 }
 
-/// One Skin: its look, name, whose it is and flavor, and Equipped, Equip or Buy.
+/// One Skin: its look, name, whose it is and flavor, and Equipped, Equip or Buy, or who it requires.
 struct SkinCard: View {
     @EnvironmentObject var model: AppModel
     let skin: SkinDefinition
@@ -247,10 +247,12 @@ struct SkinCard: View {
         let wearer = model.content?.cultivator(skin.cultivator)
         let owned = model.meta.owns(skin)
         let equipped = wearer.map { model.sprite($0) == skin.sprite } ?? false
+        let locked = model.content.map { model.meta.isLocked(skin, content: $0) } ?? false
         HStack(spacing: 12) {
             PixelSprite(character: skin.sprite, pose: .idleShop)
                 .frame(width: 64, height: 64)
                 .background(Theme.background.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+                .opacity(locked ? 0.45 : 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(skin.name).font(.subheadline.bold())
                 Text("For \(wearer?.name ?? skin.cultivator)").font(.caption.bold()).foregroundStyle(Theme.accent)
@@ -268,6 +270,10 @@ struct SkinCard: View {
                     Text("Equips once \(wearer?.name ?? "they") joins you").font(.caption2).foregroundStyle(.secondary)
                         .multilineTextAlignment(.trailing).frame(maxWidth: 96)
                 }
+            } else if locked {
+                Label("Requires \(wearer?.name ?? skin.cultivator)", systemImage: "lock.fill")
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing).frame(maxWidth: 110, alignment: .trailing)
             } else {
                 Button { model.buySkin(skin.id) } label: {
                     Label("\(skin.price)", systemImage: Theme.jadeSymbol).font(.subheadline.bold())

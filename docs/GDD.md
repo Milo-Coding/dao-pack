@@ -1966,7 +1966,7 @@ Decided with the developer on 2026-11-30. These supersede the parts of sections 
   - **One Skin for each of the 16 Cultivators.** Four batches of one Sect each, in the order Sword, Alchemy, Mage, Formation. Each batch shows a contact sheet first, as in M38.
   - **A Skin is a new outfit on the same rig:** new clothes, hair accessories and colors, and sometimes a recolored prop. It keeps the Cultivator's face and every Pose. It is not a palette swap and not a new character.
   - **Price: 60 Insight (tune)** each, below a Cultivator's 80.
-  - **Where:** the **Wardrobe** returns on the main menu and lists every Skin, with Buy, Equip or Equipped. **Cultivator Select** also lets the player switch between a Cultivator's owned looks before a Run. Any Skin can be bought, including one for a Cultivator who is not owned yet, and it can be equipped once that Cultivator is owned.
+  - **Where:** the **Wardrobe** returns on the main menu and lists every Skin, with Buy, Equip or Equipped. **Cultivator Select** also lets the player switch between a Cultivator's owned looks before a Run. A Skin can only be bought once its Cultivator is owned (changed 2026-12-21, see 14af; before that any Skin could be bought).
   - **Milestones:** M38j brings the rules (Skins in the content, owned and equipped Skins in `meta.json` as optional fields, with no schema bump), the Wardrobe, the picker on Cultivator Select and the Sword Sect's four Skins. M38k, M38l and M38m add the Alchemy, Mage and Formation Skins.
 
 ### Art overhaul
@@ -2708,6 +2708,16 @@ Decided with the developer on 2026-12-15.
 - **Saves** live in the browser's local storage, in the same versioned JSON as the app. They are separate from the iPhone's saves; there is no sync.
 - **Web-only controls:** on a computer the mouse drags, and **R** rotates the Item being dragged. A fight pauses when the tab is hidden and resumes after a reload.
 - **Hosting:** built locally with `tools/build_web.sh` and served as static files. A GitHub Actions workflow builds it in the `swift:6.4.3` image and publishes it to GitHub Pages on every push to `main`. Every file URL carries a build-hash `?v=` query, so after a deploy the page, engine and content are fetched fresh together rather than mixed with files from the 10-minute Pages cache.
+
+## 14af. M51 decisions: locked Skins, a web layout that fits, and Scenes
+
+Decided with the developer on 2026-12-21. One PR per step, in this order.
+
+### M51a: Skins need their Cultivator
+
+- **A Skin can only be bought once its Cultivator is owned.** This reverses 14y, on both the iPhone and the web.
+- **Shown, not hidden:** a locked Skin is dimmed in the Wardrobe and on the Skins tab, with a lock and "Requires" its Cultivator in place of the price.
+- **Fate Lots are unchanged:** a draw can still give a Skin before its Cultivator, so the odds never shift. That Skin, and any bought before this change, stays owned and is worn once the Cultivator joins.
 
 ---
 

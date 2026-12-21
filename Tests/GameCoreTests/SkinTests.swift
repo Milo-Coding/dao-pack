@@ -100,9 +100,30 @@ final class SkinTests: XCTestCase {
         XCTAssertEqual(meta.jade, 140)
     }
 
-    func testAnUnownedCultivatorsSkinIsWornOnceTheyAreBought() throws {
+    /// GDD 14af: no buying a Skin for a Cultivator the player does not own.
+    func testAnUnownedCultivatorsSkinCannotBeBought() throws {
         var meta = rich(200)
-        try meta.buy(skin: "sword_wanderer_night_rain", content: content)
+        let skin = content.skin("sword_wanderer_night_rain")!
+        XCTAssertTrue(meta.isLocked(skin, content: content))
+        XCTAssertFalse(meta.isLocked(content.skin("sword_disciple_maple")!, content: content))
+        XCTAssertThrowsError(try meta.buy(skin: skin.id, content: content)) {
+            XCTAssertEqual($0 as? MetaError, .notOwned)
+        }
+        XCTAssertEqual(meta.jade, 200)
+        XCTAssertFalse(meta.owns(skin))
+
+        try meta.buy(cultivator: "sword_wanderer", content: content)
+        XCTAssertFalse(meta.isLocked(skin, content: content))
+        try meta.buy(skin: skin.id, content: content)
+        XCTAssertEqual(meta.jade, 200 - skin.price)
+        XCTAssertEqual(meta.sprite(content.cultivator("sword_wanderer")!, content: content), skin.sprite)
+    }
+
+    /// A Fate Lot can still give a Skin before its Cultivator; it stays owned and waits for them.
+    func testASkinWonBeforeItsCultivatorIsWornOnceTheyAreBought() throws {
+        var meta = rich(200)
+        meta.skinsOwned = ["sword_wanderer_night_rain"]
+        XCTAssertFalse(meta.isLocked(content.skin("sword_wanderer_night_rain")!, content: content))
         let wanderer = content.cultivator("sword_wanderer")!
         XCTAssertTrue(meta.owns(content.skin("sword_wanderer_night_rain")!))
         XCTAssertNil(meta.activeSkin(cultivator: wanderer, content: content))
