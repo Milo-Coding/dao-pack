@@ -74,9 +74,11 @@ public struct EncounterOutcome: Hashable, Sendable {
 
 extension Run {
     /// This Round's Fortuitous Encounter, if it has one instead of a battle (GDD 14k).
-    public var upcomingEncounter: EncounterDefinition? {
-        guard let plan = state.encounterPlans.first(where: { $0.round == state.round }) else { return nil }
-        return content.encounter(plan.encounterID)
+    public var upcomingEncounter: EncounterDefinition? { encounter(round: state.round) }
+
+    /// The Fortuitous Encounter planned for `round`, past or coming.
+    func encounter(round: Int) -> EncounterDefinition? {
+        state.encounterPlans.first { $0.round == round }.flatMap { content.encounter($0.encounterID) }
     }
 
     public var isEncounterRound: Bool { upcomingEncounter != nil }

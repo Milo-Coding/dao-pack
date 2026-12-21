@@ -3,7 +3,6 @@
 import { h } from "./dom.js";
 import { image, contentURL } from "./art.js";
 
-const FADE = 600;
 const layer = h("div#scene");
 const dim = h("div#scene-dim");
 document.body.prepend(layer, dim);
@@ -30,6 +29,9 @@ export function showScene(state) {
     if (shown !== file) return;
     const picture = h("div.scene-image", { style: { backgroundImage: `url(${contentURL(file)})`, backgroundPosition } });
     layer.append(picture);
-    setTimeout(() => { while (layer.firstChild !== picture && picture.isConnected) layer.firstChild.remove(); }, FADE);
+    // What it covers goes once the fade has really been drawn, however slow the page is.
+    Promise.all(picture.getAnimations().map((a) => a.finished)).catch(() => {}).then(() => {
+      while (picture.isConnected && layer.firstChild !== picture) layer.firstChild.remove();
+    });
   });
 }

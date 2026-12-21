@@ -1,5 +1,6 @@
 {
   "menu": "sect_gate",
+  "pavilion": "treasure_pavilion",
   "scenes": [
     {"id": "sect_gate", "file": "scenes/sect_gate.png"},
     {"id": "thunder_peak_foothills", "file": "scenes/thunder_peak_foothills.png"},
@@ -13,6 +14,12 @@
     {"id": "ember_wastes", "file": "scenes/ember_wastes.png"},
     {"id": "ember_wastes_boss", "file": "scenes/ember_wastes_boss.png"},
     {"id": "frost_peak_monastery", "file": "scenes/frost_peak_monastery.png"},
-    {"id": "frost_peak_monastery_boss", "file": "scenes/frost_peak_monastery_boss.png"}
+    {"id": "frost_peak_monastery_boss", "file": "scenes/frost_peak_monastery_boss.png"},
+    {"id": "hermits_gift", "file": "scenes/hermits_gift.png"},
+    {"id": "spirit_spring", "file": "scenes/spirit_spring.png"},
+    {"id": "ancient_tomb", "file": "scenes/ancient_tomb.png"},
+    {"id": "sect_library", "file": "scenes/sect_library.png"},
+    {"id": "gambling_den", "file": "scenes/gambling_den.png"},
+    {"id": "treasure_pavilion", "file": "scenes/treasure_pavilion.png"}
   ]
 }

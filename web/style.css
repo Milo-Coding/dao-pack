@@ -40,7 +40,7 @@ img.pixel, .pixel { image-rendering: pixelated; }
 .scene-full #scene-dim { opacity: 0.08; }
 
 /* A dark glass panel under text that sits straight on a full-strength Scene. */
-.scene-panel { background: color-mix(in srgb, var(--bg) 78%, transparent); border-radius: var(--radius); padding: 8px 14px; }
+.scene-panel { background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: var(--radius); padding: 8px 14px; }
 
 /* Text styles */
 .caption { font-size: 12px; }
