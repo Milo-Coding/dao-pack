@@ -3,6 +3,7 @@
 import { h, icon, elementColor, cap } from "./dom.js";
 import { app, send } from "./main.js";
 import { character, characterEntry, poseRow, frameIndex, poseLoops, image, spriteFile, contentURL } from "./art.js";
+import { makeAmbience } from "./ambience.js";
 import { backpackView } from "./backpack.js";
 import { button, itemIcon } from "./screens.js";
 import { columnWidth, isWide } from "./viewport.js";
@@ -44,6 +45,8 @@ function makePlayback(run, b, id) {
   p.canvas = h("canvas.arena");
   // The place this battle was fought: kept from its start, since a win moves the Run on.
   if (app.state.scene) p.canvas.style.backgroundImage = `linear-gradient(var(--scene-tint), var(--scene-tint)), url(${contentURL(app.state.scene)})`;
+  const look = app.catalog.ambiences[app.state.scene];
+  p.ambience = look ? makeAmbience(look) : null;
   p.timeLabel = h("span.caption.mono");
   p.pressureLabel = h("span.caption.bold", { style: { color: "violet" } });
   p.logLine = h("div.caption.secondary.log-line");
@@ -225,6 +228,7 @@ function draw(p, now) {
   ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
+  drawAmbience(ctx, p, width, height, now);
   const L = layout(width, height, b.enemies.length);
   const recent = p.b.events.filter((e) => e.tick <= p.tick && e.tick > p.tick - 2);
   const fired = recent.filter((e) => e.kind.t === "item").map((e) => p.defs[e.kind.id]).filter(Boolean);
@@ -287,6 +291,16 @@ function draw(p, now) {
     shots.push({ def, progress: Math.min(1, (p.tick - e.tick) / MOTION_LIFE), origin: L.cultivatorSprite, target });
   });
   for (const shot of shots.slice(-4)) drawMotion(ctx, shot, L.itemSize);
+}
+
+/// The Scene's Ambience, behind everyone, cropped just as the arena's background is.
+function drawAmbience(ctx, p, width, height, now) {
+  if (!p.ambience) return;
+  p.ambience.draw(now);
+  const { canvas } = p.ambience;
+  const scale = Math.max(width / canvas.width, height / canvas.height);
+  const w = canvas.width * scale, hgt = canvas.height * scale;
+  ctx.drawImage(canvas, (width - w) * 0.53, (height - hgt) * 0.5, w, hgt);
 }
 
 function showingPose(slain, victory, hit, acting, afflicted) {

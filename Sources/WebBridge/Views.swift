@@ -19,6 +19,7 @@ extension WebApp {
             "paths": .array(content.paths.map(pathJSON)),
             "patterns": .array(content.patterns.map { ["kind": .string($0.kind.rawValue), "name": .string($0.name), "text": .string($0.text)] }),
             "rounds": .int(b.rounds),
+            "ambiences": .object((content.scenes?.scenes ?? []).compactMap { scene in content.ambience(of: scene).map { (scene.file, ambienceJSON($0)) } }),
             "tickSeconds": .double(BattleSimulator.tickSeconds),
             "checkInRewards": .array(b.checkInRewards.map(checkInRewardJSON)),
             "hasFateLots": .bool(b.fateLot != nil),
@@ -26,6 +27,17 @@ extension WebApp {
             "sealSprite": .string(SpriteSheet.sealSpriteID),
             "effectSprites": .object(EffectKind.allCases.map { ($0.rawValue, .string(SpriteSheet.effectSpriteID($0))) }),
             "poses": .object(Pose.allCases.map { ($0.rawValue, ["fallback": .string($0.fallback?.rawValue ?? ""), "loops": .bool($0.loops)]) }),
+        ]
+    }
+
+    func ambienceJSON(_ a: Ambience) -> JSON {
+        [
+            "colors": a.colors.json, "count": .int(a.count), "width": .int(a.width), "height": .int(a.height),
+            "fall": .double(a.fall), "drift": .double(a.drift), "sway": .double(a.sway),
+            "twinkle": .double(a.twinkle), "opacity": .double(a.opacity), "top": .int(a.top), "bottom": .int(a.bottom),
+            "rows": .array((0..<max(0, a.height)).map { [.int(a.row($0).shift), .int(a.row($0).inset)] }),
+            "sceneWidth": .int(SceneDefinition.width), "sceneHeight": .int(SceneDefinition.height),
+            "framesPerSecond": .double(Ambience.framesPerSecond),
         ]
     }
 

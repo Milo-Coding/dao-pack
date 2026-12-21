@@ -2742,6 +2742,8 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **The title screen's** focus is the sect gate, in place of the 🎒.
 - **Encounters:** the Scene changes when the Encounter is entered; the Round before it still shows the Region. The Region Map always shows the Region, even while the Pavilion is open.
 - **On the iPhone** the Scenes, their strengths and their tints are the same as on the web, from the same images.
+- **Ambience:** each Scene has one light movement over it: lantern motes, leaves, rain, mist, fireflies, glints, petals, embers, snow, ghost lights or dust, and a fiercer one in most Boss versions. `scenes.json` describes each as small pieces with a size, colors and speeds, so a new one needs no code.
+- **Where it moves:** only where the Scene shows in full (battles, Encounters, the Region Map, the title screen). Behind the Round and the lists the Scene is still, to keep text calm and save power. It redraws 15 times a second, and reduced motion turns it off.
 
 ---
 

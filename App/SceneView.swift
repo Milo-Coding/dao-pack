@@ -7,21 +7,55 @@ struct SceneImage: View {
     let scene: SceneDefinition
     /// The menus' gate stands in the middle of its picture; elsewhere the path is a little right.
     var focus: CGFloat = 0.53
+    /// Whether its Ambience drifts over it. Never when the player asks for reduced motion.
+    var moving = true
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
             if let image = PixelArt.sceneImage(scene.file) {
                 let scale = max(geo.size.width / CGFloat(image.width), geo.size.height / CGFloat(image.height))
+                let ambience = moving && !reduceMotion ? model.content?.ambience(of: scene) : nil
                 let width = CGFloat(image.width) * scale, height = CGFloat(image.height) * scale
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .interpolation(.none)
                     .frame(width: width, height: height)
                     .offset(x: (geo.size.width - width) * focus, y: (geo.size.height - height) / 2)
+                if let ambience {
+                    AmbienceView(ambience: ambience, scale: scale,
+                                 origin: CGPoint(x: (geo.size.width - width) * focus, y: (geo.size.height - height) / 2))
+                }
             }
         }
         .clipped()
         .accessibilityHidden(true)
+    }
+}
+
+/// An Ambience drawn in the Scene's own pixels, over the part of the Scene in view.
+private struct AmbienceView: View {
+    let ambience: Ambience
+    let scale: CGFloat
+    let origin: CGPoint
+
+    var body: some View {
+        let colors = ambience.colors.map(Color.init(hex:)), rows = (0..<ambience.height).map(ambience.row)
+        TimelineView(.periodic(from: .now, by: 1 / Ambience.framesPerSecond)) { timeline in
+            Canvas { context, size in
+                let view = CGRect(origin: .zero, size: size)
+                for piece in ambience.pieces(at: timeline.date.timeIntervalSinceReferenceDate) where piece.opacity > 0.02 {
+                    var path = Path()
+                    for (i, row) in rows.enumerated() {
+                        let rect = CGRect(x: origin.x + CGFloat(piece.x + row.shift + row.inset) * scale, y: origin.y + CGFloat(piece.y + i) * scale,
+                                          width: CGFloat(ambience.width - 2 * row.inset) * scale, height: scale)
+                        if rect.intersects(view) { path.addRect(rect) }
+                    }
+                    if !path.isEmpty { context.fill(path, with: .color(colors[piece.color].opacity(piece.opacity))) }
+                }
+            }
+        }
     }
 }
 
@@ -34,7 +68,7 @@ struct SceneBackdrop: View {
         ZStack {
             Theme.background
             if let scene = model.scene {
-                SceneImage(scene: scene, focus: model.screen == .run ? 0.53 : 0.5)
+                SceneImage(scene: scene, focus: model.screen == .run ? 0.53 : 0.5, moving: model.showsSceneInFull)
                     .id(scene.id)
                     .transition(.opacity)
             }
