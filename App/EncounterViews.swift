@@ -12,18 +12,21 @@ struct EncounterView: View {
           ScrollView {
            VStack(spacing: 16) {
             if let encounter = run.activeEncounter {
-                Image(systemName: Self.symbol(encounter.kind)).font(.system(size: 50)).foregroundStyle(Theme.accent)
-                Text("Fortuitous Encounter").font(.caption.bold()).foregroundStyle(.secondary)
-                Text(encounter.name).font(.largeTitle.bold())
-                Text(encounter.flavor).multilineTextAlignment(.center).foregroundStyle(.secondary)
-                TutorialBanner()
-                if !giftItems.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(giftItems.indices, id: \.self) { i in
-                            ItemIcon(def: giftItems[i]).frame(width: 40, height: 40)
+                VStack(spacing: 10) {
+                    Image(systemName: Self.symbol(encounter.kind)).font(.system(size: 50)).foregroundStyle(Theme.accent)
+                    Text("Fortuitous Encounter").font(.caption.bold()).foregroundStyle(.secondary)
+                    Text(encounter.name).font(.largeTitle.bold())
+                    Text(encounter.flavor).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    if !giftItems.isEmpty {
+                        HStack(spacing: 8) {
+                            ForEach(giftItems.indices, id: \.self) { i in
+                                ItemIcon(def: giftItems[i]).frame(width: 40, height: 40)
+                            }
                         }
                     }
                 }
+                .scenePanel()
+                TutorialBanner()
                 ForEach(model.encounterOptions) { option in
                     let text = model.text(of: option)
                     Button { model.chooseEncounterOption(option.choice) } label: {
@@ -62,6 +65,7 @@ struct EncounterView: View {
                 Label("\(run.state.health)/\(run.maxHealth)", systemImage: "heart.fill").foregroundStyle(.red)
             }
             .font(.subheadline.bold())
+            .scenePanel()
         }
         .padding()
     }

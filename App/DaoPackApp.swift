@@ -18,7 +18,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            SceneBackdrop()
             switch model.screen {
             case .home: HomeView()
             case .pathSelect: PathSelectView()

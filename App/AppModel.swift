@@ -500,6 +500,19 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: Scene (GDD 14af)
+
+    /// The Scene behind the screen. GameCore picks it.
+    var scene: SceneDefinition? {
+        content?.scene(for: screen == .run ? run : nil, at: battle != nil ? .battle : regionMap != nil ? .regionMap : .round)
+    }
+
+    /// Screens about the place itself show the Scene in full. A battle shows it in its arena.
+    var showsSceneInFull: Bool {
+        guard screen == .run, let run else { return screen == .home }
+        return battle == nil && (regionMap != nil || run.state.phase == .encounter)
+    }
+
     func showRegionMap() { regionMap = (false, ()) }
     func closeRegionMap() { regionMap = nil }
 

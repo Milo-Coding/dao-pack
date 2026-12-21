@@ -16,20 +16,18 @@ struct HomeView: View {
                 Button { model.screen = .settings } label: { Image(systemName: "gearshape.fill") }
                     .accessibilityLabel("Settings")
             }
-            Spacer()
-            Image(systemName: "backpack.fill")
-                .font(.system(size: 64))
-                .foregroundStyle(Theme.accent)
-                .accessibilityHidden(true)
+            // The sect gate behind is the title screen's picture (GDD 14af), so nothing covers it.
             Text(GameCore.title)
-                .font(.largeTitle.bold())
+                .font(.system(size: 44, weight: .bold))
+                .sceneEdge()
             Text("Arrange junk. Become legend.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.9))
+                .sceneEdge()
+            Spacer()
             if model.meta.runsFinished > 0 {
                 Text("Runs \(model.meta.runsFinished) · Wins \(model.meta.victories) · Bosses \(model.meta.bossesDefeated) · Best Round \(model.meta.bestRound)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.white.opacity(0.9)).sceneEdge()
             }
-            Spacer()
             if let error = model.loadError {
                 Text(error).font(.caption).foregroundStyle(.red).padding()
             } else {
@@ -49,7 +47,7 @@ struct HomeView: View {
                     .buttonStyle(PrimaryButtonStyle(color: model.savedRunRound == nil ? Theme.accent : Theme.panel))
                 if model.savedRunRound != nil {
                     Text("A new Run abandons your saved one (it still pays partial Insight).")
-                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .font(.caption).foregroundStyle(.white.opacity(0.9)).multilineTextAlignment(.center).sceneEdge()
                 }
                 Button {
                     model.screen = .collection

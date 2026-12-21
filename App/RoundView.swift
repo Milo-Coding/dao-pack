@@ -663,7 +663,7 @@ struct RoundView: View {
                           }
                         }
                 } else {
-                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.04))
+                    RoundedRectangle(cornerRadius: 10).fill(Theme.panel.opacity(0.6))
                         .overlay(Text("Sold").font(.caption2).foregroundStyle(.secondary))
                         .frame(height: 104)
                 }
