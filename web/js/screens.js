@@ -3,6 +3,7 @@
 import { h, icon, elementColor, elementIcon, encounterIcon, tierColor, stars, cap } from "./dom.js";
 import { app, send, query, setUI, randomSeed } from "./main.js";
 import { character, sprite } from "./art.js";
+import { showScene } from "./scene.js";
 import { backpackView } from "./backpack.js";
 import { roundScreen, fitRound, resetRoundFit } from "./round.js";
 import { battleScreen, stopBattle } from "./battle.js";
@@ -18,6 +19,7 @@ export function render({ resized = false } = {}) {
   const scrolls = {};
   for (const s of el.querySelectorAll("[data-scroll]")) scrolls[s.dataset.scroll] = s.scrollTop;
   const state = app.state;
+  showScene(state);
   let screen;
   switch (state.screen) {
     case "home": screen = homeScreen(state); break;
@@ -107,12 +109,10 @@ function homeScreen(state) {
     h("div.row",
       insightLabel(`${meta.insight} Insight`), jadeLabel(meta.jade, " Jade"), h("div.spacer"),
       h("button.icon-button", { onclick: () => send("screen", { screen: "settings" }), "aria-label": "Settings" }, icon.gear)),
+    h("h1.title", c.title),
+    h("p.tagline", "Arrange junk. Become legend."),
     h("div.spacer"),
-    h("div.logo", "🎒"),
-    h("h1", c.title),
-    h("p.secondary", "Arrange junk. Become legend."),
     meta.runsFinished > 0 ? h("p.caption.secondary", `Runs ${meta.runsFinished} · Wins ${meta.victories} · Bosses ${meta.bossesDefeated} · Best Round ${meta.bestRound}`) : null,
-    h("div.spacer"),
     h("div.stack",
       state.canCheckIn ? button(`${icon.gift} Daily Check-In: Day ${meta.nextCheckInDay}`, () => send("checkIn"), { color: "rgba(191,153,255,0.8)" }) : null,
       saved != null ? button(`Continue Run (Round ${saved})`, () => send("continueRun")) : null,
@@ -583,12 +583,13 @@ function encounterScreen(run) {
   if (!e) return h("div");
   return h("div.screen",
     h("div.scroll.stack.center", { dataset: { scroll: "encounter" } },
-      h("div.huge", encounterIcon[e.kind] || "✨"),
-      h("div.caption.bold.secondary", "Fortuitous Encounter"),
-      h("h1", e.name),
-      h("p.secondary.center", e.flavor),
+      h("div.scene-panel.stack.tight.center",
+        h("div.huge", encounterIcon[e.kind] || "✨"),
+        h("div.caption.bold.secondary", "Fortuitous Encounter"),
+        h("h1", e.name),
+        h("p.secondary.center", e.flavor),
+        e.gifts.length ? h("div.row.center-row", e.gifts.map((id) => itemIcon(id, 40))) : null),
       tutorialBanner(run.banner),
-      e.gifts.length ? h("div.row.center-row", e.gifts.map((id) => itemIcon(id, 40))) : null,
       e.options.map((o) => h("button.card.left", {
         class: (o.lethal ? "lethal " : "") + (o.blocked ? "dim" : ""), disabled: !!o.blocked,
         onclick: () => send("chooseEncounter", { index: o.index }),
@@ -597,7 +598,7 @@ function encounterScreen(run) {
       o.healthCost > 0 ? h("div.caption.bold.red", `💔 Costs ${o.healthCost} health`) : null,
       o.lethal ? h("div.caption.bold.red", `${icon.warn} This will kill you: the Run ends`) : null,
       o.blocked ? h("div.caption.bold.red", o.blocked) : null))),
-    h("div.row.bold.small", h("span.stone", `${icon.stone} ${run.spiritStones}`), h("div.spacer"), h("span.red", `${icon.heart} ${run.health}/${run.maxHealth}`)));
+    h("div.scene-panel.row.bold.small", h("span.stone", `${icon.stone} ${run.spiritStones}`), h("div.spacer"), h("span.red", `${icon.heart} ${run.health}/${run.maxHealth}`)));
 }
 
 // MARK: Region Map (GDD 14p)

@@ -410,6 +410,9 @@ public struct RegionDefinition: Codable, Hashable, Identifiable, Sendable {
     public var fights: [[[String]]]
     /// Groups for ordinary Rounds of an Endless pass through the Region.
     public var endlessGroups: [[String]]
+    /// Its Scene, and the Boss version of it, in `scenes.json` (GDD 14af).
+    public var scene: String?
+    public var bossScene: String?
 
     /// Every enemy id it uses.
     public var enemyIDs: Set<String> {
@@ -830,6 +833,8 @@ public struct ContentLibrary: Sendable {
     public let encounters: [EncounterDefinition]
     /// The guided first Run and the first-time tips (GDD 14ab). Nil in content without one.
     public let tutorial: TutorialScript?
+    /// The pictures behind the screens (GDD 14af). Nil in content without any.
+    public let scenes: SceneList?
     public let balance: BalanceConfig
 
     private let itemsByID: [String: ItemDefinition]
@@ -840,7 +845,8 @@ public struct ContentLibrary: Sendable {
                 recipes: [RecipeDefinition] = [], patterns: [PatternDefinition] = [],
                 encounters: [EncounterDefinition] = [], cultivators: [CultivatorDefinition] = [],
                 skins: [SkinDefinition] = [], rivals: [RivalDefinition] = [], tutorial: TutorialScript? = nil,
-                balance: BalanceConfig) {
+                scenes: SceneList? = nil, balance: BalanceConfig) {
+        self.scenes = scenes
         self.items = items
         self.tutorial = tutorial
         self.rivals = rivals
@@ -945,7 +951,7 @@ public struct ContentLibrary: Sendable {
         b.startingCells += startCells.filter { !b.startingCells.contains($0) }
         return ContentLibrary(items: items, enemies: enemies, regions: regions, boons: boons, paths: paths,
                               cosmetics: cosmetics, recipes: recipes, patterns: patterns, encounters: encounters,
-                              cultivators: cultivators, skins: skins, rivals: rivals, tutorial: tutorial, balance: b)
+                              cultivators: cultivators, skins: skins, rivals: rivals, tutorial: tutorial, scenes: scenes, balance: b)
     }
     /// The same content with other Rival Backpacks (the Simulator's `--make-rivals`).
     public func withRivals(_ rivals: [RivalDefinition]) -> ContentLibrary {
@@ -1138,7 +1144,7 @@ public struct ContentLibrary: Sendable {
     // MARK: Loading
 
     /// Loads `items.json`, `recipes.json`, `enemies.json`, `regions.json`, `boons.json`,
-    /// `paths.json`, `cosmetics.json`, `cultivators.json`, `skins.json` and `balance.json` from a directory, then validates them.
+    /// `paths.json`, `cosmetics.json`, `cultivators.json`, `skins.json`, `scenes.json` and `balance.json` from a directory, then validates them.
     public static func load(from directory: URL) throws -> ContentLibrary {
         try load { try? Data(contentsOf: directory.appendingPathComponent($0)) }
     }
@@ -1164,6 +1170,7 @@ public struct ContentLibrary: Sendable {
             skins: try decode("skins.json", as: [SkinDefinition].self),
             rivals: try decode("rivals.json", as: [RivalDefinition].self),
             tutorial: try decode("tutorial.json", as: TutorialScript.self),
+            scenes: try decode("scenes.json", as: SceneList.self),
             balance: try decode("balance.json", as: BalanceConfig.self))
         let problems = library.validate()
         if !problems.isEmpty { throw ContentError.invalid(problems) }
@@ -1172,7 +1179,7 @@ public struct ContentLibrary: Sendable {
 
     /// Returns every problem found. Empty means the content is valid.
     public func validate() -> [String] {
-        var problems: [String] = []
+        var problems = validateScenes()
         if Set(items.map(\.id)).count != items.count { problems.append("Duplicate Item ids") }
         if Set(enemies.map(\.id)).count != enemies.count { problems.append("Duplicate enemy ids") }
         if Set(boons.map(\.id)).count != boons.count { problems.append("Duplicate Boon ids") }

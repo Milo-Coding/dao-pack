@@ -77,6 +77,7 @@ extension WebApp {
             ("meta", metaJSON),
             ("settings", ["haptics": .bool(settings.haptics), "soundEffects": .bool(settings.soundEffects), "music": .bool(settings.music)]),
             ("theme", themeJSON),
+            ("scene", (content.scene(for: screen == .run ? run : nil, watchingBattle: battle != nil)?.file).json),
             ("music", musicTrack.json),
             ("toast", toast.json),
             ("askToContinue", .bool(askToContinue)),
