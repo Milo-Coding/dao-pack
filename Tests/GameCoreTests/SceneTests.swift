@@ -38,6 +38,53 @@ final class SceneTests: XCTestCase {
         XCTAssertTrue(problems.contains("\(regions[1].id) Boss: unknown Scene nowhere"))
     }
 
+    // MARK: Ambience
+
+    func testEverySceneHasAnAmbienceAndEachIsUsed() throws {
+        let list = try XCTUnwrap(content.scenes)
+        for scene in list.scenes { XCTAssertNotNil(content.ambience(of: scene), scene.id) }
+        XCTAssertEqual(Set(list.scenes.compactMap(\.ambience)), Set(list.ambiences.map(\.id)))
+    }
+
+    func testAmbiencePiecesDependOnlyOnTimeAndStayInTheScene() throws {
+        for ambience in try XCTUnwrap(content.scenes).ambiences {
+            for time in [0, 0.5, 61, 800_000_000.25] {
+                let pieces = ambience.pieces(at: time)
+                XCTAssertEqual(pieces.count, ambience.count)
+                XCTAssertEqual(pieces, ambience.pieces(at: time))
+                for p in pieces {
+                    XCTAssertTrue((-ambience.width...SceneDefinition.width).contains(p.x), ambience.id)
+                    XCTAssertTrue((ambience.top - ambience.height...ambience.bottom).contains(p.y), ambience.id)
+                    XCTAssertTrue((0...1).contains(p.opacity), ambience.id)
+                    XCTAssertTrue(ambience.colors.indices.contains(p.color), ambience.id)
+                }
+            }
+            XCTAssertNotEqual(ambience.pieces(at: 1), ambience.pieces(at: 3), "\(ambience.id) moves")
+        }
+    }
+
+    func testRainLeansAlongItsPathAndMistNarrowsAtItsEdges() {
+        var a = Ambience(id: "a", colors: ["FFFFFF"], count: 1, width: 1, height: 8, fall: 100, drift: -50, sway: 0, twinkle: 0, opacity: 1, top: 0, bottom: 400)
+        XCTAssertEqual(a.row(0).shift, 0)
+        XCTAssertEqual(a.row(6).shift, -3)
+        (a.width, a.height) = (120, 5)
+        XCTAssertEqual(a.row(2).inset, 0)
+        XCTAssertGreaterThan(a.row(0).inset, a.row(1).inset)
+        XCTAssertEqual(a.row(0).inset, a.row(4).inset)
+    }
+
+    func testValidationCatchesBadAmbiences() {
+        let bad = Ambience(id: "bad", colors: ["red"], count: 0, width: 1, height: 1, fall: 0, drift: 0, sway: 0, twinkle: 2, opacity: 1, top: 300, bottom: 500)
+        var list = content.scenes!
+        list.scenes[0].ambience = "gone"
+        list.ambiences += [bad, bad]
+        let problems = ContentLibrary(items: content.items, enemies: content.enemies, regions: content.regions, boons: content.boons,
+                                      paths: content.paths, encounters: content.encounters, scenes: list, balance: content.balance).validate()
+        XCTAssertTrue(problems.contains("\(list.scenes[0].id): unknown Ambience gone"))
+        XCTAssertTrue(problems.contains("Duplicate Ambience ids"))
+        XCTAssertEqual(Set(problems.filter { $0.hasPrefix("bad:") }).count, 4)
+    }
+
     // MARK: Which one shows
 
     func testMenusShowTheirOwnScene() {

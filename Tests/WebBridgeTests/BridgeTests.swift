@@ -44,6 +44,9 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(state["screen"] as? String, "home")
         XCTAssertEqual(state["music"] as? String, "menu")
         XCTAssertEqual(state["scene"] as? String, "scenes/sect_gate.png")
+        let ambiences = try XCTUnwrap((reply["catalog"] as? [String: Any])?["ambiences"] as? [String: [String: Any]])
+        XCTAssertEqual(ambiences.count, 19)
+        XCTAssertEqual((ambiences["scenes/sect_gate.png"]?["rows"] as? [Any])?.count, 2)
     }
 
     func testRunSavesAndResumes() throws {
