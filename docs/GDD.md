@@ -2727,6 +2727,16 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **Between the two**, such as an upright tablet: the phone column, a little wider.
 - **As built (2026-12-21):** `web/js/viewport.js` alone decides which layout shows. A script played Runs at 375x667, 393x852, 768x1024, 1000x540, 1024x768 and 1440x900 and no Round, Region Map, Encounter or summary screen scrolled; the two sizes played longest (375x667 and 1000x540) also covered Breakthroughs and the Treasure Pavilion.
 
+### M51c: Scenes
+
+- **A Scene** is the picture behind a screen that shows where the Cultivator is. Cosmetic only, on the web first and then on the iPhone, from one shared set of images listed in `Content/`.
+- **Thirteen drawings:** the 6 Regions, the 5 Fortuitous Encounters, the Treasure Pavilion and, for the menus, a sect gate at night. Each Region also has a **Boss version**: the same drawing under another light and weather.
+- **When each shows:** the Boss version for the whole Boss Round, shop included, and for Endless Bosses. A Rival is fought in the Region's own Scene. The Ancient Tomb's guardian is fought in the tomb. The Pavilion's Scene lasts while its offers are open. Breakthroughs, victory and the Run summary show the current Region.
+- **How strongly:** full in battles, Encounters, the Region Map and the main menu; dimmed behind the Round and the list screens, with solid panels under text.
+- **Backpack themes** keep their panel, cell and accent colors, and lightly tint the Scene.
+- **Motion:** still images with a short fade at first. One light effect per Scene comes last, and respects reduced motion.
+- **Concept art first:** the Bamboo Sea and its Boss version, for the developer's approval before the rest are drawn. `tools/lantern_scenes.py` draws each Scene at 640 x 400; output and in-game previews in `docs/concept-art/m51/`.
+
 ---
 
 ## 15. Success criteria
