@@ -220,6 +220,10 @@ _Avoid_: Skin shop, store, closet
 
 ### Presentation
 
+**Scene**:
+The picture behind a screen that shows where the Cultivator is: a Region, its Boss's version of it, a Fortuitous Encounter, the Treasure Pavilion or the sect gate. Cosmetic only.
+_Avoid_: Background, backdrop, wallpaper, arena
+
 **Region Map**:
 The view of the current Region's Rounds as a path of nodes, each showing its kind (fight, Fortuitous Encounter or Boss), with the Cultivator walking to the next node between Rounds.
 _Avoid_: World map, level select, progress bar
