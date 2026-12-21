@@ -5,6 +5,7 @@ import { app, send } from "./main.js";
 import { character, characterEntry, poseRow, frameIndex, poseLoops, image, spriteFile, contentURL } from "./art.js";
 import { backpackView } from "./backpack.js";
 import { button, itemIcon } from "./screens.js";
+import { columnWidth, isWide } from "./viewport.js";
 
 let playback = null;
 
@@ -44,24 +45,15 @@ function makePlayback(run, b, id) {
   p.timeLabel = h("span.caption.mono");
   p.pressureLabel = h("span.caption.bold", { style: { color: "violet" } });
   p.logLine = h("div.caption.secondary.log-line");
-  const width = Math.min(innerWidth, 480);
-  const size = Math.min((width - 32) / b.backpack.columns, Math.max(150, innerHeight * 0.28) / b.backpack.rows);
-  p.grid = backpackView(b.backpack, size, { cooldown: Object.fromEntries(b.backpack.items.map((i) => [i.id, 0])), glowing: new Set(b.activeAuras) });
-  p.gridSize = size;
-  p.fx = new Map();
-  for (const [itemID, tile] of p.grid._items) {
-    const fx = h("img.pixel.item-fx", { alt: "" });
-    fx.style.display = "none";
-    tile.append(fx);
-    p.fx.set(itemID, fx);
-  }
+  p.packBox = h("div.center-box.battle-pack");
+  drawPack(p);
   const speeds = h("div.segmented", [1, 2, 4].map((s) => h("button", { class: s === 1 ? "on" : "", onclick: (e) => {
     p.speed = s;
     for (const btn of speeds.children) btn.classList.toggle("on", btn === e.target);
   } }, `${s}x`)));
   p.controls = h("div.row", speeds, h("div.narrow-button", button("Skip", () => { p.tick = b.ticks; p.debrief = true; finish(p); }, { color: "var(--panel)" })));
   p.arenaBox = h("div.arena-box", h("div.row", p.timeLabel, h("div.spacer"), p.pressureLabel), p.canvas, p.logLine);
-  p.root.append(p.arenaBox, h("div.center-box.battle-pack", p.grid), p.controls);
+  p.root.append(p.arenaBox, h("div.battle-side", p.packBox, p.controls));
   p.onHide = (event) => {
     if (document.visibilityState === "hidden" || event.type === "pagehide") {
       if (!p.finished && !p.paused) { p.paused = true; drawPause(p); }
@@ -78,6 +70,37 @@ function makePlayback(run, b, id) {
   };
   p.frame = requestAnimationFrame(loop);
   return p;
+}
+
+/// The Backpack strip at the size the window allows: under the arena, or beside it when wide.
+function drawPack(p) {
+  const pack = p.b.backpack;
+  const size = isWide()
+    ? Math.min(Math.min(460, innerWidth * 0.36) / pack.columns, (innerHeight - 110) / pack.rows)
+    : Math.min((columnWidth() - 32) / pack.columns, Math.max(150, innerHeight * 0.28) / pack.rows);
+  p.grid = backpackView(pack, size, { cooldown: Object.fromEntries(pack.items.map((i) => [i.id, 0])), glowing: new Set(p.b.activeAuras) });
+  p.fx = new Map();
+  for (const [itemID, tile] of p.grid._items) {
+    const fx = h("img.pixel.item-fx", { alt: "" });
+    fx.style.display = "none";
+    tile.append(fx);
+    p.fx.set(itemID, fx);
+  }
+  p.packBox.replaceChildren(p.grid);
+}
+
+/// The window changed size: the fight plays on with its Backpack drawn to fit.
+export function resizeBattle() {
+  const p = playback;
+  if (!p) return;
+  if (p.debrief) { showDebrief(p); return; }
+  drawPack(p);
+  // Behind the "turn your phone" message the fight waits, as it does in a hidden tab.
+  if (getComputedStyle(document.getElementById("turn-phone")).display !== "none" && !p.finished && !p.paused) {
+    p.paused = true;
+    drawPause(p);
+    send("pauseBattle", { tick: p.tick });
+  }
 }
 
 function drawPause(p) {
@@ -194,10 +217,13 @@ function draw(p, now) {
     canvas.height = Math.round(rect.height * dpr);
   }
   const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // A big arena is drawn larger as a whole, names and numbers included, not only its sprites.
+  const zoom = Math.max(1, Math.min(2, rect.width / 480, rect.height / 400));
+  const width = rect.width / zoom, height = rect.height / zoom;
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, rect.width, rect.height);
-  const L = layout(rect.width, rect.height, b.enemies.length);
+  ctx.clearRect(0, 0, width, height);
+  const L = layout(width, height, b.enemies.length);
   const recent = p.b.events.filter((e) => e.tick <= p.tick && e.tick > p.tick - 2);
   const fired = recent.filter((e) => e.kind.t === "item").map((e) => p.defs[e.kind.id]).filter(Boolean);
   const struck = fired.some((d) => d.offensive);
@@ -558,7 +584,7 @@ function showDebrief(p) {
 function showRival(p, selected = null) {
   const rival = p.b.rival;
   const won = p.b.outcome === "victory";
-  const width = Math.min(innerWidth, 480) - 32;
+  const width = columnWidth() - 32;
   const size = Math.min(width / rival.backpack.columns, 300 / rival.backpack.rows);
   const grid = backpackView(rival.backpack, size, {
     selectedID: selected,

@@ -6,6 +6,7 @@ import { character, sprite } from "./art.js";
 import { backpackView } from "./backpack.js";
 import { roundScreen, fitRound, resetRoundFit } from "./round.js";
 import { battleScreen, stopBattle } from "./battle.js";
+import { columnWidth } from "./viewport.js";
 
 const root = () => document.getElementById("app");
 
@@ -552,7 +553,7 @@ function victoryScreen(run) {
     h("div.huge.yellow", icon.crown),
     h("h1.yellow", "Ascended!"),
     h("p.secondary", `You beat all ${app.catalog.rounds} Rounds.`),
-    fittedBackpack(v.backpack, Math.min(innerWidth, 480) - 60, 300),
+    fittedBackpack(v.backpack, columnWidth() - 60, 300),
     button(`${icon.flag} Cash Out`, () => send("cashOut")),
     button(`${icon.infinity} Enter Endless`, () => send("continueEndless"), { color: "purple" }),
     h("p.caption.secondary.center", v.endlessOffer),
@@ -566,7 +567,7 @@ function summaryScreen(run) {
     h("p", s.subtitle),
     s.who ? h("p.bold.small.accent", s.who) : null,
     s.endNote ? h("p.secondary.center", s.endNote) : null,
-    fittedBackpack(s.backpack, Math.min(innerWidth, 480) - 60, 280),
+    fittedBackpack(s.backpack, columnWidth() - 60, 280),
     s.boons ? h("p.caption", `Boons: ${s.boons}`) : null,
     s.rewards ? h("div.stack.tight.center",
       h("div.big.insight.bold", `${icon.insight} +${s.rewards.total} Insight`),
@@ -604,7 +605,7 @@ function encounterScreen(run) {
 let walkTimer = null;
 function regionMapScreen(run) {
   const map = run.regionMap;
-  const width = Math.min(innerWidth, 480) - 32, height = 260;
+  const width = columnWidth() - 32, height = 260;
   const n = Math.max(1, map.nodes.length), margin = 32;
   const step = (width - margin * 2) / Math.max(1, n - 1);
   const points = map.nodes.map((_, i) => [margin + step * i, height * 0.55 + (i % 2 === 0 ? 34 : -34)]);

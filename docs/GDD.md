@@ -2719,6 +2719,14 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 - **Shown, not hidden:** a locked Skin is dimmed in the Wardrobe and on the Skins tab, with a lock and "Requires" its Cultivator in place of the price.
 - **Fate Lots are unchanged:** a draw can still give a Skin before its Cultivator, so the odds never shift. That Skin, and any bought before this change, stays owned and is worn once the Cultivator joins.
 
+### M51b: the web app fits its window
+
+- **Upright phones** (down to 375x667): the whole Round screen fits without scrolling, tutorial tips included. A short screen first loses spacing, then long tips are cut to one line. Reroll and Fight never leave the screen.
+- **Phones on their side:** a "Turn your phone upright" message, and a fight pauses behind it.
+- **Wide windows** (at least 900x520): the Round shows the Backpack on the left and everything else on the right; a battle shows a large arena beside the Backpack; menus and sheets are centered panels.
+- **Between the two**, such as an upright tablet: the phone column, a little wider.
+- **As built (2026-12-21):** `web/js/viewport.js` alone decides which layout shows. A script played Runs at 375x667, 393x852, 768x1024, 1000x540, 1024x768 and 1440x900 and no Round, Region Map, Encounter or summary screen scrolled; the two sizes played longest (375x667 and 1000x540) also covered Breakthroughs and the Treasure Pavilion.
+
 ---
 
 ## 15. Success criteria

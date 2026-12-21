@@ -5,6 +5,7 @@ import { h, icon, elementColor, elementIcon, encounterIcon, tierColor, stars, ca
 import { app, send, query, setUI } from "./main.js";
 import { sprite } from "./art.js";
 import { backpackView, itemTile, normalize } from "./backpack.js";
+import { columnWidth, isWide } from "./viewport.js";
 import { button, healthBar, tutorialBanner, itemIcon, modal } from "./screens.js";
 
 /// The Round's own view state, kept between redraws.
@@ -27,7 +28,7 @@ export function roundScreen(run) {
   const pack = shop.backpack;
   // The grid takes the height the rest of the screen leaves (fitRound), so the Fight button
   // stays on screen; the first draw at a window size guesses.
-  const size = r.gridSize ?? gridSize(pack, innerHeight * 0.36);
+  const size = isWide() ? wideGridSize(pack) : r.gridSize ?? gridSize(pack, innerHeight * 0.36);
   const placedInfo = Object.fromEntries(shop.placed.map((p) => [p.id, p]));
   const selectedPlaced = r.selection?.kind === "placed" ? r.selection.id : null;
   const grid = backpackView(pack, size, {
@@ -46,25 +47,34 @@ export function roundScreen(run) {
   grid.id = "round-grid";
   grid._size = size;
 
-  const screen = h("div.screen.round",
-    header(run),
-    tutorialBanner(run.banner),
-    h("div.center-box.grid-box", grid),
-    storageRing(run),
-    infoCard(run, selected),
-    shopStrip(run),
-    actionButtons(run));
+  const box = h("div.center-box.grid-box", grid);
+  const [top, banner, ...rest] = [header(run), tutorialBanner(run.banner), storageRing(run), infoCard(run, selected), shopStrip(run), actionButtons(run)];
+  // Wide, the Backpack has the left side to itself; on a phone it sits between the two halves.
+  const screen = isWide() ? h("div.screen.round", box, h("div.round-side", top, banner, rest)) : h("div.screen.round", top, banner, box, rest);
+  if (isWide() && innerHeight < SHORT_WIDE) screen.classList.add(...FIT_LEVELS);
+  else if (r.fitLevel) screen.classList.add(...FIT_LEVELS.slice(0, r.fitLevel));
   if (r.trail.length && selected) screen.append(overlay(run, selected, grid));
   return screen;
 }
 
+/// The smallest cell a finger can still drag an Item onto, and the size worth giving up spacing for.
+const MIN_CELL = 26, GOOD_CELL = 32;
+/// What a short phone gives up, in order: spacing first, then long tips. See style.css.
+const FIT_LEVELS = ["compact", "tight"];
+/// Below this height a wide window needs both to hold everything beside the Backpack.
+const SHORT_WIDE = 680;
+
 function gridSize(pack, height) {
-  return Math.floor(Math.min((Math.min(innerWidth, 480) - 16) / pack.columns, Math.max(190, height) / pack.rows));
+  return Math.floor(Math.min((columnWidth() - 16) / pack.columns, Math.max(MIN_CELL * pack.rows, height) / pack.rows));
+}
+
+function wideGridSize(pack) {
+  return Math.floor(Math.min(110, (Math.min(innerWidth, 1240) * 0.56 - 40) / pack.columns, (innerHeight - 40) / pack.rows));
 }
 
 /// Forgets the grid's size, for a window of another size.
 export function resetRoundFit() {
-  if (app.ui.round) app.ui.round.gridSize = null;
+  if (app.ui.round) Object.assign(app.ui.round, { gridSize: null, fitLevel: 0, fitKey: null });
 }
 
 /// After a Round screen is drawn: measures everything but the grid, and draws again once if
@@ -72,14 +82,24 @@ export function resetRoundFit() {
 export function fitRound() {
   const screen = document.querySelector(".screen.round");
   const grid = document.getElementById("round-grid");
-  if (!screen || !grid || drag) return;
-  const style = getComputedStyle(screen);
-  const parts = [...screen.children].filter((c) => getComputedStyle(c).position === "static");
-  const other = Math.ceil(parts.reduce((sum, c) => sum + (c.contains(grid) ? 0 : c.offsetHeight), 0)
-    + (parts.length - 1) * parseFloat(style.rowGap || 0) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom));
+  if (!screen || !grid || drag || isWide()) return;
   const r = ui();
+  const pack = app.state.run.shop.backpack;
+  // A new Round or tip starts from full spacing again; within one, it only ever gets tighter.
+  const fitKey = `${app.state.run.round}/${app.state.run.banner?.text ?? ""}`;
+  if (fitKey !== r.fitKey) {
+    r.fitKey = fitKey;
+    r.fitLevel = 0;
+    screen.classList.remove(...FIT_LEVELS);
+  }
+  let other = heightWithoutGrid(screen, grid);
+  while (r.fitLevel < FIT_LEVELS.length && (innerHeight - other) / pack.rows < GOOD_CELL) {
+    screen.classList.add(FIT_LEVELS[r.fitLevel]);
+    r.fitLevel += 1;
+    other = heightWithoutGrid(screen, grid);
+  }
   const before = grid._size;
-  const after = gridSize(app.state.run.shop.backpack, innerHeight - other);
+  const after = gridSize(pack, innerHeight - other);
   // Small changes (a selection's taller info card) leave the grid alone, so Items do not
   // shift under the finger; it shrinks only when the buttons would leave the screen.
   const overflows = other + grid.offsetHeight > innerHeight + 1;
@@ -87,6 +107,13 @@ export function fitRound() {
     r.gridSize = after;
     render();
   } else r.gridSize = before;
+}
+
+function heightWithoutGrid(screen, grid) {
+  const style = getComputedStyle(screen);
+  const parts = [...screen.children].filter((c) => getComputedStyle(c).position !== "absolute");
+  return Math.ceil(parts.reduce((sum, c) => sum + (c.contains(grid) ? 0 : c.offsetHeight), 0)
+    + (parts.length - 1) * parseFloat(style.rowGap || 0) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom));
 }
 
 // MARK: Header
