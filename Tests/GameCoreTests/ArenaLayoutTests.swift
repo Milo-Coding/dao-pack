@@ -40,6 +40,14 @@ final class ArenaLayoutTests: XCTestCase {
                         XCTAssertLessThanOrEqual(p.bodyRight, size.0, "\(ids) \(size)")
                         XCTAssertGreaterThanOrEqual(p.labelBottom, ArenaLayout.labelHeight, "\(ids) \(size)")
                     }
+                    // The fallen lie inside the arena, behind everyone who still stands.
+                    for i in ids.indices where Double(falls[i]!) <= tick {
+                        let p = now.enemies[i], s = try subject(ids[i]), pixel = p.art / Double(s.artSize), half = Double(s.frameSize) / 2
+                        XCTAssertGreaterThanOrEqual(p.x + (half - Double(s.fallen[2])) * pixel, 0, "\(ids) \(size)")
+                        XCTAssertLessThanOrEqual(p.x + (half - Double(s.fallen[0])) * pixel, size.0, "\(ids) \(size)")
+                        XCTAssertGreaterThan(p.footY, size.1 * 0.6, "\(ids) \(size)")
+                        for q in up { XCTAssertLessThan(p.footY, q.footY, "\(ids) \(size)") }
+                    }
                     for (i, p) in all.enumerated() {
                         for q in all.dropFirst(i + 1) {
                             let clear = abs(p.labelX - q.labelX) >= (p.labelWidth + q.labelWidth) / 2 || abs(p.labelBottom - q.labelBottom) >= ArenaLayout.labelHeight
@@ -60,7 +68,7 @@ final class ArenaLayoutTests: XCTestCase {
         XCTAssertLessThan(now[0].footX, min(now[1].footX, now[2].footX))
     }
 
-    func testThoseBehindStepForwardWhenTheFrontEnemyFalls() throws {
+    func testThoseBehindStepForwardAndTheFallenMovesBack() throws {
         let layout = try layout(["lesser_imp", "lesser_imp", "lesser_imp"], deaths: [40, nil, nil])
         let before = layout.moment(at: 39.9).enemies, during = layout.moment(at: 43).enemies, after = layout.moment(at: 46).enemies
         XCTAssertEqual(before, layout.moment(at: 0).enemies)
@@ -69,10 +77,21 @@ final class ArenaLayoutTests: XCTestCase {
         XCTAssertEqual(after[1].art, before[0].art, accuracy: 0.001)
         XCTAssertEqual(after[2].footY, before[1].footY, accuracy: 0.001)
         XCTAssertTrue(during[1].footY > before[1].footY && during[1].footY < after[1].footY)
-        // The one who fell stays, and only its name goes.
-        XCTAssertEqual(after[0].footX, before[0].footX)
+        // The one who fell takes the place at the back, and its name goes.
+        XCTAssertEqual(after[0].footY, before[2].footY, accuracy: 0.001)
+        XCTAssertEqual(after[0].art, before[2].art, accuracy: 0.001)
+        XCTAssertTrue(during[0].footY < before[0].footY && during[0].footY > after[0].footY)
         XCTAssertEqual(after[0].labelOpacity, 0)
         XCTAssertEqual(after[1].labelOpacity, 1)
+    }
+
+    func testEachOfTheFallenGivesUpItsPlaceInTurn() throws {
+        let layout = try layout(["lesser_imp", "lesser_imp", "lesser_imp"], deaths: [40, 80, 120])
+        let start = layout.moment(at: 0).enemies.map(\.footY)
+        func feet(_ tick: Double) -> [Double] { layout.moment(at: tick).enemies.map(\.footY) }
+        for (tick, spots) in [(60.0, [2, 0, 1]), (100, [2, 1, 0]), (140, [2, 1, 0])] {
+            for (foot, spot) in zip(feet(tick), spots) { XCTAssertEqual(foot, start[spot], accuracy: 0.001, "at \(tick)") }
+        }
     }
 
     func testAnEnemyBehindThatFallsFirstLeavesTheFrontOneInPlace() throws {
