@@ -269,7 +269,7 @@ function draw(p, now) {
     const statuses = statusesOf(i);
     const pose = showingPose(!alive[i], hp <= 0 && alive[i], hit, act, statuses.length > 0);
     // A body fades with its name, so whoever steps in front of it stands out.
-    ctx.globalAlpha = alive[i] ? 1 : 0.3 + 0.3 * place.labelOpacity;
+    ctx.globalAlpha = alive[i] ? 1 : 0.45 + 0.15 * place.labelOpacity;
     drawCharacter(ctx, p, `enemy${i}`, enemySprite(b.enemies[i]), pose, place, true, now, pose === "hit" ? 4 : pose === "attack" ? -6 : 0);
     if (pose === "afflicted") drawSprite(ctx, `status_${statuses[0][0]}`, [place.x, place.y], place.art * 0.8);
     ctx.globalAlpha = 1;

@@ -381,7 +381,7 @@ struct BattleView: View {
             if pose == .afflicted, let top = statuses.first { PixelSprite(id: "status_\(top.0.rawValue)") }
         }
         // A body fades with its name, so whoever steps in front of it stands out.
-        .opacity(alive ? 1 : 0.3 + 0.3 * place.labelOpacity)
+        .opacity(alive ? 1 : 0.45 + 0.15 * place.labelOpacity)
         .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
         .animation(.easeOut(duration: 0.08), value: pose)
         .overlay { if let fx = actionEffect(onEnemy: i) { PixelSprite(id: fx).frame(width: place.art * 0.6, height: place.art * 0.6).opacity(0.9) } }

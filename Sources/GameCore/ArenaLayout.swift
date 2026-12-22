@@ -2,8 +2,9 @@ import Foundation
 
 /// Where everyone stands in the battle arena (GDD 14ag): on the Scene's ground, the enemy in front
 /// nearest the Cultivator, the rest further back and a little smaller, each with their name and
-/// health bar above their head. When the enemy in front falls, those behind step forward. For
-/// drawing only: it never changes a battle. Everything is in the arena's own points.
+/// health bar above their head. When the enemy in front falls, those behind step forward
+/// and it moves back out of their way. For drawing only: it never changes a battle. Everything is in
+/// the arena's own points.
 public struct ArenaLayout: Sendable {
     /// Someone to place: their sprite's measures (`sheets.json`), name and size.
     public struct Subject: Sendable {
@@ -77,7 +78,7 @@ public struct ArenaLayout: Sendable {
     private let width: Double, height: Double
     private let cultivator: Subject
     private let enemies: [Subject]
-    /// The falls so far, oldest first, with who still stands after each.
+    /// The falls, oldest first, and everyone's places before the first and after each.
     private let falls: [(tick: Double, enemies: [Int])]
     private let stages: [Moment]
 
@@ -86,11 +87,13 @@ public struct ArenaLayout: Sendable {
         (self.width, self.height, self.cultivator, self.enemies) = (width, height, cultivator, enemies)
         let ticks = Set(deaths.compactMap { $0 }).sorted()
         falls = ticks.map { tick in (Double(tick), deaths.indices.filter { deaths[$0] == tick }) }
-        var standing = Array(enemies.indices)
-        var stages = [Self.stage(width, height, cultivator, enemies, standing)]
+        // Front to back. The latest to fall lies just behind those still standing.
+        var standing = Array(enemies.indices), fallen: [Int] = []
+        var stages = [Self.stage(width, height, cultivator, enemies, standing, fallen)]
         for fall in falls {
+            fallen = standing.filter(fall.enemies.contains).reversed() + fallen
             standing.removeAll(where: fall.enemies.contains)
-            stages.append(Self.stage(width, height, cultivator, enemies, standing))
+            stages.append(Self.stage(width, height, cultivator, enemies, standing, fallen))
         }
         self.stages = stages
     }
@@ -104,16 +107,14 @@ public struct ArenaLayout: Sendable {
 
     public func moment(at tick: Double) -> Moment {
         var now = stages[0]
-        var down = Set<Int>()
         for (index, fall) in falls.enumerated() where tick >= fall.tick {
             let t = min(1, (tick - fall.tick) / Self.stepTicks), eased = t * t * (3 - 2 * t)
-            down.formUnion(fall.enemies)
             let next = stages[index + 1]
             now.cultivator.approach(next.cultivator, eased)
             for i in now.enemies.indices {
-                // The fallen stay where they fell, and their names fade.
-                if fall.enemies.contains(i) { now.enemies[i].labelOpacity = 1 - eased }
-                if !down.contains(i) { now.enemies[i].approach(next.enemies[i], eased) }
+                now.enemies[i].approach(next.enemies[i], eased)
+                // The names of the fallen are gone before they pass anyone else's.
+                if fall.enemies.contains(i) { now.enemies[i].labelOpacity = max(0, 1 - 2 * eased) }
             }
         }
         return now
@@ -132,26 +133,30 @@ public struct ArenaLayout: Sendable {
         }
     }
 
-    /// Everyone's place while `standing` still stand: the first of them in front.
-    private static func stage(_ width: Double, _ height: Double, _ cultivator: Subject, _ enemies: [Subject], _ standing: [Int]) -> Moment {
+    /// Everyone's place: the first of `standing` in front, and `fallen` behind them all.
+    private static func stage(_ width: Double, _ height: Double, _ cultivator: Subject, _ enemies: [Subject],
+                              _ standing: [Int], _ fallen: [Int]) -> Moment {
         let big = enemies.count == 1 && enemies[0].size >= 1.4
         let unit = big ? min(height * 0.36, width * 0.32)
             : min(height * 0.42, width * (enemies.count <= 1 ? 0.36 : enemies.count == 2 ? 0.33 : 0.3))
         let spots = spots(enemies.count, big: big)
 
-        func place(_ s: Subject, _ x: Double, _ y: Double, _ depth: Double, mirrored: Bool) -> Place {
+        func place(_ s: Subject, _ x: Double, _ y: Double, _ depth: Double, mirrored: Bool, down: Bool = false) -> Place {
             let art = unit * s.size * depth, pixel = art / Double(s.artSize), frame = Double(s.frameSize)
             let left = mirrored ? frame - Double(s.body[2]) : Double(s.body[0])
             let right = mirrored ? frame - Double(s.body[0]) : Double(s.body[2])
             let body = (right - left) * pixel
             var p = Place()
             p.art = art
-            // The body's middle over its feet, kept inside the arena.
-            p.footX = max(4 + body / 2, min(width - 4 - body / 2, x * width))
+            // The body's middle over its feet, with the drawing, standing or beaten, kept inside the arena.
+            let middle = (left + right) / 2
+            let from = !down ? left : mirrored ? frame - Double(s.fallen[2]) : Double(s.fallen[0])
+            let to = !down ? right : mirrored ? frame - Double(s.fallen[0]) : Double(s.fallen[2])
+            p.footX = max(4 + (middle - from) * pixel, min(width - 4 - (to - middle) * pixel, x * width))
             p.footY = y * height
             let lift = s.hovers ? unit * 0.14 : 0
             p.bob = s.hovers ? unit * 0.03 : 0
-            p.x = p.footX + (frame / 2 - (left + right) / 2) * pixel
+            p.x = p.footX + (frame / 2 - middle) * pixel
             p.y = p.footY - lift - (Double(s.body[3]) - frame / 2) * pixel
             p.fall = lift + Double(s.body[3] - s.fallen[3]) * pixel
             p.shadow = body * (s.hovers ? 0.6 : 0.8)
@@ -168,9 +173,10 @@ public struct ArenaLayout: Sendable {
 
         let alone = enemies.count <= 1 && !big
         var hero = place(cultivator, alone ? 0.25 : 0.21, 0.81, 1, mirrored: false)
+        let order = standing + fallen
         var foes = enemies.indices.map { i -> Place in
-            let spot = spots[standing.firstIndex(of: i) ?? 0]
-            return place(enemies[i], spot.x, spot.y, spot.depth, mirrored: true)
+            let spot = spots[order.firstIndex(of: i) ?? 0]
+            return place(enemies[i], spot.x, spot.y, spot.depth, mirrored: true, down: fallen.contains(i))
         }
 
         // Names and bars: the lowest first, each going up until it clears those already there.
@@ -187,11 +193,11 @@ public struct ArenaLayout: Sendable {
             }
             taken.append(p)
         }
-        let order = ([-1] + standing).sorted { a, b in
+        let lowestFirst = ([-1] + standing).sorted { a, b in
             let (y, z) = (a < 0 ? hero.labelBottom : foes[a].labelBottom, b < 0 ? hero.labelBottom : foes[b].labelBottom)
             return y != z ? y > z : a < b
         }
-        for i in order { if i < 0 { settle(&hero) } else { settle(&foes[i]) } }
+        for i in lowestFirst { if i < 0 { settle(&hero) } else { settle(&foes[i]) } }
         return Moment(cultivator: hero, enemies: foes)
     }
 }
