@@ -38,6 +38,11 @@ public final class Bridge {
         guard let app else { throw BridgeError.noContent }
         // Asked on every pointer move while dragging, so it skips the state.
         if request.command == "canOccupy" { return canOccupy(request, app: app) }
+        // Asked for as the arena moves, so it carries no state either.
+        if request.command == "arena" {
+            return ["result": app.arenaJSON(width: request.double("width") ?? 0, height: request.double("height") ?? 0,
+                                            tick: request.double("tick") ?? 0, measures: request.intRows("measures"))]
+        }
         if let today = request.int("today") { app.today = today }
         let result = try perform(request, on: app)
         return envelope(app, extra: result.map { [("result", $0)] } ?? [])

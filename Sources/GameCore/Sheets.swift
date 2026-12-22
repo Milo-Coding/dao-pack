@@ -19,6 +19,9 @@ public struct SheetIndex: Codable, Hashable, Sendable {
         public var frames: Int
         /// The Pose of each row, top first.
         public var poses: [String]
+        /// Where the drawing sits in its frame, as [left, top, right, bottom]: standing, and beaten.
+        public var body: [Int]?
+        public var fallen: [Int]?
 
         /// The row of a Pose, following the Pose fallbacks when it has none (SPRITES.md).
         public func row(for pose: Pose) -> Int? {
@@ -102,6 +105,11 @@ public struct SheetIndex: Codable, Hashable, Sendable {
     static func artSizes(boss: Bool) -> [Int] { boss ? [96, 192] : [64, 128] }
 
     private func checkArt(_ sheet: Character, boss: Bool, _ id: String, _ problems: inout [String]) {
+        for box in [sheet.body, sheet.fallen] {
+            guard let b = box, b.count == 4, 0 <= b[0], b[0] < b[2], b[2] <= sheet.frameSize, 0 <= b[1], b[1] < b[3], b[3] <= sheet.frameSize else {
+                problems.append("\(id): its body is not measured, run tools/make_sheets.py"); break
+            }
+        }
         let sizes = Self.artSizes(boss: boss)
         if !sizes.contains(sheet.artSize) {
             problems.append("\(id): drawn at \(sheet.artSize), not one of \(sizes)")

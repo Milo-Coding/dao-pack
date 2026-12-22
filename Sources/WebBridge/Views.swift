@@ -621,6 +621,7 @@ extension WebApp {
                         "baseSprite": .string(e.enemyID.split(separator: "@").first.map(String.init) ?? e.enemyID),
                         "armor": .int(def?.armor ?? 0), "boss": .bool(def?.boss ?? false)]
             })),
+            ("deaths", .array(ArenaLayout.deaths(in: report).map(\.json))),
             ("events", .array(report.events.map(eventJSON))),
             ("contributions", .array(rows.map { row in
                 ["name": .string(report.itemIDs[row.id].flatMap(content.item)?.name ?? "Item"), "total": .int(row.c.total),
@@ -639,6 +640,30 @@ extension WebApp {
             ]))
         }
         return .object(pairs)
+    }
+
+    /// Where everyone stands at a tick of the battle being watched. The page has the sprite sheets,
+    /// so it sends the measures of those it draws, the Cultivator's first.
+    func arenaJSON(width: Double, height: Double, tick: Double, measures: [[Int]]) -> JSON {
+        guard let report = battle?.report, measures.count == report.enemies.count + 1, measures.allSatisfy({ $0.count == 10 }) else { return .null }
+        func subject(_ m: [Int], _ name: String, _ enemy: EnemyDefinition?) -> ArenaLayout.Subject {
+            .init(name: name, body: Array(m[0..<4]), fallen: Array(m[4..<8]), frameSize: m[8], artSize: m[9],
+                  size: enemy?.arenaSize ?? 1, hovers: enemy?.hovers ?? false)
+        }
+        let layout = ArenaLayout(width: width, height: height,
+                                 cultivator: subject(measures[0], run?.cultivator?.name ?? "Cultivator", nil),
+                                 enemies: zip(report.enemies, measures.dropFirst()).map { subject($1, $0.name, content.enemy($0.enemyID)) },
+                                 deaths: ArenaLayout.deaths(in: report))
+        let moment = layout.moment(at: tick)
+        return .array(([moment.cultivator] + moment.enemies).map { p in
+            [
+                "x": .double(p.x), "y": .double(p.y), "art": .double(p.art), "footX": .double(p.footX), "footY": .double(p.footY),
+                "shadow": .double(p.shadow), "fall": .double(p.fall), "bob": .double(p.bob),
+                "middle": .array([.double(p.middleX), .double(p.middleY)]),
+                "labelX": .double(p.labelX), "labelBottom": .double(p.labelBottom), "labelWidth": .double(p.labelWidth),
+                "labelOpacity": .double(p.labelOpacity),
+            ]
+        })
     }
 
     func eventJSON(_ e: BattleEvent) -> JSON {

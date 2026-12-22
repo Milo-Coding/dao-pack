@@ -190,7 +190,8 @@ struct BattleView: View {
                 }
             }
             GeometryReader { geo in
-                let layout = ArenaLayout(size: geo.size, enemies: report.enemies.count)
+                let layout = layout(geo.size), now = layout.moment(at: tick)
+                let pixel = max(geo.size.width / CGFloat(SceneDefinition.width), geo.size.height / CGFloat(SceneDefinition.height))
                 ZStack {
                     if let scene = model.scene {
                         SceneImage(scene: scene)
@@ -199,15 +200,44 @@ struct BattleView: View {
                     } else {
                         RoundedRectangle(cornerRadius: 14).fill(Theme.panel.opacity(0.5))
                     }
-                    cultivator(s, size: layout.cultivatorSize).position(layout.cultivator)
+                    GroundShadows(places: [now.cultivator] + now.enemies, pixel: pixel)
+                    // Nearer ones cover those behind, and everyone covers the fallen.
+                    cultivator(s, now.cultivator).zIndex(now.cultivator.footY)
                     ForEach(report.enemies.indices, id: \.self) { i in
-                        enemy(i, s, size: layout.enemySize).position(layout.enemy(i))
+                        enemy(i, s, now.enemies[i])
+                            .zIndex(isAlive(i, s) ? now.enemies[i].footY : now.enemies[i].footY / 1000)
                     }
-                    ForEach(motionShots(layout)) { MotionView(shot: $0, size: layout.itemSize) }
+                    Group {
+                        cultivatorLabel(s, now.cultivator)
+                        ForEach(report.enemies.indices, id: \.self) { i in enemyLabel(i, s, now.enemies[i]) }
+                    }
+                    .zIndex(10_000)
+                    ForEach(motionShots(now)) { MotionView(shot: $0, size: max(30, now.cultivator.art * 0.42)) }.zIndex(20_000)
+                    Group {
+                        numbers(nil, now.cultivator)
+                        ForEach(report.enemies.indices, id: \.self) { i in numbers(i, now.enemies[i]) }
+                    }
+                    .zIndex(30_000)
                 }
             }
             Text(logLine).font(.caption).foregroundStyle(.secondary).frame(height: 16)
         }
+    }
+
+    /// GameCore places everyone; this view only draws them there (GDD 14ag).
+    private func layout(_ size: CGSize) -> ArenaLayout {
+        let sheets = PixelArt.sheets?.characters ?? [:]
+        return ArenaLayout(
+            width: size.width, height: size.height,
+            cultivator: .init(name: run.cultivator?.name ?? "Cultivator", sheet: sheets[model.cultivatorSprite(run: run)]),
+            enemies: report.enemies.map { .init(name: $0.name, sheet: sheets[enemySprite($0.enemyID)], enemy: run.content.enemy($0.enemyID)) },
+            deaths: ArenaLayout.deaths(in: report))
+    }
+
+    private func isAlive(_ i: Int, _ s: BattleEvent?) -> Bool { (s?.enemyHealth[safe: i] ?? 1) > 0 }
+
+    private func numbers(_ enemy: Int?, _ place: ArenaLayout.Place) -> some View {
+        FloatingNumbersView(numbers: floatingNumbers(enemy: enemy)).position(x: place.middleX, y: place.middleY)
     }
 
     /// Game ticks a Motion takes to play out, so it follows the speed.
@@ -216,7 +246,7 @@ struct BattleView: View {
     /// The Motions playing right now: one for each Item that fired in the last few ticks, the
     /// newest few, each landing on the enemy in front, or on the Cultivator for an Item that
     /// only heals or shields (GDD 14p).
-    private func motionShots(_ layout: ArenaLayout) -> [MotionShot] {
+    private func motionShots(_ now: ArenaLayout.Moment) -> [MotionShot] {
         let offensive: Set<EffectKind> = [.damage, .damageAll, .burn, .poison, .stun, .chill, .weaken]
         var shots: [MotionShot] = []
         for (index, e) in report.events.enumerated() where Double(e.tick) <= tick && Double(e.tick) > tick - motionLife {
@@ -226,14 +256,14 @@ struct BattleView: View {
             if hits != nil {
                 let before = index > 0 ? report.events[index - 1] : e
                 let front = report.enemies.indices.first { (before.enemyHealth[safe: $0] ?? 1) > 0 } ?? 0
-                target = layout.enemySprite(front)
+                target = now.enemies[safe: front]?.middle ?? now.cultivator.middle
             } else {
-                target = layout.cultivatorSprite
+                target = now.cultivator.middle
             }
             let impact = SpriteSheet.effectSpriteID((hits ?? def.effects.first)?.kind ?? .damage)
             shots.append(MotionShot(id: "\(index)", itemID: def.id, motion: def.resolvedMotion, element: def.element,
                                     impact: impact, progress: min(1, (tick - Double(e.tick)) / motionLife),
-                                    origin: layout.cultivatorSprite, target: target))
+                                    origin: now.cultivator.middle, target: target))
         }
         return Array(shots.suffix(4))
     }
@@ -274,105 +304,109 @@ struct BattleView: View {
         return s.enemyHealth.allSatisfy { $0 <= 0 }
     }
 
-    private func cultivator(_ s: BattleEvent?, size: CGFloat) -> some View {
+    /// Enemies can put Statuses on the Cultivator from M20 (GDD 14p), and Mirror Skin bounces burn
+    /// back (GDD 14n).
+    private func afflictions(_ s: BattleEvent?) -> [(StatusKind, Int)] {
+        StatusKind.allCases.map { ($0, s?.cultivatorStatus($0) ?? 0) }.filter { $0.1 > 0 }
+    }
+
+    private func statuses(_ i: Int, _ s: BattleEvent?) -> [(StatusKind, Int)] {
+        StatusKind.allCases.map { ($0, s?.enemyStatus($0, i) ?? 0) }.filter { $0.1 > 0 }
+    }
+
+    private func cultivator(_ s: BattleEvent?, _ place: ArenaLayout.Place) -> some View {
         let hp = s?.cultivatorHealth ?? report.startHealth
         let spriteID = model.cultivatorSprite(run: run)
         let hasPoses = PixelArt.hasCharacter(spriteID)
-        // Enemies can put Statuses on the Cultivator from M20 (GDD 14p).
-        let afflictions = StatusKind.allCases.filter { (s?.cultivatorStatus($0) ?? 0) > 0 }
+        let afflictions = afflictions(s)
         let pose = Pose.showing(slain: hp <= 0, victory: enemiesBeaten, hit: cultivatorHit,
                                 acting: cultivatorAction, afflicted: !afflictions.isEmpty)
-        return VStack(spacing: 4) {
-            Group {
-                if hasPoses {
-                    PixelSprite(character: spriteID, pose: pose)
-                } else {
-                    Image(systemName: "figure.martial.arts").resizable().scaledToFit().foregroundStyle(.orange)
-                }
+        return Group {
+            if hasPoses {
+                PixelSprite(character: spriteID, pose: pose)
+            } else {
+                Image(systemName: "figure.martial.arts").resizable().scaledToFit().foregroundStyle(.orange)
             }
-            .frame(width: size, height: size)
-            .overlay { if pose == .afflicted, let top = afflictions.first { PixelSprite(id: "status_\(top.rawValue)") } }
-            .colorMultiply(!hasPoses && cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
-            .offset(x: pose == .attack ? 6 : 0, y: !hasPoses && hp <= 0 ? 10 : 0)
-            .rotationEffect(.degrees(!hasPoses && hp <= 0 ? -80 : 0))
-            .animation(.easeOut(duration: 0.08), value: pose)
-            .overlay { if let fx = actionEffect(onEnemy: nil) { PixelSprite(id: fx).frame(width: 48, height: 48).opacity(0.9) } }
-            .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: nil)) }
-            HStack {
-                Text(run.cultivator?.name ?? "Cultivator").font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer()
-                // Burn bounced back by Mirror Skin (GDD 14n), and enemy Statuses (GDD 14p).
-                ForEach(StatusKind.allCases, id: \.self) { status in
-                    if let count = s?.cultivatorStatus(status), count > 0 {
-                        StatusBadge(status: status.rawValue, count: count)
-                    }
-                }
-                if let shield = s?.cultivatorShield, shield > 0 {
-                    StatusBadge(status: "shield", count: shield)
-                }
-            }
-            .sceneEdge()
-            HealthBar(value: hp, max: report.maxHealth, shield: s?.cultivatorShield ?? 0, color: .red)
-            Text("\(hp)/\(report.maxHealth)").font(.caption2.bold().monospacedDigit()).sceneEdge()
         }
-        .frame(width: max(120, size * 1.25))
+        .frame(width: place.art, height: place.art)
+        .overlay { if pose == .afflicted, let top = afflictions.first { PixelSprite(id: "status_\(top.0.rawValue)") } }
+        .colorMultiply(!hasPoses && cultivatorHit ? Color(red: 1, green: 0.5, blue: 0.5) : .white)
+        .offset(x: pose == .attack ? 6 : 0, y: pose == .slain ? place.fall : 0)
+        .rotationEffect(.degrees(!hasPoses && hp <= 0 ? -80 : 0))
+        .animation(.easeOut(duration: 0.08), value: pose)
+        .overlay { if let fx = actionEffect(onEnemy: nil) { PixelSprite(id: fx).frame(width: 48, height: 48).opacity(0.9) } }
+        .position(x: place.x, y: place.y)
     }
 
-    private func enemy(_ i: Int, _ s: BattleEvent?, size: CGFloat) -> some View {
-        let info = report.enemies[i]
-        let hp = s?.enemyHealth[safe: i] ?? info.maxHealth
-        let alive = hp > 0
-        let front = report.enemies.indices.first { (s?.enemyHealth[safe: $0] ?? 1) > 0 } == i
+    @ViewBuilder
+    private func cultivatorLabel(_ s: BattleEvent?, _ place: ArenaLayout.Place) -> some View {
+        let hp = max(0, s?.cultivatorHealth ?? report.startHealth)
+        ArenaLabel(name: run.cultivator?.name ?? "Cultivator", value: hp, text: "\(hp)/\(report.maxHealth)", max: report.maxHealth,
+                   shield: s?.cultivatorShield ?? 0, color: .red, place: place)
+        let shield = s?.cultivatorShield ?? 0
+        badges(afflictions(s).map { ($0.0.rawValue, $0.1) } + (shield > 0 ? [("shield", shield)] : []), place)
+    }
+
+    private func enemySprite(_ id: String) -> String {
+        // An Ascendant Boss borrows the sprite of the Boss it grew from (GDD 14p); a Rival is
+        // drawn as their Cultivator, and a Sect Disciple in their Sect's look (GDD 14z).
+        run.content.opponentSprite(id)
+    }
+
+    private func enemy(_ i: Int, _ s: BattleEvent?, _ place: ArenaLayout.Place) -> some View {
+        let alive = isAlive(i, s)
+        let front = report.enemies.indices.first { isAlive($0, s) } == i
         let hit = front && cultivatorStruck
         let action: Pose? = recent.reversed().lazy.compactMap { e -> Pose? in
             if case .enemyActed(i, let ability, _) = e.kind { return ability == .attack ? .attack : .cast }
             return nil
         }.first
-        // An Ascendant Boss borrows the sprite of the Boss it grew from (GDD 14p); a Rival is
-        // drawn as their Cultivator, and a Sect Disciple in their Sect's look (GDD 14z).
-        let spriteID = run.content.opponentSprite(info.enemyID)
+        let spriteID = enemySprite(report.enemies[i].enemyID)
         let hasPoses = PixelArt.hasCharacter(spriteID)
         let cultivatorBeaten = (s?.cultivatorHealth ?? 1) <= 0
-        let statuses = StatusKind.allCases.map { ($0, s?.enemyStatus($0, i) ?? 0) }.filter { $0.1 > 0 }
-        let armor = run.content.enemy(info.enemyID)?.armor ?? 0
+        let statuses = statuses(i, s)
         let pose = Pose.showing(slain: !alive, victory: cultivatorBeaten && alive, hit: hit, acting: action, afflicted: !statuses.isEmpty)
-        return VStack(spacing: 3) {
-            Group {
-                if hasPoses {
-                    PixelSprite(character: spriteID, pose: pose, flipped: true)
-                } else {
-                    Image(systemName: "flame.circle.fill").resizable().scaledToFit().foregroundStyle(.red)
-                }
-            }
-            .frame(width: size, height: size)
-            .colorMultiply(!hasPoses && hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
-            .offset(x: pose == .hit ? 4 : (pose == .attack ? -6 : 0))
-            .overlay {
-                // A Status overlay sits on the afflicted Pose (SPRITES.md section 3).
-                if pose == .afflicted, let top = statuses.first { PixelSprite(id: "status_\(top.0.rawValue)") }
-            }
-            .opacity(alive ? 1 : 0.6)
-            .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
-            .animation(.easeOut(duration: 0.08), value: pose)
-            .overlay { if let fx = actionEffect(onEnemy: i) { PixelSprite(id: fx).frame(width: size * 0.6, height: size * 0.6).opacity(0.9) } }
-            .overlay(alignment: .top) { FloatingNumbersView(numbers: floatingNumbers(enemy: i)) }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(info.name).font(.caption.bold()).lineLimit(2).minimumScaleFactor(0.7).strikethrough(!alive).sceneEdge()
-                HealthBar(value: hp, max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, height: 10)
-                HStack(spacing: 6) {
-                    Text("\(hp)").font(.caption2.bold().monospacedDigit())
-                    if alive {
-                        ForEach(statuses, id: \.0) { status, count in
-                            // Stun counts tenths of a second; the badge shows seconds rounded up.
-                            StatusBadge(status: status.rawValue, count: status == .stun ? (count + 9) / 10 : count)
-                        }
-                    }
-                    if alive && armor > 0 { StatusBadge(status: "armor", count: armor) }
-                }
-                .sceneEdge()
+        return Group {
+            if hasPoses {
+                PixelSprite(character: spriteID, pose: pose, flipped: true)
+            } else {
+                Image(systemName: "flame.circle.fill").resizable().scaledToFit().foregroundStyle(.red)
             }
         }
-        .frame(width: max(110, size * 1.3))
+        .frame(width: place.art, height: place.art)
+        .colorMultiply(!hasPoses && hit ? Color(red: 1, green: 0.6, blue: 0.6) : .white)
+        .offset(x: pose == .hit ? 4 : (pose == .attack ? -6 : 0), y: alive ? 0 : place.fall)
+        .overlay {
+            // A Status overlay sits on the afflicted Pose (SPRITES.md section 3).
+            if pose == .afflicted, let top = statuses.first { PixelSprite(id: "status_\(top.0.rawValue)") }
+        }
+        // A body fades with its name, so whoever steps in front of it stands out.
+        .opacity(alive ? 1 : 0.3 + 0.3 * place.labelOpacity)
+        .rotationEffect(.degrees(!hasPoses && !alive ? 80 : 0))
+        .animation(.easeOut(duration: 0.08), value: pose)
+        .overlay { if let fx = actionEffect(onEnemy: i) { PixelSprite(id: fx).frame(width: place.art * 0.6, height: place.art * 0.6).opacity(0.9) } }
+        .modifier(Hover(height: alive ? place.bob : 0))
+        .position(x: place.x, y: place.y)
+    }
+
+    @ViewBuilder
+    private func enemyLabel(_ i: Int, _ s: BattleEvent?, _ place: ArenaLayout.Place) -> some View {
+        let info = report.enemies[i]
+        let hp = max(0, s?.enemyHealth[safe: i] ?? info.maxHealth)
+        ArenaLabel(name: info.name, value: hp, text: "\(hp)", max: info.maxHealth, shield: s?.enemyShield[safe: i] ?? 0, color: .orange, place: place)
+        if hp > 0 {
+            let armor = run.content.enemy(info.enemyID)?.armor ?? 0
+            // Stun counts tenths of a second; the badge shows seconds rounded up.
+            badges(statuses(i, s).map { ($0.0.rawValue, $0.0 == .stun ? ($0.1 + 9) / 10 : $0.1) } + (armor > 0 ? [("armor", armor)] : []), place)
+        }
+    }
+
+    /// Statuses, shield and armor, at the feet.
+    private func badges(_ badges: [(String, Int)], _ place: ArenaLayout.Place) -> some View {
+        HStack(spacing: 6) { ForEach(badges, id: \.0) { StatusBadge(status: $0.0, count: $0.1) } }
+            .fixedSize()
+            .sceneEdge()
+            .position(x: place.footX, y: place.footY + 12)
     }
 
     private var logLine: String {
@@ -479,33 +513,73 @@ struct FloatingNumbersView: View {
     }
 }
 
-/// Where the Cultivator and enemies stand in the arena, and how big they are drawn (GDD 14p).
-struct ArenaLayout {
-    let size: CGSize
-    let enemies: Int
-
-    /// The space under each sprite for its name, health bar and badges.
-    private let infoHeight: CGFloat = 46
-
-    var cultivatorSize: CGFloat { min(size.height * 0.5, size.width * 0.36) }
-    var enemySize: CGFloat {
-        let n = CGFloat(max(1, enemies))
-        return enemies <= 1 ? cultivatorSize : min(size.height / n - infoHeight - 6, size.width * 0.24)
-    }
-    /// The size an Item is drawn at while it plays its Motion.
-    var itemSize: CGFloat { max(30, cultivatorSize * 0.42) }
-
-    var cultivator: CGPoint { CGPoint(x: size.width * 0.25, y: size.height * 0.5) }
-    func enemy(_ i: Int) -> CGPoint {
-        let n = CGFloat(max(1, enemies))
-        return CGPoint(x: size.width * 0.74, y: size.height * (CGFloat(i) + 0.5) / n)
-    }
-    /// The middle of each sprite, above its information.
-    var cultivatorSprite: CGPoint { CGPoint(x: cultivator.x, y: cultivator.y - infoHeight / 2) }
-    func enemySprite(_ i: Int) -> CGPoint { CGPoint(x: enemy(i).x, y: enemy(i).y - infoHeight / 2) }
+extension ArenaLayout.Place {
+    var middle: CGPoint { CGPoint(x: middleX, y: middleY) }
 }
 
-/// A Status badge under a health bar: its sprite and stack count.
+/// Everyone's shadow on the ground: a flat ellipse in the Scene's own pixels, fainter under those
+/// who hover.
+struct GroundShadows: View {
+    let places: [ArenaLayout.Place]
+    let pixel: CGFloat
+
+    var body: some View {
+        Canvas { context, _ in
+            for place in places {
+                let rows = max(3, Int(place.shadow * 0.2 / pixel))
+                var path = Path()
+                for row in 0..<rows {
+                    let t = Double(2 * row + 1 - rows) / Double(rows)
+                    let half = (place.shadow / 2 * (1 - t * t).squareRoot() / pixel).rounded() * pixel
+                    path.addRect(CGRect(x: place.footX - half, y: place.footY + (CGFloat(row) - CGFloat(rows) / 2) * pixel, width: half * 2, height: pixel))
+                }
+                context.fill(path, with: .color(Color(red: 0.04, green: 0.03, blue: 0.09).opacity(place.bob > 0 ? 0.27 : 0.41)))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Bobs a hovering sprite gently, unless the player asked for reduced motion.
+private struct Hover: ViewModifier {
+    let height: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        if height > 0 && !reduceMotion {
+            TimelineView(.periodic(from: .now, by: 1.0 / 15)) { context in
+                content.offset(y: height * sin(context.date.timeIntervalSinceReferenceDate * 2.2))
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// A name over a health bar, above its owner's head.
+private struct ArenaLabel: View {
+    let name: String
+    let value: Int
+    let text: String
+    let max: Int
+    let shield: Int
+    let color: Color
+    let place: ArenaLayout.Place
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name).font(.system(size: 12, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7).sceneEdge().frame(height: 15)
+            HealthBar(value: value, max: max, shield: shield, color: color, height: 13)
+                .overlay { Text(text).font(.system(size: 10, weight: .bold).monospacedDigit()).sceneEdge() }
+        }
+        .frame(width: place.labelWidth, height: ArenaLayout.labelHeight)
+        .position(x: place.labelX, y: place.labelBottom - ArenaLayout.labelHeight / 2)
+        .opacity(place.labelOpacity)
+    }
+}
+
+/// A Status badge at the feet: its sprite and stack count.
 struct StatusBadge: View {
     let status: String
     let count: Int

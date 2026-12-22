@@ -194,6 +194,22 @@ def pose_frames(pose, base, size):
     return [base] * FRAMES
 
 
+def measure(root, entry):
+    """Where the drawing sits in its frame, as [left, top, right, bottom], so the arena can stand it
+    on the ground: `body` standing (first idle frame) and `fallen` beaten (last slain frame). Rows
+    and columns with under 4 pixels are sparks and tips, not body."""
+    size, sheet = entry["frameSize"], Image.open(root / "Content" / entry["file"]).convert("RGBA")
+
+    def box(pose, frame):
+        row = entry["poses"].index(pose if pose in entry["poses"] else "idle")
+        alpha = sheet.crop((frame * size, row * size, (frame + 1) * size, (row + 1) * size)).getchannel("A").load()
+        rows = [y for y in range(size) if sum(alpha[x, y] > 0 for x in range(size)) >= 4]
+        columns = [x for x in range(size) if sum(alpha[x, y] > 0 for y in range(size)) >= 4]
+        return [columns[0], rows[0], columns[-1] + 1, rows[-1] + 1]
+
+    entry["body"], entry["fallen"] = box("idle", 0), box("slain", entry["frames"] - 1)
+
+
 def main(repo):
     root = Path(repo)
     data = json.loads((root / "Content" / "sprites.json").read_text())
@@ -294,6 +310,9 @@ def main(repo):
         sheet.save(root / "Content" / path)
         index["characters"][cid] = {"file": path, "frameSize": frame_size, "artSize": size, "frames": FRAMES,
                                     "poses": names}
+
+    for entry in index["characters"].values():
+        measure(root, entry)
 
     (root / "Content" / "sheets.json").write_text(json.dumps(index, indent=1, sort_keys=True) + "\n")
     print(len(index["items"]), "Item sheets,", len(index["effects"]), "effect sheets,",
