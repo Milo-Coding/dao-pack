@@ -383,6 +383,12 @@ public struct EnemyDefinition: Codable, Hashable, Identifiable, Sendable {
     /// A Sect Disciple who appears as a disciple of a Sect other than the player's, in that
     /// Sect's look and name (GDD 14z, M43). Look and name only: the numbers are the same.
     public var sectLooks: Bool?
+    /// How large it is drawn in the arena, next to the Cultivator, who is 1 (GDD 14ag). Look only.
+    public var size: Double?
+    /// Drawn floating above its shadow.
+    public var hovers: Bool?
+
+    public var arenaSize: Double { size ?? 1 }
 }
 
 /// A themed stretch of Rounds with its own enemies, Boss and shop weighting (GDD section 2
@@ -1290,6 +1296,7 @@ public struct ContentLibrary: Sendable {
             if enemy.health <= 0 { problems.append("\(enemy.id): health must be positive") }
             if enemy.abilities.isEmpty { problems.append("\(enemy.id): needs an ability") }
             if enemy.abilities.contains(where: { $0.cooldown <= 0 }) { problems.append("\(enemy.id): bad cooldown") }
+            if !(0.5...2).contains(enemy.arenaSize) { problems.append("\(enemy.id): size \(enemy.arenaSize) is not from 0.5 to 2") }
         }
 
         problems += validateRegions()

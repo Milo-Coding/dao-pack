@@ -1,7 +1,7 @@
 // Plays back a finished BattleReport at 1x, 2x or 4x, then shows the debrief (BattleView in
 // the iOS app, GDD section 4, 14i, 14p). The report comes from GameCore; this only draws it.
 import { h, icon, elementColor, cap } from "./dom.js";
-import { app, send } from "./main.js";
+import { app, send, query } from "./main.js";
 import { character, characterEntry, poseRow, frameIndex, poseLoops, image, spriteFile, contentURL } from "./art.js";
 import { makeAmbience } from "./ambience.js";
 import { backpackView } from "./backpack.js";
@@ -9,6 +9,7 @@ import { button, itemIcon } from "./screens.js";
 import { columnWidth, isWide } from "./viewport.js";
 
 let playback = null;
+const stillness = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function stopBattle() {
   if (playback) {
@@ -173,19 +174,23 @@ function within(p, life) {
 
 // MARK: Drawing
 
-function layout(w, hgt, enemies) {
-  const info = 46;
-  const cultivatorSize = Math.min(hgt * 0.5, w * 0.36);
-  const n = Math.max(1, enemies);
-  const enemySize = enemies <= 1 ? cultivatorSize : Math.min(hgt / n - info - 6, w * 0.24);
-  return {
-    cultivatorSize, enemySize, itemSize: Math.max(30, cultivatorSize * 0.42),
-    cultivator: [w * 0.25, hgt * 0.5],
-    enemy: (i) => [w * 0.74, (hgt * (i + 0.5)) / n],
-    cultivatorSprite: [w * 0.25, hgt * 0.5 - info / 2],
-    enemySprite: (i) => [w * 0.74, (hgt * (i + 0.5)) / n - info / 2],
-  };
+/// GameCore places everyone (GDD 14ag): the Cultivator first, then the enemies. The page only
+/// sends the measures of the sprites it draws. Asked again when the arena or the tick changes.
+function layout(p, width, height) {
+  const key = `${width}x${height}@${p.tick}`;
+  if (p.placesKey !== key) {
+    p.placesKey = key;
+    const measures = [p.b.cultivatorSprite, ...p.b.enemies.map(enemySprite)].map((id) => {
+      const e = characterEntry(id);
+      return [...e.body, ...e.fallen, e.frameSize, e.artSize];
+    });
+    // The battle is gone from GameCore once its Continue is pressed: keep the last places.
+    p.places = query("arena", { width, height, tick: p.tick, measures }) ?? p.places;
+  }
+  return p.places;
 }
+
+function enemySprite(info) { return characterEntry(info.sprite) ? info.sprite : info.baseSprite; }
 
 function draw(p, now) {
   const b = p.b;
@@ -229,51 +234,61 @@ function draw(p, now) {
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
   drawAmbience(ctx, p, width, height, now);
-  const L = layout(width, height, b.enemies.length);
+  const places = layout(p, width, height);
+  if (!places) return;
+  const [self, ...foes] = places;
   const recent = p.b.events.filter((e) => e.tick <= p.tick && e.tick > p.tick - 2);
   const fired = recent.filter((e) => e.kind.t === "item").map((e) => p.defs[e.kind.id]).filter(Boolean);
   const struck = fired.some((d) => d.offensive);
   const action = struck ? "attack" : fired.length ? "cast" : null;
   const cultivatorHit = recent.some((e) => (e.kind.t === "enemy" && e.kind.ability === "attack") || e.kind.t === "pressure" || e.kind.t === "reflect");
   const enemiesBeaten = s ? s.eh.every((hp) => hp <= 0) : false;
-
-  // Cultivator.
   const hp = s?.ch ?? b.startHealth;
-  const afflictions = STATUSES.filter((k) => (s?.cst?.[k] ?? 0) > 0);
-  const pose = showingPose(hp <= 0, enemiesBeaten, cultivatorHit, action, afflictions.length > 0);
-  drawCharacter(ctx, p, "cultivator", b.cultivatorSprite, pose, L.cultivator, L.cultivatorSize, false, now, pose === "attack" ? 6 : 0);
-  if (pose === "afflicted") drawSprite(ctx, `status_${afflictions[0]}`, L.cultivatorSprite, L.cultivatorSize * 0.8);
-  const fx = actionEffect(p, null);
-  if (fx) drawSprite(ctx, fx, L.cultivatorSprite, 48, 0.9);
-  drawInfo(ctx, L.cultivator, L.cultivatorSize, Math.max(120, L.cultivatorSize * 1.25), b.cultivatorName, hp, b.maxHealth, s?.cs ?? 0, "#e33",
-    [...STATUSES.map((k) => [k, s?.cst?.[k] ?? 0]).filter(([, n]) => n > 0), ...(s?.cs > 0 ? [["shield", s.cs]] : [])], false, 14);
-  drawNumbers(ctx, p, null, [L.cultivatorSprite[0], L.cultivatorSprite[1] - L.cultivatorSize / 2]);
+  const alive = b.enemies.map((info, i) => (s?.eh[i] ?? info.maxHealth) > 0);
+  const front = alive.indexOf(true);
+  const pixel = Math.max(width / 640, height / 400);
+  for (const place of places) drawShadow(ctx, place, pixel);
 
-  // Enemies.
-  const front = b.enemies.findIndex((_, i) => (s?.eh[i] ?? 1) > 0);
-  b.enemies.forEach((info, i) => {
-    const ehp = s?.eh[i] ?? info.maxHealth;
-    const alive = ehp > 0;
+  const drawCultivator = () => {
+    const afflictions = STATUSES.filter((k) => (s?.cst?.[k] ?? 0) > 0);
+    const pose = showingPose(hp <= 0, enemiesBeaten, cultivatorHit, action, afflictions.length > 0);
+    drawCharacter(ctx, p, "cultivator", b.cultivatorSprite, pose, self, false, now, pose === "attack" ? 6 : 0);
+    if (pose === "afflicted") drawSprite(ctx, `status_${afflictions[0]}`, [self.x, self.y], self.art * 0.8);
+    const fx = actionEffect(p, null);
+    if (fx) drawSprite(ctx, fx, self.middle, 48, 0.9);
+  };
+  const statusesOf = (i) => STATUSES.map((k) => [k, s?.est?.[i]?.[k] ?? 0]).filter(([, n]) => n > 0);
+  const drawEnemy = (i) => {
+    const place = foes[i];
     const hit = front === i && struck;
     let act = null;
     for (let k = recent.length - 1; k >= 0; k--) {
       const e = recent[k];
       if (e.kind.t === "enemy" && e.kind.i === i) { act = e.kind.ability === "attack" ? "attack" : "cast"; break; }
     }
-    const statuses = STATUSES.map((k) => [k, s?.est?.[i]?.[k] ?? 0]).filter(([, n]) => n > 0);
-    const epose = showingPose(!alive, hp <= 0 && alive, hit, act, statuses.length > 0);
-    const spriteID = characterEntry(info.sprite) ? info.sprite : info.baseSprite;
-    const pos = L.enemy(i);
-    ctx.globalAlpha = alive ? 1 : 0.6;
-    drawCharacter(ctx, p, `enemy${i}`, spriteID, epose, pos, L.enemySize, true, now, epose === "hit" ? 4 : epose === "attack" ? -6 : 0);
-    if (epose === "afflicted") drawSprite(ctx, `status_${statuses[0][0]}`, L.enemySprite(i), L.enemySize * 0.8);
+    const statuses = statusesOf(i);
+    const pose = showingPose(!alive[i], hp <= 0 && alive[i], hit, act, statuses.length > 0);
+    // A body fades with its name, so whoever steps in front of it stands out.
+    ctx.globalAlpha = alive[i] ? 1 : 0.3 + 0.3 * place.labelOpacity;
+    drawCharacter(ctx, p, `enemy${i}`, enemySprite(b.enemies[i]), pose, place, true, now, pose === "hit" ? 4 : pose === "attack" ? -6 : 0);
+    if (pose === "afflicted") drawSprite(ctx, `status_${statuses[0][0]}`, [place.x, place.y], place.art * 0.8);
     ctx.globalAlpha = 1;
-    const efx = actionEffect(p, i);
-    if (efx) drawSprite(ctx, efx, L.enemySprite(i), L.enemySize * 0.6, 0.9);
-    const badges = alive ? statuses.map(([k, n]) => [k, k === "stun" ? Math.ceil(n / 10) : n]) : [];
-    if (alive && info.armor > 0) badges.push(["armor", info.armor]);
-    drawInfo(ctx, pos, L.enemySize, Math.max(110, L.enemySize * 1.3), info.name, ehp, info.maxHealth, s?.es[i] ?? 0, "orange", badges, !alive, 10);
-    drawNumbers(ctx, p, i, [L.enemySprite(i)[0], L.enemySprite(i)[1] - L.enemySize / 2]);
+    const fx = actionEffect(p, i);
+    if (fx) drawSprite(ctx, fx, place.middle, place.art * 0.6, 0.9);
+  };
+  // Nearer ones cover those behind, and everyone covers the fallen.
+  [{ depth: self.footY, draw: drawCultivator }, ...foes.map((f, i) => ({ depth: alive[i] ? f.footY : f.footY / 1000, draw: () => drawEnemy(i) }))]
+    .sort((x, y) => x.depth - y.depth).forEach((one) => one.draw());
+
+  drawLabel(ctx, self, b.cultivatorName, hp, b.maxHealth, s?.cs ?? 0, "#e33", `${Math.max(0, hp)}/${b.maxHealth}`);
+  drawBadges(ctx, self, [...STATUSES.map((k) => [k, s?.cst?.[k] ?? 0]).filter(([, n]) => n > 0), ...(s?.cs > 0 ? [["shield", s.cs]] : [])]);
+  b.enemies.forEach((info, i) => {
+    const ehp = s?.eh[i] ?? info.maxHealth;
+    drawLabel(ctx, foes[i], info.name, ehp, info.maxHealth, s?.es[i] ?? 0, "orange", String(Math.max(0, ehp)));
+    if (!alive[i]) return;
+    const badges = statusesOf(i).map(([k, n]) => [k, k === "stun" ? Math.ceil(n / 10) : n]);
+    if (info.armor > 0) badges.push(["armor", info.armor]);
+    drawBadges(ctx, foes[i], badges);
   });
 
   // Motions: one for each Item that fired in the last few ticks, the newest four.
@@ -286,11 +301,12 @@ function draw(p, now) {
     if (def.offensive) {
       const before = index > 0 ? p.b.events[index - 1] : e;
       const f = b.enemies.findIndex((_, k) => (before.eh[k] ?? 1) > 0);
-      target = L.enemySprite(Math.max(0, f));
-    } else target = L.cultivatorSprite;
-    shots.push({ def, progress: Math.min(1, (p.tick - e.tick) / MOTION_LIFE), origin: L.cultivatorSprite, target });
+      target = foes[Math.max(0, f)].middle;
+    } else target = self.middle;
+    shots.push({ def, progress: Math.min(1, (p.tick - e.tick) / MOTION_LIFE), origin: self.middle, target });
   });
-  for (const shot of shots.slice(-4)) drawMotion(ctx, shot, L.itemSize);
+  for (const shot of shots.slice(-4)) drawMotion(ctx, shot, Math.max(30, self.art * 0.42));
+  places.forEach((place, i) => drawNumbers(ctx, p, i === 0 ? null : i - 1, place.middle));
 }
 
 /// The Scene's Ambience, behind everyone, cropped just as the arena's background is.
@@ -312,7 +328,18 @@ function showingPose(slain, victory, hit, acting, afflicted) {
   return "idle";
 }
 
-function drawCharacter(ctx, p, key, spriteID, pose, center, size, flipped, now, dx) {
+/// A flat ellipse on the ground in the Scene's own pixels, fainter under those who hover.
+function drawShadow(ctx, place, pixel) {
+  const rows = Math.max(3, Math.floor((place.shadow * 0.2) / pixel));
+  ctx.fillStyle = `rgba(10,8,24,${place.bob > 0 ? 0.27 : 0.41})`;
+  for (let row = 0; row < rows; row++) {
+    const t = (2 * row + 1 - rows) / rows;
+    const half = Math.round((place.shadow / 2) * Math.sqrt(1 - t * t) / pixel) * pixel;
+    ctx.fillRect(place.footX - half, place.footY + (row - rows / 2) * pixel, half * 2, pixel);
+  }
+}
+
+function drawCharacter(ctx, p, key, spriteID, pose, place, flipped, now, dx) {
   const entry = characterEntry(spriteID);
   if (!entry) return;
   // When this Pose began showing, so a Pose that plays once (slain) starts from its first frame.
@@ -323,10 +350,11 @@ function drawCharacter(ctx, p, key, spriteID, pose, center, size, flipped, now, 
   const row = poseRow(entry, pose);
   const elapsed = poseLoops(pose) ? now / 1000 : (now - started.at) / 1000;
   const frame = frameIndex(pose, elapsed, entry.frames);
-  const side = size / (entry.artSize / entry.frameSize);
-  const x = center[0] + dx, y = center[1] - 46 / 2;
+  const side = place.art / (entry.artSize / entry.frameSize);
+  // Beaten, they lie on the ground; hovering, they bob, unless the player asked for less motion.
+  const dy = pose === "slain" ? place.fall : stillness.matches ? 0 : place.bob * Math.sin((now / 1000) * 2.2);
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(place.x + dx, place.y + dy);
   if (flipped) ctx.scale(-1, 1);
   ctx.drawImage(img, frame * entry.frameSize, row * entry.frameSize, entry.frameSize, entry.frameSize, -side / 2, -side / 2, side, side);
   ctx.restore();
@@ -379,37 +407,44 @@ function edgedText(ctx, text, x, y) {
   ctx.fillText(text, x, y);
 }
 
-function drawInfo(ctx, center, spriteSize, width, name, hp, max, shield, color, badges, struck, barHeight) {
-  const top = center[1] - 46 / 2 + spriteSize / 2 + 4;
-  const left = center[0] - width / 2;
-  ctx.font = "bold 12px system-ui, sans-serif";
+/// A name over a health bar, above its owner's head.
+function drawLabel(ctx, place, name, hp, max, shield, color, text) {
+  if (place.labelOpacity <= 0) return;
+  const width = place.labelWidth, left = place.labelX - width / 2, by = place.labelBottom - 13;
+  ctx.save();
+  ctx.globalAlpha = place.labelOpacity;
   ctx.fillStyle = "white";
   ctx.textBaseline = "top";
   ctx.textAlign = "left";
+  ctx.font = "bold 12px system-ui, sans-serif";
   let label = name;
-  while (ctx.measureText(label).width > width - 4 - badges.length * 30 && label.length > 3) label = label.slice(0, -2);
+  while (ctx.measureText(label).width > width && label.length > 3) label = label.slice(0, -2);
   if (label !== name) label += "…";
-  edgedText(ctx, label, left, top);
-  if (struck) ctx.fillRect(left, top + 7, ctx.measureText(label).width, 1.5);
-  let bx = left + width;
-  ctx.font = "bold 11px system-ui, sans-serif";
-  for (const [kind, count] of badges.slice().reverse()) {
-    const text = String(count);
-    const tw = ctx.measureText(text).width;
-    bx -= tw;
-    edgedText(ctx, text, bx, top + 1);
-    bx -= 15;
-    drawSprite(ctx, `badge_${kind}`, [bx + 6.5, top + 7], 13);
-    bx -= 4;
-  }
-  const by = top + 17;
-  roundRect(ctx, left, by, width, barHeight, barHeight / 2, "rgba(12,10,24,0.6)");
+  edgedText(ctx, label, left, by - 15);
+  roundRect(ctx, left, by, width, 13, 6.5, "rgba(12,10,24,0.75)");
   const f = Math.max(0, Math.min(1, hp / Math.max(1, max)));
-  if (f > 0) roundRect(ctx, left, by, width * f, barHeight, barHeight / 2, color);
-  if (shield > 0) roundRect(ctx, left, by, width * Math.min(1, shield / Math.max(1, max)), barHeight, barHeight / 2, "rgba(0,255,255,0.55)");
-  ctx.font = "11px ui-monospace, monospace";
+  if (f > 0) roundRect(ctx, left, by, width * f, 13, 6.5, color);
+  if (shield > 0) roundRect(ctx, left, by, width * Math.min(1, shield / Math.max(1, max)), 13, 6.5, "rgba(0,255,255,0.55)");
+  ctx.font = "bold 10px system-ui, sans-serif";
+  ctx.textAlign = "center";
   ctx.fillStyle = "white";
-  edgedText(ctx, barHeight > 12 ? `${hp}/${max}` : String(hp), left + (barHeight > 12 ? width / 2 - 20 : 0), by + barHeight + 2);
+  edgedText(ctx, text, place.labelX, by + 2);
+  ctx.restore();
+}
+
+/// Statuses, shield and armor, at the feet.
+function drawBadges(ctx, place, badges) {
+  ctx.font = "bold 11px system-ui, sans-serif";
+  ctx.textBaseline = "top";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "white";
+  const widths = badges.map(([, count]) => 21 + ctx.measureText(String(count)).width);
+  let x = place.footX - widths.reduce((sum, w) => sum + w, 0) / 2;
+  badges.forEach(([kind, count], i) => {
+    drawSprite(ctx, `badge_${kind}`, [x + 6.5, place.footY + 12], 13);
+    edgedText(ctx, String(count), x + 15, place.footY + 7);
+    x += widths[i];
+  });
 }
 
 function roundRect(ctx, x, y, w, hgt, r, fill) {

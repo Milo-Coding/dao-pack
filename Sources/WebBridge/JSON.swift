@@ -155,6 +155,13 @@ public struct Request {
               let c = a[0].number, let r = a[1].number else { return nil }
         return Cell(Int(c), Int(r))
     }
+    func intRows(_ key: String) -> [[Int]] {
+        guard case .array(let rows)? = values[key] else { return [] }
+        return rows.map { row in
+            guard case .array(let a) = row else { return [] }
+            return a.compactMap { $0.number.map { Int($0) } }
+        }
+    }
     func strings(_ key: String) -> [String: String] {
         guard case .object(let o)? = values[key] else { return [:] }
         return o.compactMapValues(\.string)

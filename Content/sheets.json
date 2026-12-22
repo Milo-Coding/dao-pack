@@ -2,6 +2,18 @@
  "characters": {
   "bi_fang": {
    "artSize": 128,
+   "body": [
+    8,
+    10,
+    153,
+    152
+   ],
+   "fallen": [
+    4,
+    5,
+    146,
+    150
+   ],
    "file": "sheets/characters/bi_fang.png",
    "frameSize": 160,
    "frames": 4,
@@ -16,6 +28,18 @@
   },
   "blood_demon": {
    "artSize": 128,
+   "body": [
+    24,
+    11,
+    139,
+    152
+   ],
+   "fallen": [
+    9,
+    35,
+    150,
+    150
+   ],
    "file": "sheets/characters/blood_demon.png",
    "frameSize": 160,
    "frames": 4,
@@ -30,6 +54,18 @@
   },
   "boss_bamboo_elder": {
    "artSize": 192,
+   "body": [
+    33,
+    7,
+    226,
+    231
+   ],
+   "fallen": [
+    37,
+    139,
+    227,
+    233
+   ],
    "file": "sheets/characters/boss_bamboo_elder.png",
    "frameSize": 240,
    "frames": 4,
@@ -44,6 +80,18 @@
   },
   "boss_bronze_colossus": {
    "artSize": 192,
+   "body": [
+    31,
+    3,
+    228,
+    232
+   ],
+   "fallen": [
+    2,
+    35,
+    200,
+    232
+   ],
    "file": "sheets/characters/boss_bronze_colossus.png",
    "frameSize": 240,
    "frames": 4,
@@ -58,6 +106,18 @@
   },
   "boss_endless_mirror": {
    "artSize": 192,
+   "body": [
+    31,
+    4,
+    208,
+    219
+   ],
+   "fallen": [
+    21,
+    9,
+    195,
+    222
+   ],
    "file": "sheets/characters/boss_endless_mirror.png",
    "frameSize": 240,
    "frames": 4,
@@ -72,6 +132,18 @@
   },
   "boss_endless_serpent": {
    "artSize": 192,
+   "body": [
+    19,
+    43,
+    197,
+    237
+   ],
+   "fallen": [
+    19,
+    147,
+    212,
+    237
+   ],
    "file": "sheets/characters/boss_endless_serpent.png",
    "frameSize": 240,
    "frames": 4,
@@ -86,6 +158,18 @@
   },
   "boss_endless_tribulation": {
    "artSize": 192,
+   "body": [
+    15,
+    23,
+    212,
+    181
+   ],
+   "fallen": [
+    5,
+    38,
+    221,
+    171
+   ],
    "file": "sheets/characters/boss_endless_tribulation.png",
    "frameSize": 240,
    "frames": 4,
@@ -100,6 +184,18 @@
   },
   "boss_jade_serpent": {
    "artSize": 192,
+   "body": [
+    19,
+    43,
+    197,
+    237
+   ],
+   "fallen": [
+    19,
+    147,
+    212,
+    237
+   ],
    "file": "sheets/characters/boss_jade_serpent.png",
    "frameSize": 240,
    "frames": 4,
@@ -114,6 +210,18 @@
   },
   "boss_mirror_sovereign": {
    "artSize": 192,
+   "body": [
+    31,
+    4,
+    208,
+    219
+   ],
+   "fallen": [
+    21,
+    11,
+    195,
+    222
+   ],
    "file": "sheets/characters/boss_mirror_sovereign.png",
    "frameSize": 240,
    "frames": 4,
@@ -128,6 +236,18 @@
   },
   "boss_molten_tortoise": {
    "artSize": 192,
+   "body": [
+    11,
+    2,
+    230,
+    231
+   ],
+   "fallen": [
+    11,
+    2,
+    224,
+    231
+   ],
    "file": "sheets/characters/boss_molten_tortoise.png",
    "frameSize": 240,
    "frames": 4,
@@ -142,6 +262,18 @@
   },
   "boss_tribulation": {
    "artSize": 192,
+   "body": [
+    15,
+    27,
+    212,
+    181
+   ],
+   "fallen": [
+    5,
+    38,
+    221,
+    171
+   ],
    "file": "sheets/characters/boss_tribulation.png",
    "frameSize": 240,
    "frames": 4,
@@ -156,6 +288,18 @@
   },
   "bronze_sentinel": {
    "artSize": 128,
+   "body": [
+    15,
+    12,
+    150,
+    151
+   ],
+   "fallen": [
+    2,
+    16,
+    125,
+    151
+   ],
    "file": "sheets/characters/bronze_sentinel.png",
    "frameSize": 160,
    "frames": 4,
@@ -170,6 +314,18 @@
   },
   "core_disciple": {
    "artSize": 128,
+   "body": [
+    48,
+    5,
+    158,
+    154
+   ],
+   "fallen": [
+    5,
+    39,
+    154,
+    149
+   ],
    "file": "sheets/characters/core_disciple.png",
    "frameSize": 160,
    "frames": 4,
@@ -184,6 +340,18 @@
   },
   "core_disciple_alchemy": {
    "artSize": 128,
+   "body": [
+    48,
+    5,
+    122,
+    154
+   ],
+   "fallen": [
+    5,
+    75,
+    154,
+    149
+   ],
    "file": "sheets/characters/core_disciple_alchemy.png",
    "frameSize": 160,
    "frames": 4,
@@ -198,6 +366,18 @@
   },
   "core_disciple_formation": {
    "artSize": 128,
+   "body": [
+    48,
+    5,
+    150,
+    160
+   ],
+   "fallen": [
+    2,
+    47,
+    157,
+    149
+   ],
    "file": "sheets/characters/core_disciple_formation.png",
    "frameSize": 160,
    "frames": 4,
@@ -212,6 +392,18 @@
   },
   "core_disciple_mage": {
    "artSize": 128,
+   "body": [
+    50,
+    0,
+    123,
+    156
+   ],
+   "fallen": [
+    2,
+    76,
+    158,
+    149
+   ],
    "file": "sheets/characters/core_disciple_mage.png",
    "frameSize": 160,
    "frames": 4,
@@ -226,6 +418,18 @@
   },
   "core_disciple_sword": {
    "artSize": 128,
+   "body": [
+    48,
+    5,
+    158,
+    154
+   ],
+   "fallen": [
+    5,
+    39,
+    154,
+    149
+   ],
    "file": "sheets/characters/core_disciple_sword.png",
    "frameSize": 160,
    "frames": 4,
@@ -240,6 +444,18 @@
   },
   "cultivator_alchemy": {
    "artSize": 128,
+   "body": [
+    49,
+    1,
+    132,
+    154
+   ],
+   "fallen": [
+    44,
+    46,
+    158,
+    158
+   ],
    "file": "sheets/characters/cultivator_alchemy.png",
    "frameSize": 160,
    "frames": 4,
@@ -255,6 +471,18 @@
   },
   "cultivator_formation": {
    "artSize": 128,
+   "body": [
+    9,
+    0,
+    160,
+    154
+   ],
+   "fallen": [
+    34,
+    38,
+    155,
+    160
+   ],
    "file": "sheets/characters/cultivator_formation.png",
    "frameSize": 160,
    "frames": 4,
@@ -270,6 +498,18 @@
   },
   "cultivator_mage": {
    "artSize": 128,
+   "body": [
+    35,
+    3,
+    125,
+    156
+   ],
+   "fallen": [
+    3,
+    47,
+    149,
+    156
+   ],
    "file": "sheets/characters/cultivator_mage.png",
    "frameSize": 160,
    "frames": 4,
@@ -285,6 +525,18 @@
   },
   "cultivator_sword": {
    "artSize": 128,
+   "body": [
+    48,
+    8,
+    134,
+    154
+   ],
+   "fallen": [
+    34,
+    41,
+    129,
+    158
+   ],
    "file": "sheets/characters/cultivator_sword.png",
    "frameSize": 160,
    "frames": 4,
@@ -300,6 +552,18 @@
   },
   "demonic_cultivator": {
    "artSize": 128,
+   "body": [
+    48,
+    13,
+    158,
+    154
+   ],
+   "fallen": [
+    10,
+    39,
+    151,
+    149
+   ],
    "file": "sheets/characters/demonic_cultivator.png",
    "frameSize": 160,
    "frames": 4,
@@ -314,6 +578,18 @@
   },
   "fang_wolf": {
    "artSize": 128,
+   "body": [
+    6,
+    38,
+    147,
+    150
+   ],
+   "fallen": [
+    0,
+    76,
+    155,
+    155
+   ],
    "file": "sheets/characters/fang_wolf.png",
    "frameSize": 160,
    "frames": 4,
@@ -328,6 +604,18 @@
   },
   "fox_spirit": {
    "artSize": 128,
+   "body": [
+    9,
+    13,
+    155,
+    153
+   ],
+   "fallen": [
+    9,
+    8,
+    155,
+    148
+   ],
    "file": "sheets/characters/fox_spirit.png",
    "frameSize": 160,
    "frames": 4,
@@ -342,6 +630,18 @@
   },
   "hungry_ghost": {
    "artSize": 128,
+   "body": [
+    25,
+    26,
+    144,
+    147
+   ],
+   "fallen": [
+    27,
+    36,
+    142,
+    153
+   ],
    "file": "sheets/characters/hungry_ghost.png",
    "frameSize": 160,
    "frames": 4,
@@ -356,6 +656,18 @@
   },
   "inner_disciple": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    158,
+    154
+   ],
+   "fallen": [
+    6,
+    39,
+    154,
+    149
+   ],
    "file": "sheets/characters/inner_disciple.png",
    "frameSize": 160,
    "frames": 4,
@@ -370,6 +682,18 @@
   },
   "inner_disciple_alchemy": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    122,
+    154
+   ],
+   "fallen": [
+    6,
+    75,
+    154,
+    149
+   ],
    "file": "sheets/characters/inner_disciple_alchemy.png",
    "frameSize": 160,
    "frames": 4,
@@ -384,6 +708,18 @@
   },
   "inner_disciple_formation": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    150,
+    160
+   ],
+   "fallen": [
+    3,
+    47,
+    157,
+    149
+   ],
    "file": "sheets/characters/inner_disciple_formation.png",
    "frameSize": 160,
    "frames": 4,
@@ -398,6 +734,18 @@
   },
   "inner_disciple_mage": {
    "artSize": 128,
+   "body": [
+    50,
+    0,
+    123,
+    156
+   ],
+   "fallen": [
+    2,
+    76,
+    158,
+    149
+   ],
    "file": "sheets/characters/inner_disciple_mage.png",
    "frameSize": 160,
    "frames": 4,
@@ -412,6 +760,18 @@
   },
   "inner_disciple_sword": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    158,
+    154
+   ],
+   "fallen": [
+    6,
+    39,
+    154,
+    149
+   ],
    "file": "sheets/characters/inner_disciple_sword.png",
    "frameSize": 160,
    "frames": 4,
@@ -426,6 +786,18 @@
   },
   "iron_back_ape": {
    "artSize": 128,
+   "body": [
+    16,
+    44,
+    144,
+    153
+   ],
+   "fallen": [
+    2,
+    20,
+    138,
+    151
+   ],
    "file": "sheets/characters/iron_back_ape.png",
    "frameSize": 160,
    "frames": 4,
@@ -440,6 +812,18 @@
   },
   "jiangshi": {
    "artSize": 128,
+   "body": [
+    50,
+    7,
+    141,
+    156
+   ],
+   "fallen": [
+    5,
+    58,
+    154,
+    149
+   ],
    "file": "sheets/characters/jiangshi.png",
    "frameSize": 160,
    "frames": 4,
@@ -454,6 +838,18 @@
   },
   "kui": {
    "artSize": 128,
+   "body": [
+    8,
+    29,
+    157,
+    152
+   ],
+   "fallen": [
+    8,
+    26,
+    157,
+    149
+   ],
    "file": "sheets/characters/kui.png",
    "frameSize": 160,
    "frames": 4,
@@ -468,6 +864,18 @@
   },
   "lesser_imp": {
    "artSize": 128,
+   "body": [
+    7,
+    5,
+    150,
+    152
+   ],
+   "fallen": [
+    6,
+    6,
+    153,
+    149
+   ],
    "file": "sheets/characters/lesser_imp.png",
    "frameSize": 160,
    "frames": 4,
@@ -482,6 +890,18 @@
   },
   "nian": {
    "artSize": 128,
+   "body": [
+    8,
+    15,
+    157,
+    153
+   ],
+   "fallen": [
+    8,
+    11,
+    157,
+    149
+   ],
    "file": "sheets/characters/nian.png",
    "frameSize": 160,
    "frames": 4,
@@ -496,6 +916,18 @@
   },
   "outer_disciple": {
    "artSize": 128,
+   "body": [
+    48,
+    13,
+    158,
+    154
+   ],
+   "fallen": [
+    9,
+    39,
+    150,
+    149
+   ],
    "file": "sheets/characters/outer_disciple.png",
    "frameSize": 160,
    "frames": 4,
@@ -510,6 +942,18 @@
   },
   "outer_disciple_alchemy": {
    "artSize": 128,
+   "body": [
+    48,
+    13,
+    122,
+    154
+   ],
+   "fallen": [
+    9,
+    75,
+    150,
+    149
+   ],
    "file": "sheets/characters/outer_disciple_alchemy.png",
    "frameSize": 160,
    "frames": 4,
@@ -524,6 +968,18 @@
   },
   "outer_disciple_formation": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    150,
+    160
+   ],
+   "fallen": [
+    3,
+    47,
+    157,
+    149
+   ],
    "file": "sheets/characters/outer_disciple_formation.png",
    "frameSize": 160,
    "frames": 4,
@@ -538,6 +994,18 @@
   },
   "outer_disciple_mage": {
    "artSize": 128,
+   "body": [
+    50,
+    0,
+    123,
+    156
+   ],
+   "fallen": [
+    2,
+    76,
+    158,
+    149
+   ],
    "file": "sheets/characters/outer_disciple_mage.png",
    "frameSize": 160,
    "frames": 4,
@@ -552,6 +1020,18 @@
   },
   "outer_disciple_sword": {
    "artSize": 128,
+   "body": [
+    48,
+    13,
+    158,
+    154
+   ],
+   "fallen": [
+    9,
+    39,
+    150,
+    149
+   ],
    "file": "sheets/characters/outer_disciple_sword.png",
    "frameSize": 160,
    "frames": 4,
@@ -566,6 +1046,18 @@
   },
   "qing_she": {
    "artSize": 128,
+   "body": [
+    13,
+    27,
+    138,
+    151
+   ],
+   "fallen": [
+    13,
+    88,
+    149,
+    151
+   ],
    "file": "sheets/characters/qing_she.png",
    "frameSize": 160,
    "frames": 4,
@@ -580,6 +1072,18 @@
   },
   "rakshasa": {
    "artSize": 128,
+   "body": [
+    15,
+    11,
+    134,
+    152
+   ],
+   "fallen": [
+    9,
+    30,
+    150,
+    149
+   ],
    "file": "sheets/characters/rakshasa.png",
    "frameSize": 160,
    "frames": 4,
@@ -594,6 +1098,18 @@
   },
   "shui_gui": {
    "artSize": 128,
+   "body": [
+    36,
+    18,
+    143,
+    149
+   ],
+   "fallen": [
+    37,
+    26,
+    142,
+    157
+   ],
    "file": "sheets/characters/shui_gui.png",
    "frameSize": 160,
    "frames": 4,
@@ -608,6 +1124,18 @@
   },
   "skin_alchemy_disciple_peach": {
    "artSize": 128,
+   "body": [
+    49,
+    1,
+    132,
+    154
+   ],
+   "fallen": [
+    44,
+    46,
+    158,
+    158
+   ],
    "file": "sheets/characters/skin_alchemy_disciple_peach.png",
    "frameSize": 160,
    "frames": 4,
@@ -623,6 +1151,18 @@
   },
   "skin_alchemy_furnace_apprentice": {
    "artSize": 128,
+   "body": [
+    25,
+    5,
+    143,
+    154
+   ],
+   "fallen": [
+    44,
+    28,
+    160,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_furnace_apprentice.png",
    "frameSize": 160,
    "frames": 4,
@@ -638,6 +1178,18 @@
   },
   "skin_alchemy_furnace_apprentice_ash": {
    "artSize": 128,
+   "body": [
+    25,
+    5,
+    143,
+    154
+   ],
+   "fallen": [
+    44,
+    28,
+    160,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_furnace_apprentice_ash.png",
    "frameSize": 160,
    "frames": 4,
@@ -653,6 +1205,18 @@
   },
   "skin_alchemy_herb_gatherer": {
    "artSize": 128,
+   "body": [
+    46,
+    17,
+    129,
+    154
+   ],
+   "fallen": [
+    10,
+    54,
+    158,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_herb_gatherer.png",
    "frameSize": 160,
    "frames": 4,
@@ -668,6 +1232,18 @@
   },
   "skin_alchemy_herb_gatherer_autumn": {
    "artSize": 128,
+   "body": [
+    46,
+    17,
+    129,
+    154
+   ],
+   "fallen": [
+    10,
+    51,
+    158,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_herb_gatherer_autumn.png",
    "frameSize": 160,
    "frames": 4,
@@ -683,6 +1259,18 @@
   },
   "skin_alchemy_refiner": {
    "artSize": 128,
+   "body": [
+    47,
+    3,
+    145,
+    156
+   ],
+   "fallen": [
+    49,
+    47,
+    151,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_refiner.png",
    "frameSize": 160,
    "frames": 4,
@@ -698,6 +1286,18 @@
   },
   "skin_alchemy_refiner_cinnabar": {
    "artSize": 128,
+   "body": [
+    47,
+    3,
+    145,
+    156
+   ],
+   "fallen": [
+    49,
+    47,
+    151,
+    160
+   ],
    "file": "sheets/characters/skin_alchemy_refiner_cinnabar.png",
    "frameSize": 160,
    "frames": 4,
@@ -713,6 +1313,18 @@
   },
   "skin_formation_array_master": {
    "artSize": 128,
+   "body": [
+    26,
+    1,
+    152,
+    156
+   ],
+   "fallen": [
+    29,
+    46,
+    150,
+    160
+   ],
    "file": "sheets/characters/skin_formation_array_master.png",
    "frameSize": 160,
    "frames": 4,
@@ -728,6 +1340,18 @@
   },
   "skin_formation_array_master_moonlit": {
    "artSize": 128,
+   "body": [
+    26,
+    1,
+    152,
+    156
+   ],
+   "fallen": [
+    29,
+    46,
+    150,
+    160
+   ],
    "file": "sheets/characters/skin_formation_array_master_moonlit.png",
    "frameSize": 160,
    "frames": 4,
@@ -743,6 +1367,18 @@
   },
   "skin_formation_disciple_iron": {
    "artSize": 128,
+   "body": [
+    9,
+    0,
+    160,
+    154
+   ],
+   "fallen": [
+    34,
+    38,
+    155,
+    160
+   ],
    "file": "sheets/characters/skin_formation_disciple_iron.png",
    "frameSize": 160,
    "frames": 4,
@@ -758,6 +1394,18 @@
   },
   "skin_formation_jade_disc_girl": {
    "artSize": 128,
+   "body": [
+    19,
+    0,
+    146,
+    156
+   ],
+   "fallen": [
+    21,
+    52,
+    154,
+    156
+   ],
    "file": "sheets/characters/skin_formation_jade_disc_girl.png",
    "frameSize": 160,
    "frames": 4,
@@ -773,6 +1421,18 @@
   },
   "skin_formation_jade_disc_girl_willow": {
    "artSize": 128,
+   "body": [
+    19,
+    0,
+    146,
+    156
+   ],
+   "fallen": [
+    21,
+    50,
+    154,
+    156
+   ],
    "file": "sheets/characters/skin_formation_jade_disc_girl_willow.png",
    "frameSize": 160,
    "frames": 4,
@@ -788,6 +1448,18 @@
   },
   "skin_formation_talisman_monk": {
    "artSize": 128,
+   "body": [
+    21,
+    11,
+    144,
+    156
+   ],
+   "fallen": [
+    17,
+    55,
+    158,
+    156
+   ],
    "file": "sheets/characters/skin_formation_talisman_monk.png",
    "frameSize": 160,
    "frames": 4,
@@ -803,6 +1475,18 @@
   },
   "skin_formation_talisman_monk_saffron": {
    "artSize": 128,
+   "body": [
+    21,
+    11,
+    144,
+    156
+   ],
+   "fallen": [
+    17,
+    55,
+    158,
+    156
+   ],
    "file": "sheets/characters/skin_formation_talisman_monk_saffron.png",
    "frameSize": 160,
    "frames": 4,
@@ -818,6 +1502,18 @@
   },
   "skin_mage_disciple_starlit": {
    "artSize": 128,
+   "body": [
+    35,
+    3,
+    125,
+    156
+   ],
+   "fallen": [
+    3,
+    47,
+    149,
+    156
+   ],
    "file": "sheets/characters/skin_mage_disciple_starlit.png",
    "frameSize": 160,
    "frames": 4,
@@ -833,6 +1529,18 @@
   },
   "skin_mage_moon_priestess": {
    "artSize": 128,
+   "body": [
+    22,
+    3,
+    144,
+    156
+   ],
+   "fallen": [
+    22,
+    46,
+    145,
+    156
+   ],
    "file": "sheets/characters/skin_mage_moon_priestess.png",
    "frameSize": 160,
    "frames": 4,
@@ -848,6 +1556,18 @@
   },
   "skin_mage_moon_priestess_eclipse": {
    "artSize": 128,
+   "body": [
+    22,
+    3,
+    144,
+    156
+   ],
+   "fallen": [
+    22,
+    46,
+    145,
+    156
+   ],
    "file": "sheets/characters/skin_mage_moon_priestess_eclipse.png",
    "frameSize": 160,
    "frames": 4,
@@ -863,6 +1583,18 @@
   },
   "skin_mage_satchel_scholar": {
    "artSize": 128,
+   "body": [
+    30,
+    12,
+    140,
+    154
+   ],
+   "fallen": [
+    15,
+    45,
+    151,
+    158
+   ],
    "file": "sheets/characters/skin_mage_satchel_scholar.png",
    "frameSize": 160,
    "frames": 4,
@@ -878,6 +1610,18 @@
   },
   "skin_mage_scholar": {
    "artSize": 128,
+   "body": [
+    28,
+    7,
+    142,
+    156
+   ],
+   "fallen": [
+    17,
+    47,
+    160,
+    156
+   ],
    "file": "sheets/characters/skin_mage_scholar.png",
    "frameSize": 160,
    "frames": 4,
@@ -893,6 +1637,18 @@
   },
   "skin_mage_scholar_examiner": {
    "artSize": 128,
+   "body": [
+    28,
+    6,
+    142,
+    156
+   ],
+   "fallen": [
+    17,
+    47,
+    160,
+    156
+   ],
    "file": "sheets/characters/skin_mage_scholar_examiner.png",
    "frameSize": 160,
    "frames": 4,
@@ -908,6 +1664,18 @@
   },
   "skin_mage_thunder_sage": {
    "artSize": 128,
+   "body": [
+    47,
+    3,
+    126,
+    156
+   ],
+   "fallen": [
+    49,
+    48,
+    157,
+    160
+   ],
    "file": "sheets/characters/skin_mage_thunder_sage.png",
    "frameSize": 160,
    "frames": 4,
@@ -923,6 +1691,18 @@
   },
   "skin_mage_thunder_sage_storm": {
    "artSize": 128,
+   "body": [
+    47,
+    3,
+    126,
+    156
+   ],
+   "fallen": [
+    49,
+    48,
+    157,
+    160
+   ],
    "file": "sheets/characters/skin_mage_thunder_sage_storm.png",
    "frameSize": 160,
    "frames": 4,
@@ -938,6 +1718,18 @@
   },
   "skin_sword_blind_elder": {
    "artSize": 128,
+   "body": [
+    44,
+    3,
+    110,
+    156
+   ],
+   "fallen": [
+    49,
+    47,
+    157,
+    156
+   ],
    "file": "sheets/characters/skin_sword_blind_elder.png",
    "frameSize": 160,
    "frames": 4,
@@ -953,6 +1745,18 @@
   },
   "skin_sword_blind_elder_ink": {
    "artSize": 128,
+   "body": [
+    44,
+    3,
+    110,
+    156
+   ],
+   "fallen": [
+    49,
+    47,
+    157,
+    156
+   ],
    "file": "sheets/characters/skin_sword_blind_elder_ink.png",
    "frameSize": 160,
    "frames": 4,
@@ -968,6 +1772,18 @@
   },
   "skin_sword_disciple_maple": {
    "artSize": 128,
+   "body": [
+    48,
+    8,
+    134,
+    154
+   ],
+   "fallen": [
+    34,
+    40,
+    129,
+    158
+   ],
    "file": "sheets/characters/skin_sword_disciple_maple.png",
    "frameSize": 160,
    "frames": 4,
@@ -983,6 +1799,18 @@
   },
   "skin_sword_flying_prodigy": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    155,
+    154
+   ],
+   "fallen": [
+    44,
+    42,
+    141,
+    158
+   ],
    "file": "sheets/characters/skin_sword_flying_prodigy.png",
    "frameSize": 160,
    "frames": 4,
@@ -998,6 +1826,18 @@
   },
   "skin_sword_flying_prodigy_jade": {
    "artSize": 128,
+   "body": [
+    48,
+    6,
+    155,
+    154
+   ],
+   "fallen": [
+    44,
+    42,
+    141,
+    158
+   ],
    "file": "sheets/characters/skin_sword_flying_prodigy_jade.png",
    "frameSize": 160,
    "frames": 4,
@@ -1013,6 +1853,18 @@
   },
   "skin_sword_wanderer": {
    "artSize": 128,
+   "body": [
+    40,
+    7,
+    122,
+    154
+   ],
+   "fallen": [
+    0,
+    47,
+    129,
+    158
+   ],
    "file": "sheets/characters/skin_sword_wanderer.png",
    "frameSize": 160,
    "frames": 4,
@@ -1028,6 +1880,18 @@
   },
   "skin_sword_wanderer_night_rain": {
    "artSize": 128,
+   "body": [
+    40,
+    7,
+    122,
+    154
+   ],
+   "fallen": [
+    0,
+    47,
+    129,
+    158
+   ],
    "file": "sheets/characters/skin_sword_wanderer_night_rain.png",
    "frameSize": 160,
    "frames": 4,
@@ -1043,6 +1907,18 @@
   },
   "spirit_wisp": {
    "artSize": 128,
+   "body": [
+    31,
+    12,
+    139,
+    147
+   ],
+   "fallen": [
+    33,
+    26,
+    138,
+    155
+   ],
    "file": "sheets/characters/spirit_wisp.png",
    "frameSize": 160,
    "frames": 4,
@@ -1057,6 +1933,18 @@
   },
   "stone_golem": {
    "artSize": 128,
+   "body": [
+    15,
+    12,
+    150,
+    151
+   ],
+   "fallen": [
+    2,
+    16,
+    125,
+    151
+   ],
    "file": "sheets/characters/stone_golem.png",
    "frameSize": 160,
    "frames": 4,
@@ -1071,6 +1959,18 @@
   },
   "taotie": {
    "artSize": 128,
+   "body": [
+    11,
+    11,
+    148,
+    153
+   ],
+   "fallen": [
+    11,
+    8,
+    148,
+    150
+   ],
    "file": "sheets/characters/taotie.png",
    "frameSize": 160,
    "frames": 4,
@@ -1085,6 +1985,18 @@
   },
   "terracotta_soldier": {
    "artSize": 128,
+   "body": [
+    48,
+    12,
+    122,
+    154
+   ],
+   "fallen": [
+    9,
+    75,
+    151,
+    149
+   ],
    "file": "sheets/characters/terracotta_soldier.png",
    "frameSize": 160,
    "frames": 4,
@@ -1099,6 +2011,18 @@
   },
   "weeping_ghost": {
    "artSize": 128,
+   "body": [
+    35,
+    20,
+    132,
+    147
+   ],
+   "fallen": [
+    35,
+    30,
+    130,
+    157
+   ],
    "file": "sheets/characters/weeping_ghost.png",
    "frameSize": 160,
    "frames": 4,
@@ -1113,6 +2037,18 @@
   },
   "wild_boar": {
    "artSize": 128,
+   "body": [
+    12,
+    62,
+    154,
+    152
+   ],
+   "fallen": [
+    12,
+    59,
+    154,
+    149
+   ],
    "file": "sheets/characters/wild_boar.png",
    "frameSize": 160,
    "frames": 4,
@@ -1127,6 +2063,18 @@
   },
   "xue_seng": {
    "artSize": 128,
+   "body": [
+    29,
+    10,
+    140,
+    154
+   ],
+   "fallen": [
+    8,
+    36,
+    152,
+    147
+   ],
    "file": "sheets/characters/xue_seng.png",
    "frameSize": 160,
    "frames": 4,
@@ -1141,6 +2089,18 @@
   },
   "yaksha": {
    "artSize": 128,
+   "body": [
+    11,
+    9,
+    155,
+    152
+   ],
+   "fallen": [
+    8,
+    5,
+    151,
+    149
+   ],
    "file": "sheets/characters/yaksha.png",
    "frameSize": 160,
    "frames": 4,

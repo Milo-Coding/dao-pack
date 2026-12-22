@@ -2747,6 +2747,20 @@ Decided with the developer on 2026-12-21. One PR per step, in this order.
 
 ---
 
+## 14ag. M52 decisions: standing on the ground
+
+The arena's layout predated the Scenes: it stacked enemies in equal rows, so the top one stood in the sky. Settled with the developer on 2026-12-21, from mockups. Looks only: nothing here changes a battle.
+
+- **Placement:** everyone stands on the Scene's ground. The enemy in front, the one Items hit next, is nearest the Cultivator and lowest on the screen; the others stand behind on a loose diagonal, each step back about 10% smaller. Nobody stands lower than 85% of the arena, where the marsh has water.
+- **Stepping forward:** when the enemy in front falls, those behind move up a place over 0.6 s of battle time, so it follows the speed and stops with a pause.
+- **Size:** each enemy has a `size` in `enemies.json`, next to the Cultivator, who is 1: Lesser Imps and Spirit Wisps 0.75, small beasts and ghosts 0.85, people 1, large demons and beasts 1.05 to 1.15, Stone Golem, Bronze Sentinel and Taotie 1.2, every Boss 1.5.
+- **Shadows:** a flat pixel shadow under everyone. Spirit Wisps, Weeping and Hungry Ghosts, the Heavenly Tribulations and the mirror Bosses hover (`hovers`) and bob gently, still under reduced motion.
+- **Names and health bars** sit above heads, the number inside the bar, moved apart so that they never overlap. Statuses, shield and armor show at the feet.
+- **The fallen** lie where they fell, behind everyone. Their name and bar fade away and the body dims.
+- **As built:** `GameCore`'s `ArenaLayout` places everyone from the arena's size and the battle tick, and both apps draw what it says (the page asks through the bridge). `tools/make_sheets.py` measures where each drawing sits in its frame (`body`, `fallen` in `sheets.json`), so feet touch the ground. A test checks every fight in the game in six arena sizes.
+
+---
+
 ## 15. Success criteria
 
 **First playable**

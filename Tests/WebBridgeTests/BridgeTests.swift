@@ -83,8 +83,17 @@ final class BridgeTests: XCTestCase {
         let battle = try XCTUnwrap(run(reply)?["battle"] as? [String: Any])
         XCTAssertNotNil(battle["events"] as? [Any])
         XCTAssertEqual((reply["state"] as? [String: Any])?["music"] as? String, "battle")
+        // Where everyone stands, for the sprites the page says it draws.
+        let enemies = try XCTUnwrap(battle["enemies"] as? [Any]), measures = [48, 8, 134, 154, 34, 41, 129, 158, 160, 128]
+        XCTAssertEqual((battle["deaths"] as? [Any])?.count, enemies.count)
+        let arena = try call(bridge, ["cmd": "arena", "width": 400, "height": 550, "tick": 3.5, "measures": Array(repeating: measures, count: enemies.count + 1)])
+        let places = try XCTUnwrap(arena["result"] as? [[String: Any]])
+        XCTAssertEqual(places.count, enemies.count + 1)
+        XCTAssertNotNil(places[0]["footY"] as? Double)
+        XCTAssertNil(arena["state"])
         reply = try call(bridge, ["cmd": "finishBattle"])
         XCTAssertNil(run(reply)?["battle"])
+        XCTAssertTrue(try call(bridge, ["cmd": "arena", "measures": [measures]])["result"] is NSNull)
     }
 
     func testSameSeedSameRun() throws {
