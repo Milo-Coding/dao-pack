@@ -137,6 +137,7 @@ Combat is deterministic, automatic and real-time-simulated on a fixed tick.
 - **Player control:** none mid-battle. The player chooses a speed of 1x, 2x or 4x, or **Skip** to jump to the result.
 - **Debrief:** after every fight, the player sees a damage breakdown with one bar per Item (damage dealt, healing done, damage prevented) and a short note on what ended the fight.
   - When one Item fires another (Echo Scroll, Resonance Focus, or a Sword Item that fires adjacent Weapons), everything that firing does is credited to the Item that set it off, not to the Item it fired. Decided by the developer on 2026-11-28.
+  - What an Innate's opening Statuses do gets its own bar, under the Innate's name (such as "Weak Spot").
 
 ---
 

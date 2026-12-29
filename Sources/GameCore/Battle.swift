@@ -154,7 +154,7 @@ public struct BattleReport: Codable, Hashable, Sendable {
     public var maxHealth: Int
     public var endHealth: Int
     public var events: [BattleEvent]
-    /// Keyed by Item instance id.
+    /// Keyed by Item instance id, or `BattleSimulator.innateSource` for the Cultivator's Innate.
     public var contributions: [Int: Contribution]
     /// Item ids by instance id, so the debrief can name Items that were consumed.
     public var itemIDs: [Int: String]
@@ -172,6 +172,12 @@ public struct BattleReport: Codable, Hashable, Sendable {
     public var rival: RivalLoadout?
 
     public var seconds: Double { Double(ticks) * BattleSimulator.tickSeconds }
+
+    /// What the debrief calls a source in `contributions`: the Item's name, or the Innate's.
+    public func sourceName(_ source: Int, content: ContentLibrary, innate: InnateDefinition?) -> String {
+        if source == BattleSimulator.innateSource { return innate?.name ?? "Innate" }
+        return itemIDs[source].flatMap(content.item)?.name ?? "Item"
+    }
 }
 
 /// Deterministic, fixed-tick battle (GDD section 4). Same inputs always give the same report.
@@ -179,6 +185,8 @@ public enum BattleSimulator {
     public static let tickSeconds = 0.1
     /// The source of a burn a Rival put on the Cultivator: not an Item of the player's.
     static let rivalSource = -1
+    /// The source of the Cultivator's Innate's opening Statuses; no Item has this instance id.
+    static let innateSource = 0
     static let ticksPerSecond = 10
 
     private struct EnemyState {
@@ -563,10 +571,10 @@ public enum BattleSimulator {
 
         // Battle start.
         if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
-        // An Innate's opening Statuses (GDD 14y), credited to no Item (source 0 is never an Item).
+        // An Innate's opening Statuses (GDD 14y), credited to the Innate itself.
         if let front = frontEnemy() {
             for status in StatusKind.allCases {
-                if let stacks = modifiers.openingStatuses[status] { applyStatus(front, status, stacks, source: 0) }
+                if let stacks = modifiers.openingStatuses[status] { applyStatus(front, status, stacks, source: innateSource) }
             }
         }
         for (i, item) in items.enumerated() {
@@ -740,7 +748,9 @@ public enum BattleSimulator {
         if outcome == .victory {
             // Ties go to the lower instance id: Dictionary order is not stable between runs.
             let best = contributions.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
-            let bestName = best.flatMap { b in items.first { $0.placed.id == b.key }?.definition.name } ?? "your Backpack"
+            let bestName = best.flatMap { b in
+                b.key == innateSource ? modifiers.innateName : items.first { $0.placed.id == b.key }?.definition.name
+            } ?? "your Backpack"
             endNote = "Won in \(seconds)s. \(bestName) dealt the most damage."
         } else if tick >= maxTicks {
             endNote = "The fight ran out of time after \(seconds)s."

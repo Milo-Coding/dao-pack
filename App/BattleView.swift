@@ -630,7 +630,7 @@ struct DebriefView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(rows, id: \.id) { row in
-                        let name = report.itemIDs[row.id].flatMap(run.content.item)?.name ?? "Item"
+                        let name = report.sourceName(row.id, content: run.content, innate: run.cultivator?.innate)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack {
                                 Text(name).font(.subheadline)

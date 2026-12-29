@@ -20,6 +20,8 @@ public struct RunModifiers: Hashable, Sendable {
     public var hitStatuses: [HitStatus] = []
     /// Stacks of each Status on the front enemy when a battle starts (Innates, GDD 14y).
     public var openingStatuses: [StatusKind: Int] = [:]
+    /// The Cultivator's Innate, named in the battle's end note when it dealt the most damage.
+    public var innateName: String?
 
     /// A chance on hit: `chance` percent to put `stacks` of `status` on the enemy hit, for Items
     /// of `element` or `type` only when either is set.
@@ -43,6 +45,7 @@ public struct RunModifiers: Hashable, Sendable {
             typePower[path.boostedType, default: 0] += path.typePowerPercent ?? balance.pathTypePowerPercent
             typeSpeed[path.boostedType, default: 0] += balance.pathTypeSpeedPercent
         }
+        innateName = innate?.name
         for modifier in boons.flatMap(\.modifiers) + (innate?.modifiers ?? []) { apply(modifier) }
     }
 

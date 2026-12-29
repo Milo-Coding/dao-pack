@@ -53,6 +53,20 @@ final class InnateTests: XCTestCase {
         XCTAssertLessThan(burned.ticks, none.ticks, "the burn ends the fight sooner")
     }
 
+    func testTheDebriefNamesTheInnateForItsOpeningStatus() {
+        let innate = InnateDefinition(name: "Test", text: "", modifiers: [])
+        let content = TestContent.custom(items: [metal])
+        let weakened = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 4, status: .weaken)],
+                              enemies: [enemy("dummy", health: 60, attack: 20)])
+        XCTAssertGreaterThan(weakened.contributions[BattleSimulator.innateSource]?.prevented ?? 0, 0)
+        XCTAssertEqual(weakened.sourceName(BattleSimulator.innateSource, content: content, innate: innate), "Test")
+        XCTAssertEqual(weakened.sourceName(1, content: content, innate: innate), content.item("blade")?.name)
+
+        let burned = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 30, status: .burn)],
+                            enemies: [enemy("dummy", health: 60, attack: 0)])
+        XCTAssertTrue(burned.endNote.contains("Test dealt the most damage"), burned.endNote)
+    }
+
     // MARK: Chance on hit
 
     func testACertainChanceOnHitAlwaysApplies() {
