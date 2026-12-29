@@ -20,6 +20,17 @@ public struct RunModifiers: Hashable, Sendable {
     public var hitStatuses: [HitStatus] = []
     /// Stacks of each Status on the front enemy when a battle starts (Innates, GDD 14y).
     public var openingStatuses: [StatusKind: Int] = [:]
+    /// The Cultivator's Innate, as the debrief names it.
+    public var innateName: String?
+    /// The parts of `startShield` that come from a Boon or the Innate, for the debrief to credit.
+    public var startShields: [StartShield] = []
+
+    /// Shield at battle start from one named Boon, Innate or Pattern.
+    public struct StartShield: Hashable, Sendable {
+        public var name: String
+        public var amount: Int
+        public var isInnate = false
+    }
 
     /// A chance on hit: `chance` percent to put `stacks` of `status` on the enemy hit, for Items
     /// of `element` or `type` only when either is set.
@@ -43,7 +54,15 @@ public struct RunModifiers: Hashable, Sendable {
             typePower[path.boostedType, default: 0] += path.typePowerPercent ?? balance.pathTypePowerPercent
             typeSpeed[path.boostedType, default: 0] += balance.pathTypeSpeedPercent
         }
+        innateName = innate?.name
         for modifier in boons.flatMap(\.modifiers) + (innate?.modifiers ?? []) { apply(modifier) }
+        func creditShield(_ name: String, _ modifiers: [BoonModifier], isInnate: Bool = false) {
+            for m in modifiers where m.kind == .startShield {
+                startShields.append(StartShield(name: name, amount: Int(m.amount.rounded()), isInnate: isInnate))
+            }
+        }
+        if let innate { creditShield(innate.name, innate.modifiers, isInnate: true) }
+        for boon in boons { creditShield(boon.name, boon.modifiers) }
     }
 
     public mutating func apply(_ modifier: BoonModifier) {
@@ -143,6 +162,8 @@ public struct BuildAnalysis: Sendable {
     public let maxHealth: Int
     public let incomeBonus: Int
     public let startShield: Int
+    /// What `startShield` is made of, for the debrief to credit.
+    public let startShields: [RunModifiers.StartShield]
     /// Formation Sect: the Flag patterns this Backpack forms.
     public let patterns: PatternMatch
     /// For each Item, the Items its "adjacent" rules reach, in reading order: its neighbors,
@@ -364,6 +385,8 @@ public struct BuildAnalysis: Sendable {
         self.maxHealth = finalMaxHealth
         self.incomeBonus = income
         self.startShield = Int((modifiers.startShield + (patternMatch.mirror ? patternAmount(.mirror) : 0)).rounded())
+        self.startShields = modifiers.startShields + (patternMatch.mirror
+            ? [.init(name: content.pattern(.mirror)?.name ?? "Mirror", amount: Int(patternAmount(.mirror).rounded()))] : [])
         self.patterns = patternMatch
         let order = Dictionary(uniqueKeysWithValues: placed.enumerated().map { ($1.id, $0) })
         self.reach = reachSets.mapValues { $0.sorted { order[$0]! < order[$1]! } }

@@ -76,6 +76,7 @@ final class FormationTests: XCTestCase {
         let a = analysis(flags([Cell(0, 0), Cell(4, 0), Cell(1, 3), Cell(3, 3), Cell(2, 5)]))
         XCTAssertTrue(a.patterns.mirror)
         XCTAssertEqual(a.startShield, Int(amount(.mirror)))
+        XCTAssertEqual(a.startShields, [.init(name: "Mirror", amount: Int(amount(.mirror)))], "the debrief credits the Pattern")
         let broken = analysis(flags([Cell(0, 0), Cell(4, 0), Cell(1, 3)]))
         XCTAssertFalse(broken.patterns.mirror, "every Flag needs its mirror image")
         XCTAssertFalse(analysis(flags([Cell(2, 0)])).patterns.mirror, "one Flag is not enough")

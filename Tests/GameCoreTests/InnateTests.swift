@@ -53,6 +53,35 @@ final class InnateTests: XCTestCase {
         XCTAssertLessThan(burned.ticks, none.ticks, "the burn ends the fight sooner")
     }
 
+    func testTheDebriefNamesTheInnateForItsOpeningStatus() {
+        let content = TestContent.custom(items: [metal])
+        let weakened = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 4, status: .weaken)],
+                              enemies: [enemy("dummy", health: 60, attack: 20)])
+        XCTAssertGreaterThan(weakened.contributions[BattleSimulator.innateSource]?.prevented ?? 0, 0)
+        XCTAssertEqual(weakened.sourceName(BattleSimulator.innateSource, content: content), "Test")
+        XCTAssertEqual(weakened.sourceName(1, content: content), content.item("blade")?.name)
+
+        let burned = battle([metal], innate: [BoonModifier(kind: .openingStatus, amount: 30, status: .burn)],
+                            enemies: [enemy("dummy", health: 60, attack: 0)])
+        XCTAssertTrue(burned.endNote.contains("Test dealt the most damage"), burned.endNote)
+    }
+
+    func testTheDebriefCreditsEachStartingShield() {
+        let flag = item("flag", type: .flag, trigger: .passive, effects: [])
+        let foe = enemy("dummy", health: 400, attack: 200)
+        let content = TestContent.custom(items: [flag], enemies: [foe])
+        let bell = BoonDefinition(id: "bell", name: "Bell", text: "", modifiers: [BoonModifier(kind: .startShield, amount: 20)])
+        let wall = InnateDefinition(name: "Wall", text: "", modifiers: [BoonModifier(kind: .startShield, amount: 15)])
+        var pack = open()
+        try! pack.place(placed(1, flag, at: Cell(0, 0)))
+        let modifiers = RunModifiers(path: nil, boons: [bell], innate: wall, balance: content.balance)
+        let r = BattleSimulator.run(backpack: pack, content: content, pathID: "none", modifiers: modifiers,
+                                    health: 100, enemyIDs: ["dummy"], round: 1)
+        let prevented = Dictionary(uniqueKeysWithValues: r.contributions.map { (r.sourceName($0.key, content: content), $0.value.prevented) })
+        XCTAssertEqual(prevented, ["Wall": 15, "Bell": 20])
+        XCTAssertEqual(r.events.first?.cultivatorShield, 35, "the total is unchanged")
+    }
+
     // MARK: Chance on hit
 
     func testACertainChanceOnHitAlwaysApplies() {
