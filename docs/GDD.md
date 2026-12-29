@@ -2759,6 +2759,15 @@ The arena's layout predated the Scenes: it stacked enemies in equal rows, so the
 - **The fallen** lie behind everyone still standing, the latest nearest. Their name and bar fade away and the body dims to 45%.
 - **As built:** `GameCore`'s `ArenaLayout` places everyone from the arena's size and the battle tick, and both apps draw what it says (the page asks through the bridge). `tools/make_sheets.py` measures where each drawing sits in its frame (`body`, `fallen` in `sheets.json`), so feet touch the ground. A test checks every fight in the game in six arena sizes.
 
+## 14ah. Encounter Items and the Fate Lot draw
+
+Asked for by the developer on 2026-12-29.
+
+- **Check before choosing:** every Encounter option that gives an Item (Hermit's Gift and the Ancient Tomb) shows the Item at its side, with **Info**. Tapping it opens the Item info overlay (14k, M15), with no Sell or Seal. It works on options that are blocked too. The row of Items at the top of Hermit's Gift is gone, since each option now has its own.
+- **Hermit's Gift never repeats an Item.** Each Sect has only 1 or 2 Tier 3 Base Items, so late in a Run the 3 offers for health were often copies of one Item. Now each Item is offered once, and Evolved Items of the same Tier that the Treasure Pavilion could sell fill the places left. If those run out too, fewer than 3 are offered: at Tier 3 that is 2 for Sword, Mage and Formation and 3 for Alchemy, because last steps of a Recipe chain must still be crafted (kept by the developer on 2026-12-29). The cost stays 20% of maximum health.
+  - Simulator, 150 Runs per Sect, before and after. Expert: Sword 86.0% to 84.0%, Alchemy 76.0% to 76.0%, Mage 80.7% to 80.0%, Formation 73.3% to 73.3%. Novice: Sword 14.0% to 15.3%, Alchemy 25.3% to 25.3%, Mage 26.0% to 26.7%, Formation 24.7% to 22.7%. Nothing was tuned.
+- **Drawing a Fate Lot** plays a short animation: a cup of lots is shaken, one rises, then the prize shows. A tap skips it, and reduced motion leaves it out. It gives nothing away early, and the totals behind it change only at the reveal. The prize is saved before it starts.
+
 ---
 
 ## 15. Success criteria

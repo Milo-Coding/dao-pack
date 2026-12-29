@@ -951,28 +951,26 @@ public struct Run: Sendable {
         return weights.allSatisfy { $0 == 0 } ? pool.map { $0.element == favored ? favoredWeight : 10 } : weights
     }
 
-    /// Draws `count` Items with `draw`, different ones when the pool allows.
-    mutating func drawDistinct(_ count: Int, _ draw: (inout Run) -> String) -> [String] {
+    /// Up to `count` different Base Items, drawn like the shop. Fewer when the pool runs out.
+    mutating func drawShopItems(_ count: Int, tier: Int? = nil) -> [String] {
         var ids: [String] = []
-        var attempts = 0
-        while ids.count < count && attempts < count * 10 {
-            attempts += 1
-            let id = draw(&self)
-            if !ids.contains(id) || attempts >= count * 5 { ids.append(id) }
-        }
+        while ids.count < count, let id = drawShopItem(tier: tier, excluding: Set(ids)) { ids.append(id) }
         return ids
     }
 
     /// Draws one Base Item the way the shop does, or one of `tier` only, weighted by Element.
-    mutating func drawShopItem(tier: Int? = nil) -> String {
+    /// Nil when every Item that could come up is excluded.
+    mutating func drawShopItem(tier: Int? = nil, excluding: Set<String> = []) -> String? {
         var pool = shopPool, weights = shopWeights
         if let tier {
-            let keep = pool.indices.filter { pool[$0].tier == tier }
             let favored = Int(((content.balance.regionFavoredWeight ?? 1) * 10).rounded())
-            pool = keep.map { pool[$0] }
+            pool = pool.filter { $0.tier == tier }
             weights = pool.map { $0.element == region?.favoredElement ? favored : 10 }
         }
-        var pick = state.rng.int(below: weights.reduce(0, +))
+        for i in pool.indices where excluding.contains(pool[i].id) { weights[i] = 0 }
+        let total = weights.reduce(0, +)
+        guard total > 0 else { return nil }
+        var pick = state.rng.int(below: total)
         var index = 0
         while pick >= weights[index] { pick -= weights[index]; index += 1 }
         return pool[index].id
@@ -983,7 +981,7 @@ public struct Run: Sendable {
         let previous = state.shop
         state.shop = (0..<content.balance.shopSize).map { slot in
             if slot < previous.count, let kept = previous[slot], kept.isSealed { return kept }
-            let id = drawShopItem()
+            guard let id = drawShopItem() else { return nil }
             return ShopOffer(itemID: id, price: content.price(of: id))
         }
     }

@@ -53,7 +53,7 @@ export function roundScreen(run) {
   const screen = isWide() ? h("div.screen.round", box, h("div.round-side", top, banner, rest)) : h("div.screen.round", top, banner, box, rest);
   if (isWide() && innerHeight < SHORT_WIDE) screen.classList.add(...FIT_LEVELS);
   else if (r.fitLevel) screen.classList.add(...FIT_LEVELS.slice(0, r.fitLevel));
-  if (r.trail.length && selected) screen.append(overlay(run, selected, grid));
+  if (r.trail.length && selected) screen.append(itemInfo(run, selected, r));
   return screen;
 }
 
@@ -500,8 +500,9 @@ function endDrag() {
 
 // MARK: Item info overlay (GDD 14k)
 
-function overlay(run, selected, grid) {
-  const r = ui();
+/// `r.trail` is the back trail. `selected` is null in a Fortuitous Encounter, where the Item is
+/// not the player's yet.
+export function itemInfo(run, selected, r) {
   const close = () => { r.trail = []; setUI({}); };
   const page = r.trail[r.trail.length - 1];
   const data = query("codex", { item: page.item, hidden: page.hidden });
@@ -533,7 +534,7 @@ function overlay(run, selected, grid) {
       data.recipe ? recipeRow(data.recipe) : null];
   } else {
     let rootDetails = null;
-    if (isRoot) {
+    if (isRoot && selected) {
       const sellButton = (id, value) => h("button.link.red.bold.small", { onclick: () => { r.trail = []; send("sell", { id }); } }, `Sell for ${value} Spirit Stone${value === 1 ? "" : "s"}`);
       if (selected.kind === "placed") rootDetails = [selected.info?.current ? h("p.bold.orange", selected.info.current) : null, sellButton(selected.id, selected.info.sellValue)];
       else if (selected.kind === "stored") rootDetails = [h("p.secondary", "In the Storage Ring: no effect in battle."), sellButton(selected.id, selected.info.sellValue)];
