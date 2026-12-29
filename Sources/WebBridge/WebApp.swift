@@ -522,7 +522,6 @@ public final class WebApp {
         do {
             fateLotResult = try meta.drawFateLot(path: path, content: content)
             saveMeta()
-            haptic = "success"
         } catch MetaError.pathLocked {
             haptic = "warning"
             toast = "Unlock the Sect first"

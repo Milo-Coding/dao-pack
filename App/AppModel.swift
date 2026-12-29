@@ -31,7 +31,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var settings = Settings()
     @Published var checkInResult: CheckInResult?
     /// The last Fate Lot drawn, shown in a sheet (GDD 14ad, M49c).
-    @Published var fateLotResult: FateLotResult?
+    @Published var fateLotResult: FateLotSheet.Item?
+    /// Progress as it was before the Fate Lot being drawn, so the totals behind the animation do
+    /// not give the prize away. Nil once it is revealed.
+    @Published var metaBeforeFateLot: MetaProgress?
     @Published var toast: String?
 
     private let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -601,9 +604,10 @@ final class AppModel: ObservableObject {
         // GameCore draws from its own seeded generator; the app only seeds it once (CLAUDE.md).
         if meta.fateLotState == nil { meta.fateLotState = UInt64.random(in: .min ... .max) }
         do {
-            fateLotResult = try meta.drawFateLot(path: path, content: content)
+            let before = meta
+            fateLotResult = FateLotSheet.Item(result: try meta.drawFateLot(path: path, content: content))
+            metaBeforeFateLot = before
             saveMeta()
-            Haptics.success()
         } catch MetaError.pathLocked {
             Haptics.warning()
             toast = "Unlock the Sect first"

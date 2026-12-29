@@ -5,7 +5,7 @@ import { app, send, query, setUI, randomSeed } from "./main.js";
 import { character, sprite } from "./art.js";
 import { showScene } from "./scene.js";
 import { backpackView } from "./backpack.js";
-import { roundScreen, fitRound, resetRoundFit } from "./round.js";
+import { roundScreen, fitRound, resetRoundFit, itemInfo } from "./round.js";
 import { battleScreen, stopBattle } from "./battle.js";
 import { columnWidth } from "./viewport.js";
 
@@ -136,6 +136,7 @@ function sheetView(state) {
     () => send("dismissContinue"));
   }
   if (state.checkInResult) return checkInSheet(state);
+  if (!state.fateLotResult) lotDraw = null;
   if (state.fateLotResult && state.screen === "fateLots") return fateLotSheet(state.fateLotResult);
   const sheet = app.ui.sheet;
   if (!sheet) return null;
@@ -456,7 +457,14 @@ function wardrobeScreen(state) {
 
 // MARK: Fate Lots
 
-function fateLotScreen(state) {
+/// The last Fate Lots state with no draw on screen. It stays behind the animation, so the totals
+/// do not give the prize away.
+let beforeLot = null;
+
+function fateLotScreen(current) {
+  if (current.fateLotResult) startLotDraw();
+  else beforeLot = { meta: current.meta, fateLots: current.fateLots };
+  const state = current.fateLotResult && !lotDraw.revealed && beforeLot ? { ...current, ...beforeLot } : current;
   const f = state.fateLots;
   const free = state.meta.freeFateLots;
   return h("div.screen",
@@ -478,8 +486,44 @@ function fateLotScreen(state) {
         : h("p.caption.secondary", `${icon.lock} Defeat ${s.unlockAfterBosses} Bosses to unlock · ${state.meta.bossesDefeated}/${s.unlockAfterBosses}`)))));
 }
 
+/// The draw on screen: when it began, and whether the prize shows yet. The page is rebuilt on
+/// every render, so the animation picks up from `start`.
+let lotDraw = null;
+const LOT_DRAW_MS = 1950;
+
+function revealLot(draw) {
+  if (draw !== lotDraw || draw.revealed) return;
+  clearTimeout(draw.timer);
+  draw.revealed = true;
+  app.audio?.play("boon");
+  if (app.state.settings.haptics && navigator.vibrate) navigator.vibrate([10, 40, 10]);
+  setUI({});
+}
+
+/// A cup of lots, shaken until one rises out of it. It shows nothing about the prize.
+function lotDrawing(draw) {
+  const cup = h("div.lot-cup",
+    [0, 1, 2, 3, 4, 5, 6].map((i) => h(`div.lot${i === 3 ? ".drawn" : ""}`, { style: { left: `${41 + (i - 3) * 10}px`, bottom: `${46 + ((i * 5) % 3) * 5}px` } })),
+    h("div.lot-cup-front", icon.seal));
+  cup.style.setProperty("--elapsed", `${draw.start - performance.now()}ms`);
+  return cup;
+}
+
+function startLotDraw() {
+  if (lotDraw) return;
+  const draw = { start: performance.now(), revealed: matchMedia("(prefers-reduced-motion: reduce)").matches };
+  lotDraw = draw;
+  if (draw.revealed) return;
+  app.audio?.play("reroll");
+  draw.timer = setTimeout(() => revealLot(draw), LOT_DRAW_MS);
+}
+
 function fateLotSheet(r) {
   const close = () => send("dismissFateLot");
+  if (!lotDraw.revealed) {
+    const skip = () => revealLot(lotDraw);
+    return modal(h("div.stack.center", { onclick: skip }, h("h2", `${r.pathName} Fate Lot`), lotDrawing(lotDraw), h("p.caption.secondary", "Tap to skip")), skip);
+  }
   let body;
   const dup = (jade) => (jade != null ? h("p.jade.small", `${icon.jade} Already yours: +${jade} Immortal Jade`) : null);
   if (r.kind === "cultivator") {
@@ -492,7 +536,7 @@ function fateLotSheet(r) {
   } else {
     body = [h("div.jade.huge", icon.jade), h("h3", `+${r.amount} Immortal Jade`)];
   }
-  return modal(h("div.stack.center", h("h2", `${r.pathName} Fate Lot`), body, button("Nice", close)), close);
+  return modal(h("div.stack.center", h("h2", `${r.pathName} Fate Lot`), h("div.stack.center.lot-prize", body), button("Nice", close)), close);
 }
 
 // MARK: Settings
@@ -581,24 +625,32 @@ function summaryScreen(run) {
 function encounterScreen(run) {
   const e = run.encounter;
   if (!e) return h("div");
+  if (!app.ui.encounterInfo) app.ui.encounterInfo = { trail: [] };
+  const info = app.ui.encounterInfo;
   return h("div.screen",
     h("div.scroll.stack.center", { dataset: { scroll: "encounter" } },
       h("div.scene-panel.stack.tight.center",
         h("div.huge", encounterIcon[e.kind] || "✨"),
         h("div.caption.bold.secondary", "Fortuitous Encounter"),
         h("h1", e.name),
-        h("p.secondary.center", e.flavor),
-        e.gifts.length ? h("div.row.center-row", e.gifts.map((id) => itemIcon(id, 40))) : null),
+        h("p.secondary.center", e.flavor)),
       tutorialBanner(run.banner),
-      e.options.map((o) => h("button.card.left", {
-        class: (o.lethal ? "lethal " : "") + (o.blocked ? "dim" : ""), disabled: !!o.blocked,
-        onclick: () => send("chooseEncounter", { index: o.index }),
-      },
-      h("div.bold", o.title), h("div.secondary.small", o.detail),
-      o.healthCost > 0 ? h("div.caption.bold.red", `💔 Costs ${o.healthCost} health`) : null,
-      o.lethal ? h("div.caption.bold.red", `${icon.warn} This will kill you: the Run ends`) : null,
-      o.blocked ? h("div.caption.bold.red", o.blocked) : null))),
-    h("div.scene-panel.row.bold.small", h("span.stone", `${icon.stone} ${run.spiritStones}`), h("div.spacer"), h("span.red", `${icon.heart} ${run.health}/${run.maxHealth}`)));
+      e.options.map((o) => h("div.encounter-option",
+        // The Item at the side opens its info, even while the option is blocked.
+        o.itemID ? h("button.card.encounter-item", {
+          "aria-label": `What ${app.catalog.items[o.itemID].name} does`,
+          onclick: () => { info.trail = [{ item: o.itemID, hidden: false }]; setUI({}); },
+        }, itemIcon(o.itemID, 40), h("span.caption.bold.accent", `${icon.info} Info`)) : null,
+        h("button.card.left", {
+          class: (o.lethal ? "lethal " : "") + (o.blocked ? "dim" : ""), disabled: !!o.blocked,
+          onclick: () => { info.trail = []; send("chooseEncounter", { index: o.index }); },
+        },
+        h("div.bold", o.title), h("div.secondary.small", o.detail),
+        o.healthCost > 0 ? h("div.caption.bold.red", `💔 Costs ${o.healthCost} health`) : null,
+        o.lethal ? h("div.caption.bold.red", `${icon.warn} This will kill you: the Run ends`) : null,
+        o.blocked ? h("div.caption.bold.red", o.blocked) : null)))),
+    h("div.scene-panel.row.bold.small", h("span.stone", `${icon.stone} ${run.spiritStones}`), h("div.spacer"), h("span.red", `${icon.heart} ${run.health}/${run.maxHealth}`)),
+    info.trail.length ? itemInfo(run, null, info) : null);
 }
 
 // MARK: Region Map (GDD 14p)

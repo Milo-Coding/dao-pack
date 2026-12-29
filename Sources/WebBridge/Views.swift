@@ -531,17 +531,15 @@ extension WebApp {
 
     func encounterJSON(_ run: Run) -> JSON {
         guard let encounter = run.activeEncounter else { return .null }
-        let active = run.state.activeEncounter
-        let gifts = encounter.kind == .gift ? (active?.itemIDs ?? []) + (active?.costlyItemIDs ?? []) : []
         return [
             "name": .string(encounter.name), "flavor": .string(encounter.flavor), "kind": .string(encounter.kind.rawValue),
-            "gifts": .array(gifts.map(JSON.string)),
             "options": .array(encounterOptions.enumerated().map { index, option in
                 let text = Describe.encounterOption(option, in: run, knownRecipes: knownRecipes)
                 return [
                     "index": .int(index), "title": .string(text.title), "detail": .string(text.detail),
                     "healthCost": .int(option.healthCost), "lethal": .bool(option.lethal),
                     "blocked": option.blocked.map { .string(Describe.encounterBlock($0)) } ?? .null,
+                    "itemID": run.encounterItem(option.choice).map { .string($0.id) } ?? .null,
                 ]
             }),
         ]

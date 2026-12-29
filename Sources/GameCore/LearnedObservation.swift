@@ -205,25 +205,14 @@ extension LearnedEnvironment {
             }
             tokens.append(t)
         }
-        let active = state.activeEncounter
         for i in 0..<space.encounterSlots {
-            var itemID: String?
+            guard i < options.count, let def = run.encounterItem(options[i].choice) else { tokens.append(emptyToken()); continue }
             var costly = false
-            if i < options.count, let active {
-                switch options[i].choice {
-                case .takeItem(let j): itemID = active.itemIDs.indices.contains(j) ? active.itemIDs[j] : nil
-                case .takeCostlyItem(let j):
-                    itemID = active.costlyItemIDs.indices.contains(j) ? active.costlyItemIDs[j] : nil
-                    costly = true
-                case .openTomb: itemID = active.itemIDs.first
-                default: break
-                }
-            }
-            guard let itemID, let def = content.item(itemID) else { tokens.append(emptyToken()); continue }
+            if case .takeCostlyItem = options[i].choice { costly = true }
             var t = itemToken(def, vocab: vocab)
             set(&t, "inEncounter", 1); set(&t, "costly", flag(costly))
-            set(&t, "recipeReady", flag(!run.recipesCompleted(byBuying: itemID).isEmpty))
-            setPartners(&t, itemID: itemID, ownedCounts: ownedCounts, offerCounts: offerCounts,
+            set(&t, "recipeReady", flag(!run.recipesCompleted(byBuying: def.id).isEmpty))
+            setPartners(&t, itemID: def.id, ownedCounts: ownedCounts, offerCounts: offerCounts,
                         isOwned: false, isOffer: false)
             tokens.append(t)
         }

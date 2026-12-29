@@ -214,13 +214,56 @@ final class EncounterTests: XCTestCase {
         let cost = Int((Double(r.maxHealth) * 0.2).rounded())
         XCTAssertTrue(dear.allSatisfy { $0.healthCost == cost && !$0.lethal })
         let ids = r.state.activeEncounter!.costlyItemIDs
-        XCTAssertTrue(ids.allSatisfy { content.item($0)!.tier == freeTier + 1 && !content.item($0)!.isEvolved })
+        XCTAssertTrue(ids.allSatisfy { content.item($0)!.tier == freeTier + 1 })
         let health = r.state.health
         let out = try r.chooseEncounterOption(.takeCostlyItem(0))
         XCTAssertEqual(out.healthLost, cost)
         XCTAssertEqual(r.state.health, health - cost)
         XCTAssertTrue((r.state.backpack.items + r.storage).contains { $0.itemID == ids[0] })
         XCTAssertEqual(r.state.round, 4)
+    }
+
+    /// Few Base Items reach Tier 3, so Evolved Items fill the offer rather than repeats (GDD 14ah).
+    func testHermitsGiftNeverRepeatsAnItemOnAnySect() throws {
+        var filled = false
+        for path in content.paths {
+            for round in [3, 9, 15] {
+                for seed in UInt64(1)...15 {
+                    var state = Run(content: content, seed: seed, pathID: path.id).state
+                    state.round = round
+                    state.encounterPlans = [EncounterPlan(round: round, encounterID: "hermits_gift")]
+                    var r = Run(content: content, state: state)
+                    try r.enterEncounter()
+                    let active = r.state.activeEncounter!
+                    let label = "\(path.id) Round \(round) seed \(seed)"
+                    XCTAssertEqual(Set(active.itemIDs).count, 3, label)
+                    XCTAssertEqual(Set(active.costlyItemIDs).count, active.costlyItemIDs.count, label)
+                    XCTAssertTrue(active.itemIDs.allSatisfy { !content.item($0)!.isEvolved }, label)
+                    guard !active.costlyItemIDs.isEmpty else { continue }
+                    XCTAssertGreaterThanOrEqual(active.costlyItemIDs.count, 2, label)
+                    let best = active.itemIDs.map { content.item($0)!.tier }.max()!
+                    for id in active.costlyItemIDs {
+                        XCTAssertEqual(content.item(id)!.tier, best + 1, label)
+                        XCTAssertTrue(r.isReachable(id), "\(label): \(id)")
+                        XCTAssertFalse(content.isLastStep(id) && content.item(id)!.isEvolved, "\(label): \(id)")
+                        if content.item(id)!.isEvolved { filled = true }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(filled, "some offers needed Evolved Items")
+    }
+
+    func testEveryOptionThatGivesAnItemNamesItForTheInfoOverlay() throws {
+        let gift = try entered("hermits_gift")
+        for option in gift.encounterOptions() where option.choice != .walkOn {
+            let item = try XCTUnwrap(gift.encounterItem(option.choice))
+            XCTAssertTrue(Describe.encounterOption(option, in: gift).title.contains(item.name))
+        }
+        XCTAssertNil(gift.encounterItem(.walkOn))
+        XCTAssertNil(gift.encounterItem(.takeItem(99)))
+        let tomb = try entered("ancient_tomb")
+        XCTAssertEqual(tomb.encounterItem(.openTomb)?.id, tomb.state.activeEncounter?.itemIDs.first)
     }
 
     func testAHealthCostCanEndTheRunButIsWarnedAndStillAllowed() throws {

@@ -10,14 +10,15 @@ enum CodexPage: Hashable {
 }
 
 /// The Item info overlay (GDD 14k, M15): opened by selecting an Item in the shop, the Backpack
-/// or the Storage Ring, drawn over the Backpack, and closed by tapping outside it. It shows the
+/// or the Storage Ring, or an Item offered in a Fortuitous Encounter, drawn over the Backpack, and closed by tapping outside it. It shows the
 /// Item's stats and the Recipes it belongs to; tapping an Item in a Recipe opens its info, with
 /// a back trail.
 struct ItemOverlay: View {
     @EnvironmentObject var model: AppModel
     let run: Run
-    /// The Item that was selected, for its live numbers and its Sell or Seal button.
-    let root: RoundView.Detail
+    /// The Item that was selected, for its live numbers and its Sell or Seal button. Nil in a
+    /// Fortuitous Encounter, where the Item is not the player's yet.
+    let root: RoundView.Detail?
     @Binding var trail: [CodexPage]
 
     private var codex: ItemCodex { ItemCodex(content: run.content, meta: model.meta) }
@@ -112,21 +113,22 @@ struct ItemOverlay: View {
     @ViewBuilder
     private var rootDetails: some View {
         switch root {
-        case .placed(let instance):
+        case .placed(let instance)?:
             if let resolved = run.analysis.item(instance) {
                 Text(Describe.current(resolved)).font(.callout.bold()).foregroundStyle(.orange)
             }
             sellButton(instance)
-        case .stored(let instance):
+        case .stored(let instance)?:
             Text("In the Storage Ring: no effect in battle.").font(.callout).foregroundStyle(.secondary)
             sellButton(instance)
-        case .offer(let slot):
+        case .offer(let slot)?:
             if !run.isPavilionOpen, let offer = run.offers[safe: slot] ?? nil {
                 Button(offer.isSealed ? "Unseal" : "Seal: keep it through rerolls and new Rounds") {
                     model.toggleSeal(slot: slot)
                 }
                 .font(.caption.bold())
             }
+        case nil: EmptyView()
         }
     }
 

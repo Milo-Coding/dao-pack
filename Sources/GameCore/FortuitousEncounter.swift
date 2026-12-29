@@ -108,11 +108,17 @@ extension Run {
         case .gift:
             // Different Items when the pool allows, drawn like the shop.
             let count = Int(encounter.amount ?? 3)
-            active.itemIDs = drawDistinct(count) { $0.drawShopItem() }
+            active.itemIDs = drawShopItems(count)
             // For a health cost: Items one Tier above the best free one (GDD 14n).
             let tier = active.itemIDs.compactMap { content.item($0)?.tier }.max() ?? 1
             if encounter.healthCostPercent != nil, shopPool.contains(where: { $0.tier == tier + 1 }) {
-                active.costlyItemIDs = drawDistinct(count) { $0.drawShopItem(tier: tier + 1) }
+                active.costlyItemIDs = drawShopItems(count, tier: tier + 1)
+                // Few Base Items reach the higher Tiers, so Evolved Items of the same Tier fill
+                // the places left: the offer never repeats an Item (GDD 14ah).
+                var evolved = evolvedForSale.filter { $0.tier == tier + 1 }
+                while active.costlyItemIDs.count < count, !evolved.isEmpty {
+                    active.costlyItemIDs.append(evolved.remove(at: state.rng.int(below: evolved.count)).id)
+                }
             }
         case .tomb:
             let pool = evolvedForSale
@@ -162,6 +168,20 @@ extension Run {
         }
         options.append(EncounterOption(.walkOn))
         return options
+    }
+
+    /// The Item a choice in the Fortuitous Encounter being faced would give, if any: a gift, or
+    /// what the Ancient Tomb holds.
+    public func encounterItem(_ choice: EncounterChoice) -> ItemDefinition? {
+        guard let active = state.activeEncounter else { return nil }
+        let ids: [String], index: Int
+        switch choice {
+        case .takeItem(let i): (ids, index) = (active.itemIDs, i)
+        case .takeCostlyItem(let i): (ids, index) = (active.costlyItemIDs, i)
+        case .openTomb: (ids, index) = (active.itemIDs, 0)
+        default: return nil
+        }
+        return ids.indices.contains(index) ? content.item(ids[index]) : nil
     }
 
     /// Resolves a Fortuitous Encounter choice, pays the Round's income and starts the next

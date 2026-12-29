@@ -12,18 +12,17 @@ extension Describe {
     /// Recipes the player has discovered, as passed to `Run.encounterOptions`.
     public static func encounterOption(_ option: EncounterOption, in run: Run,
                                        knownRecipes: Set<String> = []) -> (title: String, detail: String) {
-        let active = run.state.activeEncounter
         let encounter = run.activeEncounter
         let amount = Int(encounter?.amount ?? 0)
         func kind(_ def: ItemDefinition) -> String {
             "\(ContentLibrary.tierName(def.tier)) \(def.element.rawValue.capitalizedWords) \(def.type.rawValue.capitalizedWords)"
         }
         switch option.choice {
-        case .takeItem(let index):
-            guard let def = active.flatMap({ run.content.item($0.itemIDs[index]) }) else { return ("", "") }
+        case .takeItem:
+            guard let def = run.encounterItem(option.choice) else { return ("", "") }
             return ("Take \(def.name)", "\(kind(def)), free")
-        case .takeCostlyItem(let index):
-            guard let def = active.flatMap({ run.content.item($0.costlyItemIDs[index]) }) else { return ("", "") }
+        case .takeCostlyItem:
+            guard let def = run.encounterItem(option.choice) else { return ("", "") }
             return ("Take \(def.name) for \(option.healthCost) health",
                     "\(kind(def)): pay \(encounter?.healthCostPercent ?? 0)% of your maximum health")
         case .drink:
@@ -31,7 +30,7 @@ extension Describe {
         case .absorb:
             return ("Absorb", "+\(amount) maximum health for the rest of the Run")
         case .openTomb:
-            guard let def = active?.itemIDs.first.flatMap(run.content.item), let guardian = run.tombGuardian else { return ("", "") }
+            guard let def = run.encounterItem(option.choice), let guardian = run.tombGuardian else { return ("", "") }
             return ("Open the tomb",
                     "Fight \(guardian.name) at \(amount)% strength to win \(def.name) (\(ContentLibrary.tierName(def.tier))). "
                         + "Losing ends the Run, like any lost battle.")
