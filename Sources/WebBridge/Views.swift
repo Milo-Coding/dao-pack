@@ -624,7 +624,7 @@ extension WebApp {
             ("deaths", .array(ArenaLayout.deaths(in: report).map(\.json))),
             ("events", .array(report.events.map(eventJSON))),
             ("contributions", .array(rows.map { row in
-                ["name": .string(report.sourceName(row.id, content: content, innate: run.cultivator?.innate)), "total": .int(row.c.total),
+                ["name": .string(report.sourceName(row.id, content: content)), "total": .int(row.c.total),
                  "damage": .int(row.c.damage), "healing": .int(row.c.healing), "prevented": .int(row.c.prevented)]
             })),
         ]

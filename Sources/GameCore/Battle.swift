@@ -154,10 +154,12 @@ public struct BattleReport: Codable, Hashable, Sendable {
     public var maxHealth: Int
     public var endHealth: Int
     public var events: [BattleEvent]
-    /// Keyed by Item instance id, or `BattleSimulator.innateSource` for the Cultivator's Innate.
+    /// Keyed by Item instance id, or by an id in `sourceNames` for what is not an Item.
     public var contributions: [Int: Contribution]
     /// Item ids by instance id, so the debrief can name Items that were consumed.
     public var itemIDs: [Int: String]
+    /// Names of the sources that are not Items: the Innate, Boons and Patterns. Their ids are never Item ids.
+    public var sourceNames: [Int: String]?
     /// Consumable Items that fired and are removed after the battle.
     public var consumed: [Int]
     /// One sentence on what ended the fight.
@@ -173,10 +175,9 @@ public struct BattleReport: Codable, Hashable, Sendable {
 
     public var seconds: Double { Double(ticks) * BattleSimulator.tickSeconds }
 
-    /// What the debrief calls a source in `contributions`: the Item's name, or the Innate's.
-    public func sourceName(_ source: Int, content: ContentLibrary, innate: InnateDefinition?) -> String {
-        if source == BattleSimulator.innateSource { return innate?.name ?? "Innate" }
-        return itemIDs[source].flatMap(content.item)?.name ?? "Item"
+    /// What the debrief calls a source in `contributions`.
+    public func sourceName(_ source: Int, content: ContentLibrary) -> String {
+        itemIDs[source].flatMap(content.item)?.name ?? sourceNames?[source] ?? "Item"
     }
 }
 
@@ -185,8 +186,10 @@ public enum BattleSimulator {
     public static let tickSeconds = 0.1
     /// The source of a burn a Rival put on the Cultivator: not an Item of the player's.
     static let rivalSource = -1
-    /// The source of the Cultivator's Innate's opening Statuses; no Item has this instance id.
+    /// The source of what the Cultivator's Innate does itself; no Item has this instance id.
     static let innateSource = 0
+    /// The first source for a Boon's or Pattern's starting shield; later ones count down.
+    static let firstShieldSource = -2
     static let ticksPerSecond = 10
 
     private struct EnemyState {
@@ -226,6 +229,7 @@ public enum BattleSimulator {
         let startHealth = hp
         var shields: [(source: Int?, amount: Int)] = []
         var contributions: [Int: Contribution] = [:]
+        var sourceNames = [innateSource: modifiers.innateName ?? "Innate"]
         var events: [BattleEvent] = []
         // Mage Sect: cooldowns can start partly filled.
         var progress = items.map { item in Int(Double(item.cooldownTicks ?? 0) * item.headStartPercent) }
@@ -570,7 +574,16 @@ public enum BattleSimulator {
         }
 
         // Battle start.
-        if analysis.startShield > 0 { shields.append((nil, analysis.startShield)) }
+        var uncredited = analysis.startShield
+        for (i, shield) in analysis.startShields.enumerated() {
+            let amount = min(shield.amount, uncredited)
+            guard amount > 0 else { continue }
+            let source = shield.isInnate ? innateSource : firstShieldSource - i
+            sourceNames[source] = shield.name
+            shields.append((source, amount))
+            uncredited -= amount
+        }
+        if uncredited > 0 { shields.append((nil, uncredited)) }
         // An Innate's opening Statuses (GDD 14y), credited to the Innate itself.
         if let front = frontEnemy() {
             for status in StatusKind.allCases {
@@ -747,9 +760,9 @@ public enum BattleSimulator {
         let seconds = Format.fixed(Double(tick) * tickSeconds, digits: 1)
         if outcome == .victory {
             // Ties go to the lower instance id: Dictionary order is not stable between runs.
-            let best = contributions.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
+            let best = contributions.filter { $0.value.damage > 0 }.max { a, b in (a.value.damage, b.key) < (b.value.damage, a.key) }
             let bestName = best.flatMap { b in
-                b.key == innateSource ? modifiers.innateName : items.first { $0.placed.id == b.key }?.definition.name
+                items.first { $0.placed.id == b.key }?.definition.name ?? sourceNames[b.key]
             } ?? "your Backpack"
             endNote = "Won in \(seconds)s. \(bestName) dealt the most damage."
         } else if tick >= maxTicks {
@@ -769,7 +782,7 @@ public enum BattleSimulator {
             outcome: outcome, ticks: tick, enemies: snapshots, startHealth: startHealth, maxHealth: maxHealth,
             endHealth: max(0, hp), events: events, contributions: contributions,
             itemIDs: Dictionary(uniqueKeysWithValues: items.map { ($0.placed.id, $0.definition.id) }),
-            consumed: consumed, endNote: endNote, damageTaken: damageTaken,
+            sourceNames: sourceNames, consumed: consumed, endNote: endNote, damageTaken: damageTaken,
             cooldownRates: Dictionary(uniqueKeysWithValues: items.compactMap { item in
                 item.cooldownTicks.map { (item.placed.id, (100 + Double(Int(item.speedPercent.rounded()))) / Double($0 * 100)) }
             }),
